@@ -161,8 +161,7 @@ async fn every_tab_answers_the_modal_reads_as_before() {
         .iter_mut()
         .map(|t| answers(t.as_mut()))
         .collect();
-    let want: [&str; 17] = [
-        "Dashboard capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
+    let want: [&str; 15] = [
         "Proxy capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Recast capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Ritual capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
@@ -173,8 +172,7 @@ async fn every_tab_answers_the_modal_reads_as_before() {
         "Logger capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Findings capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Tools capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
-        "Oracle capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
-        "Canary capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
+        "Signals capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Extensions capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Settings capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Apprentice capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
@@ -450,8 +448,7 @@ async fn both_accessors_name_the_same_object() {
             "Logger",
             "Findings",
             "Tools",
-            "Oracle",
-            "Canary",
+            "Signals",
             // PC2: the stored-data delete confirm.
             "Extensions",
             "Settings",

@@ -9,7 +9,7 @@
 //! `filter`, `expand`, `open`, `seen card`, `clear`, `sweep`,
 //! `inconclusive`, `palette`, `mouse`, `config`, `practice`).
 
-use hexe_core::findings::Severity;
+use hexe_core::findings::{Severity, Side};
 use hexe_core::history::HistoryId;
 use hexe_core::net::{Scheme, Target};
 use hexe_core::scanner::{TaskBook, TaskState as CoreState};
@@ -19,8 +19,10 @@ use super::q5_tests::{get_request, lens_app_with, spec};
 use super::tests::{draw_tool, issue_view};
 use super::*;
 use crate::action::{Action, ScannerCmd};
+use crate::engine::notice::ScanEvidenceLoc;
 use crate::engine::{ScanIssueView, ScanUpdate};
 use crate::hit::HitTarget;
+use crate::testkit::{App, RealEngine};
 use crate::tools::Modal as _;
 use crate::tools::{AppRequest, ToolCx, ToolView};
 
@@ -1020,17 +1022,6 @@ async fn two_book_keys_of_one_check_and_host_are_two_rows() {
         )])
         .await
         .expect("insert");
-    rig.engine.handle().passive_drain().await;
-    let book: Vec<_> = rig
-        .engine
-        .handle()
-        .scan_issue_book()
-        .entries()
-        .iter()
-        .filter(|e| e.key.check_id == "cookie-flags")
-        .map(|e| e.key.clone())
-        .collect();
-    assert_eq!(book.len(), 2, "HARNESS ERROR: the book has {book:?}");
     let mut tool = Scanner::default();
     let mut got = 0;
     let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
@@ -1046,6 +1037,17 @@ async fn two_book_keys_of_one_check_and_host_are_two_rows() {
             }
         }
     }
+    // What the notices tell of is in the book by now.
+    let book: Vec<_> = rig
+        .engine
+        .handle()
+        .scan_issue_book()
+        .entries()
+        .iter()
+        .filter(|e| e.key.check_id == "cookie-flags")
+        .map(|e| e.key.clone())
+        .collect();
+    assert_eq!(book.len(), 2, "HARNESS ERROR: the book has {book:?}");
     let rows: Vec<_> = tool
         .rows()
         .into_iter()
@@ -1224,4 +1226,327 @@ fn issues_list_updates_are_not_quadratic() {
         spent < std::time::Duration::from_millis(1_000),
         "cost: 2,000 passive updates of 1,000 keys took {spent:?} of CPU (quadratic list update)"
     );
+}
+
+// SR8.a: an issue whose request went to a host out of scope.
+
+/// The title of the leak in these tests.
+const LEAK: &str = "Referer leaked to cdn.other.test: api_key";
+
+/// The Scanner with one third-party leak selected, filed under `shop.test`;
+/// its evidence is in the request of row 31.
+fn leak_selected() -> Scanner {
+    let mut v = hsts();
+    v.check_id = "referer-leakage".into();
+    v.name = LEAK.into();
+    v.origin_ref = "passive/referer-leakage".into();
+    v.primary = Some(ScanEvidenceLoc {
+        txn: 31,
+        side: Side::Request,
+        range: 0..4,
+    });
+    v.finding
+        .tags
+        .insert(hexe_core::scanner::THIRD_PARTY_TAG.to_owned());
+    let mut tool = Scanner::default();
+    tool.apply_passive_issue(shop(), v);
+    tool.settle_selection();
+    let _ = tool.panes.set_focus(ISSUES);
+    tool
+}
+
+/// [`leak_selected`] with the Detail pane focused, the request not loaded.
+fn leak_detail() -> Scanner {
+    let mut tool = leak_selected();
+    let _ = tool.panes.set_focus(DETAIL);
+    tool
+}
+
+/// [`leak_detail`] once row 31 is loaded: the request to `cdn.other.test`.
+fn leak_loaded() -> Scanner {
+    use hexe_core::http::HttpMessage;
+    let mut summary = crate::tools::logger::tests::row(31);
+    summary.host = "cdn.other.test".into();
+    let mut tool = leak_detail();
+    tool.put_record(hexe_core::history::HistoryRecord {
+        summary,
+        request: HttpMessage::request(
+            b"GET /w.js HTTP/1.1\r\nHost: cdn.other.test\r\n\
+              Referer: https://shop.test/?api_key=k\r\n\r\n"
+                .to_vec(),
+        ),
+        response: Some(HttpMessage::response(b"HTTP/1.1 200 OK\r\n\r\n".to_vec())),
+        request_original: None,
+    });
+    tool
+}
+
+/// The request is never offered to a tool that sends: every menu lists both
+/// sends and refuses them with the reason, the actions (a key, the palette)
+/// refuse with it too, and no hint names one. The rows have to be there: a
+/// missing one comes back as a pivot of the request
+/// ([`no_menu_of_a_leak_can_aim_a_request_at_the_third_party`]).
+#[test]
+fn a_third_partys_request_is_not_offered_for_sending() {
+    for (at, mut tool) in [
+        ("issues", leak_selected()),
+        ("detail, not loaded", leak_detail()),
+        ("detail, loaded", leak_loaded()),
+    ] {
+        let menu = tool
+            .context_menu(&MenuTarget::Keyboard)
+            .unwrap_or_else(|| panic!("{at}: no menu"));
+        for a in [Action::SendToRecast, Action::SendToRitual] {
+            let item = menu
+                .item(&a)
+                .unwrap_or_else(|| panic!("{at}: no {a:?} row"));
+            assert_eq!(item.disabled, Some(THIRD_PARTY_ROW), "{at}: {a:?}");
+            let mut cx = ToolCx::new(None);
+            let _ = tool.handle(&a, &mut cx);
+            let asked = cx.take_requests();
+            assert!(
+                matches!(asked.as_slice(), [AppRequest::Toast(t, _)] if t == THIRD_PARTY_NOT_SENT),
+                "{at}: {a:?} asked for {asked:?}"
+            );
+        }
+        assert!(!tool.hint_enabled(&Action::SendToRecast), "{at}: a hint");
+    }
+}
+
+/// The loaded request is there to read and to copy; the message node gets no
+/// target, so it has no send either.
+#[test]
+fn a_third_partys_request_is_shown_without_a_target() {
+    let tool = leak_loaded();
+    assert!(
+        tool.evidence.exchange().target.is_some(),
+        "HARNESS ERROR: row 31 is not loaded"
+    );
+    let shown = tool.shown_exchange();
+    assert!(shown.request.is_some());
+    assert_eq!(shown.target, None);
+    let menu = tool.context_menu(&MenuTarget::Keyboard).expect("a menu");
+    let copy = menu.item(&Action::CopyAsCurl).expect("a copy row");
+    assert_eq!(copy.disabled, None);
+}
+
+/// The status line keeps every other hint of the pane.
+#[test]
+fn a_leak_keeps_the_hints_that_send_nothing() {
+    let shown = |tool: &Scanner| -> Vec<&'static str> {
+        tool.hints()
+            .iter()
+            .filter(|h| tool.hint_enabled(&h.action))
+            .map(|h| h.verb)
+            .collect()
+    };
+    let mut tool = leak_selected();
+    tool.apply_passive_issue(shop(), hsts());
+    tool.settle_selection();
+    assert!(
+        tool.third_party_selected(),
+        "HARNESS ERROR: the leak is not selected"
+    );
+    assert_eq!(shown(&tool), ["detail", "mark to compare", "finding"]);
+    let _ = tool.panes.set_focus(DETAIL);
+    assert_eq!(shown(&tool), ["request"]);
+    // The other issue's request may be sent.
+    let mut other = passive_selected();
+    let _ = other.panes.set_focus(ISSUES);
+    assert!(shown(&other).contains(&"recast"));
+}
+
+/// The Seen card gives the page as the page: the request went elsewhere.
+#[test]
+fn the_seen_card_of_a_leak_names_the_page_and_says_why_it_was_read() {
+    let screen = draw_tool(&leak_selected(), 140, 40);
+    for want in [
+        "Seen in #31 · page https://shop.test · request",
+        "An in-scope page caused this request to a host out of scope.",
+    ] {
+        assert!(screen.contains(want), "seen card: no `{want}`:\n{screen}");
+    }
+    let screen = draw_tool(&passive_selected(), 140, 40);
+    assert!(
+        screen.contains("Seen in #31 · https://shop.test · response"),
+        "seen card: another issue names its host:\n{screen}"
+    );
+}
+
+/// A passive title may hold what the target wrote (a host, a parameter's
+/// name): the tree marks it as the target's text. A scan's stays HEXE's.
+#[test]
+fn a_passive_title_is_target_text_in_the_tree() {
+    let tree =
+        |tool| super::tree::snapshot_of(&lens_app_with(tool, 120, 40).state).expect("a tree");
+    let leak = tree(leak_selected());
+    for want in [
+        format!("ListItem «{LEAK}»"),
+        format!("«Issues (1) · {LEAK}»"),
+    ] {
+        assert!(leak.contains(&want), "no `{want}` in:\n{leak}");
+    }
+    let both = tree(mixed());
+    for want in ["ListItem \"Reflected input\"", "ListItem «HSTS missing»"] {
+        assert!(both.contains(want), "no `{want}` in:\n{both}");
+    }
+}
+
+/// The actions of the enabled rows of `entries`, open submenus included.
+fn enabled(entries: &[Entry]) -> Vec<Action> {
+    let mut out = Vec::new();
+    for e in entries.iter().filter(|e| e.enabled()) {
+        match e {
+            Entry::Item(i) => out.push(i.action.clone()),
+            Entry::Submenu(s) => out.extend(enabled(&s.entries)),
+            Entry::Separator | Entry::Header(_) => {}
+        }
+    }
+    out
+}
+
+/// True when `a` opens or starts something aimed at the host of the request
+/// its menu is for. A pivot counts unless it is known to only show things, so
+/// a new kind fails here until somebody has looked at it.
+fn aims_a_request(a: &Action) -> bool {
+    use hexe_core::graph::PivotAction as P;
+    match a {
+        Action::SendToRecast
+        | Action::SendToRitual
+        | Action::QuickCast
+        | Action::SendUrlToRecast { .. }
+        | Action::Scanner(ScannerCmd::Rerun | ScannerCmd::RerunEdit) => true,
+        Action::Pivot(p) => !matches!(
+            **p,
+            P::FilterHistory(_)
+                | P::FocusNode(_)
+                | P::OpenFinding(_)
+                | P::ShowInTraffic(_)
+                | P::SendToScry(_)
+                | P::OpenInTransmuter(_)
+        ),
+        _ => false,
+    }
+}
+
+/// Opens the context menu, waits until the request's pivots are in it, and
+/// checks it and the Space menu's rows; then the key.
+async fn nothing_sends_from_here(app: &mut App, rig: &mut RealEngine, at: &str) {
+    app.act(Action::ContextMenu);
+    app.wait_for_screen(rig, "requests to cdn.other.test").await;
+    let Some(crate::app::Overlay::Menu(open)) = &app.state.overlay else {
+        panic!("{at}: no menu is open:\n{}", app.screen());
+    };
+    let space = app.state.selection_menu().expect("the Space menu's rows");
+    let screen = app.screen();
+    for name in ["Send to Recast", "Send to Ritual"] {
+        assert!(screen.contains(name), "{at}: {name} is cut:\n{screen}");
+    }
+    for (name, menu) in [("context menu", open), ("Space menu", &space)] {
+        for a in [Action::SendToRecast, Action::SendToRitual] {
+            let row = menu
+                .item(&a)
+                .unwrap_or_else(|| panic!("{at}, {name}: no {a:?} row"));
+            assert_eq!(row.disabled, Some(THIRD_PARTY_ROW), "{at}, {name}: {a:?}");
+        }
+        let mut sends = enabled(menu.entries());
+        sends.retain(aims_a_request);
+        assert!(sends.is_empty(), "{at}, {name} offers {sends:?}");
+    }
+    app.state.toast = None;
+    app.keys("esc ctrl+r");
+    assert_eq!(app.toast(), THIRD_PARTY_NOT_SENT, "{at}");
+    assert_eq!(
+        app.state.bench().first(),
+        Some(&(ToolId::Recast, 0)),
+        "{at}: a Recast tab"
+    );
+}
+
+/// F2 / S1 of the SR8.a review: from the recorded row to the menus, with the
+/// graph's pivots of the request folded in. A pivot sends too, and the app
+/// leaves it out only where the tool's menu lists the same send.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_menu_of_a_leak_can_aim_a_request_at_the_third_party() {
+    use hexe_core::history::{NewEntry, ToolSource};
+    use hexe_core::http::HttpMessage;
+    use hexe_core::scope::{Scope, ScopeRule};
+
+    let mut rig = RealEngine::start().await;
+    let handle = rig.engine.handle();
+    handle
+        .scope()
+        .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
+    let key = ["0f3a9c2e7b1d4f6a", "8c0e2b4d6f8a1c3e"].concat();
+    let request = format!(
+        "GET /w.js HTTP/1.1\r\nHost: cdn.other.test\r\n\
+         Referer: https://shop.test/?api_key={key}\r\n\r\n"
+    );
+    handle
+        .history()
+        .expect("history")
+        .insert(vec![NewEntry::new(
+            ToolSource::Proxy,
+            Target::new(Scheme::Https, "cdn.other.test", 443),
+            HttpMessage::request(request.into_bytes()),
+            Some(HttpMessage::response(b"HTTP/1.1 200 OK\r\n\r\n".to_vec())),
+        )])
+        .await
+        .expect("insert");
+    let leak = rig
+        .wait_for(
+            "the leak",
+            |n| matches!(n, EngineNotice::PassiveIssue { issue, .. } if issue.name == LEAK),
+        )
+        .await;
+
+    let mut app = App::sized(140, 50);
+    app.attach(&rig);
+    app.act(Action::SelectTab(ToolId::Scanner.tab()));
+    app.notice(leak);
+    let at = |app: &App| {
+        let tool = app
+            .state
+            .tools
+            .get(ToolId::Scanner.index())
+            .and_then(|t| t.as_any())
+            .and_then(|a| a.downcast_ref::<Scanner>())
+            .expect("the Scanner");
+        (tool.panes.focus(), tool.evidence.loaded().is_some())
+    };
+
+    // Detail before Issues: only arriving in Issues loads the request.
+    app.act(Action::FocusPrev);
+    assert_eq!(at(&app), (DETAIL, false), "HARNESS ERROR: {}", app.screen());
+    nothing_sends_from_here(&mut app, &mut rig, "detail, not loaded").await;
+
+    app.act(Action::FocusPrev);
+    app.wait_for_screen(&mut rig, "Referer: https://shop.test")
+        .await;
+    assert_eq!(at(&app), (ISSUES, true), "HARNESS ERROR: {}", app.screen());
+    nothing_sends_from_here(&mut app, &mut rig, "issues").await;
+
+    app.act(Action::FocusNext);
+    assert_eq!(at(&app), (DETAIL, true), "HARNESS ERROR: {}", app.screen());
+    nothing_sends_from_here(&mut app, &mut rig, "detail, loaded").await;
+
+    rig.shutdown(std::time::Duration::from_secs(3)).await;
+}
+
+/// Its finding is the in-scope page's and does not copy the exchange.
+#[test]
+fn a_third_party_finding_names_the_row_and_copies_no_bytes() {
+    use crate::tools::findings::source::SourceExchange;
+    use crate::tools::Sources as _;
+    let tool = leak_selected();
+    let src = tool.finding_source().expect("source");
+    assert_eq!(src.target, shop());
+    assert_eq!(src.highlight, None);
+    let SourceExchange::Paired { row: None, extra } = &src.exchange else {
+        panic!("the exchange is pinned: {:?}", src.exchange);
+    };
+    assert_eq!(extra.len(), 1);
+    // Any other passive issue still pins its row.
+    let src = passive_selected().finding_source().expect("source");
+    assert_eq!(src.exchange, SourceExchange::History(HistoryId(31)));
 }

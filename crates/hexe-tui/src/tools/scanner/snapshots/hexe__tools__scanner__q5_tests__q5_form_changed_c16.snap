@@ -24,22 +24,22 @@ expression: "app.styled_at(crate::theme::Depth::C16)"
     · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-33 text | 33-34 @surface | 34-70 text_muted@surface | 70-71 border_focus@surface | 71-77 border
          ┃▸ Max requests     5  ▎ was 40                              ┃
     · 9-10 border_focus@surface | 10-12 text r | 12-29 text_muted@surface r | 29-30 text r | 30-32 @surface r | 32-34 warn@surface r | 34-70 text_muted@surface r | 70-71 border_focus@surface
+         ┃  Delay            0 ms                                     ┃
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-33 text | 33-70 @surface | 70-71 border_focus@surface
+         ┃  Jitter           ± 0 ms                                   ┃
+    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-35 text | 35-70 @surface | 70-71 border_focus@surface
          ┃  Calibrate        on  2 control samples                    ┃
     · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-50 text | 50-70 @surface | 70-71 border_focus@surface
          ┃  Shared cookies   on                                       ┃
     · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-31 text | 31-70 @surface | 70-71 border_focus@surface
-         ┃  Target           http://127.0.0.1:9000  in scope          ┃
-    · 9-10 border_focus@surface | 12-29 text_muted@surface | 29-50 text | 50-52 @surface | 52-70 text_muted@surface | 70-71 border_focus@surface
-         ┃                                                            ┃
-    · 9-71 border_focus@surface
-─ Ran · #┃  Changed fields are marked. The first run stays listed.    ┃─────────
-    · 0-9 border | 9-12 border_focus@surface | 12-70 text_muted@surface | 70-71 border_focus@surface | 71-80 border
+─ Ran · #┃  Target           http://127.0.0.1:9000  in scope          ┃─────────
+    · 0-9 border | 9-10 border_focus@surface | 12-29 text_muted@surface | 29-50 text | 50-52 @surface | 52-70 text_muted@surface | 70-71 border_focus@surface | 71-80 border
 Result   ┃                                                            ┃
     · 0-6 border | 9-71 border_focus@surface
-Request  ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃
-    · 0-7 border | 9-12 border_focus@surface | 12-19 accent@surface br | 19-21 @surface | 21-38 text | 38-40 @surface | 40-50 text | 50-70 @surface | 70-71 border_focus@surface
-Point    ┃                                                            ┃
-    · 0-5 border | 9-71 border_focus@surface
+Request  ┃                                                            ┃
+    · 0-7 border | 9-71 border_focus@surface
+Point    ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃
+    · 0-5 border | 9-12 border_focus@surface | 12-19 accent@surface br | 19-21 @surface | 21-38 text | 38-40 @surface | 40-50 text | 50-70 @surface | 70-71 border_focus@surface
 Check    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 0-5 border | 9-71 border_focus@surface
 Recipe         none

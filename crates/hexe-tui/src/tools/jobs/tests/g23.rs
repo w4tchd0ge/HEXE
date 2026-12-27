@@ -87,7 +87,10 @@ fn run(j: &mut Jobs, port: &FakePort, d: &Dialog) -> Vec<String> {
 fn g23_nmap_edit_previews_what_the_confirm_shows_and_runs() {
     let port = FakePort::new(Arc::new(AlwaysAllow));
     let (mut j, d) = confirm(&port, 0, "10.0.0.5");
-    assert_eq!(d.message[0], "nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.5");
+    assert_eq!(
+        d.message[0],
+        "nmap -sV -T4 --top-ports 1000 -v --stats-every 2s -oX '{output_file}' 10.0.0.5"
+    );
     edit(&mut j, &d);
     // The dialog starts from the run as shown.
     assert_eq!(preview(&j).join(" "), d.message[0]);
@@ -101,7 +104,7 @@ fn g23_nmap_edit_previews_what_the_confirm_shows_and_runs() {
     let words = preview(&j);
     assert_eq!(
         words.join(" "),
-        "nmap -sV -O -T4 --top-ports 1000 -oX - 10.0.0.5"
+        "nmap -sV -O -T4 --top-ports 1000 -v --stats-every 2s -oX '{output_file}' 10.0.0.5"
     );
     let d2 = once(&mut j, &port);
     assert_eq!(d2.message[0], words.join(" "));
@@ -114,7 +117,11 @@ fn g23_nmap_edit_previews_what_the_confirm_shows_and_runs() {
         port.submitted.borrow().is_empty(),
         "nothing runs before Run"
     );
-    assert_eq!(run(&mut j, &port, &d2), words);
+    // The confirm shows the command quoted for a shell; the job gets the
+    // words themselves. Read back as a shell reads it, it is what runs.
+    let shown = hexe_core::actions::split_words(&d2.message[0]).expect("a command line");
+    assert!(shown.contains(&"{output_file}".to_owned()), "{shown:?}");
+    assert_eq!(run(&mut j, &port, &d2), shown);
 }
 
 #[test]
@@ -256,6 +263,7 @@ fn ffuf_job(service: bool, tool: &str, parsed: Vec<Discovery>) -> (Jobs, FakePor
         argv_redacted: vec![tool.into()],
         output: Vec::new(),
         parsed,
+        fresh: Vec::new(),
         transcript: Vec::new(),
         spec: None,
     };

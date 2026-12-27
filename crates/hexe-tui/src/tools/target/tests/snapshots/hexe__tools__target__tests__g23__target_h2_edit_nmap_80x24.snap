@@ -21,8 +21,8 @@ expression: app.screen()
  ┃ [any other options, as you would type them                               ] ┃ 
  ┃ Service versions (-sV): Probes each open port for the service name and ve… ┃ 
  ┃ ── Command ─────────────────────────────────────────────────────────────── ┃ 
- ┃ /usr/bin/nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test         ┃ 
+ ┃ /usr/bin/nmap -sV -T4 --top-ports 1000 --stats-every 2s -oX                ┃ 
+ ┃ '{output_file}' 192.0.2.0/24 app.test                                      ┃ 
  ┃                      [ Reset ]  [ Once ]  [ Cancel ]                       ┃ 
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-                                                                                
  www.example │ Intercept off

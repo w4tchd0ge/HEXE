@@ -35,6 +35,7 @@ use super::{window, Panel, State, Transmuter, TxView};
 use crate::action::Action;
 use crate::keymap::Context;
 pub(crate) use crate::tools::lens_tree::Nodes;
+use crate::ui::roles::message::find;
 
 /// The resolve table as the builder grows it.
 pub(crate) type Resolve = Vec<(NodeId, ActionName, Action)>;
@@ -140,6 +141,8 @@ fn button_key(cmd: PanelCmd) -> &'static str {
         PanelCmd::Smart => "smart",
         PanelCmd::Remove => "remove",
         PanelCmd::Focus => "focus",
+        // The find bar's nodes have the role's own keys.
+        PanelCmd::Find(_) => "find",
     }
 }
 
@@ -156,6 +159,7 @@ fn button_label(cmd: PanelCmd) -> &'static str {
         PanelCmd::Smart => "Smart decode",
         PanelCmd::Remove => "Remove transform",
         PanelCmd::Focus => "Show panel",
+        PanelCmd::Find(cmd) => cmd.meta().1,
     }
 }
 
@@ -287,7 +291,8 @@ fn panel(
     if p.view() != PanelView::Text {
         state |= NodeState::READ_ONLY;
     }
-    if focused {
+    // A field of the find bar has the keys: the bar's node is the focus.
+    if focused && !p.typing() {
         state |= NodeState::FOCUSED;
     }
     if matches!(p.state(), State::Pending) {
@@ -306,7 +311,12 @@ fn panel(
         .unwrap_or(full);
     let mut node = NodeSpec::new(panel_key(i), role, TreeText::hexe(name))
         .state(state)
-        .context(ctx(Context::Editor));
+        // While a field of the find bar is typed in, the keys are its.
+        .context(ctx(if focused && p.typing() {
+            Context::TextInput
+        } else {
+            Context::Editor
+        }));
     if !rest.is_empty() {
         node = node.value(TreeText::hexe(rest));
     }
@@ -352,6 +362,19 @@ fn panel(
         toolbar = toolbar.child(b);
     }
     node = node.child(toolbar);
+    if p.barred() {
+        for c in find::nodes(
+            p.find(),
+            &p.meta(),
+            id,
+            focused,
+            find::Side::Panel(u8::try_from(i).unwrap_or(u8::MAX)),
+            p.editable(),
+            resolve,
+        ) {
+            node = node.child(c);
+        }
+    }
     if i > 0 {
         let a = act(
             resolve,

@@ -3,10 +3,10 @@ source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Signals ▾ oracle ▾  │ Interactions 0 ▾ · oracle.example:8080 ! http ✓ [ Poll ] 
- Payload  none yet · Alt+C copies a new one                        [ Copy new ] 
-─ Interactions ─────────────────────────────────────────────────────────────────
-dns http smtp  payload:all                                                      
+ Signals ▾ oracle.example:8080 ! plain http ✓ 22:23:32 UTC [ Poll now ]         
+                                                                                
+                                                                                
+                                                                                
                                                                                 
            ┏ Turn on Oracle? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
            ┃                                                        ┃           
@@ -16,12 +16,12 @@ dns http smtp  payload:all
            ┃  and of their DNS resolvers, and full HTTP requests    ┃           
            ┃  and SMTP sessions. Test only systems you are          ┃           
            ┃  authorised to test.                                   ┃           
-─ Interacti┃        Tab, Enter turns it on · Esc keeps it off       ┃───────────
+           ┃        Tab, Enter turns it on · Esc keeps it off       ┃           
            ┃                                                        ┃           
            ┃             [ Turn on ]   [ Keep it off ]              ┃           
            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
-                             No interaction selected                            
-                           Select one in Interactions                           
+                                                                                
+                                                                                
                                                                                 
                                                                                 
                                                                                 

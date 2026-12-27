@@ -530,6 +530,20 @@ impl WsView {
         Ok(())
     }
 
+    /// The one-line text field with the keys.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if self.panes.focus() == TABLE {
+            return self.input.as_mut().map(|f| TextField::new(f, help::SEARCH));
+        }
+        let id = self.selected?;
+        self.loaded
+            .as_mut()
+            .filter(|l| l.record.summary.id == id)?
+            .pane
+            .text_field()
+    }
+
     /// Focus chain of `pane`.
     pub fn pane_chain(&self, pane: usize) -> Vec<Context> {
         let mut chain = match pane {

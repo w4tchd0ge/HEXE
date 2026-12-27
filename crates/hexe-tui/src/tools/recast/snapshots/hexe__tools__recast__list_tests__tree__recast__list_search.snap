@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/list_tests.rs
+assertion_line: 550
 expression: "crate::tree::snapshot(&t)"
 ---
 Window "HEXE" #root
@@ -28,11 +29,12 @@ Window "HEXE" #root
         Button "Group…" {recast.group_dialog "Group…" secondary} #group
         Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
-      Split "Request | Response" = "auto (by width)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by width)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
+      Split "Request | Response" = "auto (by size)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by size)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, recast.layout_single "Recast layout: one at a time" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
         RequestView(editable) "Request" = «DELETE /api/session HTTP/1.1 · 68 B» [focusable] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
           TabList "View" #view
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "pretty" [focusable] {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
             Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
           SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
           Status "Size" = "68 B" #size
@@ -41,6 +43,7 @@ Window "HEXE" #root
           TabList "View" #view
             Tab "raw" [focusable, selected] {render.raw "Show raw response" primary agent=read} #raw
             Tab "decoded" [focusable] {mouse.response_decoded "Response view: decoded" primary agent=read} #decoded
+            Tab "pretty" [focusable] {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
             Tab "render" [focusable] {render.show "Show rendered response" primary agent=read} #render
           DescriptionList "Headers" count=1@0 #headers
             Term "Header" = «Content-Length» #ordinal:0

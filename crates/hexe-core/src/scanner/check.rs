@@ -194,6 +194,11 @@ pub struct RunOverrides {
     /// Steps share one cookie jar (a step's `no_cookie_jar` still wins).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_cookies: Option<bool>,
+    /// Send pacing for the whole scan run (RT1): a base inter-request delay
+    /// plus optional jitter, shared with Ritual through
+    /// [`crate::send::Throttle`]. `None` or an off throttle paces nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub throttle: Option<crate::send::Throttle>,
 }
 
 impl RunOverrides {
@@ -2979,6 +2984,68 @@ const BUILTIN_CHECKS: &[(&str, &str)] = &[
     (
         "http-methods-probe.toml",
         include_str!("checks/http-methods-probe.toml"),
+    ),
+    // SR3 injection signal family (roadmap §5 M3): error-dialect signal
+    // checks whose in-box probes are minimal non-destructive syntax
+    // breakers (user decision 2026-12-22); working exploit strings stay
+    // user-supplied. The rest of the family follows in their own items.
+    (
+        "ldap-injection-signal.toml",
+        include_str!("checks/ldap-injection-signal.toml"),
+    ),
+    // `command-injection-signal` (active): the time + OAST + error-lead
+    // detection set (SR3 payload policy, 2026-12-26). Time-based and
+    // OAST-using, so (like `time-delay`) it is NOT in any default-on profile —
+    // started deliberately from the insertion dropdown. Its aggressive,
+    // metacharacter-heavy sibling is `command-injection-intrusive` (off by
+    // default via the intrusive gate).
+    (
+        "command-injection-signal.toml",
+        include_str!("checks/command-injection-signal.toml"),
+    ),
+    (
+        "command-injection-intrusive.toml",
+        include_str!("checks/command-injection-intrusive.toml"),
+    ),
+    (
+        "xpath-injection-signal.toml",
+        include_str!("checks/xpath-injection-signal.toml"),
+    ),
+    (
+        "crlf-response-splitting.toml",
+        include_str!("checks/crlf-response-splitting.toml"),
+    ),
+    (
+        "ssti-expression-eval.toml",
+        include_str!("checks/ssti-expression-eval.toml"),
+    ),
+    (
+        "ssti-error-signal.toml",
+        include_str!("checks/ssti-error-signal.toml"),
+    ),
+    (
+        "deserialization-signal.toml",
+        include_str!("checks/deserialization-signal.toml"),
+    ),
+    (
+        "negative-value-accepted.toml",
+        include_str!("checks/negative-value-accepted.toml"),
+    ),
+    (
+        "xxe-file-read.toml",
+        include_str!("checks/xxe-file-read.toml"),
+    ),
+    (
+        "web-cache-deception.toml",
+        include_str!("checks/web-cache-deception.toml"),
+    ),
+    (
+        "graphql-get-mutation.toml",
+        include_str!("checks/graphql-get-mutation.toml"),
+    ),
+    (
+        "ssrf-internal-reach.toml",
+        include_str!("checks/ssrf-internal-reach.toml"),
     ),
 ];
 

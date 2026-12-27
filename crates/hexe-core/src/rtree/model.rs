@@ -115,6 +115,12 @@ impl RootKind {
         }
     }
 
+    /// Whether a listing of this kind prints a file's exact size (nxc
+    /// rounds an export's: `1.5KB`).
+    pub fn exact_sizes(self) -> bool {
+        matches!(self, Self::SmbShare | Self::Ftp)
+    }
+
     /// [`Self::noun`] for several.
     pub fn nouns(self) -> &'static str {
         match self {

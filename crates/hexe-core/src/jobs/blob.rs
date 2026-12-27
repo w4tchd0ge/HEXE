@@ -160,4 +160,41 @@ mod tests {
         }
         assert_eq!(read_lines(&buf), lines, "empty lines keep their tag");
     }
+
+    proptest::proptest! {
+        #[test]
+        fn any_bytes_round_trip(
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..2048),
+            repeat in 1usize..5,
+        ) {
+            let bytes = bytes.repeat(repeat);
+            let (blob, codec) = pack(&bytes);
+            proptest::prop_assert_eq!(unpack(&blob, codec, usize::MAX), Ok(bytes));
+        }
+
+        /// The database is a file someone else may have written.
+        #[test]
+        fn a_damaged_blob_never_panics_and_stays_capped(
+            text in "[a-c\n]{64,512}",
+            at in proptest::prelude::any::<proptest::sample::Index>(),
+            byte in proptest::prelude::any::<u8>(),
+        ) {
+            let (mut blob, codec) = pack(text.as_bytes());
+            let i = at.index(blob.len());
+            blob[i] = byte;
+            if let Ok(out) = unpack(&blob, codec, 100) {
+                proptest::prop_assert!(out.len() <= 100);
+            }
+        }
+
+        #[test]
+        fn a_damaged_transcript_never_panics(
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+        ) {
+            for (i, l) in read_lines(&bytes).iter().enumerate() {
+                proptest::prop_assert_eq!(l.seq, i as u64);
+                proptest::prop_assert!(!l.text.contains('\n'));
+            }
+        }
+    }
 }

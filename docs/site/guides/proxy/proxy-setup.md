@@ -58,6 +58,29 @@ What the proxy does without any setting:
 | Size limits | A request head over 256 KiB gets `431`. Bodies up to 64 MiB are buffered; larger ones are streamed and recorded cut. Idle browser connections close after 60 seconds; at most 128 HTTP/2 streams run per connection. None of this is configurable. |
 | Slow answers | A request still waiting for the server gets its Traffic row after 300 ms. A row still waiting when you quit is closed as `interrupted: hexe closed before the answer arrived`. |
 
+## Send HEXE's traffic through another proxy
+
+1. Open Settings › Upstream proxy.
+2. Set **HTTP targets**, **HTTPS targets** or both, for example `http://127.0.0.1:3128` or `socks5://me@127.0.0.1:1080`.
+3. If the address has a user name, select its row under **Passwords** and type the password. It is kept in the system keychain.
+4. Use **[ Test the proxies ]**. It connects to the proxies only, never to a target.
+5. For hosts that need another way, use **+ add rule**: `*.corp.test direct`, or `10.0.0.0/8 socks5://jump.test:1080`. The first rule that matches wins.
+6. If a rule is for an address or a network, decide about names too: HEXE does not look them up, so a name that no rule matches is refused instead of going direct. Add a rule for the name, or `* direct` as the last rule.
+
+The top bar shows `via proxy` while a proxy is set, and `proxy failed` after an attempt that failed. If the proxy fails, the request fails; HEXE never connects directly instead. If the proxy refuses your login, HEXE does not send it again, because repeated wrong logins can lock your account: the browser gets an error page, and a Ritual attack or a scan pauses. Correct the login, then resume the attack; the scan goes on by itself. To try the same login once more, press Test in Settings › Upstream proxy. Oracle, the Apprentice's model, plugins and tools such as nmap and ffuf do not use it. Loopback targets go direct unless a rule matches them.
+
+:::note
+The proxy looks up the target's name, so HEXE's browser cannot check which address it leads to and refuses host names. **Allow unchecked names** lets them through.
+:::
+
+:::note
+An HTTP proxy replaces the `Host` of a plain `http` request. HEXE sends a request with any other `Host` than the target's through a tunnel (`CONNECT`), so the target gets what you see. Some proxies allow tunnels to port 443 only; such a request then fails with an error. SOCKS5 has no such limit.
+:::
+
+:::caution
+While **Verify upstream TLS** is off (the default), whoever runs the proxy can read your HTTPS traffic. Turn it on in Settings › Proxy if you do not trust the proxy.
+:::
+
 ## Next
 
 - [Install the CA certificate](/docs/guides/proxy/ca-certificate)

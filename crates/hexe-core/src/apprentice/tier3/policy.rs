@@ -81,7 +81,7 @@ use std::time::SystemTime;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
-use crate::apprentice::handoff::{Asked, HandoffLog};
+use crate::apprentice::handoff::{Asked, DenyReason, HandoffLog};
 use crate::apprentice::role::{MemoryMode, Role};
 use crate::apprentice::tools::{
     is_mutating_method, AddNoteArgs, ApprenticeTools, CanaryArgs, CanaryDigest, CheckOutcome,
@@ -654,6 +654,14 @@ pub enum ApprovalOp {
         /// `true` approves them, `false` denies them.
         approve: bool,
     },
+    /// Deny a set of parked sends without an answer of the operator, naming
+    /// what happened instead (the window was hidden, HEXE quits).
+    DenyFor {
+        /// The approval ids.
+        ids: Vec<u64>,
+        /// Why.
+        reason: DenyReason,
+    },
     /// Add a per-run [`AllowAlways`] rule (future matching sends skip the
     /// prompt). Does **not** retroactively release already-parked sends — the
     /// operator decides those explicitly.
@@ -706,9 +714,18 @@ struct State {
 #[derive(Debug)]
 struct Parked {
     request: ApprovalRequest,
-    /// Sending `true` releases the send; dropping this (evict/shutdown) or
-    /// sending `false` denies it (fail-closed).
-    decided: Option<oneshot::Sender<bool>>,
+    /// Only [`Answer::Approved`] releases the send; dropping this (shutdown)
+    /// denies it like a [`Answer::Denied`] (fail-closed).
+    decided: Option<oneshot::Sender<Answer>>,
+}
+
+/// The answer a parked send gets. A closed channel means the run stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    /// The operator approved it: it goes on to the cage.
+    Approved,
+    /// It is not sent, and why ([`DenyReason::User`]: the operator said no).
+    Denied(DenyReason),
 }
 
 /// The next approval id, unique for the whole process (never `0`, which a
@@ -825,11 +842,11 @@ impl AutonomyPolicy {
     }
 
     /// Parks `desc` and returns the receiver the awaiting send blocks on. The
-    /// receiver resolves `Ok(true)` on approval, and **anything else is a deny**
-    /// (fail-closed): `Ok(false)`, a dropped sender (evict / shutdown), or a
-    /// closed channel. A stopped run returns an already-closed receiver. When the
+    /// receiver resolves to [`Answer::Approved`] on approval, and **anything else
+    /// is a deny** (fail-closed): [`Answer::Denied`] or a closed channel
+    /// (shutdown). A stopped run returns an already-closed receiver. When the
     /// queue is full the oldest parked send is evicted (denied) first.
-    pub fn park(&self, desc: &ProbeDescriptor) -> oneshot::Receiver<bool> {
+    pub fn park(&self, desc: &ProbeDescriptor) -> oneshot::Receiver<Answer> {
         self.park_with(desc, &PreflightReport::default()).1
     }
 
@@ -841,7 +858,7 @@ impl AutonomyPolicy {
         &self,
         desc: &ProbeDescriptor,
         report: &PreflightReport,
-    ) -> (u64, oneshot::Receiver<bool>) {
+    ) -> (u64, oneshot::Receiver<Answer>) {
         let (tx, rx) = oneshot::channel();
         let id;
         {
@@ -852,8 +869,9 @@ impl AutonomyPolicy {
             }
             if s.pending.len() >= MAX_PENDING_APPROVALS {
                 // Fail-closed: deny the oldest to make room.
-                let evicted = s.pending.remove(0);
-                drop(evicted); // its sender drops → that send reads a deny
+                if let Some(tx) = s.pending.remove(0).decided {
+                    let _ = tx.send(Answer::Denied(DenyReason::QueueFull));
+                }
             }
             id = next_approval_id();
             let shown = if report.detail.is_empty() {
@@ -919,7 +937,7 @@ impl AutonomyPolicy {
 
     /// Resolves one parked send. Returns whether a parked send with that id was
     /// found.
-    fn resolve(&self, id: u64, approve: bool) -> bool {
+    fn resolve(&self, id: u64, answer: Answer) -> bool {
         {
             let mut s = self.lock();
             let Some(pos) = s.pending.iter().position(|p| p.request.id == id) else {
@@ -928,7 +946,7 @@ impl AutonomyPolicy {
             let mut parked = s.pending.remove(pos);
             if let Some(tx) = parked.decided.take() {
                 // A closed receiver (the send gave up) is fine: ignore the error.
-                let _ = tx.send(approve);
+                let _ = tx.send(answer);
             }
         }
         self.fire_change();
@@ -938,19 +956,32 @@ impl AutonomyPolicy {
     /// Approves one parked send (it proceeds to the cage). Returns `false` if no
     /// such parked send exists.
     pub fn approve(&self, id: u64) -> bool {
-        self.resolve(id, true)
+        self.resolve(id, Answer::Approved)
     }
 
     /// Denies one parked send (not sent). Returns `false` if no such parked send
     /// exists.
     pub fn deny(&self, id: u64) -> bool {
-        self.resolve(id, false)
+        self.resolve(id, Answer::Denied(DenyReason::User))
     }
 
     /// Approves (`approve = true`) or denies a batch of parked sends; returns how
     /// many were found and resolved.
     pub fn batch(&self, ids: &[u64], approve: bool) -> usize {
-        ids.iter().filter(|id| self.resolve(**id, approve)).count()
+        let answer = if approve {
+            Answer::Approved
+        } else {
+            Answer::Denied(DenyReason::User)
+        };
+        ids.iter().filter(|id| self.resolve(**id, answer)).count()
+    }
+
+    /// Denies parked sends for a `reason` other than an answer of the operator
+    /// (the window that showed them went away); returns how many were waiting.
+    pub fn deny_for(&self, ids: &[u64], reason: DenyReason) -> usize {
+        ids.iter()
+            .filter(|id| self.resolve(**id, Answer::Denied(reason)))
+            .count()
     }
 
     /// Denies **every** parked send (fail-closed bulk action); returns how many.
@@ -962,7 +993,7 @@ impl AutonomyPolicy {
         let n = drained.len();
         for mut parked in drained {
             if let Some(tx) = parked.decided.take() {
-                let _ = tx.send(false);
+                let _ = tx.send(Answer::Denied(DenyReason::User));
             }
         }
         if n > 0 {
@@ -1008,6 +1039,9 @@ impl AutonomyPolicy {
             }
             ApprovalOp::ApprovalBatch { ids, approve } => {
                 self.batch(&ids, approve);
+            }
+            ApprovalOp::DenyFor { ids, reason } => {
+                self.deny_for(&ids, reason);
             }
             ApprovalOp::AllowAlways(rule) => self.allow_always(rule),
             ApprovalOp::ClearRules => {
@@ -1055,11 +1089,12 @@ pub struct PolicyFacade<R> {
 enum Waited {
     /// The operator approved it.
     Approved,
-    /// The operator denied it.
-    Denied,
-    /// The run stopped, or the full queue evicted it.
+    /// It was denied, and why.
+    Denied(DenyReason),
+    /// The run stopped.
     Stopped,
-    /// The operator cancelled the work item it belongs to.
+    /// The work item it belongs to was cancelled (by the operator, or
+    /// because it took too long).
     Cancelled,
 }
 
@@ -1068,12 +1103,20 @@ impl Waited {
     fn reason(self, what: &str) -> String {
         match self {
             Self::Approved => String::new(),
-            Self::Denied => format!("the operator denied the {what}"),
-            Self::Stopped => format!(
-                "the {what} was not approved before the run stopped (or the queue was full)"
-            ),
+            Self::Denied(DenyReason::User) => format!("the operator denied the {what}"),
+            Self::Denied(DenyReason::WindowHidden) => {
+                format!("the {what} was not approved: the run window was hidden")
+            }
+            Self::Denied(DenyReason::AppClosed) => {
+                format!("the {what} was not approved: HEXE was closed")
+            }
+            Self::Denied(DenyReason::QueueFull) => {
+                format!("the {what} was not approved: too many requests were waiting")
+            }
+            Self::Denied(other) => format!("the {what} was {}", other.label()),
+            Self::Stopped => format!("the {what} was not approved before the run stopped"),
             Self::Cancelled => {
-                format!("the operator cancelled the work item, so the {what} was withdrawn")
+                format!("the work item was cancelled, so the {what} was withdrawn")
             }
         }
     }
@@ -1129,17 +1172,22 @@ impl<R> PolicyFacade<R> {
         // An approve and a cancel both ready at one poll (the operator
         // approved, then cancelled the work item before the worker ran
         // again): the cancel wins, fail-closed. Nothing is sent after
-        // "cancelled by operator".
+        // "cancelled by operator". A stop cancels every token too, and is
+        // named as the stop it is (QA-3082).
         if self
             .cancel
             .as_ref()
             .is_some_and(CancellationToken::is_cancelled)
         {
-            return Waited::Cancelled;
+            return if self.policy.is_stopped() {
+                Waited::Stopped
+            } else {
+                Waited::Cancelled
+            };
         }
         match decided {
-            Some(Ok(true)) => Waited::Approved,
-            Some(Ok(false)) => Waited::Denied,
+            Some(Ok(Answer::Approved)) => Waited::Approved,
+            Some(Ok(Answer::Denied(reason))) => Waited::Denied(reason),
             Some(Err(_)) => Waited::Stopped,
             None => Waited::Cancelled,
         }
@@ -1449,8 +1497,12 @@ impl<F: InnerFacades> InnerFacades for PolicyFacades<F> {
         PolicyFacade::new(self.inner.make(), self.policy.clone())
     }
 
-    fn make_for(&self, cancel: &CancellationToken) -> Self::Tools {
-        PolicyFacade::new(self.inner.make_for(cancel), self.policy.clone())
+    fn make_for(
+        &self,
+        cancel: &CancellationToken,
+        step: Option<&super::store::Intent>,
+    ) -> Self::Tools {
+        PolicyFacade::new(self.inner.make_for(cancel, step), self.policy.clone())
             .with_cancel(cancel.clone())
     }
 }

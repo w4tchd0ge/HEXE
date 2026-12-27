@@ -7,7 +7,7 @@
 //!  POST /api/v1/cart HTTP/1.1
 //!  Cookie: sid=c0ffee1234
 //!  Content-Type: application/json
-//!  +5 Host · User-Agent · Accept · Proxy-Connection · Content-Length
+//!  +4 User-Agent · Accept · Proxy-Connection · Content-Length
 //!  {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
 //!  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
 //!  HTTP/1.1 201 Created
@@ -55,6 +55,7 @@ use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
 use crate::tools::proxy::columns;
 use crate::tools::tab::TabId;
+use crate::ui::roles::message::pair;
 
 /// How long a second click on the selected row waits before it peeks
 /// (UX-03-02): long enough for the double click it may begin (which opens
@@ -63,7 +64,7 @@ use crate::tools::tab::TabId;
 pub const PEEK_CLICK_DELAY: std::time::Duration = std::time::Duration::from_millis(400);
 
 /// Most content rows of the peek (mock 4: 10 at 80×24).
-pub const MAX_ROWS: u16 = 10;
+pub const MAX_ROWS: u16 = 11;
 /// Rows the list keeps: its column header and four rows (U4 review: the
 /// peek shrinks first, so the selected row always has rows around it).
 pub const LIST_MIN: u16 = 5;
@@ -133,6 +134,7 @@ impl Peek {
                     ViewCmd::Raw => "raw",
                     ViewCmd::Hex => "hex",
                     ViewCmd::Decoded => crate::tools::decoded::SWITCH,
+                    ViewCmd::Pretty => PRETTY,
                     ViewCmd::Peek => return None,
                 };
                 Some((label, Action::View(*view), *lit))
@@ -173,7 +175,11 @@ impl Peek {
     }
 }
 
-/// What a request pane of an opened exchange shows (`brief  raw  hex`).
+/// The pretty view's switch item.
+pub const PRETTY: &str = "pretty";
+
+/// What a message pane of an opened exchange shows (`brief  raw  pretty
+/// hex`; brief is the request's).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum MsgView {
     /// The brief view (read-only).
@@ -181,16 +187,19 @@ pub enum MsgView {
     /// The raw bytes (the default in an opened exchange and Recast).
     #[default]
     Raw,
+    /// A JSON or XML body indented; other bodies as raw.
+    Pretty,
     /// A hex dump.
     Hex,
 }
 
 impl MsgView {
     /// The request switch: (label, action, active).
-    pub fn items(self) -> [(&'static str, Action, bool); 3] {
+    pub fn items(self) -> [(&'static str, Action, bool); 4] {
         [
             ("brief", Action::View(ViewCmd::Brief), self == Self::Brief),
             ("raw", Action::View(ViewCmd::Raw), self == Self::Raw),
+            (PRETTY, Action::View(ViewCmd::Pretty), self == Self::Pretty),
             ("hex", Action::View(ViewCmd::Hex), self == Self::Hex),
         ]
     }
@@ -201,13 +210,66 @@ impl MsgView {
             ViewCmd::Brief => Some(Self::Brief),
             ViewCmd::Raw => Some(Self::Raw),
             ViewCmd::Hex => Some(Self::Hex),
+            ViewCmd::Pretty => Some(Self::Pretty),
             // The peek toggle; the decoded view is the response's own
             // switch (`tools::decoded`), handled before this is asked.
             ViewCmd::Peek | ViewCmd::Decoded => None,
         }
     }
+
+    /// What asking for `view` shows from this one: pretty again is raw
+    /// (one press away, as with decoded).
+    pub fn ask(self, view: Self) -> Self {
+        if view == Self::Pretty && self == Self::Pretty {
+            Self::Raw
+        } else {
+            view
+        }
+    }
+
+    /// The view's name (the tutorial's facts).
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Brief => "brief",
+            Self::Raw => "raw",
+            Self::Pretty => PRETTY,
+            Self::Hex => "hex",
+        }
+    }
 }
 
+/// The word after the pretty view was switched on or off in `ed` (`None`:
+/// no message): what is shown, or why the bytes stay as they are.
+pub fn pretty_toast(ed: Option<&Editor>) -> String {
+    use crate::editor::PrettyMiss;
+    let Some(ed) = ed else {
+        return NO_VIEW_TOAST.to_owned();
+    };
+    if !ed.options().pretty {
+        return crate::tools::decoded::OFF_TOAST.to_owned();
+    }
+    match ed.pretty_miss() {
+        // A response's codings are being undone, off the UI thread.
+        Some(PrettyMiss::Coded) if ed.options().read_only => PRETTY_TOAST.to_owned(),
+        Some(miss) => miss.text(),
+        None => PRETTY_TOAST.to_owned(),
+    }
+}
+
+/// `name` with the pretty view's mark while `ed` draws it.
+pub fn pretty_name(name: &str, ed: Option<&Editor>) -> String {
+    if ed.is_some_and(Editor::pretty_shown) {
+        format!("{name} · {PRETTY} view")
+    } else {
+        name.to_owned()
+    }
+}
+
+/// The toast when the pretty view goes on.
+pub const PRETTY_TOAST: &str = "Pretty view · a view, the bytes stay";
+
+/// The toast for `pretty` in the peek.
+pub const PEEK_PRETTY_TOAST: &str = "The peek shows brief or raw · Enter for pretty";
 /// The toast for `hex` in the peek (its switch is `brief  raw`).
 pub const PEEK_HEX_TOAST: &str = "The peek shows brief or raw · Enter for hex";
 /// The toast for a view switch with no message view open.
@@ -232,6 +294,7 @@ pub fn space_rows(
         rows.extend([
             (Action::View(ViewCmd::Brief), "view: brief"),
             (Action::View(ViewCmd::Raw), "view: raw"),
+            (Action::View(ViewCmd::Pretty), "view: pretty"),
             (Action::View(ViewCmd::Hex), "view: hex"),
             (Action::View(ViewCmd::Decoded), "view: decoded"),
         ]);
@@ -239,6 +302,17 @@ pub fn space_rows(
     rows.extend_from_slice(more);
     rows
 }
+
+/// `mark`: the selected row's next highlight colour.
+const HINT_MARK: crate::tools::Hint = crate::tools::Hint::new(
+    Action::History(crate::tools::proxy::actions::HistoryAction::HighlightNext),
+    "mark",
+);
+/// `note`: the selected row's comment.
+const HINT_NOTE: crate::tools::Hint = crate::tools::Hint::new(
+    Action::History(crate::tools::proxy::actions::HistoryAction::Comment),
+    "note",
+);
 
 /// The lens Traffic list's hints (shell.md L12, mock 3: `Enter open ·
 /// v peek · ^R recast`).
@@ -248,6 +322,9 @@ pub const LIST_HINTS: &[crate::tools::Hint] = &[
     // 80x24 (above `^R recast`, `F8 mode`, `F9 points`).
     crate::tools::Hint::new(Action::View(ViewCmd::Peek), "peek").kept(),
     crate::tools::HINT_TO_RECAST,
+    crate::tools::Hint::new(Action::SendToRitual, "ritual"),
+    HINT_MARK,
+    HINT_NOTE,
     crate::tools::HINT_FILTER,
     crate::tools::HINT_PIVOT,
 ];
@@ -259,21 +336,27 @@ pub const LIST_HINTS_PEEKING: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::Confirm, "open"),
     crate::tools::Hint::new(Action::View(ViewCmd::Peek), "close peek").kept(),
     crate::tools::HINT_TO_RECAST,
+    crate::tools::Hint::new(Action::SendToRitual, "ritual"),
+    HINT_MARK,
+    HINT_NOTE,
     crate::tools::HINT_FILTER,
     crate::tools::HINT_PIVOT,
 ];
 
 /// Puts an editor in the mode `view` asks for: hex for [`MsgView::Hex`],
-/// the HTTP view otherwise (brief draws over the same editor).
+/// the HTTP view otherwise (brief draws over the same editor), indented
+/// for [`MsgView::Pretty`].
 pub fn apply_view(ed: &mut Editor, view: MsgView) {
     let mode = if view == MsgView::Hex {
         crate::editor::ViewMode::Hex
     } else {
         crate::editor::ViewMode::Http
     };
+    let pretty = view == MsgView::Pretty;
     let mut opts = ed.options();
-    if opts.mode != mode {
+    if opts.mode != mode || opts.pretty != pretty {
         opts.mode = mode;
+        opts.pretty = pretty;
         ed.set_options(opts);
     }
 }
@@ -387,6 +470,13 @@ pub struct TrafficLens {
     /// stacked forms (the peek, the pair at the bottom); `None` keeps the
     /// form's default.
     pub rows_pct: Option<u16>,
+    /// The last frame showed one message at a time (P14).
+    pub one: bool,
+    /// The Traffic page on the left bar.
+    pub(crate) page: crate::tools::proxy::page::Page,
+    /// What HEXE derived about the request shows as a line over it (else
+    /// one word on its rule).
+    pub derived: bool,
 }
 
 /// Where the lens history view's parts go.
@@ -406,6 +496,34 @@ pub struct LensRects {
     /// Playtest E3: the pair under the list (rules included): `request` │
     /// `response` in it, stacked when narrow.
     pub below: Option<Rect>,
+    /// PT042-A P14: the request and the response do not both fit; the one
+    /// of them that is not empty is shown, the switch in its rule.
+    pub one: bool,
+}
+
+impl LensRects {
+    /// The same parts with one message at a time where the two, one above
+    /// the other, do not fit ([`pair::one_fits`]); `response`: which one.
+    pub fn one_at_a_time(mut self, response: bool) -> Self {
+        let (req, resp) = (self.request, self.response);
+        let stacked = req.area() > 0 && resp.area() > 0 && req.y != resp.y;
+        if !stacked || !pair::one_fits(false, req.height + resp.height) {
+            return self;
+        }
+        let whole = req.union(resp);
+        let none = Rect {
+            width: 0,
+            height: 0,
+            ..whole
+        };
+        (self.request, self.response) = if response {
+            (none, whole)
+        } else {
+            (whole, none)
+        };
+        self.one = true;
+        self
+    }
 }
 
 /// `body` split into request and response at `pct` % of the first: side by
@@ -463,6 +581,7 @@ impl TrafficLens {
         req_pct: u16,
         cols: bool,
         level: crate::shell::levels::Level,
+        page: bool,
     ) -> LensRects {
         use crate::tools::traffic_layout::{self as tl, Form};
         let none = Rect {
@@ -477,6 +596,7 @@ impl TrafficLens {
             response: none,
             column: None,
             below: None,
+            one: false,
         };
         if self.exchange {
             let [request, response] = pair(body, req_pct, cols, none);
@@ -487,7 +607,7 @@ impl TrafficLens {
                 ..only_list
             };
         }
-        match self.layout.form(level) {
+        match self.layout.form_beside(level, page) {
             // U5 (L3, L4): the exchange column previews the selected row
             // beside the list, request above response; E3: at every width
             // with `side`.
@@ -542,13 +662,13 @@ impl TrafficLens {
 
     /// The form the layout takes at the last frame's width level.
     pub fn form(&self) -> crate::tools::traffic_layout::Form {
-        self.layout.form(self.level)
+        self.layout.form_beside(self.level, self.page.on_rail)
     }
 
-    /// True while the pair sits under the list (E3: the bottom layout,
-    /// no exchange opened over it).
+    /// True while the pair sits under the list (E3: the bottom form, no
+    /// exchange opened over it).
     pub fn pair_shown(&self) -> bool {
-        self.layout == crate::tools::traffic_layout::TrafficLayout::Bottom && !self.exchange
+        self.form() == crate::tools::traffic_layout::Form::Bottom && !self.exchange
     }
 
     /// True when an exchange sits beside or under the list at the last
@@ -562,6 +682,15 @@ impl TrafficLens {
     /// frame): the peek key focuses it instead of opening a peek (L8).
     pub fn previewing(&self) -> bool {
         self.preview.is_some() && !self.exchange
+    }
+
+    /// Takes over where the last frame drew the exchange beside or under the
+    /// list. True when it came or went: the line that names it is drawn by
+    /// this, so one more frame is due.
+    pub fn set_preview(&mut self, preview: Option<Rect>) -> bool {
+        let came_or_went = self.preview.is_some() != preview.is_some();
+        self.preview = preview;
+        came_or_went
     }
 
     /// Opens the peek, or closes it when open. `Err` names why it cannot
@@ -627,24 +756,60 @@ pub fn note_columns(hits: &mut HitMap, index: TabId, r: &LensRects, area: Rect, 
     }
 }
 
-/// The exchange header of `summary` (U5, L7): `#id · source · time of
-/// day` (`now` decides today's form), the row's comment right-aligned.
+/// The exchange header of `summary` (U5, L7): `#id · host · time of day`
+/// (`now` decides today's form; another tool than the proxy leads the
+/// host), the row's comment right-aligned.
 pub fn exchange_line(
     summary: &HistorySummary,
     now: SystemTime,
 ) -> crate::shell::exchange_line::ExchangeLine {
     crate::shell::exchange_line::ExchangeLine {
         id: format!("#{}", summary.id.0),
-        source: columns::clean(&summary.source.as_db()),
+        source: from_text(summary),
         time: time_of_day(summary, now),
         comment: summary
             .comment
             .as_deref()
             .map(columns::clean)
             .filter(|c| !c.trim().is_empty()),
+        words: Vec::new(),
         chip: None,
         back: None,
     }
+}
+
+/// Cells of a host's name in an exchange header.
+const HEAD_HOST: u16 = 32;
+
+/// Where the row went and which tool sent it: `shop.test`, `recast ·
+/// shop.test` (the proxy's rows are the rule, so it is not named).
+fn from_text(s: &HistorySummary) -> String {
+    let origin = crate::tools::proxy::lens_list::origin_text(s.scheme, &s.host, s.port);
+    let host = crate::ui::ellipsize(&origin, HEAD_HOST);
+    if s.source == hexe_core::history::ToolSource::Proxy {
+        host
+    } else {
+        format!("{} · {host}", columns::clean(&s.source.as_db()))
+    }
+}
+
+/// What can be done with the shown exchange, as words on its header
+/// (Traffic): each runs the action its key runs.
+pub fn exchange_words() -> Vec<crate::shell::exchange_line::Word> {
+    use crate::shell::exchange_line::Word;
+    use crate::tools::proxy::actions::HistoryAction;
+    [
+        ("→ Recast", Action::SendToRecast),
+        ("→ Ritual", Action::SendToRitual),
+        ("● mark", Action::History(HistoryAction::HighlightNext)),
+        ("note…", Action::History(HistoryAction::Comment)),
+    ]
+    .map(|(label, action)| Word {
+        label,
+        key: None,
+        action,
+    })
+    .to_vec()
 }
 
 /// The exchange header for the shown record (`summary`), or, before one
@@ -661,6 +826,7 @@ pub fn exchange_line_of(
             source: String::new(),
             time: String::new(),
             comment: None,
+            words: Vec::new(),
             chip: None,
             back: None,
         }),
@@ -697,18 +863,20 @@ pub fn resize_rows(r: &LensRects, traffic: &TrafficLens, delta: i32) -> Option<u
     crate::tools::traffic_layout::resize_rows(h, traffic.form(), traffic.rows_pct, delta)
 }
 
-/// The lens list's hints beside the exchange column (mock 1: `Enter open
-/// · ^R recast · ^I ritual · F9 points · . pivot · / filter`): no peek.
+/// The lens list's hints beside or over the exchange: no peek. What a row
+/// gets most often first; they drop from the right.
 pub const LIST_HINTS_WIDE: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::Confirm, "open"),
     crate::tools::HINT_TO_RECAST,
     crate::tools::Hint::new(Action::SendToRitual, "ritual"),
+    HINT_MARK,
+    HINT_NOTE,
+    crate::tools::HINT_FILTER,
     crate::tools::Hint::new(
         Action::Insertion(crate::tools::insertion::InsertionCmd::Toggle),
         "points",
     ),
     crate::tools::HINT_PIVOT,
-    crate::tools::HINT_FILTER,
 ];
 
 /// An exchange pane's hints under the lens, opened or beside the list (U5
@@ -912,11 +1080,15 @@ pub fn rule_time(d: std::time::Duration) -> String {
     }
 }
 
-/// The exchange header (L18 item 4), fullest first: `#11 · proxy ·
+/// The exchange header (L18 item 4), fullest first: `#11 · shop.test ·
 /// 13:46:10 UTC`, then without the time of day, then `#11`.
-pub fn exchange_headers(s: &HistorySummary, now: SystemTime) -> [String; 3] {
+pub fn exchange_headers(s: &HistorySummary, now: SystemTime, host: bool) -> [String; 3] {
     let id = format!("#{}", s.id.0);
-    let source = columns::clean(&s.source.as_db());
+    let source = if host {
+        from_text(s)
+    } else {
+        columns::clean(&s.source.as_db())
+    };
     [
         format!("{id} · {source} · {}", time_of_day(s, now)),
         format!("{id} · {source}"),
@@ -1333,8 +1505,10 @@ pub fn no_response(s: &HistorySummary, area: Rect, frame: &mut Frame, theme: &Th
     );
 }
 
-/// The peek's rule: the exchange header, the comment, the response meta
-/// and the view switch (fitted as the module docs say).
+/// The peek's rule: the exchange header, the row's words (§19) or its
+/// comment, the response meta and the view switch (fitted as the module
+/// docs say; the words outlast the time, the meta and the host, which the
+/// list's row says too).
 pub fn draw_rule(
     peek: &Peek,
     s: Subject<'_>,
@@ -1347,11 +1521,26 @@ pub fn draw_rule(
     let sum = s.summary;
     let status = (!line1_shown).then(|| status_of(sum, s.response)).flatten();
     let size = s.response.and(sum.response_len);
+    let status_shown = status.is_some();
     let metas = meta_variants(status, size, response_took(sum, s.response.is_some()));
-    let heads = exchange_headers(sum, s.now);
+    // The Map's card names the host already.
+    let heads = exchange_headers(sum, s.now, peek.switch.is_empty());
+    // `pretty` gives way to the size and time, unless it is on (P-DE-8).
+    let full = heads.first().map_or(0, |h| crate::ui::width(h))
+        + metas
+            .first()
+            .map_or(0, |m| crate::ui::width(&m.join(" · ")) + 3)
+        + peek.switch_cells()
+        + 5;
+    let slim = (full > rect.width && peek.switch.contains(&(ViewCmd::Pretty, false))).then(|| {
+        let mut p = peek.clone();
+        p.switch.retain(|v| *v != (ViewCmd::Pretty, false));
+        p
+    });
+    let peek = slim.as_ref().unwrap_or(peek);
     let switch = peek.switch_cells();
     // `─ ` + header + ` ` … ` ` + meta + `  ` + switch + `─`.
-    let fits = |head: &str, meta: &[String]| -> bool {
+    let fits = |head: &str, meta: &[String], width: u16| -> bool {
         let meta_w = if meta.is_empty() {
             0
         } else {
@@ -1362,12 +1551,71 @@ pub fn draw_rule(
             .saturating_add(meta_w)
             .saturating_add(switch)
             .saturating_add(1)
-            <= rect.width
+            <= width
     };
+    let words = exchange_words();
+    let note = sum
+        .comment
+        .as_deref()
+        .map(columns::clean)
+        .filter(|c| !c.trim().is_empty());
+    let words_w = crate::shell::exchange_line::words_width(&words, false, note.as_deref());
+    let full = metas.first().map_or(&[][..], Vec::as_slice);
+    // The status goes only with the words (line 1 is off screen then).
+    let least: &[String] = if status_shown {
+        metas.last().map_or(&[][..], Vec::as_slice)
+    } else {
+        &[]
+    };
+    // Traffic's words: they act on the list's row. The Map's preview (it
+    // brings its own switch) has the header and the meta.
+    let forms = [(0, full), (1, full), (1, least), (2, least)];
+    let with_words = forms
+        .into_iter()
+        .filter(|_| peek.switch.is_empty())
+        .filter_map(|(h, m)| heads.get(h).map(|h| (h, m)))
+        .find(|(h, m)| {
+            // A space at each end of the words and a rule cell before them.
+            fits(h, m, rect.width.saturating_sub(words_w.saturating_add(3)))
+        });
+    if let Some((head, meta)) = with_words {
+        let block = crate::tools::pane_block(head, peek.focused, theme);
+        frame.render_widget(block, rect);
+        let used = draw_switch_on_rule(peek, meta, rect, frame, hits, theme);
+        let right = rect.right().saturating_sub(used.saturating_add(2));
+        let left = rect
+            .x
+            .saturating_add(crate::ui::width(head))
+            .saturating_add(5);
+        // The words with the space on each side of them.
+        let run = words_w.min(right.saturating_sub(left));
+        let at = Rect {
+            x: right.saturating_sub(run),
+            width: run,
+            height: 1,
+            ..rect
+        };
+        let buf = frame.buffer_mut();
+        for x in at.x.saturating_sub(1)..at.right().saturating_add(1).min(rect.right()) {
+            if let Some(c) = buf.cell_mut((x, at.y)) {
+                c.set_symbol(" ");
+            }
+        }
+        crate::shell::exchange_line::draw_words(
+            &words,
+            false,
+            note.as_deref(),
+            at,
+            buf,
+            hits,
+            theme,
+        );
+        return;
+    }
     let mut choice: Option<(&String, &[String])> = None;
     'outer: for head in heads.iter().take(1) {
         for m in &metas {
-            if fits(head, m) {
+            if fits(head, m, rect.width) {
                 choice = Some((head, m));
                 break 'outer;
             }
@@ -1376,7 +1624,7 @@ pub fn draw_rule(
     if choice.is_none() {
         let last = metas.last().map_or(&[][..], Vec::as_slice);
         for head in heads.iter().skip(1) {
-            if fits(head, last) {
+            if fits(head, last, rect.width) {
                 choice = Some((head, last));
                 break;
             }
@@ -1480,16 +1728,17 @@ mod tests {
 
     #[test]
     fn content_rows_follow_the_height() {
-        // 80×24: 22 body rows → 10 (the list keeps 11: header + 10).
-        assert_eq!(content_rows(22), Some(10));
-        // 60×16: 14 → 8 (min(10, avail − 6)): the list keeps 4 rows.
+        // 80×24: 22 body rows → 11 (the list keeps 10: header + 9): the
+        // mock's messages whole, `Host` among them (P-DE-5).
+        assert_eq!(content_rows(22), Some(11));
+        // 60×16: 14 → 8 (min(11, avail − 6)): the list keeps 4 rows.
         assert_eq!(content_rows(14), Some(8));
         assert_eq!(content_rows(9), Some(3));
         assert_eq!(content_rows(8), None, "too short");
         assert_eq!(content_rows(0), None);
-        assert_eq!(content_rows(200), Some(10));
+        assert_eq!(content_rows(200), Some(11));
         let (list, peek) = split(Rect::new(0, 1, 80, 22)).unwrap_or_default();
-        assert_eq!((list.y, list.height, peek.y, peek.height), (1, 11, 12, 11));
+        assert_eq!((list.y, list.height, peek.y, peek.height), (1, 10, 11, 12));
     }
 
     #[test]

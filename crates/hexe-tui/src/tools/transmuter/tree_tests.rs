@@ -76,6 +76,10 @@ fn checked(app: &App) -> String {
                 .find(|(id, name, _)| *id == n.id && name.as_str() == a.name.as_str())
                 .map(|(_, _, act)| act);
             assert!(act.is_some(), "{} on {:?} does not resolve", a.name, n.key);
+            // The message role's find bar: finding is `read`.
+            if crate::ui::roles::message::find::agent_readable(a.name.as_str()) {
+                continue;
+            }
             if a.agent != AgentExposure::Never {
                 assert!(
                     matches!(
@@ -276,11 +280,7 @@ fn recipe_path_argument_offers_the_role_completion() {
 fn recipe_input_and_output_chains() {
     let mut app = recipe(120, 40);
     steps(&mut app);
-    for pane in [
-        super::recipe::INPUT,
-        super::recipe::OUTPUT,
-        super::recipe::CATALOG,
-    ] {
+    for pane in [super::recipe::INPUT, super::recipe::OUTPUT] {
         let Some(t) = app.state.tools.get_mut(ToolId::Transmuter.index()) else {
             panic!("no tool")
         };
@@ -289,6 +289,15 @@ fn recipe_input_and_output_chains() {
         checked(&app);
         all_nodes("pane", &app);
     }
+    // Operations is the left bar's page: its nodes and its keys are the
+    // bar entry's, not the place's.
+    app.act(rc(RecipeCmd::AddOp));
+    app.settle();
+    assert_eq!(
+        app.chain().get(..2),
+        Some(&[Context::TransmuterCatalog, Context::TransmuterRecipe][..])
+    );
+    all_nodes("page", &app);
 }
 
 #[test]

@@ -32,6 +32,7 @@ mod start;
 mod vocabulary;
 mod wp_01;
 mod wp_colours;
+mod wp_setup;
 
 use std::fmt::Write as _;
 use std::panic::{self, AssertUnwindSafe};
@@ -129,6 +130,7 @@ pub fn scenarios() -> Vec<Scenario> {
     v.extend(start::scenarios());
     v.extend(wp_01::scenarios());
     v.extend(wp_colours::scenarios());
+    v.extend(wp_setup::scenarios());
     // ST6.1: the frozen plugin corpus's views.
     v.extend(plugins::scenarios());
     v
@@ -191,9 +193,8 @@ fn tree_text(view: &str, app: &App) -> Option<String> {
         "transmuter" => crate::tools::transmuter::tree::snapshot_of(&app.state),
         "settings" => crate::tools::settings::tree::snapshot_of(&app.state),
         "extensions" => crate::tools::extensions::tree::snapshot_of(&app.state),
-        // ST5 lane C (last views): the Dashboard, the Jobs lens's Scans
-        // view (the Scanner) and the Apprentice lens.
-        "dashboard" => crate::tools::dashboard::snapshot_of(&app.state),
+        // ST5 lane C (last views): the Jobs lens's Scans view (the
+        // Scanner) and the Apprentice lens.
         "jobs" if app.state.active == crate::tools::ToolId::Scanner.tab() => {
             crate::tools::scanner::tree::snapshot_of(&app.state)
         }
@@ -223,7 +224,7 @@ fn tree_file(dir: &Path, s: &Scenario) -> Option<PathBuf> {
             "signals" | "scry" | "transmuter" | "settings" | "extensions"
         )
         // ST5 lane C (last views): one tree each, no theme variants.
-        || matches!(s.view, "dashboard" | "apprentice")
+        || s.view == "apprentice"
         // ST5 lane E: Ritual and the Map lens; the Map's theme variant
         // (WP-01) has its base state's tree, so no copy of it.
         || (matches!(s.view, "ritual" | "map") && s.inventory != "wp-01 palette")

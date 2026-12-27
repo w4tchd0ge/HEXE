@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 1133
 expression: mask(app.screen())
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:PORT_                                                     
-                                    │   ▶ Cast ^Space    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off       
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ────── raw  decoded  render ─
+                                    │   ▶ Cast    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off  → Ritual    
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ────── raw  decoded  render ─
  1 tab · http 127.0.0.1:PORT_       │  1 GET /start HTTP/1.1                   │  1 HTTP/1.1 302 Found                  
 ▸ 1 GET    /start               302 │  2 Host: a.test                          │  2 Location: http://169.254.169.254/lat
                                     │  3                                       │    est/meta-data/                      
@@ -24,11 +25,11 @@ expression: mask(app.screen())
                                ┃   An internal address: never followed without a yes.   ┃                               
                                ┃           Nothing is sent unless you follow.           ┃                               
                                ┃            Y follows it · Esc sends nothing            ┃                               
-                               ┃                                                        ┃N ms │ / find                  
+                               ┃                                                        ┃# ms │ / find                  
                                ┃                [ Follow ]   [ Cancel ]                 ┃ttings ─ sel  req  resp  opts ─
                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      302 Found                
                                     │                                          │   Size        0 B (112 B with headers) 
-                                    │                                          │   Time        N ms                     
+                                    │                                          │   Time        # ms                     
                                     │                                          │   Redirect    →                        
                                     │                                          │               http://169.254.169.254/la
                                     │                                          │               test/meta-data/          

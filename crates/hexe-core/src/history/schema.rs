@@ -194,6 +194,13 @@ pub(crate) const REWRITES: &str = "CREATE TABLE IF NOT EXISTS rewrites (
         original BLOB NOT NULL
     );";
 
+/// What happened on the wire that a row's messages do not show
+/// ([`crate::proxy::WireFacts::to_text`]); only rows with something to tell.
+pub(crate) const WIRE_FACTS: &str = "CREATE TABLE IF NOT EXISTS wire_facts (
+        entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+        facts    TEXT NOT NULL
+    );";
+
 /// The step (0-based: it upgrades v8 → v9) that turns the `blobs` of
 /// whole messages into recipes of pieces; Rust, not SQL.
 pub(crate) const PIECES_STEP: usize = MIGRATIONS.len();
@@ -442,6 +449,7 @@ pub(crate) fn migrate_with(
         // the builds before it (they never look at it; a row deleted there
         // still takes its original along, foreign keys being on).
         tx.execute_batch(REWRITES)?;
+        tx.execute_batch(WIRE_FACTS)?;
         tx.pragma_update(None, "application_id", APPLICATION_ID)?;
         tx.commit()?;
         Ok(rewritten)

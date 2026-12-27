@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/upstream.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ Settings ▾ / filter…                                                                                                   
+─ Sections ───────────────│━ ▸ Upstream proxy · [upstream_proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy                  │   HTTP targets            unset · direct                               http:// or socks5:// 
+ ▸ Upstream proxy      •2 │   HTTPS targets         • socks5://me@127.0.0.1:1080                   http:// or socks5:// 
+   Scope                  │   Allow unchecked names   [ ] off                                                      asks 
+   Browser                │   [ Test the proxies ]                                                                      
+   Display                │                                                                                             
+   Mouse                  │   Rules · the first match wins ────────────────────────────────────────                     
+   Clipboard              │ ▸  1  *.corp.test direct                                                                    
+   Render                 │    2  10.0.0.0/8 socks5://jump.test:1080                                                    
+   Oracle                 │   + add rule                                                                                
+   Apprentice             │                                                                                             
+   Scanner                │   Always direct: Oracle, the model, plugins, nmap and other tools                           
+   Jobs                   │   ! Certificate checks are off (Proxy): the proxy could read HTTPS                          
+   Findings               │                                                                                             
+   Target                 │                                                                                             
+   Wordlists              │                                                                                             
+   Startup                │                                                                                             
+     Tutorial             │                                                                                             
+   Logging                │                                                                                             
+   Keymap                 │                                                                                             
+ ── read-only ──          │                                                                                             
+   Editors                │                                                                                             
+     Tools                │                                                                                             
+     Actions              │                                                                                             
+     Project              │                                                                                             
+   Files                  │                                                                                             
+                          │                                                                                             
+                          │                                                                                             
+                          │                                                                                             
+                          │                                                                                             
+                          │                                                                                             
+                          │                                                                                             
+                          │ [upstream_proxy] rules ─────────────────────────────────────────────────────────────────────
+                          │ <host>[:<ports>] [http|https] <proxy, or direct>                                            
+                          │ Loopback targets go direct unless a rule matches                                            
+ Settings │ Intercept off          Enter edit · M-Up up · M-Down down · Del remove · ^G go to · ^P palette · M-; menu

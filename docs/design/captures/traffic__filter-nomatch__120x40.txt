@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   / nothing-matches    clear  0 of 20 │
-   #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────────────────────────
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │                      No request selected
-                                                         │                     Select one in Traffic
-                                                         │                 Ctrl+R Recast · Alt+I Ritual
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                    No matching items                    │
-              20 items hidden by the filter              │─ Response ───────────────────────────────────────────────────
-  assets hidden: images, media, CSS, fonts, source maps  │
-                / edit · x clear filters                 │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │                     No response selected
-                                                         │                     Select one in Traffic
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
- 0/0 │ Intercept off      Enter open · ^R recast · M-I ritual · . pivot · / filter · ^G go to · ^P palette · Space menu
+ ← Places     Traffic │ / nothing-matches                                                         clear   0 of 20 flows
+ all  proxy  sockets  │   #▼ Method│Host            │Path                              Status│ Size│Type│ Took│UTC     │
+                      │
+ Hosts              0 │
+▸all                  │
+                      │
+ Status               │
+ [ ] 2xx            0 │
+ [ ] 3xx            0 │                                        No matching items
+ [ ] 4xx            0 │                                  20 items hidden by the filter
+ [ ] 5xx            0 │                      assets hidden: images, media, CSS, fonts, source maps
+                      │                                    / edit · x clear filters
+ Marks                │
+ [ ] ● marked       0 │
+ [ ] with a note    0 │
+                      │
+ Hide                 │
+ [x] assets           │
+ [ ] static           │
+ [ ] out of scope     │─ Request ──────────────────────────────────────│─ Response ─────────────────────────────────────
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │               No request selected              │
+                      │              Select one in Traffic             │              No response selected
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │                                                │
+ Traffic › 0/0 │ Intercept off        Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu

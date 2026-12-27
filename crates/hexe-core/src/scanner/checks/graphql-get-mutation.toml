@@ -1,0 +1,133 @@
+# GraphQL mutation honoured over GET (M4/SR4, roadmap §5 M4, CWE-352,
+# WSTG-APIT-01). Mutations over GET are CSRF-shaped: a cross-site request
+# can trigger them without a preflight, per the public GraphQL testing
+# guidance.
+#
+# INTRUSIVE (class below): Elli's payload decision 2026-12-22 (task
+# checks-2.md) groups graphql-get-mutation with negative-value-accepted —
+# "can change data on the target: intrusive, off by default, never in a
+# default profile" — overriding this record's `intrusiveness: standard`
+# frontmatter (deviation recorded in the record's Built note). A honoured
+# mutation changes state; the description and verify text say so and
+# suggest a read-only mutation first.
+#
+# The mutation document is USER-SUPPLIED ONLY (required scan-time param
+# `mutation_document`): the observed POST document from history, carrying
+# a canary operation name (e.g. `mutation { hexeCanaryMutation }`). A
+# built-in cannot use payloads = "@file" (NoFileResolver refuses it and
+# the whole built-in set would fail to load), so the user-supplied-only
+# rule is realized as a required param: without it the run is refused
+# before any send (ScanError::MissingParams) — which also realizes the
+# record's "inconclusive: no mutation document is known" as a pre-send
+# refusal (the negative-value-accepted deviation pattern). A second
+# required param `canary_operation` names the operation/field the answer
+# must echo (regex, at least 4 characters): a uniform answer page cannot
+# fake an execution, and validation errors that echo field names are
+# caught by the negated errors member below.
+#
+# The re-shape (the record's "request-level re-shaping", engine
+# requirements: none) uses step rewrites on the check's one insertion
+# step (compile() allows exactly one): method -> GET; param.append ->
+# query={{params.mutation_document}} — the value contains `=`, so the
+# AppendPair encoding splits it into a new `query=<form-encoded document>`
+# pair (discover.rs distinct_names yields one append point even on a
+# query-less URL, lead `?`); body.json.raw -> "" (the body is emptied and
+# render() re-fixes Content-Length). For form-context requests
+# body.json.raw resolves to no point and is skipped, never faked — the
+# GET then carries the form body, which servers ignore; the query param
+# still carries the document.
+#
+# Detection mode "all" on the re-shaped answer:
+# - diff negated [status, body_similarity]: answered like the POST
+#   baseline (the record's Matched leg 1; the baseline is the unmodified
+#   POST, sent because a diff member needs it);
+# - signature {{params.canary_operation}}: the answer echoes the canary
+#   operation name (success-shaped for the canary mutation);
+# - signature negated '"errors"\s*:': not an errors answer — LOAD-BEARING:
+#   GraphQL validation errors echo field names, so without this member a
+#   refused mutation whose error names the canary would fire (pinned by
+#   trap_validation_error).
+# All members cap at 0.8 (firm). calibrate = true with control = "repeat"
+# (the csrf-token-not-validated precedent for a negated diff: a canary
+# control at a document point would be a tampered request).
+#
+# Deviations from the record (the Built note lists them): (1) class
+# intrusive per Elli's decision, not the record's standard; (2) the
+# query-only control leg (a GET carrying a query-only document) is NOT
+# sent — detect members judge one step's answer only (MatcherSpec has no
+# per-member on), so its answer could not be judged in-engine and an
+# unjudged request is traffic without signal on an intrusive check; the
+# comparator note in REPORT.md describes the manual confirmation
+# (coordinator 2026-12-23: "describe the comparator in the report, no
+# engine change"); (3) "no mutation document known" reads as a pre-send
+# refusal and "the endpoint answers everything alike" as not-matched
+# (pinned quiet by twin_uniform — the canary-name member is what keeps a
+# uniform page quiet), not inconclusive; (4) the document rides as a
+# required param, not @file (built-ins cannot use @file).
+#
+# No [check.hints] table (QA-2821): the GraphQL siblings carry none
+# either; hints only reorder, the check takes its severity-order place.
+[check]
+id = "graphql-get-mutation"
+name = "GraphQL mutation honoured over GET"
+kind = "sequence"
+severity = "high"
+class = "intrusive"
+tags = ["graphql", "csrf", "get-mutation"]
+contexts = ["body.json.query", "param.query", "body.form.query"]
+payloads = ["{{params.mutation_document}}"]
+description = "The observed mutation document re-sent as a GET (query in the URL, body emptied) was answered like the POST baseline and echoed its canary operation name, with no errors array: the endpoint honours state-changing operations over GET — CSRF-shaped, a cross-site request can trigger them without a preflight. A honoured mutation may already have changed data on the target."
+verify = "Confirm with a read-only mutation first: a honoured mutation changes state. Check the answer really executed the operation — the canary name echoed in data, not in an errors array (validation errors echo field names too). If the endpoint enforces an anti-CSRF token carried in the body, the re-shaped GET drops it (the body is emptied) and a refusal is the safe behaviour, correctly quiet. The record's query-only control leg (a GET carrying a query-only document) is not sent — its answer cannot be judged in-engine; confirm by hand that a compliant endpoint answers queries over GET while refusing mutations over GET."
+remediation = "Refuse mutations over GET (405 or a GraphQL errors answer) while answering queries over GET, and require an anti-CSRF token for state-changing operations regardless of method."
+references = ["CWE-352"]
+
+[check.params.mutation_document]
+label = "Observed POST mutation document, with a canary operation name (e.g. mutation { hexeCanaryMutation })"
+required = true
+min_length = 8
+
+[check.params.canary_operation]
+label = "Canary operation/field name the answer must echo (regex, at least 4 characters)"
+required = true
+min_length = 4
+
+[check.when]
+# The record reshapes an observed POST mutation document.
+method = ["POST"]
+
+[check.detect]
+on = "get_mutation"
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  negate = true              # answered like the POST baseline
+  dimensions = ["status", "body_similarity"]
+  max_confidence = 0.8       # firm: shape + baseline similarity together
+  [[check.detect.of]]
+  type = "signature"
+  max_confidence = 0.8
+  patterns = ["{{params.canary_operation}}"]
+  [[check.detect.of]]
+  type = "signature"
+  negate = true              # a refused mutation answers with an errors array
+  max_confidence = 0.8
+  patterns = ['"errors"\s*:']
+
+[check.run]
+calibrate = true
+control = "repeat"           # controls re-send the original POST: a canary at a document point would be a tampered request
+control_samples = 2
+max_requests = 8             # baseline + 2 repeat controls + 1 re-shaped probe
+
+[[check.step]]
+id = "get_mutation"
+source = "insertion"
+  [[check.step.rewrite]]
+  point = "method"
+  value = "GET"
+  [[check.step.rewrite]]
+  point = "param.append"
+  value = "query={{params.mutation_document}}"
+  [[check.step.rewrite]]
+  point = "body.json.raw"
+  value = ""

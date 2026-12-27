@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/shell/default_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ HEXE works as it stands. Change what you like; Enter takes it all as shown.  ┃
+┃ Nothing on this card sends a request, and Settings changes all of it later.  ┃
+┃                                                                              ┃
+┃ Look                       │─ Terminal ───────────────────────────────────── ┃
+┃▸ Terminal   Other          │ HEXE detected Other. It only picks which keys   ┃
+┃  Colours    auto (dark)    │ and pictures HEXE shows first.                  ┃
+┃  Eye candy  [x] on         │ Space opens the list of terminals; it comes     ┃
+┃                            │ back here.                                      ┃
+┃ Scanner                    │                                                 ┃
+┃  Passive    [x] on       … │                                                 ┃
+┃  Active     [ ] off      … │                                                 ┃
+┃  Intrusive  [ ] off      … │                                                 ┃
+┃                            │                                                 ┃
+┃                            │                                                 ┃
+┃                            │                                                 ┃
+┃                            │                                                 ┃
+┃                                                                              ┃
+┃ passive checks on · active off · intrusive off. HEXE's scanner sends         ┃
+┃ nothing.                                                                     ┃
+┃ [ Use these ]                                                                ┃
+┗ ↑↓ move · Space change · Tab buttons · Enter use these · Esc keep defaults ━━┛
+ Setup │ first start │ Intercept off        Enter use these · Esc keep defaults

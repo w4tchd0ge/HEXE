@@ -28,10 +28,11 @@ pub mod actions;
 pub mod form;
 pub mod render;
 
+use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
-use hexe_core::http::{HttpMessage, Span};
-use hexe_core::insertion::{discover_with, DiscoverOptions};
+use hexe_core::http::{HttpMessage, MessageKind, Span};
+use hexe_core::insertion::{discover_with, DiscoverOptions, Encoding};
 use hexe_core::recast::{ProtocolPreference, RedirectPolicy, TabOptions};
 use hexe_core::transmuter::selection::{self, Layers};
 use hexe_core::transmuter::Transform;
@@ -168,6 +169,84 @@ pub struct Item {
     pub value: String,
     /// The bytes it stands for.
     pub span: Span,
+    /// Its value, when it has one to edit in the row.
+    pub edit: Option<ValueAt>,
+    /// The value's length when it is a secret: the screen shows it, the
+    /// semantic tree holds its length only.
+    pub secret: Option<usize>,
+}
+
+/// Whether a header, cookie or parameter called `name` holds a secret: the
+/// names jobs and exports redact and those the Map card masks.
+pub fn secret_name(name: &str) -> bool {
+    hexe_core::redact::secret_header_name(name)
+        || hexe_core::apprentice::observer::secret_name(name)
+}
+
+/// A value that can be edited in its row (P-DE-13): where it is and how its
+/// place writes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueAt {
+    /// The value's bytes (empty for `name=`).
+    pub span: Span,
+    /// How the place writes a value.
+    pub place: Place,
+}
+
+/// How a value is read and written where it stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Place {
+    /// Read decoded, written encoded (query, form, JSON, …).
+    Encoded(Encoding),
+    /// A cookie: read and written as it is on the wire (cookies have no
+    /// encoding of their own); only a `;`, which would end it, is escaped.
+    Cookie,
+    /// A header value: as it is on the wire.
+    Header,
+}
+
+impl Place {
+    /// `raw` as the row shows it.
+    pub fn read(&self, raw: &[u8]) -> Vec<u8> {
+        match self {
+            Place::Encoded(e) => e.decode(raw),
+            Place::Cookie | Place::Header => raw.to_vec(),
+        }
+    }
+
+    /// `raw` changed to read `new`; bytes that did not change stay.
+    pub fn write(&self, raw: &[u8], new: &[u8]) -> Vec<u8> {
+        match self {
+            Place::Encoded(e) => e.rewrite(raw, new),
+            Place::Cookie => Encoding::url_chars(";").apply(new),
+            Place::Header => new.to_vec(),
+        }
+    }
+}
+
+/// The value being edited in its row (P-DE-13).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueEdit {
+    /// Where it is written back.
+    pub at: ValueAt,
+    /// The bytes that were there when the edit began.
+    pub raw: Vec<u8>,
+    /// What they read as.
+    pub before: String,
+    /// What is typed.
+    pub input: LineInput,
+    /// Why it could not be written, shown under the row.
+    pub error: Option<String>,
+    /// The tab and attempt it was opened on (QA-1848).
+    pub origin: Origin,
+}
+
+impl ValueEdit {
+    /// The bytes to write, `None` when nothing was changed.
+    pub fn bytes(&self) -> Option<Vec<u8>> {
+        let text = self.input.text();
+        (text != self.before).then(|| self.at.place.write(&self.raw, text.as_bytes()))
+    }
 }
 
 /// The request overview (C.7), computed when the request changes.
@@ -179,8 +258,8 @@ pub struct RequestOverview {
     pub body: Vec<Item>,
     /// Cookies.
     pub cookies: Vec<Item>,
-    /// Header names.
-    pub headers: Vec<String>,
+    /// Headers.
+    pub headers: Vec<Item>,
     /// Insertion points discovery found.
     pub points: usize,
     /// Only the first [`OVERVIEW_CAP`] bytes were read.
@@ -224,6 +303,9 @@ pub struct SelectionFacts {
     /// `param.value q`, `partly …`, `not an insertion point`, `response
     /// body`.
     pub what: String,
+    /// It touches a secret value ([`secret_name`]): the semantic tree holds
+    /// its length only.
+    pub secret: bool,
 }
 
 /// Where the selection's decode is.
@@ -419,6 +501,8 @@ pub enum Dialog {
     Edit(EditDialog),
     /// Transmute….
     Transmute(Picker),
+    /// A value edited in its row: no box, the row holds the field.
+    Value(ValueEdit),
 }
 
 /// What running a row does.
@@ -464,6 +548,8 @@ pub struct Cell {
     pub tone: Tone,
     /// What a click runs.
     pub action: Option<Action>,
+    /// A secret's length: the tree shows that instead of the text.
+    secret: Option<usize>,
 }
 
 impl Cell {
@@ -472,6 +558,22 @@ impl Cell {
             text: text.into(),
             tone,
             action: None,
+            secret: None,
+        }
+    }
+
+    /// The cell with its text kept out of the tree when `secret` (a value
+    /// of that many bytes).
+    fn hidden(mut self, secret: Option<usize>) -> Self {
+        self.secret = secret;
+        self
+    }
+
+    /// The text as the semantic tree holds it: a secret is its length.
+    pub fn tree_text(&self) -> Cow<'_, str> {
+        match self.secret {
+            Some(len) => Cow::Owned(crate::apprentice::request_view::masked_len(len)),
+            None => Cow::Borrowed(self.text.as_str()),
         }
     }
 
@@ -480,6 +582,7 @@ impl Cell {
             text: text.into(),
             tone,
             action: Some(action),
+            secret: None,
         }
     }
 }
@@ -496,6 +599,12 @@ pub struct Row {
     pub act: Option<RowAct>,
     /// The row is the marked decode layer (`▸`).
     pub marked: bool,
+    /// The value the row can edit.
+    pub value: Option<ValueAt>,
+    /// The field after the cells while that value is edited.
+    pub input: Option<LineInput>,
+    /// That field holds a secret: the tree shows its length only.
+    pub secret: bool,
 }
 
 impl Row {
@@ -505,6 +614,9 @@ impl Row {
             cells,
             act: None,
             marked: false,
+            value: None,
+            input: None,
+            secret: false,
         }
     }
 
@@ -555,6 +667,28 @@ impl Default for DecodeSlot {
 }
 
 impl Pane {
+    /// The dialog drawn as a box over the pane (a value is edited in its
+    /// row instead).
+    pub fn boxed_dialog(&self) -> Option<&Dialog> {
+        self.dialog
+            .as_ref()
+            .filter(|d| !matches!(d, Dialog::Value(_)))
+    }
+
+    /// The selection a dialog works on touches a secret: the tree holds
+    /// lengths, not text. Also when the selection is gone under it.
+    pub fn selection_is_secret(&self) -> bool {
+        self.facts.as_ref().is_none_or(|(_, f)| f.secret)
+    }
+
+    /// The value being edited in its row.
+    pub fn value_edit(&self) -> Option<&ValueEdit> {
+        match &self.dialog {
+            Some(Dialog::Value(v)) => Some(v),
+            _ => None,
+        }
+    }
+
     /// Opens or closes the pane; closing drops focus, pin and dialogs.
     pub fn toggle(&mut self) {
         self.open = !self.open;
@@ -833,7 +967,11 @@ impl Pane {
         if bytes.len() > VALUE_CHARS {
             sent.push_str(&format!("  ({} B)", bytes.len()));
         }
-        rows.push(Row::new("as sent", vec![Cell::new(sent, Tone::Value)]));
+        let hidden = |len: usize| facts.secret.then_some(len);
+        rows.push(Row::new(
+            "as sent",
+            vec![Cell::new(sent, Tone::Value).hidden(hidden(bytes.len()))],
+        ));
         let mut has_layers = false;
         match &self.decode.0 {
             Decode::Ready { layers, .. } => {
@@ -848,7 +986,8 @@ impl Pane {
                 for (i, l) in layers.layers.iter().enumerate() {
                     has_layers = true;
                     let mut cells = vec![
-                        Cell::new(selection::escape_display(&l.output, 60), Tone::Value),
+                        Cell::new(selection::escape_display(&l.output, 60), Tone::Value)
+                            .hidden(hidden(l.output.len())),
                         Cell::new(format!("   {} B", l.output.len()), Tone::Muted),
                     ];
                     if l.encode.is_none() {
@@ -971,24 +1110,45 @@ impl Pane {
             return Vec::new();
         };
         let mut rows = Vec::new();
-        let group = |rows: &mut Vec<Row>, title: &str, items: &[Item]| {
+        let editing = self.value_edit();
+        let selected = s
+            .selection
+            .filter(|sel| sel.side == Side::Request)
+            .map(|sel| sel.span);
+        let group = |rows: &mut Vec<Row>, title: &str, sep: &str, items: &[Item]| {
             if items.is_empty() {
                 return;
             }
             let head = format!("{title} {}", items.len());
             for (i, it) in items.iter().take(GROUP_ROWS).enumerate() {
                 let label = if i == 0 { head.clone() } else { String::new() };
-                rows.push(
-                    Row::new(
-                        label,
-                        vec![
-                            Cell::new(it.name.clone(), Tone::Name),
-                            Cell::new(" = ", Tone::Muted),
-                            Cell::new(it.value.clone(), Tone::Value),
-                        ],
-                    )
-                    .with(RowAct::Select(Side::Request, it.span)),
-                );
+                let mut row = Row::new(
+                    label,
+                    vec![
+                        Cell::new(it.name.clone(), Tone::Name),
+                        Cell::new(sep, Tone::Muted),
+                    ],
+                )
+                .with(RowAct::Select(Side::Request, it.span));
+                row.value = it.edit.clone().filter(|_| s.request_editable);
+                let edit = editing.filter(|e| row.value.as_ref() == Some(&e.at));
+                if let Some(e) = edit {
+                    row.input = Some(e.input.clone());
+                    row.secret = it.secret.is_some();
+                    rows.push(row);
+                    if let Some(why) = &e.error {
+                        rows.push(Row::new("", vec![Cell::new(why.clone(), Tone::Warn)]));
+                    }
+                    continue;
+                }
+                row.cells
+                    .push(Cell::new(it.value.clone(), Tone::Value).hidden(it.secret));
+                // The selected row says that a click on it now edits.
+                if row.value.is_some() && selected == Some(it.span) {
+                    row.cells.push(Cell::new("  ", Tone::Text));
+                    row.cells.push(Cell::new("[ Edit value ]", Tone::Button));
+                }
+                rows.push(row);
             }
             if items.len() > GROUP_ROWS {
                 rows.push(Row::new(
@@ -1000,15 +1160,10 @@ impl Pane {
                 ));
             }
         };
-        group(&mut rows, "Query", &o.query);
-        group(&mut rows, "Body", &o.body);
-        group(&mut rows, "Cookies", &o.cookies);
-        if !o.headers.is_empty() {
-            rows.push(Row::new(
-                format!("Headers {}", o.headers.len()),
-                vec![Cell::new(o.headers.join(" · "), Tone::Name)],
-            ));
-        }
+        group(&mut rows, "Query", " = ", &o.query);
+        group(&mut rows, "Body", " = ", &o.body);
+        group(&mut rows, "Cookies", " = ", &o.cookies);
+        group(&mut rows, "Headers", ": ", &o.headers);
         let hint = match points {
             Some(k) => format!("{k} reveals them"),
             None => "reveal them".to_owned(),
@@ -1116,12 +1271,15 @@ impl Pane {
             }
             rows.push(row);
             if let Some(why) = s.redirect_held {
+                // An excluded hop is refused by hand too: nothing asks.
+                let then = if why.ends_with(hexe_core::recast::HELD_EXCLUDED) {
+                    ""
+                } else {
+                    " · Follow asks first"
+                };
                 rows.push(Row::new(
                     "",
-                    vec![Cell::new(
-                        format!("not followed · {why} · Follow asks first"),
-                        Tone::Warn,
-                    )],
+                    vec![Cell::new(format!("not followed · {why}{then}"), Tone::Warn)],
                 ));
             }
         }
@@ -1252,7 +1410,50 @@ pub fn facts(sel: &Sel<'_>) -> SelectionFacts {
         line,
         col,
         what,
+        secret: touches_secret(sel),
     }
+}
+
+/// True when the selection holds a byte of a secret value
+/// ([`secret_spans`]).
+fn touches_secret(sel: &Sel<'_>) -> bool {
+    secret_spans(sel.msg, OVERVIEW_CAP)
+        .iter()
+        .any(|v| v.start < sel.span.end && sel.span.start < v.end)
+}
+
+/// Where `msg` holds secret values: credential headers, cookies, and query
+/// and body parameters with a secret's name ([`secret_name`]). The body of
+/// a request over `cap` bytes, whose names nobody looks at, counts whole.
+pub fn secret_spans(msg: &HttpMessage, cap: usize) -> Vec<Span> {
+    let mut out: Vec<Span> = msg
+        .headers()
+        .iter()
+        .filter(|h| secret_name(&msg.span_text(h.name)))
+        .map(|h| h.value)
+        .collect();
+    if msg.kind() == MessageKind::Response {
+        return out;
+    }
+    out.extend(
+        msg.query_params()
+            .iter()
+            .filter(|p| secret_name(&msg.span_text(p.name)))
+            .filter_map(|p| p.value),
+    );
+    if msg.len() > cap {
+        out.push(msg.body_span());
+        return out;
+    }
+    let found = discover_with(msg, DiscoverOptions::default());
+    out.extend(
+        found
+            .points
+            .iter()
+            .filter(|p| secret_name(&p.name))
+            .map(|p| p.span),
+    );
+    out
 }
 
 /// `param.value q` / `partly param.value q` / `not an insertion point`.
@@ -1327,57 +1528,56 @@ fn esc(b: &[u8]) -> String {
 /// The request overview of `req` (C.7).
 pub fn request_overview(req: &HttpMessage) -> RequestOverview {
     let (msg, cut) = capped(req);
-    let url_value = |s: Span| {
-        let raw = msg.span_bytes(s);
-        let decoded = Transform::UrlDecode {
-            strict: false,
-            form: false,
-        }
-        .apply(raw)
-        .unwrap_or_else(|_| raw.to_vec());
-        esc(&decoded)
+    // A row shows its value as its place reads it, which is what is edited.
+    // One that runs into the cap is a part: edited, its rest would stay
+    // behind the new text.
+    let part = |v: Span| cut && v.end >= msg.len();
+    let item = |name: String, pair: Span, value: Option<Span>, place: Place| Item {
+        secret: value
+            .filter(|_| place == Place::Cookie || secret_name(&name))
+            .map(|v| v.len()),
+        name,
+        value: value
+            .map(|v| esc(&place.read(msg.span_bytes(v))))
+            .unwrap_or_default(),
+        span: value.filter(|v| !v.is_empty()).unwrap_or(pair),
+        edit: value
+            .filter(|v| !part(*v))
+            .map(|span| ValueAt { span, place }),
     };
+    let form = || Place::Encoded(Encoding::UrlForm);
     let query = msg
         .query_params()
         .iter()
-        .map(|p| Item {
-            name: esc(msg.span_bytes(p.name)),
-            value: p.value.map(url_value).unwrap_or_default(),
-            span: p.value.filter(|v| !v.is_empty()).unwrap_or(p.span),
-        })
+        .map(|p| item(esc(msg.span_bytes(p.name)), p.span, p.value, form()))
         .collect();
     let found = discover_with(&msg, DiscoverOptions::default());
     let body = found
         .points
         .iter()
         .filter(|p| p.context.taxonomy().starts_with("body."))
-        .map(|p| Item {
-            name: esc(p.name.as_bytes()),
-            value: esc(msg.span_bytes(p.span)),
-            span: p.span,
+        .map(|p| {
+            let place = Place::Encoded(p.encoding.clone());
+            item(esc(p.name.as_bytes()), p.span, Some(p.span), place)
         })
         .collect();
     let cookies = msg
         .cookies()
         .iter()
-        .map(|c| Item {
-            name: esc(msg.span_bytes(c.pair.name)),
-            value: c
-                .pair
-                .value
-                .map(|v| esc(msg.span_bytes(v)))
-                .unwrap_or_default(),
-            span: c
-                .pair
-                .value
-                .filter(|v| !v.is_empty())
-                .unwrap_or(c.pair.span),
+        .map(|c| {
+            let name = esc(msg.span_bytes(c.pair.name));
+            item(name, c.pair.span, c.pair.value, Place::Cookie)
         })
         .collect();
     let headers = msg
         .headers()
         .iter()
-        .map(|h| selection::escape_display(msg.span_bytes(h.name), 40))
+        .map(|h| {
+            let name = selection::escape_display(msg.span_bytes(h.name), 40);
+            // A line without a colon has no value.
+            let value = h.separator.map(|_| h.value);
+            item(name, h.line, value, Place::Header)
+        })
         .collect();
     let points = discover_with(
         &msg,

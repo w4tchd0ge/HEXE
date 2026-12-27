@@ -760,7 +760,7 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
     app.act(Action::TabNext);
     assert_eq!(app.active_tab(), b);
     app.act(Action::TabNext);
-    assert_eq!(app.active(), ToolId::Dashboard);
+    assert_eq!(app.active(), ToolId::Proxy);
     app.act(Action::TabPrev);
     assert_eq!(app.active_tab(), b);
     assert!(!Action::SelectTab(a).is_bindable());
@@ -2022,9 +2022,10 @@ async fn loading_the_demo_plugin_adds_its_tab_and_unloading_removes_it() {
 
     // Unloading the plugin removes the tab; Extensions takes over.
     rig.engine.handle().plugins().unload("hexe.demo".to_owned());
-    app.pump(&mut rig, std::time::Duration::from_millis(500))
-        .await;
-    assert!(app.state.tools.get(id).is_none());
+    wait_until(&mut app, &mut rig, "the tab is gone", |app| {
+        app.state.tools.get(id).is_none()
+    })
+    .await;
     assert_eq!(app.active(), ToolId::Extensions);
     assert!(!app.screen().contains("◇ Hosts seen"), "{}", app.screen());
     rig.shutdown(std::time::Duration::from_secs(5)).await;
@@ -3584,7 +3585,7 @@ async fn history_rows(rig: &RealEngine) -> u64 {
 }
 
 async fn wait_until(app: &mut App, rig: &mut RealEngine, what: &str, ready: impl Fn(&App) -> bool) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let deadline = std::time::Instant::now() + crate::testkit::engine::WAIT;
     loop {
         app.pump(rig, std::time::Duration::from_millis(30)).await;
         if ready(app) {

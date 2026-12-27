@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
+use tokio::io::{AsyncRead, AsyncReadExt};
+
 use super::{HostOs, Tool};
 
 /// Longest version line we keep (some tools print a banner).
@@ -97,25 +99,62 @@ fn probe_command(path: &Path, args: &[String]) -> tokio::process::Command {
     cmd
 }
 
+/// Most bytes of one stream read for the version line.
+const MAX_PROBE_BYTES: usize = 64 * 1024;
+
+/// The first non-empty line of `from`, read no further than that (at most
+/// [`MAX_PROBE_BYTES`]).
+async fn first_line<R: AsyncRead + Unpin>(from: Option<R>) -> Option<String> {
+    let mut from = from?;
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 1024];
+    loop {
+        let n = from.read(&mut chunk).await.unwrap_or(0);
+        buf.extend_from_slice(chunk.get(..n).unwrap_or_default());
+        let ended = n == 0 || buf.len() >= MAX_PROBE_BYTES;
+        let whole = if ended {
+            buf.len()
+        } else {
+            buf.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1)
+        };
+        let line = String::from_utf8_lossy(buf.get(..whole).unwrap_or_default())
+            .lines()
+            .map(str::trim)
+            .find(|l| !l.is_empty())
+            .map(|l| l.chars().take(MAX_VERSION_LEN).collect::<String>());
+        if line.is_some() || ended {
+            return line;
+        }
+    }
+}
+
 /// Runs `path args…` and returns the first non-empty output line, or `None`
-/// on spawn failure or timeout (the child is killed on timeout).
+/// on spawn failure or when none came in time. The child is killed as soon
+/// as the line is there, or on timeout.
 pub async fn probe_version(path: &Path, args: &[String], timeout: Duration) -> Option<String> {
-    let child = probe_command(path, args).spawn().ok()?;
-    let output = tokio::time::timeout(timeout, child.wait_with_output())
-        .await
-        .ok()?
-        .ok()?;
+    let mut child = probe_command(path, args).spawn().ok()?;
+    let out = first_line(child.stdout.take());
     // Some tools (ffuf, subfinder) print their version on stderr.
-    let line = [&output.stdout, &output.stderr]
-        .into_iter()
-        .find_map(|buf| {
-            String::from_utf8_lossy(buf)
-                .lines()
-                .map(str::trim)
-                .find(|l| !l.is_empty())
-                .map(|l| l.chars().take(MAX_VERSION_LEN).collect::<String>())
-        });
-    line
+    let err = first_line(child.stderr.take());
+    tokio::pin!(out, err);
+    let mut on_stderr = None;
+    let found = tokio::time::timeout(timeout, async {
+        tokio::select! {
+            biased;
+            line = &mut out => match line {
+                Some(line) => Some(line),
+                None => err.await,
+            },
+            line = &mut err => {
+                on_stderr = line;
+                out.await
+            }
+        }
+    })
+    .await
+    .ok()
+    .flatten();
+    found.or(on_stderr)
 }
 
 /// Detects `tool` without blocking: PATH lookup on the blocking pool, then
@@ -188,5 +227,22 @@ mod tests {
         assert_eq!(v, None);
         let v = probe_version(Path::new("/nonexistent/x"), &[], Duration::from_secs(1)).await;
         assert_eq!(v, None);
+    }
+
+    /// CRASHTOOLS-8: a tool that prints its version and then stays up (or
+    /// keeps printing) has still said its version.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_version_printed_before_the_timeout_counts() {
+        let args = ["-c".to_owned(), "echo 'tool v1'; exec sleep 60".to_owned()];
+        let v = probe_version(Path::new("/bin/sh"), &args, Duration::from_secs(3)).await;
+        assert_eq!(v.as_deref(), Some("tool v1"));
+        // Endless output is not collected.
+        let args = [
+            "-c".to_owned(),
+            "echo 'tool v2'; while :; do echo x; done".to_owned(),
+        ];
+        let v = probe_version(Path::new("/bin/sh"), &args, Duration::from_secs(30)).await;
+        assert_eq!(v.as_deref(), Some("tool v2"));
     }
 }

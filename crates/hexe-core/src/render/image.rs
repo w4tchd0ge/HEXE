@@ -505,10 +505,10 @@ mod tests {
             decode(&gif((65_535, 65_535), 1)),
             Err(ImageError::TooManyPixels { .. })
         ));
-        let t = std::time::Instant::now();
+        let t = crate::test_clock::Work::start();
         let p = decode(&gif((1, 1), 100_000)).unwrap();
         assert_eq!((p.width, p.height), (1, 1));
-        assert!(t.elapsed() < std::time::Duration::from_secs(5));
+        assert!(t.cpu() < std::time::Duration::from_secs(5));
     }
 
     /// QA R3: an ICO whose embedded PNG claims a huge size (the directory

@@ -18,6 +18,7 @@
 use std::sync::Arc;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::client::WebPkiServerVerifier;
 use rustls::crypto::CryptoProvider;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{DigitallySignedStruct, SignatureScheme};
@@ -159,6 +160,44 @@ impl ServerCertVerifier for InsecureNoVerify {
     }
 }
 
+/// Says what is wrong with a certificate [`UpstreamTls::InsecureNoVerify`]
+/// let through: the normal check, whose verdict is only noted.
+#[derive(Debug, Clone)]
+pub(crate) struct CertCheck(Arc<WebPkiServerVerifier>);
+
+impl CertCheck {
+    /// The check against the bundled roots; `None` for a config that
+    /// verifies (a bad certificate never gets as far as being noted).
+    pub(crate) fn new(tls: &UpstreamTls) -> Option<Self> {
+        if *tls != UpstreamTls::InsecureNoVerify {
+            return None;
+        }
+        let mut roots = rustls::RootCertStore::empty();
+        roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider())
+            .build()
+            .map_err(|error| tracing::warn!(%error, "server certificates will not be checked"))
+            .ok()
+            .map(Self)
+    }
+
+    /// Why the server's certificate would have been refused, if it would.
+    /// Reads the chain off the connection, so a resumed session counts too.
+    pub(crate) fn complaint(
+        &self,
+        state: &rustls::CommonState,
+        name: &ServerName<'_>,
+    ) -> Option<&'static str> {
+        let (leaf, chain) = state.peer_certificates()?.split_first()?;
+        let error = self
+            .0
+            .verify_server_cert(leaf, chain, name, &[], UnixTime::now())
+            .err()?;
+        let error = std::io::Error::new(std::io::ErrorKind::InvalidData, error);
+        Some(super::tls_words::classify(&error).label())
+    }
+}
+
 /// What was negotiated on a TLS connection.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TlsInfo {
@@ -170,6 +209,10 @@ pub struct TlsInfo {
     pub version: Option<String>,
     /// Cipher suite name.
     pub cipher: Option<String>,
+    /// Why the server's certificate would not have passed verification,
+    /// when it was accepted because verification is off (a few words, e.g.
+    /// `expired certificate`).
+    pub cert_error: Option<&'static str>,
 }
 
 impl TlsInfo {
@@ -184,6 +227,7 @@ impl TlsInfo {
             cipher: state
                 .negotiated_cipher_suite()
                 .map(|c| format!("{:?}", c.suite())),
+            cert_error: None,
         }
     }
 }

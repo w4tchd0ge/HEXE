@@ -45,11 +45,15 @@
 //!   (slowloris); HTTP/2 clients get at most 128 concurrent stream handlers
 //!   per connection, extra streams are refused (rapid reset).
 //!
+//! A panic while serving a connection or an HTTP/2 stream ends that
+//! connection or stream only ([`crate::contain`]).
+//!
 //! HTTP/1 traffic is relayed byte-exactly (see [`crate::net::h1`]). Every
 //! request/response pair gets a monotonically increasing [`ExchangeId`] and is
 //! reported as [`EngineEvent::ProxyExchange`]; failures produce a short
 //! `4xx`/`5xx` page for the client and an [`EngineEvent::ProxyError`].
 
+mod budget;
 mod counters;
 mod events;
 mod h2srv;
@@ -69,7 +73,9 @@ use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
 
 pub use counters::{Counted, ProxyCounters};
-pub use events::{ExchangeId, ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange};
+pub use events::{
+    ExchangeId, ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange, WireFacts,
+};
 pub use hooks::{
     BoxFuture, ConnectContext, ConnectDecision, ExchangeContext, PassThrough, ProxyHooks,
     RequestDecision, RequestRewriter, ResponseDecision, RewriterSlot, Rewritten, UpgradeDecision,
@@ -97,6 +103,10 @@ pub struct ProxyConfig {
     /// Bodies up to this size are buffered (and offered to hooks); larger
     /// ones are streamed through and recorded truncated.
     pub max_body: usize,
+    /// Response bodies buffered at once, all connections together, in bytes
+    /// (the first MiB of each does not count). Past it a larger response is
+    /// streamed and recorded truncated, as one over `max_body` is.
+    pub max_buffered: usize,
     /// Client connections idle longer than this are closed.
     pub idle_timeout: Duration,
     /// Offer HTTP/2 to clients on intercepted TLS connections.
@@ -164,27 +174,18 @@ fn lock_marks(marks: &Marks) -> std::sync::MutexGuard<'_, std::collections::Hash
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// One exchange that went upstream. Dropped without an end reported after
-/// it was announced, it reports one itself (`client-gone`): a pending row
-/// never stays pending.
+/// One exchange that went upstream. Dropped without an end reported (its
+/// task was aborted, or the client broke off), it reports one itself: what
+/// was sent has a row, and a pending row does not stay pending.
 struct PendingMark {
     marks: Marks,
     events: UnboundedSender<EngineEvent>,
     timer: Option<JoinHandle<()>>,
-    id: ExchangeId,
-    client_addr: SocketAddr,
-    target: Target,
-    request: HttpMessage,
-    /// The proxy's stop signal: a mark dropped by a shutdown reports
-    /// nothing (its row is closed as interrupted at the next open).
+    /// The exchange as sent: its request, no response.
+    exchange: Box<ProxyExchange>,
+    /// The proxy's stop signal: a mark dropped by a shutdown leaves its row
+    /// pending, which the next open closes as interrupted.
     cancel: CancellationToken,
-}
-
-impl PendingMark {
-    /// True once the exchange was announced as pending (it has a row).
-    fn announced(&self) -> bool {
-        lock_marks(&self.marks).get(&self.id.0) == Some(&Mark::Announced)
-    }
 }
 
 impl Drop for PendingMark {
@@ -192,22 +193,29 @@ impl Drop for PendingMark {
         if let Some(t) = self.timer.take() {
             t.abort();
         }
+        let x = &self.exchange;
         let mut marks = lock_marks(&self.marks);
-        if marks.remove(&self.id.0) == Some(Mark::Announced) && !self.cancel.is_cancelled() {
-            let _ = self
-                .events
-                .send(EngineEvent::ProxyError(Box::new(ProxyErrorEvent {
-                    id: Some(self.id),
-                    client_addr: Some(self.client_addr),
-                    target: Some(self.target.clone()),
-                    request: Some(self.request.clone()),
-                    kind: ProxyErrorKind::ClientGone,
-                    message: format!(
-                        "{}: the connection closed before the answer was relayed",
-                        self.target
-                    ),
-                })));
-        }
+        let event = match marks.remove(&x.id.0) {
+            // Its end was reported.
+            None => return,
+            Some(Mark::Announced) if self.cancel.is_cancelled() => return,
+            Some(Mark::Armed) if self.cancel.is_cancelled() => EngineEvent::ProxyPending(x.clone()),
+            Some(_) => EngineEvent::ProxyError(Box::new(ProxyErrorEvent {
+                id: Some(x.id),
+                client_addr: Some(x.client_addr),
+                target: Some(x.target.clone()),
+                request: Some(x.request.clone()),
+                request_truncated: x.request_truncated,
+                response: None,
+                kind: ProxyErrorKind::ClientGone,
+                message: format!(
+                    "{}: the connection closed before the answer was relayed",
+                    x.target
+                ),
+                wire: x.wire.clone(),
+            })),
+        };
+        let _ = self.events.send(event);
     }
 }
 
@@ -217,6 +225,7 @@ impl Default for ProxyConfig {
             listen: DEFAULT_LISTEN,
             max_head: h1::DEFAULT_MAX_HEAD,
             max_body: 64 * 1024 * 1024,
+            max_buffered: 512 * 1024 * 1024,
             idle_timeout: Duration::from_secs(60),
             http2: true,
             shutdown_grace: Duration::from_secs(2),
@@ -262,6 +271,8 @@ struct Shared {
     local_addr: SocketAddr,
     /// Backpressure for recorded WebSocket messages.
     ws_budget: WsBudget,
+    /// Response bodies in memory.
+    body_budget: Arc<budget::BodyBudget>,
     /// Exchanges gone upstream and not ended (CQ-5).
     marks: Marks,
     /// Bytes to and from this listener's clients.
@@ -340,12 +351,12 @@ impl Shared {
     /// Marks `exchange` (its request as sent, no response) as gone
     /// upstream: announced as pending at once when the request `waited` in
     /// its hook, else once it is [`ProxyConfig::pending_after`] old and has
-    /// not ended. `None` when this proxy announces nothing. Keep the mark
-    /// until the exchange has reported its end.
-    fn went_upstream(&self, exchange: &ProxyExchange, waited: Duration) -> Option<PendingMark> {
-        let after = self.config.pending_after?;
+    /// not ended (never when that is `None`). Keep the mark until the
+    /// exchange has reported its end.
+    fn went_upstream(&self, exchange: &ProxyExchange, waited: Duration) -> PendingMark {
+        let after = self.config.pending_after;
         let id = exchange.id;
-        let held = waited >= HELD_AT_LEAST;
+        let held = after.is_some() && waited >= HELD_AT_LEAST;
         {
             let mut marks = lock_marks(&self.marks);
             if held {
@@ -355,7 +366,7 @@ impl Shared {
                 marks.insert(id.0, Mark::Armed);
             }
         }
-        let timer = (!held).then(|| {
+        let timer = after.filter(|_| !held).map(|after| {
             let marks = Arc::clone(&self.marks);
             let events = self.events.clone();
             let cancel = self.cancel.clone();
@@ -372,16 +383,13 @@ impl Shared {
                 }
             })
         });
-        Some(PendingMark {
+        PendingMark {
             marks: Arc::clone(&self.marks),
             events: self.events.clone(),
             timer,
-            id,
-            client_addr: exchange.client_addr,
-            target: exchange.target.clone(),
-            request: exchange.request.clone(),
+            exchange: Box::new(exchange.clone()),
             cancel: self.cancel.clone(),
-        })
+        }
     }
 }
 
@@ -424,8 +432,12 @@ impl ProxyServer {
                 addr: config.listen,
                 source,
             })?;
+        // An upstream proxy here would be a circle, for as long as it runs.
+        let upstream = config.client.upstream.clone();
+        upstream.add_own_listener(local_addr);
         let cancel = CancellationToken::new();
         let ws_budget = WsBudget::new(config.websocket.max_in_flight);
+        let body_budget = budget::BodyBudget::new(config.max_buffered);
         let first_id = config.first_exchange_id.max(1);
         let shared = Arc::new(Shared {
             config,
@@ -437,6 +449,7 @@ impl ProxyServer {
             cancel: cancel.clone(),
             local_addr,
             ws_budget,
+            body_budget,
             marks: Marks::default(),
             counters: counters.clone(),
         });
@@ -447,8 +460,40 @@ impl ProxyServer {
             cancel,
             task: Some(task),
             counters,
+            upstream,
         })
     }
+}
+
+/// Runs `work`, which serves (part of) the connection from `peer`. A panic
+/// in it ends only that work: its sockets close or its stream is reset, the
+/// log and one notice say so, and HEXE keeps running. The state it shares
+/// with other connections is plain data behind locks that recover from
+/// poisoning.
+async fn contained(
+    shared: Arc<Shared>,
+    peer: SocketAddr,
+    target: Option<Target>,
+    work: impl std::future::Future<Output = ()>,
+) {
+    let Err(why) = crate::contain::contained_task(work).await else {
+        return;
+    };
+    tracing::error!(%peer, panic = %why, "internal error; the connection was closed");
+    shared.emit_error(ProxyErrorEvent {
+        id: None,
+        client_addr: Some(peer),
+        target,
+        request: None,
+        request_truncated: false,
+        response: None,
+        kind: ProxyErrorKind::Internal,
+        message: format!("internal error while serving a connection: {why}"),
+        wire: WireFacts::default(),
+    });
+    shared.emit(EngineEvent::Notice(
+        "HEXE failed on one proxy connection and closed it · details in the log".to_owned(),
+    ));
 }
 
 async fn accept_loop(shared: Arc<Shared>, listener: TcpListener) {
@@ -460,7 +505,8 @@ async fn accept_loop(shared: Arc<Shared>, listener: TcpListener) {
             accepted = listener.accept() => match accepted {
                 Ok((stream, peer)) => {
                     let _ = stream.set_nodelay(true);
-                    conns.spawn(session::serve_client(shared.clone(), stream, peer));
+                    let work = session::serve_client(shared.clone(), stream, peer);
+                    conns.spawn(contained(shared.clone(), peer, None, work));
                 }
                 Err(e) => {
                     // EMFILE and friends: back off instead of spinning.
@@ -487,6 +533,8 @@ pub struct ProxyHandle {
     cancel: CancellationToken,
     task: Option<JoinHandle<()>>,
     counters: Arc<ProxyCounters>,
+    /// Told when the address is no longer HEXE's.
+    upstream: crate::net::Upstream,
 }
 
 impl ProxyHandle {
@@ -513,6 +561,8 @@ impl ProxyHandle {
 impl Drop for ProxyHandle {
     fn drop(&mut self) {
         self.cancel.cancel();
+        // The address is free for another program now, an upstream proxy too.
+        self.upstream.remove_own_listener(self.local_addr);
     }
 }
 

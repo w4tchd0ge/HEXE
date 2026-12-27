@@ -26,7 +26,12 @@ use std::time::Duration;
 use serde::Deserialize;
 
 use crate::dns::{labels_of, Zone};
+use crate::responses;
 use crate::store::Limits;
+
+/// Largest `[responses] max_client_bytes`: a client's list, as JSON, must
+/// stay under the hexe client's 16 MiB response cap.
+pub const MAX_LIST_BYTES: usize = 8 << 20;
 
 /// Largest `max_http_request_bytes` / `max_smtp_bytes`: one recorded
 /// interaction, as JSON, must stay under the hexe client's 16 MiB response
@@ -114,6 +119,50 @@ pub struct ApiSection {
     /// Serve the polling API over cleartext HTTP too (only behind a TLS
     /// terminating proxy or on loopback; the secret key crosses the wire).
     pub allow_plain_http: bool,
+}
+
+/// `[responses]`: custom responses of payload links ([`responses`]).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct ResponsesSection {
+    /// Whether clients may set them. Unset: only with an access token,
+    /// because without one a stranger could host content on this domain.
+    pub enabled: Option<bool>,
+    /// Links with a custom response per client.
+    pub max_per_client: usize,
+    /// Links with a custom response in all.
+    pub max_total: usize,
+    /// Bytes of one body.
+    pub max_body_bytes: usize,
+    /// Bytes of all responses of one client, as JSON.
+    pub max_client_bytes: usize,
+    /// Bytes of all responses of all clients, as JSON.
+    pub max_total_bytes: usize,
+}
+
+impl Default for ResponsesSection {
+    fn default() -> Self {
+        let l = responses::Limits::default();
+        Self {
+            enabled: None,
+            max_per_client: l.per_client,
+            max_total: l.total,
+            max_body_bytes: l.body_bytes,
+            max_client_bytes: l.client_bytes,
+            max_total_bytes: l.total_bytes,
+        }
+    }
+}
+
+/// Whether clients may set custom responses, or why not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CustomResponses {
+    /// They may, within these limits.
+    On(responses::Limits),
+    /// `[responses] enabled = false`.
+    SwitchedOff,
+    /// Not switched on, and there is no access token.
+    NoAccessToken,
 }
 
 /// `[limits]` (see [`Limits`] and the rate limits below).
@@ -210,6 +259,9 @@ pub struct ConfigFile {
     /// Polling API.
     #[serde(default)]
     pub api: ApiSection,
+    /// Custom responses.
+    #[serde(default)]
+    pub responses: ResponsesSection,
     /// Limits.
     #[serde(default)]
     pub limits: LimitsSection,
@@ -234,6 +286,8 @@ pub struct Config {
     pub acme_txt_file: Option<PathBuf>,
     /// Registrations directory.
     pub state_dir: Option<PathBuf>,
+    /// Custom responses of payload links.
+    pub responses: CustomResponses,
     /// Store limits.
     pub store: Limits,
     /// Rate and connection limits, timeouts.
@@ -248,6 +302,7 @@ impl std::fmt::Debug for Config {
             .field("tls", &self.tls)
             .field("api_token", &self.api_token.as_ref().map(|_| "<redacted>"))
             .field("api_plain_http", &self.api_plain_http)
+            .field("responses", &self.responses)
             .field("state_dir", &self.state_dir)
             .finish_non_exhaustive()
     }
@@ -365,6 +420,27 @@ impl Config {
                  (one interaction must fit a poll answer)"
             )));
         }
+        let r = &file.responses;
+        if r.max_per_client == 0 || r.max_total == 0 {
+            return Err(invalid("[responses] counts must be at least 1".into()));
+        }
+        if r.max_body_bytes > responses::MAX_BODY || r.max_client_bytes > MAX_LIST_BYTES {
+            return Err(invalid(format!(
+                "[responses] max_body_bytes is at most {} and max_client_bytes at most {MAX_LIST_BYTES}",
+                responses::MAX_BODY
+            )));
+        }
+        let custom = match (r.enabled, &api_token) {
+            (Some(false), _) => CustomResponses::SwitchedOff,
+            (None, None) => CustomResponses::NoAccessToken,
+            (Some(true), _) | (None, Some(_)) => CustomResponses::On(responses::Limits {
+                per_client: r.max_per_client,
+                total: r.max_total,
+                body_bytes: r.max_body_bytes,
+                client_bytes: r.max_client_bytes,
+                total_bytes: r.max_total_bytes,
+            }),
+        };
         let store = Limits {
             retention: Duration::from_secs(l.retention_secs.max(60)),
             per_client: l.max_interactions_per_client,
@@ -399,6 +475,7 @@ impl Config {
             tls: file.tls,
             api_token,
             api_plain_http: file.api.allow_plain_http,
+            responses: custom,
             acme_txt_file: file.dns.acme_txt_file,
             state_dir: file.state_dir,
             store,
@@ -457,6 +534,41 @@ mod tests {
         assert_eq!(file.domain, "oast.example.com");
         assert!(file.listen.https.is_some() && file.tls.is_some());
         assert_eq!(file.limits.max_interactions, 100_000);
+        // It shows the defaults.
+        let (shown, default) = (file.responses, ResponsesSection::default());
+        assert_eq!(format!("{shown:?}"), format!("{default:?}"));
+    }
+
+    // Without a token anyone can register: hosting content on the domain
+    // then has to be the operator's explicit choice.
+    #[test]
+    fn custom_responses_need_a_token_or_the_operators_yes() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("tok");
+        std::fs::write(&p, "t\n").unwrap();
+        let token = format!("api_token_file = {:?}\n", p.display().to_string());
+        let set = |token: &str, enabled: &str| {
+            parse(&format!(
+                "domain = \"a.b\"\n{token}[responses]\n{enabled}\n"
+            ))
+            .unwrap()
+            .responses
+        };
+        let on = CustomResponses::On(responses::Limits::default());
+        assert_eq!(set("", ""), CustomResponses::NoAccessToken);
+        assert_eq!(set("", "enabled = true"), on);
+        assert_eq!(set(&token, ""), on);
+        assert_eq!(set(&token, "enabled = false"), CustomResponses::SwitchedOff);
+        for bad in [
+            "max_per_client = 0",
+            "max_total = 0",
+            "max_body_bytes = 1048577",
+            "max_client_bytes = 8388609",
+            "enable = true",
+        ] {
+            let text = format!("domain = \"a.b\"\n[responses]\n{bad}\n");
+            assert!(parse(&text).is_err(), "{bad}");
+        }
     }
 
     #[test]

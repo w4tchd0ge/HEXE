@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 764
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
 
@@ -9,10 +10,10 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 0-120 border
  ← Places                           │ Recast ▾ http 127.0.0.1:9000
     · 1-2 border b | 3-37 border | 37-38 @surface r | 38-45 border@surface br | 45-120 border@surface
-                                    │   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾  redirects off
-    · 36-37 border | 38-40 r | 40-55 border br | 57-113 border
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
-    · 1-67 border | 69-72 border bu | 74-120 border
+                                    │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual
+    · 36-37 border | 38-40 r | 40-48 border br | 50-116 border
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
+    · 1-59 border | 61-64 border bu | 66-120 border
  4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │
     · 1-40 border | 41-44 border b | 45-80 border
   1 GET    /login                   │    HTTP/1.1                              │
@@ -31,8 +32,6 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 36-80 border
                                     │                                          │
     · 36-80 border
-                                    │                                          │
-    · 36-80 border
                                ┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 31-33 border_focus@surface | 33-45 accent@surface b | 45-89 border_focus@surface
                                ┃                                                        ┃
@@ -43,18 +42,20 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 31-48 border_focus@surface | 48-88 text@surface | 88-89 border_focus@surface
                                ┃               http://127.0.0.1:9000/account            ┃
     · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface
-                               ┃               http://127.0.0.1:9000/search             ┃    No response yet
-    · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface | 93-108 border b
-                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃s after you send the request
-    · 31-39 border_focus@surface | 39-88 text_muted@surface | 88-89 border_focus@surface | 89-117 border
+                               ┃               http://127.0.0.1:9000/search             ┃
+    · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface
+                               ┃   Nothing is sent unless you cast anyway; only these,  ┃    No response yet
+    · 31-35 border_focus@surface | 35-88 text@surface | 88-89 border_focus@surface | 93-108 border b
+                               ┃                        as shown.                       ┃s after you send the request
+    · 31-56 border_focus@surface | 56-88 text@surface | 88-89 border_focus@surface | 89-117 border
+                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃
+    · 31-39 border_focus@surface | 39-88 text_muted@surface | 88-89 border_focus@surface
                                ┃                                                        ┃
     · 31-89 border_focus@surface
                                ┃              [ Cast anyway ]   [ Cancel ]              ┃
     · 31-46 border_focus@surface | 46-64 danger@surface | 64-74 accent@surface br | 74-88 @surface | 88-89 border_focus@surface
                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 31-89 border_focus@surface
-                                    │                                          │
-    · 36-80 border
                                     │                                          │
     · 36-80 border
                                     │                                          │

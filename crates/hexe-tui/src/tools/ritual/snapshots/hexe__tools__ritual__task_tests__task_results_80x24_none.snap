@@ -4,49 +4,49 @@ expression: plain
 ---
  intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-31 text@surface_raised u | 31-70 text_muted@surface_raised u | 70-72 text@surface_raised u | 72-74 border@surface_raised u | 74-80 text@surface_raised u
- Ritual ▾ 1 Quick Cast: Byte range …  +                             256 results
-    · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-38 text@surface bu | 38-68 accent@surface b | 68-72 text@surface b | 72-80 text_muted@surface
- Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4
-    · 1-29 text_muted | 31-42 text bu | 51-67 text_muted | 69-79 accent b
-━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    · 0-1 border_focus | 2-11 accent b | 12-80 border_focus
-  256/256 · finished · 5 outliers          differs refl outliers 2xx 3xx 4xx 5xx
-    · 2-33 text | 43-80 text_muted
-    #▲ Payload          Status   Length      W     L Δ  ◆    Time Error
-    · 4-6 text b | 7-71 text_muted b
-    40 %27              200         310     26     4 =        3ms              │
-    · 4-6 text_muted | 7-10 text | 24-27 ok | 36-39 text | 44-65 text_muted | 79-80 border
-    41 %28              200         310     26     4 =        3ms              █
-    · 4-6 text_muted | 7-10 text | 24-27 ok | 36-39 text | 44-80 text_muted
-    42 %29              200         310     26     4 =        3ms              │
-    · 4-6 text_muted | 7-10 text | 24-27 ok | 36-39 text | 44-65 text_muted | 79-80 border
-    43 %2A              200         310     26     4 =        3ms              │
-    · 4-6 text_muted | 7-10 text | 24-27 ok | 36-39 text | 44-65 text_muted | 79-80 border
-    44 %2B              200         310     26     4 =        3ms              │
-    · 4-6 text_muted | 7-10 text | 24-27 ok | 36-39 text | 44-65 text_muted | 79-80 border
-    45 %2C              200         310     26     4 =        3ms              │
-    · 4-6 text_muted | 7-10 text | 24-27 ok | 36-39 text | 44-65 text_muted | 79-80 border
- ▸▌ 46 %2D              200         337     28     5 ≠        3ms              │
+ Ritual ▾ 1 Quick Cast: Byte range …  +  http 127.0.0.1:#####       256 results
+    · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-38 text@surface bu | 38-41 accent@surface b | 41-68 text@surface | 68-72 text@surface b | 72-80 text_muted@surface
+─ Shapes ──────────────────────────────────────────────────────────── ↓ 3 more ─
+    · 0-1 border | 2-8 text | 9-69 border | 70-78 text_muted | 79-80 border
+   ▶ Start again   ‹ Setup
+    · 3-26 accent b
+  ✓ 256 of 256 · 0.0 s
+    · 2-22 text_muted
+ ▸ All, in the order sent                        256 ██████████████████████████
+    · 1-2 text_muted b | 3-25 text b | 49-79 text_muted
+   200 · ~337 B                                    2 █
+    · 3-15 text | 51-54 text_muted
+   200 · 508 B                                     1 █
+    · 3-14 text | 51-54 text_muted
+   500 · 329 B                                     1 █
+    · 3-14 text | 51-54 text_muted
+━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
+    · 0-1 border_focus | 2-26 accent b | 27-69 border_focus | 70-78 text_muted | 79-80 border_focus
+    #▲ Payload     Status   Length      W     L     ± B ◆    Time Why
+    · 4-6 text b | 7-69 text_muted b
+    42 %29         200         310     26     4       =       3ms              │
+    · 4-10 text_muted | 19-22 ok | 31-34 text | 39-65 text_muted | 79-80 border
+    43 %2A         200         310     26     4       =       3ms              █
+    · 4-10 text_muted | 19-22 ok | 31-34 text | 39-80 text_muted
+    44 %2B         200         310     26     4       =       3ms              │
+    · 4-10 text_muted | 19-22 ok | 31-34 text | 39-65 text_muted | 79-80 border
+    45 %2C         200         310     26     4       =       3ms              │
+    · 4-10 text_muted | 19-22 ok | 31-34 text | 39-65 text_muted | 79-80 border
+ ▸▌ 46 %2D         200         337     28     5     +27       3ms length       │
     · 1-79 text br | 79-80 border
-─ Request ──────────── brief  raw  hex ─│─ Response · Δ ≠ differs 90% · 28 W … ─
-    · 0-1 border | 2-9 text | 10-22 border | 23-28 text_muted | 30-33 text bu | 35-38 text_muted | 39-42 border | 43-51 text | 52-78 text_muted | 79-80 border
-  1 GET /?q=%2D HTTP/1.1                │  1 HTTP/1.1 200 OK                   █
-    · 2-3 text_muted | 4-7 http.method b | 8-9 plain | 9-10 http.delimiter | 10-11 http.query_name | 11-12 http.delimiter | 12-15 http.query_value | 16-24 http.version | 40-41 border | 43-44 text_muted | 45-53 http.version | 54-57 http.status_2xx b | 58-60 http.reason | 79-80 text b
-  2 Host: shop.test                     │  2 Content-Type: text/html           █
-    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-19 http.header_value | 40-41 border | 43-44 text_muted | 45-57 http.header_name | 57-58 http.header_separator | 59-68 http.header_value | 79-80 text b
-  3                                     │  3 Content-Length: 253               █
-    · 2-3 text_muted | 40-41 border | 43-44 text_muted | 45-59 http.header_name | 59-60 http.header_separator | 61-64 http.header_value | 79-80 text b
-  4                                     │  4 Connection: close                 │
-    · 2-3 text_muted | 40-41 border | 43-44 text_muted | 45-55 http.header_name | 55-56 http.header_separator | 57-62 http.header_value | 79-80 text_muted
-                                        │  5                                   │
-    · 40-41 border | 43-80 text_muted
-                                        │  6 <html><head><title>Shop</title></h│
-    · 40-41 border | 43-44 text_muted | 45-46 markup.punctuation | 46-50 markup.tag_name | 50-52 markup.punctuation | 52-56 markup.tag_name | 56-58 markup.punctuation | 58-63 markup.tag_name | 63-64 markup.punctuation | 64-68 markup.text | 68-70 markup.punctuation | 70-75 markup.tag_name | 75-78 markup.punctuation | 78-79 markup.tag_name | 79-80 text_muted
-                                        │    ead><body><h1>Welcome to the shop<│
-    · 40-41 border | 45-48 markup.tag_name | 48-50 markup.punctuation | 50-54 markup.tag_name | 54-56 markup.punctuation | 56-58 markup.tag_name | 58-59 markup.punctuation | 59-78 markup.text | 78-79 markup.punctuation | 79-80 text_muted
-                                        │    /h1>                              │
-    · 40-41 border | 45-46 markup.punctuation | 46-48 markup.tag_name | 48-49 markup.punctuation | 79-80 text_muted
- 41 B │ / find                          │ 337 B · # ms │ / find
-    · 1-5 text_muted | 6-7 border | 8-14 text_muted | 40-41 border | 42-54 text_muted | 55-56 border | 57-63 text_muted
+─ Response  Request · ≠ differs 90% · 28 W · 5 L · outlier: length ─────────────
+    · 0-1 border | 2-10 text bu | 12-66 text_muted | 67-80 border
+  1 HTTP/1.1 200 OK                                                            █
+    · 2-3 text_muted | 4-12 http.version | 13-16 http.status_2xx b | 17-19 http.reason | 79-80 text b
+  2 Content-Type: text/html                                                    █
+    · 2-3 text_muted | 4-16 http.header_name | 16-17 http.header_separator | 18-27 http.header_value | 79-80 text b
+  3▎Content-Length: 253                                                        │
+    · 2-3 text_muted | 3-4 warn | 4-18 http.header_name | 18-19 http.header_separator | 20-23 http.header_value | 79-80 text_muted
+  4 Connection: close                                                          │
+    · 2-3 text_muted | 4-14 http.header_name | 14-15 http.header_separator | 16-21 http.header_value | 79-80 text_muted
+  5                                                                            │
+    · 2-80 text_muted
+ 337 B · # ms │ / find
+    · 1-13 text_muted | 14-15 border | 16-22 text_muted
  Ritual │ Intercept off     o outlier · b vs baseline · ^P palette · Space menu
     · 0-1 @surface | 1-8 accent@surface b | 8-28 text_muted@surface | 28-30 key@surface b | 30-38 text@surface | 38-40 border@surface | 40-42 key@surface b | 42-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

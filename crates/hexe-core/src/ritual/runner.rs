@@ -57,10 +57,12 @@ use super::record::Recorder;
 use crate::history::{EntryTimings, HistoryId, HistoryOutcome, HistoryStore, NewEntry, ToolSource};
 use crate::http::HttpMessage;
 use crate::insertion::{build_request, BuildOptions, InsertionError, InsertionPoints};
-use crate::net::{h2conv, Client, Connection, Exchange, NetError, SendOptions, Target};
+use crate::net::{h2conv, Client, Connection, Exchange, NetError, SendOptions, Target, Upstream};
 use crate::oast::{PayloadId, PayloadRecord};
 use crate::recast::redirect;
 use crate::recast::RedirectPolicy;
+use crate::scope::UrlParts;
+use crate::send::{Pace, Throttle};
 use crate::tools::{Decision, TargetPolicy};
 
 /// Default number of requests in flight.
@@ -76,36 +78,21 @@ pub const MAX_RESULT_PAYLOAD: usize = 4096;
 /// How often coalesced progress is reported.
 const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 
-/// Pause between requests.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub enum Delay {
-    /// As fast as the concurrency limit allows.
-    #[default]
-    None,
-    /// This long between the starts of consecutive requests.
-    Fixed(Duration),
-    /// A uniformly random pause in `min..=max` between request starts.
-    Random {
-        /// Shortest pause.
-        min: Duration,
-        /// Longest pause.
-        max: Duration,
-    },
-}
-
 /// Engine settings of an attack (concurrency, pacing and request options).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttackOptions {
     /// Requests in flight at once (1..=[`MAX_CONCURRENCY`]).
     pub concurrency: usize,
-    /// Pause between request starts, across all workers.
-    pub delay: Delay,
+    /// Send pacing between request starts, across all workers (RT1): a base
+    /// delay plus optional jitter, shared with the Scanner through
+    /// [`crate::send::Throttle`].
+    pub throttle: Throttle,
     /// Bound on one attempt (connect + send + response); `None` leaves only
     /// the client's own connect/read timeouts.
     pub timeout: Option<Duration>,
     /// Extra attempts after a network failure. Failures before the request
     /// could have reached the server (DNS, TCP connect, TLS handshake) are
-    /// always retried; failures after it may have been sent (I/O error,
+    /// always retried, but not an upstream proxy's refusal; failures after it may have been sent (I/O error,
     /// timeout, no response) are retried only for idempotent methods
     /// (`GET`, `HEAD`, `OPTIONS`, `TRACE`, `PUT`, `DELETE`) unless
     /// [`retry_non_idempotent`](Self::retry_non_idempotent) is set, so a
@@ -118,8 +105,10 @@ pub struct AttackOptions {
     pub retry_non_idempotent: bool,
     /// Pause before each retry.
     pub retry_delay: Duration,
-    /// Redirect handling; never by default. Hops to hosts the policy does
-    /// not allow are never followed, whatever the setting.
+    /// Redirect handling; never by default. Hops to URLs the policy does
+    /// not allow (host, port, scheme and path) are never followed, whatever
+    /// the setting; on a target the user confirmed out of scope, hops on
+    /// its own origin are followed unless they are excluded.
     pub redirects: RedirectPolicy,
     /// Most redirects followed per request.
     pub max_redirects: u32,
@@ -145,7 +134,7 @@ impl Default for AttackOptions {
     fn default() -> Self {
         Self {
             concurrency: DEFAULT_CONCURRENCY,
-            delay: Delay::None,
+            throttle: Throttle::off(),
             timeout: Some(Duration::from_secs(30)),
             retries: 3,
             retry_non_idempotent: false,
@@ -283,6 +272,56 @@ pub enum AttackError {
     Oracle(String),
 }
 
+/// Why a redirect was left as the row's `3xx` (P-DE-21).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum HeldReason {
+    /// The policy is same origin, and the redirect leaves it.
+    OtherOrigin,
+    /// The project scope does not cover the address.
+    OutOfScope,
+    /// A scope rule excludes the address.
+    Excluded,
+    /// The request already followed [`AttackOptions::max_redirects`].
+    HopLimit,
+    /// No `Location`, or one that is not an http(s) address.
+    NoAddress,
+}
+
+impl HeldReason {
+    /// The reason in words.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::OtherOrigin => "other origin",
+            Self::OutOfScope => "out of scope",
+            Self::Excluded => "excluded from scope",
+            Self::HopLimit => "hop limit",
+            Self::NoAddress => "no usable address",
+        }
+    }
+}
+
+/// A redirect that the options or the scope did not let the attack follow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldRedirect {
+    /// Why.
+    pub reason: HeldReason,
+    /// Where it pointed (`http://host:port`), at most [`MAX_HELD_TARGET`]
+    /// characters. The server wrote it: escape it before drawing.
+    pub target: Option<String>,
+}
+
+impl HeldRedirect {
+    fn new(reason: HeldReason, target: Option<&Target>) -> Self {
+        Self {
+            reason,
+            target: target.map(|t| t.to_string().chars().take(MAX_HELD_TARGET).collect()),
+        }
+    }
+}
+
+/// Most characters of a [`HeldRedirect::target`] (a DNS name has 253).
+pub const MAX_HELD_TARGET: usize = 280;
+
 /// One request's outcome: a summary only (full bytes are in history).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttackResult {
@@ -311,6 +350,9 @@ pub struct AttackResult {
     pub history_id: Option<HistoryId>,
     /// Redirects followed.
     pub redirects: u32,
+    /// The redirect that was not followed, and why; `None` with
+    /// [`RedirectPolicy::Never`], where nobody asked for it.
+    pub held: Option<HeldRedirect>,
     /// Retries needed.
     pub retries: u32,
     /// Oracle payloads minted for this request (K6), one per
@@ -345,6 +387,7 @@ impl AttackResult {
             extracted: Vec::new(),
             history_id: None,
             redirects: 0,
+            held: None,
             retries: 0,
             oracle: Vec::new(),
             baseline: false,
@@ -370,6 +413,9 @@ pub struct AttackProgress {
     /// Every request number below this one is done: start a new attack
     /// here ([`AttackConfig::start_index`]) to resume.
     pub resume_index: u64,
+    /// Requests being sent or waited for right now (at most
+    /// [`AttackOptions::concurrency`]; the baseline is not counted).
+    pub in_flight: usize,
 }
 
 /// How an attack ended.
@@ -410,6 +456,12 @@ pub enum AttackEvent {
         progress: AttackProgress,
         /// Requests still in flight.
         in_flight: usize,
+        /// Why the attack paused itself (an upstream proxy refused the
+        /// login); `None`: the user paused it.
+        reason: Option<Arc<str>>,
+        /// The refused request may have reached the target all the same,
+        /// and a resume sends it once more.
+        may_have_arrived: bool,
     },
     /// Requests start again.
     Resumed,
@@ -462,13 +514,8 @@ impl Attack {
                 "event capacity must be between 1 and {MAX_EVENT_CAPACITY}"
             )));
         }
-        if let Delay::Random { min, max } = o.delay {
-            if min > max {
-                return Err(AttackError::InvalidOptions(
-                    "random delay minimum exceeds maximum".into(),
-                ));
-            }
-        }
+        // The throttle (base/jitter) needs no validation: `Throttle` clamps
+        // both fields to a safe range at construction (RT1).
         // Re-validate: the points may have been built for another template.
         let points = InsertionPoints::new(&config.template, config.points.as_slice().to_vec())?;
         let processors = config
@@ -628,7 +675,8 @@ impl PreparedAttack {
         let total = self.plan.total();
         let start_index = config.start_index.min(total);
         let (events_tx, events_rx) = mpsc::channel(opts.event_capacity);
-        let (pause_tx, pause_rx) = watch::channel(false);
+        let (gate, pause_rx) = watch::channel(Gate::Open);
+        let gate = Arc::new(gate);
         let cancel = CancellationToken::new();
         let stats = Arc::new(Stats::new(total, start_index));
         let recorder = {
@@ -639,13 +687,15 @@ impl PreparedAttack {
             client,
             target: config.target.clone(),
             policy,
+            confirmed: self.decision == Decision::NeedsConfirmation,
             grep,
             opts: opts.clone(),
             recorder,
-            pacer: Pacer::new(opts.delay),
+            pace: Pace::new(opts.throttle),
             events: events_tx,
             stats: stats.clone(),
             cancel: cancel.clone(),
+            gate: gate.clone(),
             baseline: OnceLock::new(),
         });
         let (jobs_tx, jobs_rx) = mpsc::channel(opts.concurrency);
@@ -677,10 +727,12 @@ impl PreparedAttack {
             start: start_index,
             cancel: cancel.clone(),
         };
+        let upstream = shared.client.config().upstream.clone();
         let join = rt.spawn(coordinate(shared, producer, jobs_tx, jobs_rx, pause_rx));
         Ok(AttackHandle {
             events: events_rx,
-            pause: pause_tx,
+            gate,
+            upstream,
             cancel: cancel.clone(),
             guard: Some(cancel.drop_guard()),
             total,
@@ -694,7 +746,8 @@ impl PreparedAttack {
 #[derive(Debug)]
 pub struct AttackHandle {
     events: mpsc::Receiver<AttackEvent>,
-    pause: watch::Sender<bool>,
+    gate: Arc<watch::Sender<Gate>>,
+    upstream: Upstream,
     cancel: CancellationToken,
     guard: Option<DropGuard>,
     total: u64,
@@ -719,17 +772,28 @@ impl AttackHandle {
 
     /// Stops starting new requests (in-flight ones finish).
     pub fn pause(&self) {
-        self.pause.send_replace(true);
+        self.gate.send_if_modified(|gate| {
+            let open = *gate == Gate::Open;
+            if open {
+                *gate = Gate::Paused(None);
+            }
+            open
+        });
     }
 
-    /// Starts requests again after [`pause`](Self::pause).
+    /// Starts requests again after [`pause`](Self::pause), or after the
+    /// attack paused itself ([`AttackEvent::Paused`]): the login that the
+    /// upstream proxy refused may then be sent once more.
     pub fn resume(&self) {
-        self.pause.send_replace(false);
+        if let Gate::Paused(Some(refused)) = self.gate.borrow().clone() {
+            self.upstream.allow_login_again(&refused.proxy);
+        }
+        self.gate.send_replace(Gate::Open);
     }
 
     /// True while paused.
     pub fn is_paused(&self) -> bool {
-        *self.pause.borrow()
+        *self.gate.borrow() != Gate::Open
     }
 
     /// Cancels the attack: in-flight requests are dropped at once.
@@ -743,9 +807,20 @@ impl AttackHandle {
     }
 
     /// Reads (and discards) the remaining events until the attack ends,
-    /// returning the final counters. Does not cancel.
+    /// returning the final counters. Cancels only an attack that paused
+    /// itself, as nobody is left to resume it.
     pub async fn wait(mut self) -> AttackProgress {
-        while self.events.recv().await.is_some() {}
+        while let Some(event) = self.events.recv().await {
+            if matches!(
+                event,
+                AttackEvent::Paused {
+                    reason: Some(_),
+                    ..
+                }
+            ) {
+                self.cancel.cancel();
+            }
+        }
         if let Some(guard) = self.guard.take() {
             guard.disarm();
         }
@@ -757,6 +832,26 @@ impl AttackHandle {
 }
 
 // ---- shared state ----------------------------------------------------------
+
+/// Whether requests may start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Gate {
+    Open,
+    /// By the user, or by the attack itself for this reason.
+    Paused(Option<LoginRefused>),
+}
+
+/// An upstream proxy that refused the login.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LoginRefused {
+    /// The proxy's label.
+    proxy: Arc<str>,
+    /// The error, as the user reads it.
+    reason: Arc<str>,
+    /// The request that waits for the resume was written before the refusal
+    /// came, so the target may have got it.
+    may_have_arrived: bool,
+}
 
 /// Counters plus the contiguous-completion watermark used for resuming.
 #[derive(Debug)]
@@ -826,6 +921,7 @@ impl Stats {
             errors: self.errors.load(Ordering::Relaxed),
             skipped: self.skipped.load(Ordering::Relaxed),
             resume_index: self.watermark.lock().map_or(0, |w| w.next),
+            in_flight: self.in_flight.load(Ordering::Relaxed),
         }
     }
 }
@@ -834,13 +930,16 @@ struct Shared {
     client: Client,
     target: Target,
     policy: Arc<dyn TargetPolicy>,
+    /// The target was out of scope and the user confirmed the run.
+    confirmed: bool,
     grep: Grep,
     opts: AttackOptions,
     recorder: Option<Recorder>,
-    pacer: Pacer,
+    pace: Pace,
     events: mpsc::Sender<AttackEvent>,
     stats: Arc<Stats>,
     cancel: CancellationToken,
+    gate: Arc<watch::Sender<Gate>>,
     /// The baseline's response once it was sent (`None` inside: it got
     /// none); unset when the attack sends no baseline. Set before any
     /// worker starts, so every payload row reads the same one.
@@ -848,6 +947,29 @@ struct Shared {
 }
 
 impl Shared {
+    /// Pauses the attack because an upstream proxy refused the login of a
+    /// request admitted under `generation` of the upstream setting. If the
+    /// setting changed since, the refusal is about the old login and the
+    /// attack goes on, unless the request may have arrived: only the user
+    /// sends that one again.
+    fn pause_for_login(&self, generation: u64, refused: &LoginRefused) {
+        let stale = self.client.upstream_generation() != generation;
+        if stale && !refused.may_have_arrived {
+            return;
+        }
+        self.gate.send_if_modified(|gate| {
+            if let Gate::Paused(Some(first)) = gate {
+                // The first refusal stands; a later one can only add that
+                // its request may have arrived.
+                let adds = refused.may_have_arrived && !first.may_have_arrived;
+                first.may_have_arrived |= adds;
+                return adds;
+            }
+            *gate = Gate::Paused(Some(refused.clone()));
+            true
+        });
+    }
+
     /// Sends an event, waiting for room; false if cancelled or nobody listens.
     async fn emit(&self, event: AttackEvent) -> bool {
         tokio::select! {
@@ -862,71 +984,6 @@ impl Shared {
             }
         }
     }
-}
-
-/// Spaces request starts by the configured delay, across all workers.
-struct Pacer {
-    delay: Delay,
-    next: tokio::sync::Mutex<Option<tokio::time::Instant>>,
-    rng: Mutex<u64>,
-}
-
-impl Pacer {
-    fn new(delay: Delay) -> Self {
-        let seed = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            // Truncation is fine: only the low bits seed the jitter.
-            .map_or(0x9E37_79B9_7F4A_7C15, |d| d.as_nanos() as u64);
-        Self {
-            delay,
-            next: tokio::sync::Mutex::new(None),
-            rng: Mutex::new(seed),
-        }
-    }
-
-    fn pick(&self) -> Duration {
-        match self.delay {
-            Delay::None => Duration::ZERO,
-            Delay::Fixed(d) => d,
-            Delay::Random { min, max } => {
-                let span = max.saturating_sub(min).as_nanos();
-                if span == 0 {
-                    return min;
-                }
-                let r = self.rng.lock().map_or(0, |mut s| splitmix64(&mut s));
-                let off = u128::from(r) % (span + 1);
-                min.saturating_add(Duration::from_nanos(u64::try_from(off).unwrap_or(u64::MAX)))
-            }
-        }
-    }
-
-    /// Waits for this worker's turn; false if cancelled meanwhile.
-    async fn wait(&self, cancel: &CancellationToken) -> bool {
-        if self.delay == Delay::None {
-            return true;
-        }
-        let mut next = self.next.lock().await;
-        if let Some(at) = *next {
-            tokio::select! {
-                _ = cancel.cancelled() => return false,
-                _ = tokio::time::sleep_until(at) => {}
-            }
-        }
-        // Absurd delays (`Duration::MAX`) must not overflow the clock: cap
-        // the next start at a year from now.
-        let now = tokio::time::Instant::now();
-        let wait = self.pick().min(Duration::from_secs(365 * 24 * 3600));
-        *next = Some(now.checked_add(wait).unwrap_or(now));
-        true
-    }
-}
-
-fn splitmix64(state: &mut u64) -> u64 {
-    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    let mut z = *state;
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
 }
 
 // ---- producer ----------------------------------------------------------------
@@ -1209,7 +1266,7 @@ async fn coordinate(
     producer: Producer,
     jobs_tx: mpsc::Sender<Job>,
     jobs_rx: mpsc::Receiver<Job>,
-    mut pause: watch::Receiver<bool>,
+    mut pause: watch::Receiver<Gate>,
 ) -> AttackProgress {
     let cancel = shared.cancel.clone();
     let stats = shared.stats.clone();
@@ -1253,14 +1310,16 @@ async fn coordinate(
                     pause_open = false;
                     continue;
                 }
-                let paused = *pause.borrow_and_update();
-                let event = if paused {
+                let gate = pause.borrow_and_update().clone();
+                let event = if let Gate::Paused(refused) = gate {
                     // Under the admit lock: every worker past it either saw
                     // the pause or is counted here.
                     let _admit = stats.admit.lock().unwrap_or_else(PoisonError::into_inner);
                     AttackEvent::Paused {
+                        may_have_arrived: refused.as_ref().is_some_and(|r| r.may_have_arrived),
                         progress: stats.snapshot(),
                         in_flight: stats.in_flight.load(Ordering::Relaxed),
+                        reason: refused.map(|r| r.reason),
                     }
                 } else {
                     AttackEvent::Resumed
@@ -1333,9 +1392,9 @@ fn cancel_if(end: &AttackEnd, cancel: &CancellationToken) {
 }
 
 /// Waits until not paused; false if cancelled.
-async fn unpaused(pause: &mut watch::Receiver<bool>, cancel: &CancellationToken) -> bool {
+async fn unpaused(pause: &mut watch::Receiver<Gate>, cancel: &CancellationToken) -> bool {
     loop {
-        if !*pause.borrow_and_update() {
+        if *pause.borrow_and_update() == Gate::Open {
             return true;
         }
         tokio::select! {
@@ -1348,7 +1407,7 @@ async fn unpaused(pause: &mut watch::Receiver<bool>, cancel: &CancellationToken)
 async fn worker(
     shared: Arc<Shared>,
     jobs: Arc<tokio::sync::Mutex<mpsc::Receiver<Job>>>,
-    mut pause: watch::Receiver<bool>,
+    mut pause: watch::Receiver<Gate>,
 ) {
     let cancel = shared.cancel.clone();
     let mut conn: Option<Connection> = None;
@@ -1410,28 +1469,46 @@ async fn worker(
                 request,
                 inserted,
             } => {
-                // Admitted (and counted in flight) only while not paused,
-                // checked under the lock the pause event reads under.
-                loop {
-                    {
+                let (mut result, response) = loop {
+                    // Admitted (and counted in flight) only while not paused,
+                    // checked under the lock the pause event reads under.
+                    loop {
+                        {
+                            let _admit = shared
+                                .stats
+                                .admit
+                                .lock()
+                                .unwrap_or_else(PoisonError::into_inner);
+                            if *pause.borrow() == Gate::Open {
+                                shared.stats.in_flight.fetch_add(1, Ordering::Relaxed);
+                                break;
+                            }
+                        }
+                        if !unpaused(&mut pause, &cancel).await {
+                            return;
+                        }
+                    }
+                    let generation = shared.client.upstream_generation();
+                    let Some(sent) = execute(&shared, &mut conn, &request).await else {
+                        shared.stats.in_flight.fetch_sub(1, Ordering::Relaxed);
+                        return; // cancelled
+                    };
+                    if let Some(refused) = &sent.refused {
                         let _admit = shared
                             .stats
                             .admit
                             .lock()
                             .unwrap_or_else(PoisonError::into_inner);
-                        if !*pause.borrow() {
-                            shared.stats.in_flight.fetch_add(1, Ordering::Relaxed);
-                            break;
+                        shared.pause_for_login(generation, &refused.login);
+                        if refused.again {
+                            // No answer to keep: this payload waits for the
+                            // resume and is sent then (a second time, if
+                            // `may_have_arrived`).
+                            shared.stats.in_flight.fetch_sub(1, Ordering::Relaxed);
+                            continue;
                         }
                     }
-                    if !unpaused(&mut pause, &cancel).await {
-                        return;
-                    }
-                }
-                let result = execute(&shared, &mut conn, &request).await;
-                let Some((mut result, response)) = result else {
-                    shared.stats.in_flight.fetch_sub(1, Ordering::Relaxed);
-                    return; // cancelled
+                    break (sent.result, sent.response);
                 };
                 analyze(&shared, &mut result, response.as_ref(), &inserted);
                 result.index = index;
@@ -1470,9 +1547,11 @@ enum Failure {
 
 impl Failure {
     /// True if the failure happened before any request byte could have
-    /// reached the server (resolve, TCP connect, TLS handshake).
+    /// reached the server (resolve, TCP connect, TLS handshake). An upstream
+    /// proxy that said no will say it again, so that does not count.
     fn before_send(&self) -> bool {
         match self {
+            Self::Net(NetError::UpstreamProxy { why, .. }) => why.may_pass(),
             Self::Net(e) => {
                 e.is_connect()
                     || matches!(
@@ -1563,18 +1642,44 @@ fn analyze(
 
 /// Sends the unmodified template as the baseline row (QC3) before any
 /// worker starts, and keeps its response for the payload rows. Honours
-/// pause and cancel; `false` once cancelled or nobody listens.
+/// pause and cancel; `false` once cancelled or nobody listens. The
+/// coordinator does not run yet, so a refused proxy login is reported here.
 async fn send_baseline(
     shared: &Shared,
     template: &HttpMessage,
-    pause: &mut watch::Receiver<bool>,
+    pause: &mut watch::Receiver<Gate>,
 ) -> bool {
-    if !unpaused(pause, &shared.cancel).await {
-        return false;
-    }
     let mut conn = None;
-    let Some((mut result, response)) = execute(shared, &mut conn, template).await else {
-        return false;
+    let (mut result, response) = loop {
+        if !unpaused(pause, &shared.cancel).await {
+            return false;
+        }
+        let generation = shared.client.upstream_generation();
+        let Some(sent) = execute(shared, &mut conn, template).await else {
+            return false;
+        };
+        if let Some(refused) = &sent.refused {
+            shared.pause_for_login(generation, &refused.login);
+            if refused.again {
+                let gate = pause.borrow_and_update().clone();
+                if let Gate::Paused(refused) = gate {
+                    let paused = AttackEvent::Paused {
+                        may_have_arrived: refused.as_ref().is_some_and(|r| r.may_have_arrived),
+                        progress: shared.stats.snapshot(),
+                        in_flight: 0,
+                        reason: refused.map(|r| r.reason),
+                    };
+                    if !shared.emit(paused).await
+                        || !unpaused(pause, &shared.cancel).await
+                        || !shared.emit(AttackEvent::Resumed).await
+                    {
+                        return false;
+                    }
+                }
+                continue;
+            }
+        }
+        break (sent.result, sent.response);
     };
     result.baseline = true;
     result.metrics = response.as_ref().map(ResponseMetrics::of_response);
@@ -1591,15 +1696,64 @@ async fn send_baseline(
     shared.emit(AttackEvent::Result(Box::new(result))).await
 }
 
+/// What [`execute`] did.
+struct Sent {
+    result: AttackResult,
+    /// The final response (none: it failed).
+    response: Option<HttpMessage>,
+    /// An upstream proxy refused the login.
+    refused: Option<Refused>,
+}
+
+/// A login an upstream proxy refused.
+struct Refused {
+    login: LoginRefused,
+    /// For the request itself, which is sent again on resume; false: for a
+    /// redirect after it, which is not. Nothing reached the target if the
+    /// proxy refused a tunnel (`CONNECT`, SOCKS5). Without one the `407`
+    /// answers a request already written, and may be the target's own:
+    /// [`LoginRefused::may_have_arrived`].
+    again: bool,
+}
+
+impl Refused {
+    fn of(e: &Failure, again: bool) -> Option<Self> {
+        let Failure::Net(net) = e else {
+            return None;
+        };
+        Some(Self {
+            login: LoginRefused {
+                proxy: net.login_refused_by()?.into(),
+                reason: e.to_string().into(),
+                may_have_arrived: again && after_send(net),
+            },
+            again,
+        })
+    }
+}
+
+/// True if the login was refused after the request was written. The error
+/// does not say so yet, so the user is not told: its typed field goes here,
+/// and the tests' stand-in goes then.
+#[cfg(not(test))]
+fn after_send(_: &NetError) -> bool {
+    false
+}
+
+#[cfg(test)]
+fn after_send(_: &NetError) -> bool {
+    tests::AFTER_SEND.get()
+}
+
 /// Sends one request with retries and redirects; `None` if cancelled.
-/// Returns the result and the final response (none: it failed).
 async fn execute(
     shared: &Shared,
     conn: &mut Option<Connection>,
     request: &HttpMessage,
-) -> Option<(AttackResult, Option<HttpMessage>)> {
+) -> Option<Sent> {
     let mut result = AttackResult::new(0);
-    if !shared.pacer.wait(&shared.cancel).await {
+    let mut refused = None;
+    if !shared.pace.wait(&shared.cancel).await {
         return None;
     }
     let resend_ok = shared.opts.retry_non_idempotent || is_idempotent(request);
@@ -1625,18 +1779,31 @@ async fn execute(
             result.history_id = record_failure(shared, &shared.target, request, at, &e).await;
             result.error = Some(e.to_string());
             result.timed_out = e.is_timeout();
-            return Some((result, None));
+            return Some(Sent {
+                result,
+                response: None,
+                refused: Refused::of(&e, true),
+            });
         }
     };
     result.time_ms = Some(u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX));
     result.history_id = record(shared, &shared.target, &x, at).await;
     let mut last = (shared.target.clone(), x.request, x.response);
-    // Redirects: off by default; only to hosts the policy allows.
-    while let Some(loc) = next_hop(shared, &last, result.redirects) {
+    // Redirects: off by default; only to URLs the policy allows.
+    loop {
+        let loc = match next_hop(shared, &last, result.redirects) {
+            Hop::Done => break,
+            Hop::Held(held) => {
+                result.held = Some(held);
+                break;
+            }
+            Hop::Follow(loc) => loc,
+        };
         let from = last.0.clone();
         let Ok(next) =
             redirect::next_request(&last.1, last.2.status_code().unwrap_or(0), &from, &loc)
         else {
+            result.held = Some(HeldRedirect::new(HeldReason::NoAddress, Some(&loc.target)));
             break;
         };
         let at = SystemTime::now();
@@ -1658,6 +1825,7 @@ async fn execute(
                 record_failure(shared, &loc.target, &next, at, &e).await;
                 result.error = Some(format!("following redirect to {}: {e}", loc.target));
                 result.timed_out = e.is_timeout();
+                refused = Refused::of(&e, false);
                 break;
             }
         }
@@ -1668,7 +1836,11 @@ async fn execute(
     let (matched, extracted) = shared.grep.run(response.as_bytes(), response.body());
     result.matched_grep = matched;
     result.extracted = extracted;
-    Some((result, Some(response)))
+    Some(Sent {
+        result,
+        response: Some(response),
+        refused,
+    })
 }
 
 /// RFC 9110 §9.2.2 idempotent methods (case-sensitive, as on the wire).
@@ -1710,7 +1882,10 @@ async fn attempt(
 ) -> Result<Exchange, Failure> {
     let opts = send_options(shared);
     let work = async {
-        if let Some(c) = conn.as_mut().filter(|c| c.is_reusable()) {
+        if let Some(c) = conn
+            .as_mut()
+            .filter(|c| c.is_reusable() && c.carries(request))
+        {
             match c.send(request, &opts).await {
                 Ok(x) => return Ok((x, true)),
                 // The server closed the idle connection: not a failure of
@@ -1721,7 +1896,7 @@ async fn attempt(
         }
         let mut fresh = shared
             .client
-            .connect(&shared.target, h2conv::is_h2(request))
+            .connect_for(&shared.target, request, h2conv::is_h2(request))
             .await?;
         let x = fresh.send(request, &opts).await?;
         *conn = Some(fresh);
@@ -1762,26 +1937,54 @@ async fn timed_pair(
     }
 }
 
+/// What a response asks for next.
+enum Hop {
+    /// Not a redirect, or redirects are never followed.
+    Done,
+    /// A redirect the options or the scope do not allow.
+    Held(HeldRedirect),
+    /// A redirect to follow.
+    Follow(redirect::Location),
+}
+
 /// The next redirect hop, if the options and the scope policy allow it.
-fn next_hop(
-    shared: &Shared,
-    last: &(Target, HttpMessage, HttpMessage),
-    followed: u32,
-) -> Option<redirect::Location> {
+fn next_hop(shared: &Shared, last: &(Target, HttpMessage, HttpMessage), followed: u32) -> Hop {
     let (target, request, response) = last;
     let opts = &shared.opts;
     if opts.redirects == RedirectPolicy::Never
-        || followed >= opts.max_redirects
         || !redirect::is_redirect(response.status_code().unwrap_or(0))
     {
-        return None;
+        return Hop::Done;
     }
-    let loc = redirect::resolve(target, request, response.header_value("location")?)?;
+    let Some(loc) = response
+        .header_value("location")
+        .and_then(|l| redirect::resolve(target, request, l))
+    else {
+        return Hop::Held(HeldRedirect::new(HeldReason::NoAddress, None));
+    };
     let same = redirect::same_origin(&loc.target, &shared.target);
-    let allowed = same
-        || (opts.redirects == RedirectPolicy::Always
-            && shared.policy.check(&scope_host(&loc.target)) == Decision::Allowed);
-    allowed.then_some(loc)
+    let refused = if !same && opts.redirects != RedirectPolicy::Always {
+        Some(HeldReason::OtherOrigin)
+    } else {
+        // Every hop is asked about as a URL, the attack's own origin
+        // included, so path, port and scheme rules hold (RITUALVIEW-1).
+        let host = scope_host(&loc.target);
+        let path = String::from_utf8_lossy(&loc.path);
+        let url = UrlParts::new(loc.target.scheme, &host, loc.target.port, &path);
+        match shared.policy.check_url(&url) {
+            Decision::Allowed => None,
+            // The user's yes to an out-of-scope target covers its origin
+            // only.
+            Decision::NeedsConfirmation if same && shared.confirmed => None,
+            Decision::NeedsConfirmation => Some(HeldReason::OutOfScope),
+            Decision::Denied => Some(HeldReason::Excluded),
+        }
+    };
+    let refused = refused.or((followed >= opts.max_redirects).then_some(HeldReason::HopLimit));
+    match refused {
+        Some(reason) => Hop::Held(HeldRedirect::new(reason, Some(&loc.target))),
+        None => Hop::Follow(loc),
+    }
 }
 
 async fn record(
@@ -1806,6 +2009,7 @@ async fn record(
         total: Some(x.timings.total),
     };
     entry.response_truncated = x.response_truncated;
+    entry.wire.via.clone_from(&x.via);
     recorder.record(entry).await
 }
 
@@ -1822,12 +2026,129 @@ async fn record_failure(
     entry.completed = Some(SystemTime::now());
     entry.outcome = HistoryOutcome::Failed;
     entry.error = Some(e.to_string());
+    if let Failure::Net(e) = e {
+        entry.wire.note_failure(e);
+    }
     recorder.record(entry).await
 }
 
 #[cfg(test)]
 mod tests {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
     use super::*;
+
+    thread_local! {
+        /// What [`after_send`] says on this test's thread.
+        pub(super) static AFTER_SEND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    /// The password is corrected while a request is out, and the refusal of
+    /// the old one comes after that. A refused tunnel sent nothing: the
+    /// attack goes on by itself. A request written without a tunnel may
+    /// have arrived: it is sent again only when the user resumes.
+    #[tokio::test]
+    async fn a_request_that_may_have_arrived_waits_for_the_user() {
+        use crate::http::Span;
+        use crate::net::{ClientConfig, Scheme};
+        use crate::ritual::NumberRange;
+        const WAIT: Duration = Duration::from_secs(10);
+        for (scheme, last) in [(Scheme::Https, "403 Forbidden"), (Scheme::Http, "200 OK")] {
+            let arrived = scheme == Scheme::Http;
+            AFTER_SEND.set(arrived);
+            // Notes each request; answers the first when told to, with 407.
+            let proxy = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let way = format!("http://me@{}", proxy.local_addr().unwrap());
+            let (seen_tx, mut seen) = mpsc::unbounded_channel();
+            let (refuse, refused) = tokio::sync::oneshot::channel::<()>();
+            tokio::spawn(async move {
+                let mut refused = Some(refused);
+                while let Ok((mut io, _)) = proxy.accept().await {
+                    let mut head = Vec::new();
+                    while !head.ends_with(b"\r\n\r\n") {
+                        head.push(io.read_u8().await.unwrap());
+                    }
+                    let _ = seen_tx.send(String::from_utf8(head).unwrap());
+                    let status = match refused.take() {
+                        Some(told) => {
+                            told.await.unwrap();
+                            "407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=p"
+                        }
+                        None => last,
+                    };
+                    let answer = format!(
+                        "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    );
+                    io.write_all(answer.as_bytes()).await.unwrap();
+                }
+            });
+            let password = |up: &Upstream, word: &str| {
+                for (p, _) in up.passwords() {
+                    up.set_password(&p, Some(crate::creds::Secret::new(word)));
+                }
+            };
+            let up = Upstream::new(crate::net::upstream::UpstreamConfig::read(
+                &way,
+                &way,
+                &[],
+                false,
+            ));
+            password(&up, "old");
+            let client = Client::new(ClientConfig {
+                upstream: up.clone(),
+                ..ClientConfig::default()
+            })
+            .unwrap();
+            let target = Target::new(scheme, "shop.test", scheme.default_port());
+            let template =
+                HttpMessage::request(b"GET /?q=seed HTTP/1.1\r\nHost: shop.test\r\n\r\n".to_vec());
+            let point =
+                crate::insertion::InsertionPoint::from_selection(&template, Span::new(8, 12))
+                    .unwrap();
+            let points = InsertionPoints::new(&template, vec![point]).unwrap();
+            let one = PayloadSet::Numbers(NumberRange::new(0, 0)).into();
+            let mut config =
+                AttackConfig::new(target, template, points, AttackType::Single, vec![one]);
+            config.options.baseline = false;
+            let allow = Arc::new(crate::tools::AlwaysAllow);
+            let started = Attack::start(config, client, None, allow).await;
+            let Ok(AttackStart::Running(mut run)) = started else {
+                panic!("needs no confirmation");
+            };
+            let first = tokio::time::timeout(WAIT, seen.recv())
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(first.starts_with("CONNECT "), !arrived, "{first}");
+            password(&up, "new");
+            refuse.send(()).unwrap();
+            let mut pauses = 0;
+            loop {
+                match tokio::time::timeout(WAIT, run.next_event()).await.unwrap() {
+                    Some(AttackEvent::Paused {
+                        reason,
+                        may_have_arrived,
+                        ..
+                    }) => {
+                        assert!(reason.is_some() && may_have_arrived);
+                        pauses += 1;
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        assert!(seen.try_recv().is_err(), "sent again without the user");
+                        run.resume();
+                    }
+                    Some(AttackEvent::Result(r)) => {
+                        assert_eq!(r.status, arrived.then_some(200), "{r:?}");
+                        break;
+                    }
+                    Some(AttackEvent::Ended { .. }) | None => panic!("no result"),
+                    Some(_) => {}
+                }
+            }
+            assert_eq!(pauses, usize::from(arrived));
+            assert!(seen.try_recv().is_ok(), "sent once more");
+            assert!(seen.try_recv().is_err());
+        }
+    }
 
     #[test]
     fn watermark_tracks_out_of_order_completion() {
@@ -1843,20 +2164,6 @@ mod tests {
         assert!(w.ahead.is_empty());
         w.complete(3);
         assert_eq!(w.next, 8);
-    }
-
-    #[test]
-    fn random_delay_stays_in_range() {
-        let p = Pacer::new(Delay::Random {
-            min: Duration::from_millis(10),
-            max: Duration::from_millis(20),
-        });
-        for _ in 0..1000 {
-            let d = p.pick();
-            assert!(d >= Duration::from_millis(10) && d <= Duration::from_millis(20));
-        }
-        let fixed = Pacer::new(Delay::Fixed(Duration::from_millis(3)));
-        assert_eq!(fixed.pick(), Duration::from_millis(3));
     }
 
     #[test]
@@ -1885,22 +2192,22 @@ mod tests {
             assert!(f.retryable(true));
         }
         assert!(!Failure::Cancelled.retryable(true));
-    }
-
-    #[tokio::test]
-    async fn absurd_delays_do_not_overflow_the_clock() {
-        let cancel = CancellationToken::new();
-        let fixed = Pacer::new(Delay::Fixed(Duration::MAX));
-        assert!(fixed.wait(&cancel).await);
-        let random = Pacer::new(Delay::Random {
-            min: Duration::MAX - Duration::from_nanos(1),
-            max: Duration::MAX,
-        });
-        assert!(random.pick() >= Duration::MAX - Duration::from_nanos(1));
-        assert!(random.wait(&cancel).await);
-        // The second wait would sleep (practically) forever; cancel ends it.
-        cancel.cancel();
-        assert!(!fixed.wait(&cancel).await);
+        // An upstream proxy that is away may come back; one that said no
+        // says it again, and each login it refuses counts.
+        let proxy = |why| {
+            Failure::Net(NetError::UpstreamProxy {
+                proxy: "p".into(),
+                why: Box::new(why),
+                after_send: false,
+            })
+        };
+        use crate::net::ProxyFailure::{Closed, LoginRefused, NoPassword, Status, Timeout};
+        for why in [Closed, Timeout] {
+            assert!(proxy(why).retryable(false));
+        }
+        for why in [LoginRefused, NoPassword, Status(403)] {
+            assert!(!proxy(why).retryable(true));
+        }
     }
 
     #[test]

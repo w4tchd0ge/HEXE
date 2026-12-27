@@ -833,3 +833,25 @@ fn every_transform_is_a_recipe_step_that_builds_back_to_it() {
     assert_eq!(ids, ["base64-decode", "hex-encode"]);
     assert!(r.validate().is_ok());
 }
+
+/// CRASHFILES-7: a saved recipe loads again. Steps that are each within
+/// their limits made a file over [`MAX_RECIPE_BYTES`].
+#[test]
+fn a_saved_recipe_is_never_too_large_to_load() {
+    let tmp = tempfile::tempdir().unwrap();
+    let step = RecipeOp {
+        op: "find-replace".into(),
+        args: json!({ "find": "a", "replace": "b".repeat(60 * 1024) })
+            .as_object()
+            .unwrap()
+            .clone(),
+        enabled: true,
+    };
+    let mut r = jwt_recipe();
+    r.operations = vec![step; 20];
+    r.validate().expect("every step is within its limits");
+    if save(tmp.path(), "big.toml", &r, SaveMode::CreateNew).is_ok() {
+        let back = load(&tmp.path().join("big.toml"));
+        assert!(back.is_ok(), "saved, then: {}", back.unwrap_err());
+    }
+}

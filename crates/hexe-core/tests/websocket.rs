@@ -16,7 +16,7 @@ use hexe_core::history::{HistoryRecorder, HistoryStore, StoreOptions, WsQuery};
 use hexe_core::http::{HttpMessage, MessageKind};
 use hexe_core::intercept::{
     InterceptConfig, InterceptController, InterceptHandle, InterceptId, InterceptKind,
-    InterceptSummary,
+    InterceptSummary, PassRule,
 };
 use hexe_core::net::h1;
 use hexe_core::net::io::{BoxIo, BufConn};
@@ -507,8 +507,13 @@ async fn deflate_is_relayed_compressed_and_recorded_decoded() {
             "{dir:?}: seq follows the wire"
         );
     }
-    // Compressed bytes reached the server exactly as sent.
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    // Compressed bytes reached the server exactly as sent (the origin notes
+    // them on its own task).
+    let deadline = std::time::Instant::now() + WAIT;
+    while origin.received.lock().unwrap().len() < sent.len() && std::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
     assert_eq!(*origin.received.lock().unwrap(), sent);
 }
 
@@ -767,6 +772,68 @@ fn ws_controller() -> (
     .unwrap();
     let handle = controller.handle();
     (controller, handle, erx)
+}
+
+/// Regression: with "anything new" unticked, socket messages passed although
+/// their own switch was on, because a socket's kind is never among the kinds
+/// of request seen. Both directions, on a socket that is open already and on
+/// one opened after.
+#[tokio::test]
+async fn socket_messages_stop_although_new_kinds_of_request_pass() {
+    for (to_server, to_client) in [(true, false), (false, true), (true, true)] {
+        let pki = pki();
+        let origin = echo_origin(None).await;
+        let (etx, mut erx) = mpsc::unbounded_channel();
+        let controller = InterceptController::new(
+            InterceptConfig {
+                enabled: true,
+                requests: false,
+                ws_to_server: to_server,
+                ws_to_client: to_client,
+                ..InterceptConfig::default()
+            },
+            Arc::new(PassThrough),
+            etx,
+        )
+        .unwrap();
+        let handle = controller.handle();
+        let (proxy, _rx) = start_proxy(&pki, Arc::new(controller), |_| {}).await;
+        let mut open = raw_client(proxy.local_addr(), origin, "").await;
+        handle.set_stops_new(false);
+        assert!(!handle.stops_new());
+        let mut later = raw_client(proxy.local_addr(), origin, "").await;
+        for tcp in [&mut open, &mut later] {
+            let frame = encode_frame(true, 0, Opcode::Text, Some([7; 4]), b"held");
+            tcp.write_all(&frame).await.unwrap();
+            // The origin echoes, so one message meets both switches.
+            for (on, want) in [
+                (to_server, InterceptKind::WsToServer),
+                (to_client, InterceptKind::WsToClient),
+            ] {
+                if on {
+                    let (id, kind, summary) = next_item(&mut erx).await;
+                    assert_eq!(kind, want);
+                    assert!(summary.request_kind.ws);
+                    handle.forward(id, None).unwrap();
+                }
+            }
+        }
+        assert_eq!(handle.passed_new(), 0);
+        // A pass rule still lets a socket's messages pass.
+        let (id, _, summary) = {
+            let frame = encode_frame(true, 0, Opcode::Text, Some([7; 4]), b"last");
+            later.write_all(&frame).await.unwrap();
+            next_item(&mut erx).await
+        };
+        handle
+            .add_pass(PassRule::Kind(summary.request_kind))
+            .unwrap();
+        handle.forward(id, None).unwrap();
+        let frame = encode_frame(true, 0, Opcode::Text, Some([7; 4]), b"passes");
+        open.write_all(&frame).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(handle.pending().is_empty());
+    }
 }
 
 /// Regression: a Close arriving while the fragments of a message were

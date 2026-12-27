@@ -9,6 +9,7 @@ use super::peek_u4::app_at;
 use super::*;
 use crate::action::ViewCmd;
 use crate::shell::quick_menu::ShellCmd;
+use crate::testkit::assert_screen;
 use crate::tools::traffic_layout::{self as tl, Form, TrafficLayout};
 use crate::tree::{snapshot, TreeBuilder};
 
@@ -67,8 +68,12 @@ fn side_at_80x24_puts_the_exchange_beside_the_list() {
     for y in 2..23 {
         assert_eq!(app.buffer()[(39, y)].symbol(), "│", "row {y}\n{screen}");
     }
-    assert!(screen.contains("─ Request"), "{screen}");
-    assert!(screen.contains("─ Response"), "{screen}");
+    // The line above names the exchange as soon as it is there (it stayed
+    // blank until something else drew).
+    let named = line(&app, 1);
+    assert!(named.contains("│ #11 · 127.0.0.1:9000"), "{screen}");
+    // One message fits under the 24 rows (P14).
+    assert!(screen.contains("─ Request  Response"), "{screen}");
     assert!(
         !screen.contains("peek"),
         "no peek beside the column\n{screen}"
@@ -179,7 +184,7 @@ fn leaving_a_focused_pair_for_the_peek_focuses_the_list() {
 fn the_pairs_rule_drags_and_persists() {
     let mut app = at(TrafficLayout::Bottom, 80, 24);
     // A fill cell of the request rule (after `─ Request · 275 B `).
-    let x = 19;
+    let x = 12;
     assert_eq!(app.buffer()[(x, 13)].symbol(), "─", "{}", app.screen());
     app.drag((x, 13), (x, 16)).settle();
     let screen = app.screen();
@@ -219,26 +224,26 @@ fn the_peek_rule_drags() {
     app.act(Action::View(ViewCmd::Peek)).settle();
     let screen = app.screen();
     let rule = row_of(&app, 0, "─ #11").unwrap_or_else(|| panic!("{screen}"));
-    assert_eq!(rule, 12, "{screen}");
+    assert_eq!(rule, 11, "{screen}");
     // A fill cell between the header and the meta.
-    let x = 32;
+    let x = 25;
     assert_eq!(app.buffer()[(x, rule as u16)].symbol(), "─", "{screen}");
-    app.drag((x, 12), (x, 9)).settle();
-    assert_eq!(row_of(&app, 0, "─ #11"), Some(9), "{}", app.screen());
+    app.drag((x, 11), (x, 8)).settle();
+    assert_eq!(row_of(&app, 0, "─ #11"), Some(8), "{}", app.screen());
     assert_eq!(ratio(&app).len(), 4);
     // `raw` on the rule is still a button, not the divider.
-    let rule_line: Vec<char> = line(&app, app.below_bar(9)).chars().collect();
+    let rule_line: Vec<char> = line(&app, app.below_bar(8)).chars().collect();
     let raw = (0..rule_line.len().saturating_sub(5))
         .find(|&i| rule_line[i..i + 5].iter().collect::<String>() == " raw ")
         .unwrap_or_else(|| panic!("{}", app.screen()));
     let col = u16::try_from(raw + 2).unwrap_or(0);
     assert!(
-        matches!(app.hits().hit(col, 9), Some(HitTarget::Button(_))),
+        matches!(app.hits().hit(col, 8), Some(HitTarget::Button(_))),
         "{:?}",
-        app.hits().hit(col, 9)
+        app.hits().hit(col, 8)
     );
-    app.click(col, 9).settle();
-    assert_eq!(row_of(&app, 0, "─ #11"), Some(9), "a click is no drag");
+    app.click(col, 8).settle();
+    assert_eq!(row_of(&app, 0, "─ #11"), Some(8), "a click is no drag");
 }
 
 /// Keyboard: Resize panes moves the divider of every form (the pair's
@@ -292,20 +297,27 @@ fn resize_panes_moves_every_divider() {
     assert_eq!(app.buffer()[(41, 10)].symbol(), "┃", "{}", app.screen());
 }
 
-/// The auto layout with the peek closed has nothing to resize, and says
-/// what to open.
+/// The auto layout with the peek closed has no divider between panes; what
+/// Resize panes moves there are the headings' edges (P-DE-14).
 #[test]
 fn the_list_alone_has_no_divider() {
     let mut app = at(TrafficLayout::Auto, 80, 24);
     app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+    assert!(!app.state.gutters.is_empty());
     assert!(
-        app.toast()
-            .contains("Resize panes · one pane here · peek or exchange"),
-        "{}",
-        app.toast()
+        app.state
+            .gutters
+            .iter()
+            .all(|(b, _)| *b >= crate::tools::COLUMN_BOUNDARY),
+        "{:?}",
+        app.state.gutters
     );
-    // Whole at 80 columns (a toast keeps to 48 cells).
-    assert!(crate::ui::width(&app.toast()) <= 48, "{}", app.toast());
+    assert!(
+        matches!(app.state.mode, Some(crate::shell::quick_menu::ShellMode::Resize { boundary, .. })
+            if boundary >= crate::tools::COLUMN_BOUNDARY),
+        "{:?}",
+        app.state.mode
+    );
 }
 
 // ---- the tree ----------------------------------------------------------------------
@@ -328,7 +340,7 @@ fn tree_per_layout() {
         p.traffic.peek.open = peek;
         let level = crate::shell::levels::Level::of(w);
         p.traffic.level = level;
-        let r = p.lens_rects_at(Rect::new(0, 1, w, 22), level);
+        let r = p.lens_rects_at(Rect::new(0, 1, w, 22), level, false);
         let b = tl::build(
             &p.traffic,
             Some(&r),
@@ -338,6 +350,7 @@ fn tree_per_layout() {
                 list_focused: true,
                 exchange_focused: false,
                 level: None,
+                page: false,
             },
         );
         let t = TreeBuilder::new().build(b.spec.clone());
@@ -404,4 +417,76 @@ fn the_config_key_is_read_and_checked() {
     );
     let c = load("");
     assert_eq!(c.settings.ui.traffic_layout(), TrafficLayout::Auto);
+}
+
+// ---- one message at a time (PT042-A P14) ------------------------------------------
+
+/// The exchange column of a low terminal shows one message. With the keys
+/// in the list the switch changes it and the list keeps them, so the
+/// arrows walk the responses; a click takes the focus there.
+#[test]
+fn a_low_exchange_column_shows_one_message_with_a_switch() {
+    use crate::action::MessageCmd;
+    let mut app = at(TrafficLayout::Auto, 120, 24);
+    let screen = app.screen();
+    assert!(screen.contains("Request  Response"), "{screen}");
+    assert_screen!(app, "e3_one_request");
+    let focus = |app: &App| proxy(app).panes().focus();
+    let first = focus(&app);
+    app.act(Action::Message(MessageCmd::Switch)).settle();
+    assert_eq!(focus(&app), first, "the list keeps the keys");
+    assert_screen!(app, "e3_one_response");
+    let (x, y) = app.find_text("Request  Response");
+    app.click(x, y).settle();
+    assert_eq!(focus(&app), REQUEST);
+    app.keys("tab").settle();
+    assert_eq!(focus(&app), RESPONSE);
+    // Room for both: no switch.
+    app.resize(120, 45).settle();
+    assert!(!app.screen().contains("Request  Response"));
+}
+
+/// The opened exchange follows the same rule under 80 columns.
+#[test]
+fn an_opened_exchange_shows_one_message_where_two_do_not_fit() {
+    let mut app = at(TrafficLayout::Auto, 78, 24);
+    app.keys("enter").settle();
+    assert!(
+        app.screen().contains("Request  Response"),
+        "{}",
+        app.screen()
+    );
+    app.keys("tab").settle();
+    assert_eq!(proxy(&app).panes().focus(), RESPONSE);
+    assert!(app.screen().contains("Request  Response"));
+}
+
+/// Beside Traffic's page the pair stands under the list from 100 to 149
+/// columns, side by side: both messages have the full height, so no switch
+/// however low the terminal is. Stacked by hand they share it, and a low
+/// one shows a message at a time.
+#[test]
+fn the_pair_beside_the_page_shows_one_message_only_when_stacked() {
+    for (w, h) in [(100, 24), (149, 24), (100, 45), (149, 70)] {
+        let mut app = at(TrafficLayout::Auto, w, h);
+        app.act(Action::History(HistoryAction::Page)).settle();
+        app.keys("esc").settle();
+        let screen = app.screen();
+        assert!(screen.contains("← Places"), "{w}x{h}\n{screen}");
+        assert!(!screen.contains("Request  Response"), "{w}x{h}\n{screen}");
+        assert!(
+            screen
+                .lines()
+                .any(|l| l.contains("─ Request") && l.contains("─ Response")),
+            "{w}x{h}\n{screen}"
+        );
+        app.keys("tab").settle();
+        app.act(Action::SplitToggle).settle();
+        let screen = app.screen();
+        assert_eq!(
+            screen.contains("Request  Response"),
+            h < 70,
+            "{w}x{h} stacked\n{screen}"
+        );
+    }
 }

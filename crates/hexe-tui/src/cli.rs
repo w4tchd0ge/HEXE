@@ -33,6 +33,9 @@ pub struct Options {
     /// `--example`: open a fresh example project with the demo shop (Q7),
     /// discarded on quit.
     pub example: bool,
+    /// `--fully-controlled`: a local agent may read and do everything over
+    /// the tree watch socket ([`crate::watch::control`]).
+    pub fully_controlled: bool,
 }
 
 /// What the command line asks hexe to do.
@@ -57,10 +60,33 @@ pub enum Invocation {
     DocsShots(DocsShotsOptions),
     /// `hexe ui …`: read a running HEXE's tree watch ([`crate::watch`]).
     Ui(UiOptions),
+    /// `hexe konsole install|remove`: HEXE's Konsole profile in the user's
+    /// Konsole directory ([`crate::launch::konsole_install`]).
+    Konsole(KonsoleOptions),
+}
+
+/// What `hexe konsole` does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KonsoleCommand {
+    /// Write the files.
+    Install,
+    /// Delete them again.
+    Remove,
+}
+
+/// `hexe konsole install|remove [--dir PATH] [--force]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KonsoleOptions {
+    /// The request.
+    pub command: KonsoleCommand,
+    /// `--dir`: this directory instead of the user's Konsole one.
+    pub dir: Option<PathBuf>,
+    /// `--force`: replace or remove changed files without asking.
+    pub force: bool,
 }
 
 /// What `hexe ui` asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UiCommand {
     /// The visible tree, focus, view and size.
     Snapshot,
@@ -68,9 +94,33 @@ pub enum UiCommand {
     Watch,
     /// The focused node with its ancestors and actions.
     Focus,
+    /// Every node with its id and actions.
+    Nodes,
+    /// Run an action on a node (`--fully-controlled`, as all below).
+    Act {
+        /// The node's id.
+        node: String,
+        /// The action's name.
+        action: String,
+    },
+    /// Press keys (keymap syntax, separated by spaces).
+    Key(String),
+    /// Type text.
+    Type(String),
+    /// Click a cell.
+    Click {
+        /// The column, from 0.
+        x: u16,
+        /// The row, from 0.
+        y: u16,
+        /// The right button.
+        right: bool,
+    },
+    /// The screen as text.
+    Screen,
 }
 
-/// `hexe ui snapshot|watch|focus [--pid N] [--redact] [--since S]`.
+/// `hexe ui <command> [--pid N] [--redact] [--since S]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UiOptions {
     /// The request.
@@ -157,26 +207,44 @@ pub fn usage() -> String {
 A terminal workbench for web application security testing.
 
 Usage: hexe [OPTIONS]
-       hexe launch [--term kitty|wezterm|ghostty] [--no-user-style] [-- OPTIONS]
-       hexe ui snapshot|watch|focus [--pid N] [--redact] [--since SECONDS]
+       hexe launch [--term kitty|wezterm|ghostty|konsole] [--no-user-style]
+                   [-- OPTIONS]
+       hexe konsole install|remove [--dir PATH] [--force]
+       hexe ui snapshot|nodes|watch|focus [--pid N] [--redact] [--since SECONDS]
+       hexe ui act NODE ACTION|key KEYS|type TEXT|click X Y|screen [--pid N]
 
 Commands:
   launch             Open HEXE in its own terminal window with a HEXE-owned
                      terminal config, so the terminal's shortcuts do not take
                      Ctrl/Alt keys. Terminal: --term, else [launch] terminal
                      in config.toml, else the first of kitty, ghostty,
-                     wezterm on PATH (ghostty on Linux only); none found:
-                     HEXE runs here. OPTIONS after -- go to the launched hexe
+                     wezterm, konsole on PATH (ghostty and konsole not on
+                     macOS); none found: HEXE runs here. OPTIONS after -- go
+                     to the launched hexe
     --term <TERMINAL>
-                     The terminal to open (kitty, wezterm or ghostty)
+                     The terminal to open (kitty, wezterm, ghostty or
+                     konsole)
     --no-user-style  Leave your own terminal config (colours, font) out
+                     (konsole never reads it)
+  konsole            install: put HEXE's Konsole profile, colours, key table
+                     and shortcut scheme into your Konsole directory
+                     (~/.local/share/konsole) and list what was written.
+                     remove: delete them again. A file you changed is only
+                     touched after you say yes. Your default profile and
+                     konsolerc stay as they are
+    --dir <PATH>     Another directory
+    --force          Do not ask about changed files
   ui                 Read a running HEXE's semantic tree over its local tree
                      watch socket ([ui] tree_watch = true, Settings › Display):
                      snapshot (the visible tree, focus, view, size), watch
                      (focus changes, actions, views, dialogs, toasts; until
                      Ctrl+C) or focus (the focused node, its ancestors and
-                     actions). It shows whatever is on screen, captured
-                     traffic too
+                     actions), nodes (every node with its id and actions).
+                     It shows whatever is on screen, captured traffic too.
+                     Of a HEXE started with --fully-controlled also: act (run
+                     a node's action), key (press keys, \"ctrl+t j enter\"),
+                     type (text), click (a cell from 0,0; --right), screen
+                     (the screen as text, dialogs too)
     --pid <N>        That HEXE (default: the newest one running)
     --redact         Replace a target's text with its length in bytes
     --since <SECONDS>
@@ -202,6 +270,10 @@ Options:
   --example          Start in a new example project with the demo shop
                      (loopback only; nothing leaves this machine),
                      deleted on quit
+  --fully-controlled Let a local agent read and do everything you can, over
+                     the tree watch socket (hexe ui): send traffic, change
+                     scope, answer confirms. Your user's programs only, for
+                     this run only
   --list-projects    List the projects and exit
   --print-default-config
                      Print the built-in config.toml (commented reference)
@@ -243,6 +315,10 @@ where
         args.next();
         return parse_ui(args);
     }
+    if args.peek().is_some_and(|a| a == "konsole") {
+        args.next();
+        return parse_konsole(args);
+    }
     // Hidden dev command: the documentation's screenshots.
     if args.peek().is_some_and(|a| a == "docs-shots") {
         args.next();
@@ -267,6 +343,11 @@ where
             }
             "--temp" => set_flag(&mut opts.temp, "--temp", &mut first_error),
             "--example" => set_flag(&mut opts.example, "--example", &mut first_error),
+            "--fully-controlled" => set_flag(
+                &mut opts.fully_controlled,
+                "--fully-controlled",
+                &mut first_error,
+            ),
             other => {
                 if let Some(v) = eq_value(&arg, "--render-worker") {
                     return render_worker(Some(v));
@@ -318,6 +399,17 @@ where
     }
 }
 
+/// The next argument of a `ui` request, taken literally.
+fn operand<I>(args: &mut I, of: &'static str) -> Result<String, ArgError>
+where
+    I: Iterator<Item = OsString>,
+{
+    args.next()
+        .map(|v| v.to_string_lossy().into_owned())
+        .filter(|v| !v.is_empty())
+        .ok_or(ArgError::MissingValue(of))
+}
+
 /// Parses what follows `ui`: the request, then its flags.
 fn parse_ui<I>(mut args: I) -> Result<Invocation, ArgError>
 where
@@ -331,6 +423,26 @@ where
         "snapshot" => UiCommand::Snapshot,
         "watch" => UiCommand::Watch,
         "focus" => UiCommand::Focus,
+        "nodes" => UiCommand::Nodes,
+        "screen" => UiCommand::Screen,
+        "act" => UiCommand::Act {
+            node: operand(&mut args, "ui act")?,
+            action: operand(&mut args, "ui act")?,
+        },
+        "key" => UiCommand::Key(operand(&mut args, "ui key")?),
+        "type" => UiCommand::Type(operand(&mut args, "ui type")?),
+        "click" => {
+            let mut cell = || {
+                let v = operand(&mut args, "ui click")?;
+                v.parse()
+                    .map_err(|_| ArgError::Unknown(format!("ui click {v}")))
+            };
+            UiCommand::Click {
+                x: cell()?,
+                y: cell()?,
+                right: false,
+            }
+        }
         other => return Err(ArgError::Unknown(format!("ui {other}"))),
     };
     let mut opts = UiOptions {
@@ -353,6 +465,10 @@ where
                 }
                 opts.redact = true;
             }
+            "--right" if inline.is_none() => match &mut opts.command {
+                UiCommand::Click { right, .. } => *right = true,
+                _ => return Err(ArgError::Unknown(text)),
+            },
             "--pid" | "--since" => {
                 let name: &'static str = if flag == "--pid" { "--pid" } else { "--since" };
                 let value = inline
@@ -372,7 +488,7 @@ where
                     if opts.since.is_some() {
                         return Err(ArgError::Duplicate(name));
                     }
-                    if command != UiCommand::Watch {
+                    if opts.command != UiCommand::Watch {
                         return Err(ArgError::Conflict("--since", "snapshot/focus"));
                     }
                     let s: u64 = value
@@ -385,6 +501,59 @@ where
         }
     }
     Ok(Invocation::Ui(opts))
+}
+
+/// Parses what follows `konsole`: the request, then its flags.
+fn parse_konsole<I>(mut args: I) -> Result<Invocation, ArgError>
+where
+    I: Iterator<Item = OsString>,
+{
+    let Some(cmd) = args.next() else {
+        return Err(ArgError::MissingValue("konsole"));
+    };
+    let command = match cmd.to_string_lossy().as_ref() {
+        "-h" | "--help" => return Ok(Invocation::Help),
+        "install" => KonsoleCommand::Install,
+        "remove" => KonsoleCommand::Remove,
+        other => return Err(ArgError::Unknown(format!("konsole {other}"))),
+    };
+    let mut opts = KonsoleOptions {
+        command,
+        dir: None,
+        force: false,
+    };
+    let mut first_error: Option<ArgError> = None;
+    while let Some(arg) = args.next() {
+        if arg == "-h" || arg == "--help" {
+            return Ok(Invocation::Help);
+        }
+        if arg == "--force" {
+            set_flag(&mut opts.force, "--force", &mut first_error);
+            continue;
+        }
+        let value = if arg == "--dir" {
+            args.next()
+        } else if let Some(v) = eq_value(&arg, "--dir") {
+            Some(v)
+        } else {
+            let text = arg.to_string_lossy().into_owned();
+            first_error.get_or_insert(ArgError::Unknown(text));
+            continue;
+        };
+        match value.filter(|v| !v.is_empty()) {
+            None => {
+                first_error.get_or_insert(ArgError::MissingValue("--dir"));
+            }
+            Some(_) if opts.dir.is_some() => {
+                first_error.get_or_insert(ArgError::Duplicate("--dir"));
+            }
+            Some(v) => opts.dir = Some(PathBuf::from(v)),
+        }
+    }
+    match first_error {
+        Some(e) => Err(e),
+        None => Ok(Invocation::Konsole(opts)),
+    }
 }
 
 /// Parses what follows `launch`: its own flags, then `--` and the
@@ -451,6 +620,7 @@ where
                 Invocation::RenderWorker(_) => "--render-worker",
                 Invocation::DocsShots(_) => "docs-shots",
                 Invocation::Ui(_) => "ui",
+                Invocation::Konsole(_) => "konsole",
                 Invocation::Launch(_) | Invocation::Run(_) => "launch",
             };
             return Err(ArgError::NotLaunchable(flag.to_owned()));
@@ -898,6 +1068,51 @@ mod tests {
     }
 
     #[test]
+    fn full_control_is_a_flag_and_ui_has_its_requests() {
+        assert_eq!(
+            p(&["--fully-controlled"]),
+            Ok(Invocation::Run(Options {
+                fully_controlled: true,
+                ..Options::default()
+            }))
+        );
+        assert_eq!(p(&[]), Ok(Invocation::Run(Options::default())), "off");
+        let ui = |args: &[&str]| match p(args) {
+            Ok(Invocation::Ui(o)) => Some((o.command, o.pid)),
+            _ => None,
+        };
+        assert_eq!(
+            ui(&["ui", "act", "0f", "recast.cast", "--pid", "7"]),
+            Some((
+                UiCommand::Act {
+                    node: "0f".into(),
+                    action: "recast.cast".into()
+                },
+                Some(7)
+            ))
+        );
+        // Text is literal, a flag's look too.
+        assert_eq!(
+            ui(&["ui", "type", "--pid"]),
+            Some((UiCommand::Type("--pid".into()), None))
+        );
+        assert_eq!(
+            ui(&["ui", "click", "3", "4", "--right"]),
+            Some((
+                UiCommand::Click {
+                    x: 3,
+                    y: 4,
+                    right: true
+                },
+                None
+            ))
+        );
+        assert!(ui(&["ui", "click", "3"]).is_none());
+        assert!(ui(&["ui", "screen", "--right"]).is_none());
+        assert!(ui(&["ui", "act", "0f"]).is_none());
+    }
+
+    #[test]
     fn temp_flag() {
         assert_eq!(
             p(&["--temp"]),
@@ -914,6 +1129,38 @@ mod tests {
             p(&["--project=acme", "--temp"]),
             Err(ArgError::Conflict("--temp", "--project"))
         );
+    }
+
+    #[test]
+    fn konsole_parses_its_request_and_flags() {
+        let opts = |command, dir: Option<&str>, force| {
+            Ok(Invocation::Konsole(KonsoleOptions {
+                command,
+                dir: dir.map(PathBuf::from),
+                force,
+            }))
+        };
+        assert_eq!(
+            p(&["konsole", "install"]),
+            opts(KonsoleCommand::Install, None, false)
+        );
+        assert_eq!(
+            p(&["konsole", "remove", "--force", "--dir", "/x"]),
+            opts(KonsoleCommand::Remove, Some("/x"), true)
+        );
+        assert_eq!(p(&["konsole", "install", "-h"]), Ok(Invocation::Help));
+        for bad in [
+            &["konsole"][..],
+            &["konsole", "uninstall"],
+            &["konsole", "install", "--dir"],
+            &["konsole", "install", "--dir="],
+            &["konsole", "install", "--force", "--force"],
+            &["konsole", "install", "--dir=/a", "--dir=/b"],
+            &["konsole", "install", "extra"],
+            &["launch", "--", "konsole", "install"],
+        ] {
+            assert!(p(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]
@@ -1013,7 +1260,7 @@ mod tests {
             );
         }
         let e = ArgError::BadValue("--term", "xterm".to_owned()).to_string();
-        assert!(e.contains("kitty, wezterm or ghostty"), "{e}");
+        assert!(e.contains("kitty, wezterm, ghostty or konsole"), "{e}");
         // Usage names the command and its flags.
         let u = usage();
         for s in ["hexe launch", "--term", "--no-user-style", "HEXE_LAUNCHED"] {

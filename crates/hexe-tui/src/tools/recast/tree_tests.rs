@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::action::{CastSettingsCmd, GroupCmd};
-use crate::editor::{Overlay, OverlayKind};
+use crate::editor::{Editor, Overlay, OverlayKind};
 use crate::tools::cast_settings::View as SettingsView;
 use crate::tree::{snapshot, Tree, TreeBuilder};
 use crate::ui::roles::Part;
@@ -15,9 +15,9 @@ use hexe_core::tree::{AgentExposure, NodeState, Origin, Role};
 fn tcx() -> tree::TreeCx<'static> {
     tree::TreeCx {
         show_focus: true,
+        one: false,
         scope_enforced: true,
         points_key: None,
-        cast_keys: [None, None],
         page: false,
         rail: false,
     }
@@ -89,6 +89,7 @@ fn invariants(b: &tree::RecastTree, t: &Tree) {
                                     | Action::RecastTabNext
                                     | Action::RecastTabPrev
                                     | Action::View(_)
+                                    | Action::MessageView { .. }
                                     | Action::Render(_)
                                     | Action::ResponseDecoded(_)
                                     | Action::CastSettings(_)
@@ -587,4 +588,227 @@ fn the_dispatcher_reads_every_focus_state_as_before() {
         }
         dispatches_as_before(&r);
     }
+}
+
+// ---- secrets (semantic-tree.md §12) ---------------------------------------
+
+/// One tab whose request holds a credential and a cookie (`ALICE:s3cret` is
+/// what the Basic value decodes to).
+fn secret_tab() -> Recast {
+    let mut r = Recast::default();
+    let req = AppRequest::SendToRecast {
+        request: HttpMessage::request(
+            b"GET /p?page=visible1 HTTP/1.1\r\nHost: h.test\r\nAuthorization: Basic QUxJQ0U6czNjcmV0\r\nCookie: theme=COOKIEVALUE\r\nX-Api-Key: HEADERKEY3\r\nX-Plain: visible2\r\n\r\n".to_vec(),
+        ),
+        target: target(80),
+    };
+    r.receive(&req, &mut cx());
+    r
+}
+
+const SECRETS: [&str; 3] = ["QUxJQ0U6czNjcmV0", "COOKIEVALUE", "HEADERKEY3"];
+
+/// `r`'s exported tree, checked to hold no secret, raw or decoded.
+fn no_secret_in(r: &Recast, what: &str) -> String {
+    let text = snapshot(&built(r).1);
+    for s in SECRETS.iter().chain(&["ALICE", "s3cret"]) {
+        assert!(!text.contains(s), "{what}: {s} is in the tree\n{text}");
+    }
+    text
+}
+
+fn span_in(r: &Recast, needle: &str) -> Span {
+    let bytes = active(r).request().as_bytes();
+    let at = bytes
+        .windows(needle.len())
+        .position(|w| w == needle.as_bytes());
+    let at = at.unwrap_or_else(|| panic!("{needle} not in the request"));
+    Span::new(at, at + needle.len())
+}
+
+fn request_editor(r: &mut Recast) -> &mut Editor {
+    let id = active(r).id();
+    match r.tabs.get_mut(&id) {
+        Some(ui) => &mut ui.request,
+        None => panic!("no editors"),
+    }
+}
+
+/// Only a response's headers are listed; the request's node is a summary.
+#[test]
+fn a_request_with_credentials_leaves_none_in_the_tree() {
+    no_secret_in(&secret_tab(), "request");
+}
+
+/// A response's header list names a `Set-Cookie` and its length only.
+#[tokio::test]
+async fn a_set_cookie_value_is_not_in_the_tree() {
+    let mut r = secret_tab();
+    begin(&mut r);
+    complete(
+        &mut r,
+        "HTTP/1.1 200 OK\r\nSet-Cookie: theme=COOKIEVALUE; Path=/\r\nX-Plain: visible3\r\n\r\n",
+        5,
+    );
+    let text = no_secret_in(&r, "response headers");
+    assert!(
+        text.contains("Set-Cookie") && text.contains("«••• (") && text.contains("visible3"),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_insertion_point_on_a_secret_is_its_length() {
+    let mut r = secret_tab();
+    let overlays: Vec<Overlay> = SECRETS
+        .iter()
+        .chain(&["visible1"])
+        .map(|s| Overlay {
+            span: span_in(&r, s),
+            kind: OverlayKind::Insertion,
+        })
+        .collect();
+    request_editor(&mut r).set_overlays(overlays);
+    let text = no_secret_in(&r, "insertion points");
+    let points: Vec<&str> = text
+        .lines()
+        .filter(|l| l.contains("InsertionPoint"))
+        .collect();
+    assert_eq!(points.len(), 4, "{text}");
+    assert!(points.iter().any(|l| l.contains("«visible1»")), "{text}");
+    assert_eq!(points.iter().filter(|l| l.contains("•••")).count(), 3);
+}
+
+/// Cast Settings: the cookie rows, a selection with its decode layers, and
+/// the two dialogs that work on a selection. The pane's own rows keep the
+/// text, so the screen shows it.
+#[test]
+fn cast_settings_on_a_secret_are_lengths() {
+    let mut r = secret_tab();
+    r.handle(&Action::CastSettings(CastSettingsCmd::Toggle), &mut cx());
+    r.settings.pin(SettingsView::Request);
+    let text = no_secret_in(&r, "the request view");
+    assert!(
+        text.contains("theme  =  ••• (11 B)") && text.contains("visible1"),
+        "{text}"
+    );
+    for s in SECRETS {
+        let span = span_in(&r, s);
+        request_editor(&mut r).set_selection(span);
+        r.panes.set_focus(REQUEST);
+        r.settings.pin(SettingsView::Selection);
+        r.sync_settings(&mut cx());
+        no_secret_in(&r, "the selection");
+        let subject = super::settings::subject_of(&r.set, &r.tabs, &r.panes, false);
+        let rows = r
+            .settings
+            .rows(SettingsView::Selection, &subject, None, None);
+        assert!(rows
+            .iter()
+            .flat_map(|w| &w.cells)
+            .any(|c| c.text.contains(s)));
+        for cmd in [CastSettingsCmd::Transmute, CastSettingsCmd::EditDecoded] {
+            r.handle(&Action::CastSettings(cmd), &mut cx());
+            // Edit decoded refuses bytes with nothing to decode.
+            let basic = s == SECRETS[0];
+            assert!(r.settings.dialog.is_some() || !basic, "{cmd:?} on {s}");
+            no_secret_in(&r, "a dialog");
+            r.settings.dialog = None;
+        }
+    }
+}
+
+/// PLAYTESTFIX-11: a credential header, a cookie and a parameter with a
+/// secret's name are on screen, and in the tree by name and length only:
+/// in the header list, the Cast Settings rows, the selection's rows and
+/// layers, the field that edits one and an insertion point on one.
+#[test]
+fn secrets_are_in_the_tree_by_length_only() {
+    use crate::tools::cast_settings::Side;
+    const RAW: &str = "POST /p?api_key=KEYVALUE1&page=visible2 HTTP/1.1\r\nHost: h.test\r\nAuthorization: Basic QUxJQ0U6czNjcmV0\r\nCookie: theme=COOKIEVALUE\r\nX-Api-Key: HEADERKEY3\r\nX-Plain: visible4\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 34\r\n\r\nnote=visible5&password=BODYSECRET6";
+    // `ALICE:s3cret` is what the Basic value decodes to.
+    let hidden = [
+        "KEYVALUE1",
+        "QUxJQ0U6czNjcmV0",
+        "ALICE",
+        "s3cret",
+        "COOKIEVALUE",
+        "HEADERKEY3",
+        "BODYSECRET6",
+    ];
+    let mut r = Recast::default();
+    let req = AppRequest::SendToRecast {
+        request: HttpMessage::request(RAW.as_bytes().to_vec()),
+        target: target(80),
+    };
+    r.receive(&req, &mut cx());
+    // The request line and the body's first line are the message's summary
+    // (O8), not looked at here.
+    let shown = |r: &Recast| {
+        let text = snapshot(&built(r).1);
+        text.lines()
+            .filter(|l| !l.contains("RequestView") && !l.contains("Document \"Body\""))
+            .filter(|l| !l.contains("RecastTab") && !l.contains("Tab \"") && !l.contains("POST /p"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let check = |r: &Recast, what: &str| {
+        let text = shown(r);
+        for s in hidden {
+            assert!(!text.contains(s), "{what}: {s} is in the tree\n{text}");
+        }
+        text
+    };
+    r.handle(&Action::CastSettings(CastSettingsCmd::Toggle), &mut cx());
+    r.handle(
+        &Action::CastSettings(CastSettingsCmd::ViewRequest),
+        &mut cx(),
+    );
+    let text = check(&r, "the overview");
+    for s in ["visible2", "visible4", "visible5", "Authorization", "••• ("] {
+        assert!(text.contains(s), "{s} is missing\n{text}");
+    }
+    let id = active(&r).id();
+    for s in hidden {
+        let Some(at) = RAW.find(s) else { continue };
+        let span = Span::new(at, at + s.len());
+        let ui = r.tabs.get_mut(&id).unwrap();
+        ui.request.set_selection(span);
+        ui.request.set_overlays(vec![Overlay {
+            span,
+            kind: OverlayKind::Insertion,
+        }]);
+        r.panes.set_focus(REQUEST);
+        r.handle(
+            &Action::CastSettings(CastSettingsCmd::ViewSelection),
+            &mut cx(),
+        );
+        check(&r, "the selection");
+        // On screen the pane still has it.
+        let subject = super::settings::subject_of(&r.set, &r.tabs, &r.panes, false);
+        assert_eq!(subject.selection.map(|x| x.side), Some(Side::Request));
+        let rows = r
+            .settings
+            .rows(SettingsView::Selection, &subject, None, None);
+        let on_screen = |t: &str| {
+            rows.iter()
+                .flat_map(|w| &w.cells)
+                .any(|c| c.text.contains(t))
+        };
+        assert!(on_screen(s), "{s}");
+    }
+    // Its field, with a new value typed.
+    r.handle(
+        &Action::CastSettings(CastSettingsCmd::ViewRequest),
+        &mut cx(),
+    );
+    r.handle(&Action::CastSettings(CastSettingsCmd::EditValue), &mut cx());
+    assert!(r.settings.value_edit().is_some());
+    r.handle(&Action::Paste("TYPEDKEY".into()), &mut cx());
+    assert_eq!(
+        r.settings.value_edit().map(|e| e.input.text().to_owned()),
+        Some("TYPEDKEY".to_owned())
+    );
+    let text = check(&r, "the field");
+    assert!(!text.contains("TYPEDKEY"), "{text}");
 }

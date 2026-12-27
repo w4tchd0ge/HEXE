@@ -18,7 +18,9 @@ use std::time::Duration;
 use bytes::Bytes;
 use hexe_core::apprentice::driver::endpoint::Endpoint;
 use hexe_core::apprentice::driver::run::{ModelBody, ModelReply, ModelTransport, TransportError};
-use hexe_core::apprentice::tier3::{ApprovalRequest, EndpointPosture, RunBudget, UploadDisclosure};
+use hexe_core::apprentice::tier3::{
+    ActivityKind, Answer, ApprovalRequest, EndpointPosture, RunBudget, UploadDisclosure,
+};
 use hexe_core::apprentice::tools::DetailLine;
 use hexe_core::scope::{Scope, ScopeRule};
 
@@ -788,7 +790,7 @@ async fn rig(
 
 /// Pumps engine notices into the app until `f` holds.
 async fn until(app: &mut App, rig: &mut RealEngine, what: &str, mut f: impl FnMut(&App) -> bool) {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
     loop {
         app.pump(rig, Duration::from_millis(20)).await;
         app.settle();
@@ -1109,6 +1111,25 @@ async fn hiding_the_panel_denies_what_is_parked() {
     assert!(handle.apprentice().tier3_approvals().is_empty());
     app.pump(&mut rig, Duration::from_millis(200)).await;
     assert_eq!(hits.load(Ordering::SeqCst), 0, "nothing was sent");
+    until(&mut app, &mut rig, "the worker logged it", |_| {
+        let log = handle.apprentice().tier3_snapshot().activity;
+        log.iter()
+            .any(|a| a.summary.contains("the run window was hidden"))
+    })
+    .await;
+    // The log does not call it an answer of the operator (QA-3082).
+    let log = handle.apprentice().tier3_snapshot().activity;
+    let has = |kind, text: &str| {
+        log.iter()
+            .any(|a| a.kind == kind && a.summary.contains(text))
+    };
+    assert!(has(ActivityKind::Note, "· window hidden"), "{log:?}");
+    assert!(
+        has(ActivityKind::Note, "the run window was hidden"),
+        "{log:?}"
+    );
+    assert!(!log.iter().any(|a| a.summary.contains("operator denied")));
+    assert!(!has(ActivityKind::Operator, "denied "), "{log:?}");
     // Hiding denies; it does not stop the run (should it end, then by
     // itself: its planner has nothing left, never as a cancel).
     let report = handle.apprentice().tier3_snapshot().last_report;
@@ -1148,6 +1169,13 @@ async fn stopping_the_run_denies_what_is_parked() {
     assert!(handle.apprentice().tier3_approvals().is_empty());
     app.pump(&mut rig, Duration::from_millis(200)).await;
     assert_eq!(hits.load(Ordering::SeqCst), 0, "nothing was sent");
+    // A stop is named as a stop (QA-3082).
+    until(&mut app, &mut rig, "the stop in the log", |_| {
+        let log = handle.apprentice().tier3_snapshot().activity;
+        log.iter()
+            .any(|a| a.summary.contains("not approved before the run stopped"))
+    })
+    .await;
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
@@ -1287,7 +1315,11 @@ async fn a_tool_run_parked_on_the_policy_is_answered_by_keyboard() {
     app.tick(settle_ms());
     app.keys("y");
     assert_eq!(app.toast(), "Approved · sent if in scope");
-    assert_eq!(approved.await, Ok(true), "the run was told to go on");
+    assert_eq!(
+        approved.await,
+        Ok(Answer::Approved),
+        "the run was told to go on"
+    );
 
     // Deny by keyboard.
     let denied = policy.park(&tool(139));
@@ -1297,7 +1329,11 @@ async fn a_tool_run_parked_on_the_policy_is_answered_by_keyboard() {
     .await;
     app.keys("n");
     assert_eq!(app.toast(), "Denied · not sent");
-    assert_ne!(denied.await, Ok(true), "a denied tool run never runs");
+    assert_ne!(
+        denied.await,
+        Ok(Answer::Approved),
+        "a denied tool run never runs"
+    );
 
     // Hiding denies a parked tool run too.
     let hidden = policy.park(&tool(22));
@@ -1307,7 +1343,7 @@ async fn a_tool_run_parked_on_the_policy_is_answered_by_keyboard() {
     .await;
     app.keys("esc");
     assert_eq!(app.toast(), "Window hidden · 1 pending denied");
-    assert_ne!(hidden.await, Ok(true));
+    assert_ne!(hidden.await, Ok(Answer::Approved));
     handle.apprentice().tier3_stop();
     rig.shutdown(Duration::from_secs(3)).await;
 }
@@ -2090,7 +2126,7 @@ async fn parked_many(
 ) -> (
     RealEngine,
     App,
-    Vec<(u64, tokio::sync::oneshot::Receiver<bool>)>,
+    Vec<(u64, tokio::sync::oneshot::Receiver<Answer>)>,
 ) {
     use hexe_core::apprentice::tier3::ProbeDescriptor;
     use hexe_core::apprentice::RunToolArgs;
@@ -2135,15 +2171,15 @@ async fn parked_many(
 /// never answered (an approve wrongly ignored) fails the test instead of
 /// hanging the run.
 async fn answered(
-    rx: &mut tokio::sync::oneshot::Receiver<bool>,
-) -> Result<bool, tokio::sync::oneshot::error::RecvError> {
+    rx: &mut tokio::sync::oneshot::Receiver<Answer>,
+) -> Result<Answer, tokio::sync::oneshot::error::RecvError> {
     tokio::time::timeout(Duration::from_secs(10), rx)
         .await
         .expect("the request was answered within 10 s")
 }
 
 /// Whether the request behind `rx` is still waiting (not answered).
-fn waiting(rx: &mut tokio::sync::oneshot::Receiver<bool>) -> bool {
+fn waiting(rx: &mut tokio::sync::oneshot::Receiver<Answer>) -> bool {
     matches!(
         rx.try_recv(),
         Err(tokio::sync::oneshot::error::TryRecvError::Empty)
@@ -2179,7 +2215,7 @@ async fn quick_repeated_y_approves_exactly_one_request() {
     assert_eq!(app.toast(), "Approved · sent if in scope");
     assert_eq!(
         answered(&mut reqs[0].1).await,
-        Ok(true),
+        Ok(Answer::Approved),
         "the row that was read"
     );
     assert!(
@@ -2196,7 +2232,7 @@ async fn quick_repeated_y_approves_exactly_one_request() {
     // Once it has been shown for the settle time, it can be answered.
     app.tick(settle_ms());
     app.keys("y");
-    assert_eq!(answered(&mut reqs[1].1).await, Ok(true));
+    assert_eq!(answered(&mut reqs[1].1).await, Ok(Answer::Approved));
     end(rig).await;
 }
 
@@ -2208,8 +2244,8 @@ async fn approve_all_waits_for_every_row_to_settle() {
     app.tick(settle_ms());
     app.act(Action::Apprentice(Cmd::Tier3ApproveAll));
     assert_eq!(app.toast(), "2 approved · each is still scope-caged");
-    assert_eq!(answered(&mut reqs[0].1).await, Ok(true));
-    assert_eq!(answered(&mut reqs[1].1).await, Ok(true));
+    assert_eq!(answered(&mut reqs[0].1).await, Ok(Answer::Approved));
+    assert_eq!(answered(&mut reqs[1].1).await, Ok(Answer::Approved));
     end(rig).await;
 }
 
@@ -2236,7 +2272,7 @@ async fn two_quick_clicks_on_a_row_button_approve_one_request() {
         Some(true)
     );
     app.dbl(x, y);
-    assert_eq!(answered(&mut reqs[0].1).await, Ok(true));
+    assert_eq!(answered(&mut reqs[0].1).await, Ok(Answer::Approved));
     // The second request slid under the pointer: the same cell is now its
     // approve control (by its own id), and the second click did not take it.
     assert!(
@@ -2254,14 +2290,14 @@ async fn two_quick_clicks_on_a_row_button_approve_one_request() {
     });
     app.click(deny.0, deny.1);
     assert_eq!(app.toast(), "Denied · not sent");
-    assert_ne!(answered(&mut reqs[1].1).await, Ok(true));
+    assert_ne!(answered(&mut reqs[1].1).await, Ok(Answer::Approved));
     assert!(waiting(&mut reqs[2].1));
 
     // After the settle time a click approves the row it is on.
     app.tick(settle_ms());
     let (x, y) = app.find(approve_of(third));
     app.click(x, y);
-    assert_eq!(answered(&mut reqs[2].1).await, Ok(true));
+    assert_eq!(answered(&mut reqs[2].1).await, Ok(Answer::Approved));
     end(rig).await;
 }
 
@@ -2289,7 +2325,7 @@ async fn answering_from_the_detail_closes_it_and_approves_nothing_else() {
     // Two quick clicks (a millisecond apart), as in the playtest.
     app.dbl(x, y);
     assert_eq!(app.toast(), "Approved · sent if in scope");
-    assert_eq!(answered(&mut reqs[1].1).await, Ok(true));
+    assert_eq!(answered(&mut reqs[1].1).await, Ok(Answer::Approved));
     // The detail is closed and the list is shown: it did not slide onto
     // another request, and the second click (on the list's own
     // `[ Approve ]`, drawn where the detail's was) approved nothing.
@@ -2327,7 +2363,7 @@ async fn answering_from_the_detail_closes_it_and_approves_nothing_else() {
     assert_eq!(panel(&app).detail, Some(open));
     app.tick(settle_ms());
     app.keys("y y y");
-    assert_eq!(answered(&mut reqs[mine].1).await, Ok(true));
+    assert_eq!(answered(&mut reqs[mine].1).await, Ok(Answer::Approved));
     assert_eq!(panel(&app).detail, None);
     assert!(panel_shown(&app));
     assert!(waiting(&mut reqs[other].1), "the last request still waits");
@@ -2376,7 +2412,7 @@ async fn a_detail_whose_request_goes_away_closes_and_never_repoints() {
     assert_eq!(panel(&app).detail, Some(second));
     app.keys("n");
     assert_eq!(app.toast(), "Denied · not sent");
-    assert_ne!(answered(&mut reqs[1].1).await, Ok(true));
+    assert_ne!(answered(&mut reqs[1].1).await, Ok(Answer::Approved));
     assert_eq!(panel(&app).detail, None);
     assert!(waiting(&mut reqs[2].1));
 
@@ -2395,7 +2431,7 @@ async fn a_detail_whose_request_goes_away_closes_and_never_repoints() {
         "{}",
         app.toast()
     );
-    assert_ne!(answered(&mut reqs[2].1).await, Ok(true));
+    assert_ne!(answered(&mut reqs[2].1).await, Ok(Answer::Approved));
     rig.shutdown(Duration::from_secs(3)).await;
 }
 

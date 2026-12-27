@@ -1,10 +1,15 @@
 //! Findings (V2/V3): the tab where testers record, classify and prove
 //! vulnerabilities (`docs/ux/findings.md`, design `docs/design/findings.md`).
 //!
-//! Layout: **Findings** (the list, left), **Detail** (the open finding's
-//! rows, right top) and **Viewer** (Markdown text in the built-in editor,
-//! or an evidence exchange in the read-only C3 viewer with its highlights
-//! as overlays, right bottom).
+//! Layout (picked 2026-12-22, "B, Page"): the **list** stands on the left
+//! bar as this view's page ([`side`]), by severity; the body shows the open
+//! finding as a **page** ([`page`]): the decision, the user's note
+//! ([`note`]), and the places it was seen at with the lines that prove it.
+//! `Details…` puts the rare fields there instead (**Detail**, and the
+//! **Viewer** with a Markdown text or an evidence item), `whole message`
+//! the Viewer alone; `Esc` goes back. Without the left bar (under 100
+//! columns, or hidden) the list and the content share the body, one at a
+//! time.
 //!
 //! Everything goes through the engine's request-id calls ([`api`]); the
 //! UI never touches SQLite. The list is **virtualised**: it holds a window
@@ -30,9 +35,12 @@
 pub mod actions;
 pub mod api;
 pub mod detail;
-mod render;
+mod note;
+mod page;
+pub(crate) mod render;
 use crate::tools::tab::TabId;
 pub(crate) use render::severity_style;
+pub mod side;
 pub mod source;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -47,25 +55,25 @@ use bytes::Bytes;
 use hexe_core::findings::export::{default_redact_headers, ExportFormat, ExportOptions};
 use hexe_core::findings::{
     BlobRef, Cvss4, DuplicateHint, DuplicateProbe, Evidence, EvidenceKind, Exchange, Finding,
-    FindingDraft, FindingId, FindingSummary, FindingsEvent, FindingsQuery, NewEvidence,
-    NewEvidenceKind, Selection, Side, SortDir, Status, DEFAULT_TITLE_SIMILARITY,
+    FindingDraft, FindingId, FindingSummary, FindingTally, FindingsEvent, FindingsQuery,
+    NewEvidence, NewEvidenceKind, Selection, Side, SortDir, Status, DEFAULT_TITLE_SIMILARITY,
 };
 use hexe_core::http::{HttpMessage, Span};
 use hexe_core::net::Target;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::Frame;
 
-use self::actions::{FindingColumn, FindingsCmd};
+use self::actions::{new_word, FindingColumn, FindingsCmd};
 use self::api::FindingsCalls;
 use self::detail::{Row, Shape, TextField};
 use self::source::{FindingSource, SourceExchange};
-use self::transfer::{Scope, TransferForm, TransferKind};
+use self::transfer::{Field, Scope, TransferForm, TransferKind};
 use super::deck::{self, Slot};
 use super::evidence::SendTo;
 use super::proxy::filter::LineInput;
 use super::{
     AppRequest, Handled, Hint, Orientation, PaneSet, PaneSpec, RenderCx, Split, SplitPct, ToolCx,
-    ToolId, ToolView, HINT_FILTER, HINT_PIVOT, MIN_PANE_COLS, MIN_PANE_ROWS, STACK_BELOW,
+    ToolId, ToolView, HINT_FILTER, HINT_PIVOT, MIN_PANE_ROWS,
 };
 use crate::action::{Action, MouseAt};
 use crate::app::Overlay;
@@ -86,11 +94,24 @@ pub const LIST: usize = 0;
 pub const DETAIL: usize = 1;
 /// Text or evidence.
 pub const VIEWER: usize = 2;
+/// The open finding as a page.
+pub const PAGE: usize = 3;
 
 /// Layout-note slot of the list's row area.
 const SLOT_LIST_ROWS: usize = 3;
 /// Layout-note slot of the detail's row area.
 const SLOT_DETAIL_ROWS: usize = 4;
+/// Layout-note slot of the list's entry while the left bar draws it.
+const SLOT_SIDE: usize = 5;
+/// Layout-note slot of the page's note.
+const SLOT_NOTE: usize = 6;
+/// Layout-note slot of the page's places.
+const SLOT_PLACES: usize = 7;
+
+/// Content cells and rows under which Detail and Viewer share one slot.
+const DECK_COLS: u16 = 44;
+/// See [`DECK_COLS`].
+const DECK_ROWS: u16 = 18;
 
 /// Most list rows held at once.
 pub const WINDOW: usize = 256;
@@ -135,6 +156,12 @@ const PANES: &[PaneSpec] = &[
         empty: &["Nothing open", "Select text or evidence in Detail"],
         hints: TEXT_HINTS,
     },
+    PaneSpec {
+        title: "Finding",
+        context: Context::List,
+        empty: &["No finding selected", "Select one in the list"],
+        hints: PAGE_HINTS,
+    },
 ];
 
 const LIST_HINTS: &[Hint] = &[
@@ -142,6 +169,16 @@ const LIST_HINTS: &[Hint] = &[
     HINT_PIVOT,
     Hint::new(Action::Findings(FindingsCmd::New), "new"),
     Hint::new(Action::Findings(FindingsCmd::SetStatusMenu), "status"),
+];
+const PAGE_HINTS: &[Hint] = &[
+    Hint::new(Action::Cancel, "back"),
+    H_STATUS,
+    Hint::new(Action::SendToRecast, "recast"),
+    Hint::new(Action::Findings(FindingsCmd::Note), "note"),
+];
+const NOTE_HINTS: &[Hint] = &[
+    Hint::new(Action::Cancel, "done"),
+    Hint::new(Action::OpenExternalEditor, "$EDITOR"),
 ];
 const EMPTY_LIST_HINTS: &[Hint] = &[Hint::new(Action::Findings(FindingsCmd::New), "new")];
 // Detail hints follow the selected row (docs/ux/findings.md section 9):
@@ -268,6 +305,18 @@ fn toggle<T: PartialEq>(v: &mut Vec<T>, x: T) {
     }
 }
 
+/// What the body shows of the open finding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) enum Content {
+    /// The finding as a page.
+    #[default]
+    Page,
+    /// The rare fields and the Viewer.
+    Details,
+    /// The Viewer alone.
+    Whole,
+}
+
 /// What the viewer shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shown {
@@ -291,6 +340,8 @@ struct Viewer {
     was: Option<Pane>,
     /// The text editor has unsaved edits.
     dirty: bool,
+    /// The shown side opens at its first mark, once its bytes are here.
+    to_mark: bool,
 }
 
 impl Viewer {
@@ -320,8 +371,12 @@ struct Open {
     draft: FindingDraft,
     /// Its evidence, in order (`None` until loaded).
     evidence: Option<Vec<Evidence>>,
+    /// Its exchanges, cut to what proves it.
+    places: page::Places,
     /// The update in flight.
     saving: Option<RequestId>,
+    /// What the newest update carried.
+    sent: Option<FindingDraft>,
     /// The draft changed since the last update was sent.
     dirty: bool,
     /// The version-conflict notice, if one is shown.
@@ -333,10 +388,16 @@ struct Open {
 enum Pending {
     /// The unfiltered count (`3 of 12`).
     Count,
+    /// Every undecided finding, `shown` of them in the filtered list.
+    New { shown: u64 },
     /// A finding load.
     Load(FindingId),
     /// An evidence load.
     Evidence(FindingId),
+    /// The places of a finding.
+    Places(FindingId),
+    /// A Markdown copy.
+    Markdown,
     /// A create (`blank`: New finding, opened for editing; `as_sent`: the
     /// evidence is the request as sent, not the edited one).
     Create { blank: bool, as_sent: bool },
@@ -349,7 +410,7 @@ enum Pending {
     /// Evidence added to `F-seq` (`as_sent` as for `Create`).
     AddedTo { seq: u32, as_sent: bool },
     /// `F-seq` deleted.
-    Deleted(u32),
+    Deleted(FindingId, u32),
     /// An evidence item removed.
     Removed,
     /// An export (its request is kept to repeat with overwrite).
@@ -407,11 +468,11 @@ enum Ask {
 #[derive(Debug)]
 pub struct Findings {
     panes: PaneSet,
-    /// Resizable split panes: the list width (wide) or height (stacked) vs the
-    /// detail/viewer deck. The detail|viewer sub-split stays static.
+    /// The list's share of the body before it moved to the left bar: kept
+    /// so that a saved `[layout.findings]` keeps its two numbers.
     list_split: SplitPct,
-    /// PL: Detail's share of the Detail │ Viewer column (side by side only;
-    /// below [`STACK_BELOW`] they are one deck).
+    /// PL: Detail's share of the Detail │ Viewer column (on a small
+    /// terminal they are one deck).
     detail_split: SplitPct,
     filter: Filter,
     sort: FindingColumn,
@@ -423,12 +484,33 @@ pub struct Findings {
     total: Option<u64>,
     /// Every finding (shown as `3 of 12` while filtered).
     everything: Option<u64>,
+    /// The filtered findings by severity and status (the list's headings),
+    /// with those the list hides.
+    tally: Vec<FindingTally>,
+    /// List what is not real too.
+    show_rejected: bool,
+    /// What the body shows.
+    content: Content,
+    /// The page's state.
+    page: page::PageState,
+    /// `← Places` was pressed: the left bar shows the places.
+    bar_places: bool,
+    /// The left bar drew the list in the last frame.
+    on_bar: bool,
+    /// A finding was just created: reveal it in the content on the next
+    /// layout, once the width is known (narrow shares the body, so the
+    /// content must be focused to show; wide shows it beside the list).
+    reveal: bool,
     /// Selected row (absolute index) and its finding.
     selected: Option<usize>,
+    /// The finding shown. It stays when its row leaves the list
+    /// (`selected` is `None` then), until the user goes to another one.
     selected_id: Option<FindingId>,
-    /// First row on screen.
+    /// Where its row was when it left the list: the arrows go on from there.
+    gap: usize,
+    /// First line on screen (headings are lines too: [`side::Lines`]).
     top: usize,
-    /// List rows on screen (from the last frame).
+    /// List lines on screen (from the last frame).
     view_rows: usize,
     /// The list query in flight (and its window start).
     list_req: Option<(RequestId, usize)>,
@@ -436,6 +518,9 @@ pub struct Findings {
     list_again: bool,
     /// Select this finding once a list reply has it.
     select_after: Option<FindingId>,
+    /// The undecided finding the list is searched for, window by window
+    /// ([`Self::show_new`]).
+    seek: Option<FindingId>,
     input: Option<Input>,
     filter_before: String,
     text_due: Option<Instant>,
@@ -462,6 +547,8 @@ pub struct Findings {
     /// Open the title for editing once this new finding is open.
     edit_title_of: Option<FindingId>,
     asked: Questions<Ask>,
+    /// Findings the user chose to delete here, with what is on them.
+    deleted_here: Vec<FindingId>,
     list_area: Option<Rect>,
     detail_area: Option<Rect>,
     /// Author recorded on new findings.
@@ -479,7 +566,7 @@ pub struct Findings {
 impl Default for Findings {
     fn default() -> Self {
         Self {
-            panes: PaneSet::new(PANES, Split::Cols(&[50, 50, 0])),
+            panes: PaneSet::new(PANES, Split::Cols(&[50, 50, 0, 0])),
             list_split: SplitPct::new(50),
             detail_split: SplitPct::new(55),
             filter: Filter::default(),
@@ -489,13 +576,22 @@ impl Default for Findings {
             start: 0,
             total: None,
             everything: None,
+            tally: Vec::new(),
+            show_rejected: false,
+            content: Content::default(),
+            page: page::PageState::default(),
+            bar_places: false,
+            on_bar: false,
+            reveal: false,
             selected: None,
             selected_id: None,
+            gap: 0,
             top: 0,
             view_rows: 10,
             list_req: None,
             list_again: false,
             select_after: None,
+            seek: None,
             input: None,
             filter_before: String::new(),
             text_due: None,
@@ -514,6 +610,7 @@ impl Default for Findings {
             pick: None,
             edit_title_of: None,
             asked: Questions::default(),
+            deleted_here: Vec::new(),
             list_area: None,
             detail_area: None,
             author: std::env::var("USER").unwrap_or_default(),
@@ -627,7 +724,7 @@ fn lost_on_delete(d: &FindingDraft) -> Option<String> {
         1 => Some(format!("1 {one}")),
         n => Some(format!("{n} {many}")),
     };
-    let text = [&d.description, &d.risk, &d.remediation]
+    let text = [&d.description, &d.note, &d.risk, &d.remediation]
         .iter()
         .any(|t| !t.trim().is_empty());
     let parts: Vec<String> = [
@@ -668,81 +765,96 @@ fn display_path(path: &Path, home: Option<&Path>) -> String {
 }
 
 impl Findings {
-    /// The layout slots (`docs/ux/findings.md` section 3): the list left
-    /// at full height, detail and viewer stacked on the right; below
-    /// [`STACK_BELOW`] the list on top and Detail and Viewer one deck.
-    /// Under the lens shell the right column gives its first cell to the
-    /// `│` separator.
-    pub fn slots_in(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<Slot> {
-        let list_pct = self.list_split.pct();
-        if area.width < STACK_BELOW {
-            let [top, bottom] = Layout::vertical([
-                Constraint::Percentage(list_pct),
-                Constraint::Percentage(100 - list_pct),
-            ])
-            .areas(area);
-            return vec![
-                Slot::single(top, LIST),
-                Slot::deck(bottom, &[DETAIL, VIEWER]),
-            ];
+    /// The layout slots (`docs/ux/findings.md` section 3): with the list
+    /// on the left bar (`on_bar`) the body is the content's, else the list
+    /// and the content are one slot and the focus says which is shown.
+    /// Detail stands over Viewer; in a small body they are one deck.
+    pub fn slots_in(&self, area: Rect, _geo: crate::shell::Geometry, on_bar: bool) -> Vec<Slot> {
+        if !on_bar && self.panes.focus() == LIST {
+            return vec![Slot::single(area, LIST)];
         }
-        let mut cols: [Rect; 2] = Layout::horizontal([
-            Constraint::Percentage(list_pct),
-            Constraint::Percentage(100 - list_pct),
-        ])
-        .areas(area);
-        geo.carve_cols(&mut cols);
-        let [left, right] = cols;
-        let detail_pct = self.detail_split.pct();
-        let [d, v] = Layout::vertical([
-            Constraint::Percentage(detail_pct),
-            Constraint::Percentage(100 - detail_pct),
-        ])
-        .areas(right);
-        vec![
-            Slot::single(left, LIST),
-            Slot::single(d, DETAIL),
-            Slot::single(v, VIEWER),
-        ]
+        match self.content {
+            Content::Page => vec![Slot::single(area, PAGE)],
+            Content::Whole => vec![Slot::single(area, VIEWER)],
+            Content::Details if area.width < DECK_COLS || area.height < DECK_ROWS => {
+                vec![Slot::deck(area, &[DETAIL, VIEWER])]
+            }
+            Content::Details => {
+                let pct = self.detail_split.pct();
+                let [d, v] = Layout::vertical([
+                    Constraint::Percentage(pct),
+                    Constraint::Percentage(100 - pct),
+                ])
+                .areas(area);
+                vec![Slot::single(d, DETAIL), Slot::single(v, VIEWER)]
+            }
+        }
     }
 
-    /// The pane rectangles (a deck's hidden member gets an empty one).
-    pub fn rects(&self, area: Rect) -> [Rect; 3] {
-        self.rects_in(area, crate::shell::Geometry::Flush)
+    /// The pane rectangles as last laid out (a pane that is not shown gets
+    /// an empty one).
+    pub fn rects(&self, area: Rect) -> [Rect; 4] {
+        self.rects_in(area, crate::shell::Geometry::Flush, self.on_bar)
     }
 
     /// [`Self::rects`] for `shell`'s chrome ([`Self::slots_in`]).
-    pub fn rects_in(&self, area: Rect, geo: crate::shell::Geometry) -> [Rect; 3] {
-        let v = deck::member_rects(&self.panes, &self.slots_in(area, geo), PANES.len());
-        [
-            v.first().copied().unwrap_or_default(),
-            v.get(1).copied().unwrap_or_default(),
-            v.get(2).copied().unwrap_or_default(),
-        ]
+    pub fn rects_in(&self, area: Rect, geo: crate::shell::Geometry, on_bar: bool) -> [Rect; 4] {
+        let v = deck::member_rects(&self.panes, &self.slots_in(area, geo, on_bar), PANES.len());
+        [LIST, DETAIL, VIEWER, PAGE].map(|i| v.get(i).copied().unwrap_or_default())
     }
 
-    /// The list/detail resize gutter (boundary 0): a vertical divider when
-    /// side by side, a horizontal one when stacked; and (PL) the Detail │
-    /// Viewer one (boundary 1) while they are side by side's right column.
+    /// The Detail │ Viewer resize gutter (boundary 1), while both show. The
+    /// list has none: its width is the left bar's.
     pub fn gutters(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<(usize, Rect)> {
-        let [list, det, view] = self.rects_in(area, geo);
-        // The pane after the list: Detail, or the deck's shown member.
-        let next = if det.area() > 0 { det } else { view };
-        if list.area() == 0 || next.area() == 0 {
+        let [_, det, view, _] = self.rects_in(area, geo, self.on_bar);
+        if det.area() == 0 || view.area() == 0 {
             return Vec::new();
         }
-        if area.width < STACK_BELOW {
-            let y = geo.hgutter_y(list, next);
-            return vec![(0, Rect::new(list.x, y, list.width, 1))];
+        vec![(1, Rect::new(det.x, geo.hgutter_y(det, view), det.width, 1))]
+    }
+
+    /// Focuses `pane` and shows the content it belongs to.
+    fn focus(&mut self, pane: usize) {
+        match pane {
+            PAGE => self.content = Content::Page,
+            DETAIL => self.content = Content::Details,
+            VIEWER if self.content == Content::Page => self.content = Content::Details,
+            _ => {}
         }
-        let mut out = vec![(
-            0,
-            Rect::new(geo.vgutter(list, next).x, list.y, 1, list.height),
-        )];
-        if det.area() > 0 && view.area() > 0 {
-            out.push((1, Rect::new(det.x, geo.hgutter_y(det, view), det.width, 1)));
+        if pane != PAGE {
+            self.page.note_keys = false;
         }
-        out
+        self.panes.set_focus(pane);
+    }
+
+    /// The first pane of what the body shows.
+    fn content_pane(&self) -> usize {
+        match self.content {
+            Content::Page => PAGE,
+            Content::Details => DETAIL,
+            Content::Whole => VIEWER,
+        }
+    }
+
+    /// `Tab`: the list, then the stops of what the body shows (the page's
+    /// places and its note, Detail and Viewer, the message), around.
+    fn step_focus(&mut self, forward: bool) {
+        let stops: &[(usize, bool)] = match self.content {
+            Content::Page => &[(LIST, false), (PAGE, false), (PAGE, true)],
+            Content::Details => &[(LIST, false), (DETAIL, false), (VIEWER, false)],
+            Content::Whole => &[(LIST, false), (VIEWER, false)],
+        };
+        let here = (self.panes.focus(), self.page.note_keys);
+        let at = stops.iter().position(|s| *s == here).unwrap_or(0);
+        let next = if forward {
+            (at + 1) % stops.len()
+        } else {
+            (at + stops.len() - 1) % stops.len()
+        };
+        if let Some((pane, note)) = stops.get(next).copied() {
+            self.focus(pane);
+            self.page.note_keys = note && self.page.note.is_some();
+        }
     }
 
     // ---- list ---------------------------------------------------------------
@@ -752,6 +864,8 @@ impl Findings {
         let mut q = FindingsQuery {
             sort: self.sort.sort(),
             dir: self.dir,
+            grouped: true,
+            hidden: self.hidden_statuses(),
             offset: start,
             limit: WINDOW,
             ..FindingsQuery::default()
@@ -775,8 +889,9 @@ impl Findings {
     /// one held does not cover them (`force`: always, after a change).
     fn fetch(&mut self, api: Option<&dyn FindingsCalls>, force: bool) {
         let Some(api) = api else { return };
-        let lo = self.top.min(self.selected.unwrap_or(self.top));
-        let hi = (self.top + self.view_rows).max(self.selected.map_or(0, |s| s + 1));
+        let first = self.lines().row_from(self.top);
+        let lo = first.min(self.selected.unwrap_or(first));
+        let hi = (first + self.view_rows).max(self.selected.map_or(0, |s| s + 1));
         let total = self
             .total
             .map_or(usize::MAX, |t| usize::try_from(t).unwrap_or(usize::MAX));
@@ -821,38 +936,68 @@ impl Findings {
         self.start = start;
         self.total = Some(total);
         let n = usize::try_from(total).unwrap_or(usize::MAX);
-        let want = self.select_after.or(self.selected_id);
-        if let Some(i) = want.and_then(|id| self.rows.iter().position(|r| r.id == id)) {
-            self.selected = Some(self.start + i);
-            if self.select_after.take().is_some() {
+        let at = |id: FindingId| self.rows.iter().position(|r| r.id == id);
+        let (after, shown) = (
+            self.select_after.and_then(at),
+            self.selected_id.and_then(at),
+        );
+        if let Some(id) = self.select_after {
+            if let Some(i) = after {
+                self.select_after = None;
+                self.selected = Some(self.start + i);
+                self.selected_id = Some(id);
                 self.scroll_to_selected();
+            } else if self.start > 0 {
+                // It may sit before this window: look from the top.
+                self.top = 0;
+                self.leave_row();
+                self.list_again = true;
+            } else {
+                // Further down than a window reaches, or a filter hides
+                // it: it opens without its row.
+                self.select_after = None;
+                self.leave_row();
+                self.selected_id = Some(id);
             }
-        } else if self.select_after.is_some() && self.start > 0 {
-            // The new finding may sit before this window: look from the top.
-            self.top = 0;
-            self.selected = Some(0);
-            self.list_again = true;
+        } else if let Some(i) = shown {
+            self.selected = Some(self.start + i);
+        } else if self.holds_selected() {
+            // The finding on screen left the list (a decision, a filter it
+            // no longer matches). It stays: another one under the pointer
+            // or the keys would get what was meant for it.
+            self.leave_row();
         } else {
-            // Not shown (a filter hides it): stop waiting for it.
-            self.select_after = None;
-            self.selected = (n > 0).then(|| self.selected.unwrap_or(0).min(n - 1));
+            self.selected = (n > 0).then(|| self.selected.unwrap_or(self.gap).min(n - 1));
+            self.selected_id = self.selected_row().map(|r| r.id);
         }
-        self.selected_id = self.selected_row().map(|r| r.id);
-        self.top = self.top.min(n.saturating_sub(1));
+        self.top = self.top.min(self.lines().len().saturating_sub(1));
         if self.list_again {
             self.list_again = false;
             self.fetch(api, true);
         }
     }
 
+    /// No row is selected any more; [`Self::gap`] is where it was.
+    fn leave_row(&mut self) {
+        if let Some(at) = self.selected.take() {
+            self.gap = at;
+        }
+    }
+
+    /// Whether the selected finding is open or on its way.
+    fn holds_selected(&self) -> bool {
+        self.selected_id.is_some_and(|id| {
+            self.open.as_ref().is_some_and(|o| o.finding.id == id)
+                || self
+                    .pending
+                    .iter()
+                    .any(|(_, p)| matches!(p, Pending::Load(l) if *l == id))
+        })
+    }
+
     fn scroll_to_selected(&mut self) {
         let Some(s) = self.selected else { return };
-        let rows = self.view_rows.max(1);
-        if s < self.top {
-            self.top = s;
-        } else if s >= self.top + rows {
-            self.top = s + 1 - rows;
-        }
+        self.top = self.lines().follow(self.top, s, self.view_rows.max(1));
     }
 
     /// Moves the selection by `delta` rows.
@@ -861,13 +1006,25 @@ impl Findings {
             return;
         };
         let last = usize::try_from(total - 1).unwrap_or(usize::MAX);
-        let at = self.selected.unwrap_or(0);
-        let next = at.saturating_add_signed(delta).min(last);
+        // Beside a row that left the list, the one below stands in its
+        // place already.
+        let next = match self.selected {
+            Some(at) => at.saturating_add_signed(delta),
+            None => self
+                .gap
+                .saturating_add_signed(if delta > 0 { delta - 1 } else { delta }),
+        }
+        .min(last);
         self.select(next, api, cx);
     }
 
     /// Selects row `i` (absolute).
     fn select(&mut self, i: usize, api: Option<&dyn FindingsCalls>, cx: &mut ToolCx) {
+        // The user went somewhere else: the search stops, and the window it
+        // has on its way is not the one to show.
+        if self.seek.take().is_some() {
+            self.list_again = true;
+        }
         let last = self
             .total
             .and_then(|t| usize::try_from(t).ok())
@@ -891,11 +1048,13 @@ impl Findings {
             return;
         }
         self.save_text(api, cx);
+        self.save_note(api);
         let loading = self
             .pending
             .iter()
             .any(|(_, p)| matches!(p, Pending::Load(id) if Some(*id) == want));
         let Some(id) = want else {
+            self.leave_note(api, cx);
             self.park_open();
             self.close_open();
             return;
@@ -940,6 +1099,7 @@ impl Findings {
                 if o.dirty {
                     if let Some(api) = api {
                         o.dirty = false;
+                        o.sent = Some(o.draft.clone());
                         o.saving =
                             Some(api.update(o.finding.id, o.finding.version, o.draft.clone()));
                         self.parked.push(o);
@@ -949,7 +1109,10 @@ impl Findings {
             Ok(_) => {}
             Err(e) => {
                 let label = o.finding.label();
-                let text = if is_conflict(e) {
+                let note = self.keep_parked_note(&o);
+                let text = if note {
+                    format!("{label}: note not saved · open it again")
+                } else if is_conflict(e) {
                     format!("{label} changed elsewhere · last edit not saved")
                 } else {
                     error_toast(&format!("{label} not saved"), e)
@@ -959,8 +1122,29 @@ impl Findings {
         }
     }
 
+    /// Finding `id` is deleted: with what is written on it when that was
+    /// the user's answer here, else its unsaved note is kept.
+    fn forget(&mut self, id: FindingId, cx: &mut ToolCx) {
+        if self.deleted_here.contains(&id) {
+            self.page.kept.remove(&id);
+        } else {
+            self.keep_deleted_note(id, cx);
+        }
+        self.parked.retain(|p| p.finding.id != id);
+    }
+
     fn close_open(&mut self) {
         self.open = None;
+        self.page.note = None;
+        self.page.note_keys = false;
+        self.page.copy_due = false;
+        self.page.place = 0;
+        if self.content == Content::Whole {
+            self.content = Content::Page;
+            if self.panes.focus() == VIEWER {
+                self.panes.set_focus(PAGE);
+            }
+        }
         self.cvss_preview = None;
         self.send_after = None;
         self.viewer = Viewer::default();
@@ -992,8 +1176,17 @@ impl Findings {
         cx: &mut ToolCx,
     ) {
         let Some(f) = finding else {
-            // Deleted meanwhile.
+            // Deleted meanwhile (by another HEXE: no event says so).
+            let gone = self.selected_id.take();
+            match gone.filter(|id| self.open.as_ref().is_some_and(|o| o.finding.id == *id)) {
+                Some(id) => self.forget(id, cx),
+                None => {
+                    self.leave_note(api, cx);
+                    self.park_open();
+                }
+            }
             self.close_open();
+            self.refresh(api);
             return;
         };
         if Some(f.id) != self.selected_id {
@@ -1010,14 +1203,30 @@ impl Findings {
             {
                 return;
             }
+            // A preview opened from a list row carries no evidence yet; the
+            // load that fills it in asks for it (a plain reload keeps what it
+            // already had).
+            let id = f.id;
+            let needs_evidence = self.open.as_ref().is_some_and(|o| o.evidence.is_none())
+                && !self
+                    .pending
+                    .iter()
+                    .any(|(_, p)| matches!(p, Pending::Evidence(e) if *e == id));
             self.patch_row(&f);
             if let Some(o) = self.open.as_mut() {
                 o.draft = f.draft.clone();
                 o.finding = *f;
             }
+            self.note_stored(false, cx.now());
             self.refresh_viewer_text();
+            if needs_evidence {
+                if let Some(api) = api {
+                    self.pending.push((api.evidence(id), Pending::Evidence(id)));
+                }
+            }
         } else {
             let id = f.id;
+            self.leave_note(api, cx);
             self.park_open();
             // Back to a finding whose update is still in flight: carry on
             // with its local draft (the reply settles the version).
@@ -1026,13 +1235,16 @@ impl Findings {
                     let mut p = self.parked.remove(i);
                     p.notice = None;
                     p.evidence = None;
+                    p.places = page::Places::Reading;
                     p
                 }
                 None => Open {
                     draft: f.draft.clone(),
                     finding: *f,
                     evidence: None,
+                    places: page::Places::Reading,
                     saving: None,
+                    sent: None,
                     dirty: false,
                     notice: None,
                 },
@@ -1044,6 +1256,29 @@ impl Findings {
             self.detail_row = 0;
             self.detail_top = 0;
             self.viewer = Viewer::default();
+            self.page.place = 0;
+            self.page.copy_due = false;
+            self.open_note(cx.now());
+            // Another finding opens as a page; its details stay open for
+            // who compares them from one finding to the next.
+            if self.content == Content::Whole {
+                self.content = Content::Page;
+                if self.panes.focus() == VIEWER {
+                    self.panes.set_focus(PAGE);
+                }
+            }
+            // A finding that carries evidence opens on its details, where the
+            // evidence rows and the rare fields are (docs/ux/findings.md §5.2);
+            // its page, with the same exchanges shown as places, is a step
+            // away (`Details…`, Esc). One with none opens as its page (§5).
+            // The summary's count decides before the evidence is loaded, so a
+            // just-created finding lands the same way it reloads. Only a page
+            // is promoted: details stay open across a switch (above).
+            if self.content == Content::Page
+                && self.rows.iter().any(|r| r.id == id && r.evidence_count > 0)
+            {
+                self.content = Content::Details;
+            }
             // Pinned bytes are cached for the open finding only.
             self.blobs.clear();
             self.show(Shown::Text(TextField::Description), None);
@@ -1063,7 +1298,7 @@ impl Findings {
             }
             if self.edit_title_of == Some(id) {
                 self.edit_title_of = None;
-                self.panes.set_focus(DETAIL);
+                self.focus(DETAIL);
                 self.select_detail(Row::Title);
                 self.activate(None, cx);
             }
@@ -1204,6 +1439,7 @@ impl Findings {
             return;
         }
         o.dirty = false;
+        o.sent = Some(o.draft.clone());
         o.saving = Some(api.update(o.finding.id, o.finding.version, o.draft.clone()));
     }
 
@@ -1228,7 +1464,13 @@ impl Findings {
         r.version = f.version;
     }
 
-    fn on_saved(&mut self, request: RequestId, f: Box<Finding>, api: Option<&dyn FindingsCalls>) {
+    fn on_saved(
+        &mut self,
+        request: RequestId,
+        f: Box<Finding>,
+        api: Option<&dyn FindingsCalls>,
+        cx: &mut ToolCx,
+    ) {
         self.patch_row(&f);
         let Some(o) = self.open.as_mut().filter(|o| o.saving == Some(request)) else {
             return;
@@ -1242,6 +1484,8 @@ impl Findings {
         if dirty {
             self.commit(api);
         }
+        self.note_stored(true, cx.now());
+        self.copy_if_saved(api);
     }
 
     fn on_save_failed(
@@ -1257,6 +1501,10 @@ impl Findings {
         o.saving = None;
         o.dirty = false;
         let label = o.finding.label();
+        // Only the note was in it: its own rule says what became of it.
+        let mut others = o.draft.clone();
+        others.note.clone_from(&o.finding.draft.note);
+        let note_only = others == o.finding.draft && o.draft.note != o.finding.draft.note;
         // Markdown text in the viewer that is not what is stored stays
         // there marked unsaved (`•`), so it can be saved again on purpose.
         if let (Some(Shown::Text(field)), Some(ed)) = (self.viewer.shown, &self.viewer.editor) {
@@ -1264,15 +1512,24 @@ impl Findings {
                 self.viewer.dirty = true;
             }
         }
-        if is_conflict(error) {
+        self.note_failed((!is_conflict(error)).then_some(error));
+        if std::mem::take(&mut self.page.copy_due) {
+            cx.toast("Not copied · the last edit is not saved", ToastLevel::Warn);
+        }
+        let Some(o) = self.open.as_mut() else { return };
+        // Nothing of it is stored. Left in the draft it would pass for sent
+        // when the finding is left before its reload answers.
+        o.draft = o.finding.draft.clone();
+        if is_conflict(error) && note_only {
+            self.reload(api);
+        } else if is_conflict(error) {
             o.notice = Some(format!("{label} changed elsewhere · reloaded"));
             cx.toast(
                 format!("{label} changed elsewhere · edit again"),
                 ToastLevel::Warn,
             );
             self.reload(api);
-        } else {
-            o.draft = o.finding.draft.clone();
+        } else if !note_only {
             cx.toast(error_toast("Not saved", error), ToastLevel::Warn);
         }
         self.clamp_detail();
@@ -1289,6 +1546,7 @@ impl Findings {
                 pane: None,
                 was: self.viewer.pane.take().or(self.viewer.was.take()),
                 dirty: false,
+                to_mark: self.viewer.to_mark,
             };
         }
         self.rebuild_viewer();
@@ -1316,8 +1574,15 @@ impl Findings {
                 let was = self.viewer.pane.take().or(self.viewer.was.take());
                 self.viewer.pane =
                     ev.and_then(|ev| evidence_pane(ev, side, &self.blobs, was.as_ref()));
-                if self.viewer.pane.is_none() {
-                    self.viewer.was = was;
+                match self.viewer.pane.as_mut() {
+                    Some(p) if std::mem::take(&mut self.viewer.to_mark) => {
+                        let mark = ev.and_then(|ev| first_mark(ev, side));
+                        if let Some(at) = mark.filter(|at| *at < p.editor().message().len()) {
+                            p.editor_mut().set_cursor(at);
+                        }
+                    }
+                    Some(_) => {}
+                    None => self.viewer.was = was,
                 }
                 self.viewer.editor = ev.and_then(evidence_note);
             }
@@ -1484,14 +1749,14 @@ impl Findings {
             Row::Text(f) => {
                 self.save_text(api, cx);
                 self.show(Shown::Text(f), api);
-                self.panes.set_focus(VIEWER);
+                self.focus(VIEWER);
             }
             Row::Evidence(i) => {
                 self.save_text(api, cx);
                 self.show(Shown::Evidence(i, Side::Request), api);
                 // Section 3: opening a row focuses the viewer (below 80
                 // columns the deck flips to it).
-                self.panes.set_focus(VIEWER);
+                self.focus(VIEWER);
             }
             Row::Duplicate(_) => {
                 if let Some((id, seq)) = duplicate {
@@ -1537,23 +1802,184 @@ impl Findings {
     fn show_by_id(&mut self, id: FindingId, api: Option<&dyn FindingsCalls>, cx: &mut ToolCx) {
         if let Some(i) = self.rows.iter().position(|r| r.id == id) {
             self.select(self.start + i, api, cx);
-            self.panes.set_focus(LIST);
+            self.focus(LIST);
             return;
         }
         self.select_after = Some(id);
+        self.show_rejected = true;
         self.filter = Filter::default();
         self.refresh(api);
         cx.toast("Showing finding · filters cleared", ToastLevel::Info);
+    }
+
+    /// Shows the list, wherever it stands, with the undecided finding `id`
+    /// selected (the waiting line). The filter is the user's and stays: when
+    /// it hides `id`, the finding shown stays too and a toast says how many
+    /// undecided ones it hides.
+    fn show_new(&mut self, id: FindingId, api: Option<&dyn FindingsCalls>, cx: &mut ToolCx) {
+        // The export or import dialog holds the view.
+        if self.transfer.is_some() {
+            return;
+        }
+        // As when the user leaves the pane: a note typed in it is saved.
+        self.leave_pane(api, cx);
+        self.bar_places = false;
+        self.focus(LIST);
+        self.select_after = None;
+        self.seek = None;
+        let held = self.rows.iter().position(|r| r.id == id);
+        match held.filter(|_| self.list_req.is_none()) {
+            Some(i) => {
+                self.select(self.start + i, api, cx);
+                // Show the finding the word names at once, even while its full
+                // load is on its way, so a follow-up (Enter to its page) lands
+                // on it and not on whatever was open before. The load, when it
+                // arrives, fills the preview in ([`Self::on_loaded`]). The one
+                // that was open is parked first, so a save in flight on it is
+                // not lost (as when [`Self::on_loaded`] switches findings).
+                if self.open.as_ref().is_none_or(|o| o.finding.id != id) {
+                    if let Some(s) = self.rows.iter().find(|r| r.id == id).cloned() {
+                        self.park_open();
+                        self.preview_open(&s);
+                    }
+                }
+            }
+            None => {
+                self.seek = Some(id);
+                self.seek_from(0, api);
+            }
+        }
+    }
+
+    /// Asks for the window at `start` to look for [`Self::seek`] in. A list
+    /// query already on its way is not waited for: this one is newer.
+    fn seek_from(&mut self, start: usize, api: Option<&dyn FindingsCalls>) {
+        let Some(api) = api else {
+            self.seek = None;
+            return;
+        };
+        self.list_again = false;
+        self.list_req = Some((api.list(self.query(start)), start));
+    }
+
+    /// A window of the list arrived while [`Self::seek`] is looked for.
+    /// True: it is not the one to show, another query is on its way.
+    fn seek_on(
+        &mut self,
+        start: usize,
+        rows: &[FindingSummary],
+        total: u64,
+        api: Option<&dyn FindingsCalls>,
+    ) -> bool {
+        let Some(id) = self.seek else { return false };
+        if self.select_after.is_some() {
+            // Another finding was asked for since: that one it is.
+            self.seek = None;
+            self.fetch(api, true);
+            return true;
+        }
+        if self.list_again {
+            // The filter, the sort or the findings changed meanwhile.
+            self.seek_from(0, api);
+            return true;
+        }
+        if rows.iter().any(|r| r.id == id) {
+            self.seek = None;
+            self.select_after = Some(id);
+            // The window around it follows when this one starts further down.
+            self.list_again = start > 0;
+            return false;
+        }
+        let next = start.saturating_add(rows.len());
+        if !rows.is_empty() && u64::try_from(next).is_ok_and(|n| n < total) {
+            self.seek_from(next, api);
+            return true;
+        }
+        self.seek = None;
+        let shown = self
+            .tally
+            .iter()
+            .filter(|t| t.status == Status::Draft)
+            .map(|t| t.count)
+            .sum();
+        if let Some(api) = api {
+            let every = FindingsQuery {
+                statuses: vec![Status::Draft],
+                limit: 0,
+                ..FindingsQuery::default()
+            };
+            self.pending.push((api.list(every), Pending::New { shown }));
+        }
+        self.fetch(api, true);
+        true
+    }
+
+    /// Says that the filter hides `n` undecided findings (0: the one looked
+    /// for was decided or deleted meanwhile, nothing is hidden).
+    fn say_hidden(n: u64, cx: &mut ToolCx) {
+        if n == 0 {
+            return;
+        }
+        let what = if n == 1 { "finding" } else { "findings" };
+        let new = new_word!(lower);
+        cx.toast_keys(
+            format!("The filter hides {n} {new} {what} · {{findings.filter.clear}} clears it"),
+            ToastLevel::Info,
+        );
+    }
+
+    /// Opens `s` straight from its list summary, as a finding whose body is
+    /// still loading: enough for the detail header and the known fields
+    /// while the full load is on its way (or stands in for it when there is
+    /// no engine to answer).
+    fn preview_open(&mut self, s: &FindingSummary) {
+        // Start from a clean slate so the finding left behind leaves no note
+        // editor, viewer or scroll of its own on screen (as switching
+        // findings does in [`Self::on_loaded`]).
+        self.close_open();
+        self.blobs.clear();
+        let mut draft = FindingDraft::titled(s.title.clone());
+        draft.severity = s.severity;
+        draft.status = s.status;
+        let finding = Finding {
+            id: s.id,
+            seq: s.seq,
+            draft: draft.clone(),
+            evidence: Vec::new(),
+            created_at: s.created_at,
+            updated_at: s.updated_at,
+            version: s.version,
+        };
+        self.open = Some(Open {
+            draft,
+            finding,
+            evidence: None,
+            places: page::Places::Reading,
+            saving: None,
+            sent: None,
+            dirty: false,
+            notice: None,
+        });
     }
 
     /// Selects finding `id` in the list (clearing filters if they hide it).
     fn go_to(&mut self, id: FindingId, seq: u32, api: Option<&dyn FindingsCalls>, cx: &mut ToolCx) {
         if let Some(i) = self.rows.iter().position(|r| r.id == id) {
             self.select(self.start + i, api, cx);
-            self.panes.set_focus(LIST);
+            self.focus(LIST);
+            // With no engine to load it (a detached view, headless tests)
+            // the selection alone leaves the old finding on screen; show the
+            // chosen one from what the list already knows. With an engine the
+            // load ([`Self::sync_open`]) brings the full finding instead.
+            if api.is_none() && self.open.as_ref().is_none_or(|o| o.finding.id != id) {
+                if let Some(s) = self.rows.iter().find(|r| r.id == id).cloned() {
+                    self.preview_open(&s);
+                }
+            }
             return;
         }
         self.select_after = Some(id);
+        self.show_rejected = true;
         self.filter = Filter::default();
         self.refresh(api);
         cx.toast(
@@ -1694,7 +2120,13 @@ impl Findings {
 
     /// Del on the current detail row.
     fn remove(&mut self, api: Option<&dyn FindingsCalls>, cx: &mut ToolCx) {
-        let Some(row) = self.current_row() else {
+        let row = if self.panes.focus() == PAGE {
+            // On the page the selected item is a place.
+            self.place_evidence().map(Row::Evidence)
+        } else {
+            self.current_row()
+        };
+        let Some(row) = row else {
             cx.toast("Nothing to remove", ToastLevel::Info);
             return;
         };
@@ -1948,15 +2380,14 @@ impl Findings {
 
     /// Opens the export dialog.
     fn open_export(&mut self) {
-        let filtered = if self.filter.is_active() {
-            Some(self.total.unwrap_or(0))
+        // What the list hides is exported when its status is chosen.
+        let hides = !self.hidden_statuses().is_empty();
+        let hidden = if hides { self.rejected() } else { 0 };
+        let listed = self.total.map(|t| t.saturating_add(hidden));
+        let (filtered, all) = if self.filter.is_active() {
+            (Some(listed.unwrap_or(0)), self.everything)
         } else {
-            None
-        };
-        let all = if self.filter.is_active() {
-            self.everything
-        } else {
-            self.total
+            (None, listed)
         };
         let selected = self.open.as_ref().map(|o| o.finding.seq);
         self.input = None;
@@ -1981,6 +2412,16 @@ impl Findings {
             }
             return;
         }
+        // Rule 12: Tab on the path row completes it through the engine (off
+        // the UI thread); the other rows still step with Tab.
+        if matches!(action, Action::FieldComplete) {
+            if form.focus == Field::Path {
+                let text = form.path.text().to_owned();
+                form.path_complete
+                    .ask(&text, |t| api.and_then(|a| a.complete_path(t)));
+            }
+            return;
+        }
         match form.handle(action) {
             transfer::Outcome::Submit => self.submit_transfer(api),
             transfer::Outcome::Cancel => self.transfer = None,
@@ -1990,7 +2431,9 @@ impl Findings {
 
     /// Validates the dialog and hands the work to the engine.
     fn submit_transfer(&mut self, api: Option<&dyn FindingsCalls>) {
-        let query = self.query(0);
+        let mut query = self.query(0);
+        // What the list leaves out is up to the dialog's statuses.
+        query.hidden.clear();
         let open = self.open.as_ref().map(|o| o.finding.id);
         let Some(form) = self.transfer.as_mut() else {
             return;
@@ -2099,6 +2542,24 @@ impl Findings {
         cx.request(AppRequest::OpenOverlay(Box::new(Overlay::Menu(m))));
     }
 
+    /// Opens the severity menu for the open finding.
+    fn severity_menu(&mut self, cx: &mut ToolCx) {
+        let Some(o) = &self.open else {
+            cx.toast("No finding open · select one", ToastLevel::Info);
+            return;
+        };
+        if o.draft.cvss.is_some() {
+            cx.toast(
+                "Severity follows CVSS · clear the vector first",
+                ToastLevel::Info,
+            );
+            return;
+        }
+        let mut m = Menu::new(self.severity_entries());
+        m.select_first();
+        cx.request(AppRequest::OpenOverlay(Box::new(Overlay::Menu(m))));
+    }
+
     // ---- creating ----------------------------------------------------------------
 
     /// Creates a draft finding from `src` (V3).
@@ -2171,6 +2632,13 @@ impl Findings {
             self.edit_title_of = Some(f.id);
             self.filter = Filter::default();
         } else {
+            // The finding just made is the one to look at, with the evidence
+            // it was built from: open its details and reveal it in the content
+            // on the next layout (the focus choice needs the width, which the
+            // layout knows: under 100 columns the list and the content share
+            // the body, docs/ux/findings.md §3).
+            self.content = Content::Details;
+            self.reveal = true;
             cx.toast_keys(
                 format!("Created {} · {}", f.label(), success_tail(as_sent)),
                 ToastLevel::Success,
@@ -2278,7 +2746,7 @@ impl Findings {
     // ---- input -------------------------------------------------------------------
 
     fn open_filter(&mut self) {
-        self.panes.set_focus(LIST);
+        self.focus(LIST);
         self.filter_before = self.filter.text.clone();
         self.input = Some(Input::Filter(LineInput::with_text(&self.filter.text)));
     }
@@ -2358,7 +2826,18 @@ impl Findings {
             FindingsCmd::Delete => self.ask_delete(cx),
             FindingsCmd::SetStatusMenu => self.status_menu(cx),
             FindingsCmd::SetStatus(s) => {
-                self.edit(api, cx, |d| d.status = s);
+                let label = self.open.as_ref().map(|o| o.finding.label());
+                if self.edit(api, cx, |d| d.status = s)
+                    && s == Status::FalsePositive
+                    && self.hidden_statuses().contains(&s)
+                {
+                    // It leaves the list: say where it went.
+                    let label = label.unwrap_or_default();
+                    cx.toast(
+                        format!("{label} is not real · out of the list"),
+                        ToastLevel::Info,
+                    );
+                }
             }
             FindingsCmd::SetSeverity(s) => {
                 if self.open.as_ref().is_some_and(|o| o.draft.cvss.is_some()) {
@@ -2432,7 +2911,7 @@ impl Findings {
                     if p != self.panes.focus() {
                         self.leave_pane(api, cx);
                     }
-                    self.panes.set_focus(p);
+                    self.focus(p);
                 }
             }
             FindingsCmd::StepNext | FindingsCmd::StepPrev => {
@@ -2447,33 +2926,70 @@ impl Findings {
                     .shown_cvss()
                     .map(|c| detail::set_metric(c, usize::from(metric), usize::from(value)));
                 if let Some(Ok(c)) = next {
-                    self.panes.set_focus(DETAIL);
+                    self.focus(DETAIL);
                     self.select_detail(Row::Metric(usize::from(metric)));
                     self.cvss_preview = None;
                     self.edit(api, cx, |d| d.cvss = Some(c));
                 }
             }
             FindingsCmd::Open(seq) => {
-                let hint = self
-                    .hints
-                    .values()
-                    .flatten()
-                    .find(|h| h.seq == seq)
-                    .map(|h| h.id);
+                let listed = self.rows.iter().find(|r| r.seq == seq).map(|r| r.id);
+                let hint = listed.or_else(|| {
+                    self.hints
+                        .values()
+                        .flatten()
+                        .find(|h| h.seq == seq)
+                        .map(|h| h.id)
+                });
                 if let Some(id) = hint {
                     self.go_to(id, seq, api, cx);
                 }
             }
             FindingsCmd::ListDuplicates => {
-                self.panes.set_focus(DETAIL);
+                self.focus(DETAIL);
                 self.select_detail(Row::MoreDuplicates);
                 self.duplicates_menu(cx);
             }
             FindingsCmd::Export => self.open_export(),
             FindingsCmd::ShowInTraffic => self.show_in_traffic(cx),
+            FindingsCmd::ShowOnMap => self.show_on_map(cx),
+            FindingsCmd::CopyMarkdown => self.copy_markdown(api, cx),
+            FindingsCmd::Details => self.toggle_details(api, cx),
+            FindingsCmd::WholeMessage => self.whole_message(api, cx),
+            FindingsCmd::Note => self.focus_note(cx),
+            FindingsCmd::NoteKeep => self.note_keep(api, cx),
+            FindingsCmd::NoteTake => self.note_take(cx),
+            FindingsCmd::ShowRejected => {
+                self.show_rejected = !self.show_rejected;
+                self.refresh(api);
+            }
+            FindingsCmd::SetSeverityMenu => self.severity_menu(cx),
+            FindingsCmd::Places => {
+                self.bar_places = true;
+                if self.panes.focus() == LIST {
+                    self.leave_pane(api, cx);
+                    self.focus(self.content_pane());
+                }
+            }
+            FindingsCmd::List => {
+                self.leave_pane(api, cx);
+                self.bar_places = false;
+                self.focus(LIST);
+            }
+            FindingsCmd::ListScroll(down) => {
+                self.scroll_list(if down { 1 } else { -1 });
+                self.fetch(api, false);
+            }
+            FindingsCmd::Place { at, verb } => self.press_place(at, verb, api, cx),
             FindingsCmd::Import => self.open_import(),
             FindingsCmd::MergeDuplicate => {
-                let hint = self.hint_at_row(self.current_row());
+                let hint = if self.panes.focus() == PAGE {
+                    // The one the page names (`Looks like F-3`).
+                    let open = self.open.as_ref().map(|o| o.finding.id);
+                    open.and_then(|id| self.hints.get(&id)?.first().cloned())
+                } else {
+                    self.hint_at_row(self.current_row())
+                };
                 self.ask_merge(hint, cx);
             }
             FindingsCmd::MergeInto(seq) => {
@@ -2532,6 +3048,9 @@ impl Findings {
                 return self.click(action, at, api, cx);
             }
             Action::Drag { from, .. } | Action::DragEnd { from, .. } => {
+                if self.on_note(from) {
+                    return self.note_action(action, cx);
+                }
                 if let Some(HitTarget::Pane { pane: VIEWER, .. }) = from.target {
                     return self.viewer_action(action, cx);
                 }
@@ -2544,7 +3063,7 @@ impl Findings {
             // A press on the evidence viewer's bottom bar: the keys go there.
             Action::PaneFind { .. } if self.viewer.pane.is_some() => {
                 self.leave_pane(api, cx);
-                self.panes.set_focus(VIEWER);
+                self.focus(VIEWER);
                 return self.viewer_action(action, cx);
             }
             Action::ShowInTraffic if self.input.is_none() => {
@@ -2565,11 +3084,7 @@ impl Findings {
         }
         if matches!(action, Action::FocusNext | Action::FocusPrev) {
             self.leave_pane(api, cx);
-            if *action == Action::FocusNext {
-                self.panes.focus_next();
-            } else {
-                self.panes.focus_prev();
-            }
+            self.step_focus(*action == Action::FocusNext);
             return true;
         }
         match self.panes.focus() {
@@ -2611,8 +3126,11 @@ impl Findings {
                     Action::ScrollTop => self.select(0, api, cx),
                     Action::ScrollBottom => self.select(usize::MAX, api, cx),
                     Action::Search => self.open_filter(),
-                    Action::Confirm if self.open.is_some() => {
-                        self.panes.set_focus(DETAIL);
+                    // Enter opens the selected finding's content, even while
+                    // its full load is still on its way (the content pane
+                    // shows it loading, then filled in).
+                    Action::Confirm if self.open.is_some() || self.selected_id.is_some() => {
+                        self.focus(self.content_pane());
                     }
                     _ => return false,
                 }
@@ -2642,7 +3160,13 @@ impl Findings {
                 self.close_cvss_preview();
                 true
             }
+            DETAIL if *action == Action::Cancel => {
+                // Back to the page.
+                self.focus(PAGE);
+                true
+            }
             DETAIL => self.detail_action(action, api, cx),
+            PAGE => self.page_action(action, api, cx),
             _ => {
                 if self.viewer_action(action, cx) {
                     true
@@ -2650,7 +3174,11 @@ impl Findings {
                     // Esc goes back to Detail (it flips the deck below 80
                     // columns); the text is saved on the way.
                     self.leave_pane(api, cx);
-                    self.panes.set_focus(DETAIL);
+                    self.focus(if self.content == Content::Whole {
+                        PAGE
+                    } else {
+                        DETAIL
+                    });
                     true
                 } else {
                     false
@@ -2754,9 +3282,20 @@ impl Findings {
             Some(Input::Field(..)) => self.input = None,
             None => {}
         }
-        if self.panes.focus() == VIEWER {
-            self.save_text(api, cx);
+        match self.panes.focus() {
+            VIEWER => self.save_text(api, cx),
+            PAGE => self.save_note(api),
+            _ => {}
         }
+    }
+
+    /// Whether a press at `at` is on the page's note.
+    fn on_note(&self, at: &MouseAt) -> bool {
+        matches!(at.target, Some(HitTarget::Pane { pane: PAGE, .. }))
+            && self
+                .page
+                .note_area
+                .is_some_and(|r| r.contains(Position::new(at.column, at.row)))
     }
 
     /// A left press (`action`: click, double or triple click) at `at`.
@@ -2779,12 +3318,18 @@ impl Findings {
         if pane != self.panes.focus() {
             self.leave_pane(api, cx);
         }
-        self.panes.set_focus(pane);
+        self.focus(pane);
         match (pane, row) {
+            (PAGE, _) => {
+                self.page.note_keys = self.on_note(at) && self.page.note.is_some();
+                if self.page.note_keys {
+                    self.note_action(action, cx);
+                }
+            }
             (LIST, Some(r)) => {
                 self.select(usize::try_from(r).unwrap_or(usize::MAX), api, cx);
                 if double && self.open.is_some() {
-                    self.panes.set_focus(DETAIL);
+                    self.focus(self.content_pane());
                 }
             }
             (DETAIL, Some(r)) => {
@@ -2811,6 +3356,12 @@ impl Findings {
     pub fn tick_with(&mut self, now: Instant, api: Option<&dyn FindingsCalls>) {
         if let Some(ed) = self.viewer.ed_mut() {
             ed.tick();
+        }
+        if let Some(n) = self.page.note.as_mut() {
+            n.editor.tick();
+            if n.due.is_some_and(|d| d <= now) {
+                self.save_note(api);
+            }
         }
         if self.text_due.is_some_and(|d| d <= now) {
             self.text_due = None;
@@ -2852,7 +3403,7 @@ impl Findings {
                             list.retain(|h| h.id != *id);
                         }
                         self.hints.retain(|_, list| !list.is_empty());
-                        self.parked.retain(|p| p.finding.id != *id);
+                        self.forget(*id, cx);
                         if self.open.as_ref().is_some_and(|o| o.finding.id == *id) {
                             self.close_open();
                         }
@@ -2863,6 +3414,14 @@ impl Findings {
             EngineNotice::FindingsResync => {
                 self.refresh(api);
                 self.reload(api);
+            }
+            // Rule 12: a Tab completion of the export/import path landed;
+            // the field takes it when its text still matches.
+            EngineNotice::Assets { request, result } => {
+                if let Some(form) = self.transfer.as_mut() {
+                    form.path_complete
+                        .on_notice(*request, result, &mut form.path);
+                }
             }
             _ => {}
         }
@@ -2879,12 +3438,19 @@ impl Findings {
             if id == request {
                 self.list_req = None;
                 match result {
-                    Ok(FindingsReply::Page { rows, total }) => {
+                    Ok(FindingsReply::Page { rows, total, tally }) => {
+                        self.tally.clone_from(tally);
+                        if self.seek_on(start, rows, *total, api) {
+                            return;
+                        }
                         self.on_page(start, rows.clone(), *total, api);
                         self.sync_open(api, cx);
                     }
                     Ok(_) => {}
-                    Err(e) => cx.toast(error_toast("Findings list failed", e), ToastLevel::Error),
+                    Err(e) => {
+                        self.seek = None;
+                        cx.toast(error_toast("Findings list failed", e), ToastLevel::Error);
+                    }
                 }
                 return;
             }
@@ -2895,7 +3461,7 @@ impl Findings {
             .is_some_and(|o| o.saving == Some(request))
         {
             match result {
-                Ok(FindingsReply::Saved(f)) => self.on_saved(request, f.clone(), api),
+                Ok(FindingsReply::Saved(f)) => self.on_saved(request, f.clone(), api, cx),
                 Ok(_) => {}
                 Err(e) => self.on_save_failed(request, e, api, cx),
             }
@@ -2913,19 +3479,49 @@ impl Findings {
             (Pending::Count, Ok(FindingsReply::Page { total, .. })) => {
                 self.everything = Some(*total)
             }
+            (Pending::New { shown }, Ok(FindingsReply::Page { total, .. })) => {
+                Self::say_hidden(total.saturating_sub(shown), cx);
+            }
             (Pending::Load(id), Ok(FindingsReply::Finding(f))) => {
                 if Some(id) == self.selected_id {
                     self.on_loaded(f.clone(), api, cx);
                 }
             }
+            (Pending::Load(id), Err(e)) => {
+                self.note_unread(id, e);
+                cx.toast(error_toast("Findings", e), ToastLevel::Warn);
+            }
             (Pending::Evidence(id), Ok(FindingsReply::Evidence(list))) => {
                 if let Some(o) = self.open.as_mut().filter(|o| o.finding.id == id) {
+                    // The cut-outs cost a read of every message: only for
+                    // evidence that is new here.
+                    let ids = |l: &[Evidence]| l.iter().map(|e| e.id).collect::<Vec<_>>();
+                    let changed = o.evidence.as_ref().is_none_or(|old| ids(old) != ids(list));
+                    if let (true, Some(api)) = (changed, api) {
+                        self.pending.push((api.places(id), Pending::Places(id)));
+                    }
                     o.evidence = Some(list.clone());
                     self.clamp_detail();
                     self.rebuild_viewer();
                     self.want_blobs(api);
                     self.prefetch_request_lines(list, api);
                 }
+            }
+            (Pending::Places(id), result) => {
+                if let Some(o) = self.open.as_mut().filter(|o| o.finding.id == id) {
+                    o.places = match result {
+                        Ok(FindingsReply::Places(p)) => page::Places::Here(p.clone()),
+                        _ => page::Places::Failed,
+                    };
+                    let n = o.places.list().len();
+                    self.page.place = self.page.place.min(n.saturating_sub(1));
+                }
+            }
+            (Pending::Markdown, Ok(FindingsReply::Markdown { copy, .. })) => {
+                Self::on_markdown(copy, cx);
+            }
+            (Pending::Markdown, Err(e)) => {
+                cx.toast(error_toast("Not copied", e), ToastLevel::Warn);
             }
             (Pending::Create { blank, as_sent }, Ok(FindingsReply::Saved(f))) => {
                 self.on_created(f, blank, as_sent, api, cx);
@@ -2974,8 +3570,16 @@ impl Findings {
             (Pending::AddedTo { .. }, Err(e)) => {
                 cx.toast(error_toast("Not added", e), ToastLevel::Warn)
             }
-            (Pending::Deleted(seq), Ok(FindingsReply::Deleted(true))) => {
+            (Pending::Deleted(_, seq), Ok(FindingsReply::Deleted(true))) => {
                 cx.toast(format!("Deleted F-{seq}"), ToastLevel::Success);
+            }
+            (Pending::Deleted(id, seq), Err(e)) => {
+                // It is still there, and so is what is written on it.
+                self.deleted_here.retain(|d| *d != id);
+                cx.toast(
+                    error_toast(&format!("F-{seq} not deleted"), e),
+                    ToastLevel::Warn,
+                );
             }
             (Pending::Picker, Err(e)) => {
                 self.pick = None;
@@ -3090,7 +3694,11 @@ impl Findings {
                 call.options.overwrite = true;
                 self.send_export(call, api);
             }
-            Ask::Delete(fid, seq) => self.pending.push((api.delete(fid), Pending::Deleted(seq))),
+            Ask::Delete(fid, seq) => {
+                self.deleted_here.push(fid);
+                self.pending
+                    .push((api.delete(fid), Pending::Deleted(fid, seq)));
+            }
             Ask::Merge {
                 from,
                 from_seq,
@@ -3127,6 +3735,7 @@ impl Findings {
         let at = match (self.panes.focus(), self.viewer.shown, self.current_row()) {
             (VIEWER, Some(Shown::Evidence(i, _)), _) => Some(i),
             (DETAIL, _, Some(Row::Evidence(i))) => Some(i),
+            (PAGE, ..) => self.place_evidence(),
             _ => None,
         };
         let pick = |i: usize| match list.get(i).map(|e| &e.kind) {
@@ -3271,6 +3880,10 @@ impl Findings {
                 .label("Show in Traffic")
                 .enabled_if(traffic.is_none(), traffic.unwrap_or_default())
                 .into(),
+            Item::new(Action::Findings(FindingsCmd::ShowOnMap))
+                .label("Show on the Map")
+                .enabled_if(send.is_none(), send.unwrap_or_default())
+                .into(),
         ]
     }
 
@@ -3313,32 +3926,123 @@ impl Findings {
             Entry::Separator,
         ];
         entries.extend(self.evidence_out_entries());
+        entries.push(self.copy_entry());
         entries.push(Entry::Separator);
+        // The filters and the order, which had chips and headers before the
+        // list moved to the left bar.
+        entries.push(Submenu::new("Filter", self.filter_entries()).into());
         entries.push(
             Item::new(Action::Findings(FindingsCmd::ClearFilters))
                 .enabled_if(self.filter.is_active(), "no filters")
                 .into(),
         );
-        // UX-01-02: the header's menu, by keyboard.
-        entries.push(Item::new(Action::ColumnMenu).into());
+        entries.push(Submenu::new("Sort", self.sort_entries()).into());
+        entries.push(
+            Item::new(Action::Findings(FindingsCmd::ShowRejected))
+                .label("Show not real")
+                .checked(self.show_rejected)
+                .into(),
+        );
         entries.push(Entry::Separator);
         entries.push(Item::new(Action::Findings(FindingsCmd::Export)).into());
         entries.push(Item::new(Action::Findings(FindingsCmd::Import)).into());
         Menu::new(entries)
     }
 
-    fn header_menu(&self) -> Menu {
+    /// `Copy as Markdown`.
+    fn copy_entry(&self) -> Entry {
+        Item::new(Action::Findings(FindingsCmd::CopyMarkdown))
+            .label("Copy as Markdown")
+            .enabled_if(self.open.is_some(), "no finding selected")
+            .into()
+    }
+
+    fn filter_entries(&self) -> Vec<Entry> {
+        let mut out: Vec<Entry> = vec![Item::new(Action::Search).label("By text…").into()];
+        out.push(Entry::Separator);
+        out.extend(actions::SEVERITY_CHIPS.into_iter().map(|s| {
+            Item::new(Action::Findings(FindingsCmd::FilterSeverity(s)))
+                .label(s.label())
+                .checked(self.filter.severities.contains(&s))
+                .into()
+        }));
+        out.push(Entry::Separator);
+        out.extend(Status::ALL.into_iter().map(|s| {
+            Item::new(Action::Findings(FindingsCmd::FilterStatus(s)))
+                .label(actions::status_word(s))
+                .checked(self.filter.statuses.contains(&s))
+                .into()
+        }));
+        out
+    }
+
+    /// The order inside a severity (`Severity` turns the severities).
+    fn sort_entries(&self) -> Vec<Entry> {
         let mut entries: Vec<Entry> = FindingColumn::ALL
             .into_iter()
             .map(|col| {
+                let name = match col {
+                    FindingColumn::Seq => "Number",
+                    FindingColumn::Severity => "Severity",
+                    other => other.header(),
+                };
                 Item::new(Action::Findings(FindingsCmd::SortBy(col)))
-                    .label(format!("Sort by {}", col.header()))
+                    .label(format!("Sort by {name}"))
                     .checked(self.sort == col)
                     .into()
             })
             .collect();
         entries.push(Entry::Separator);
         entries.push(Item::new(Action::Findings(FindingsCmd::ToggleSortDir)).into());
+        entries
+    }
+
+    /// The page's menu: the finding, then the selected place.
+    fn page_menu(&self) -> Menu {
+        let (has, why) = (self.open.is_some(), "no finding selected");
+        let place = self.place_evidence().is_some();
+        let mut entries: Vec<Entry> = vec![
+            Item::new(Action::Findings(FindingsCmd::Note))
+                .label("Write a note")
+                .enabled_if(has, why)
+                .into(),
+            self.copy_entry(),
+            Item::new(Action::Findings(FindingsCmd::Details))
+                .label("Details…")
+                .enabled_if(has, why)
+                .into(),
+            Submenu::new(
+                "Set status",
+                self.open
+                    .as_ref()
+                    .map_or_else(Vec::new, |o| status_entries(o.draft.status)),
+            )
+            .enabled_if(has, why)
+            .into(),
+            Submenu::new("Set severity", self.severity_entries())
+                .enabled_if(has, why)
+                .enabled_if(
+                    !self.open.as_ref().is_some_and(|o| o.draft.cvss.is_some()),
+                    "follows CVSS",
+                )
+                .into(),
+            Entry::Separator,
+        ];
+        entries.extend(self.evidence_out_entries());
+        entries.push(
+            Item::new(Action::Findings(FindingsCmd::WholeMessage))
+                .enabled_if(place, "no request")
+                .into(),
+        );
+        entries.push(
+            Item::new(Action::Findings(FindingsCmd::Remove))
+                .label("Remove this place…")
+                .enabled_if(place, "no request")
+                .into(),
+        );
+        entries.push(Entry::Separator);
+        entries.push(Item::new(Action::Findings(FindingsCmd::Delete)).into());
+        entries.push(Item::new(Action::Findings(FindingsCmd::Export)).into());
         Menu::new(entries)
     }
 
@@ -3485,7 +4189,7 @@ fn status_entries(current: hexe_core::findings::Status) -> Vec<Entry> {
         .into_iter()
         .map(|s| {
             Item::new(Action::Findings(FindingsCmd::SetStatus(s)))
-                .label(s.label())
+                .label(actions::status_word(s))
                 .checked(s == current)
                 .into()
         })
@@ -3587,6 +4291,18 @@ fn evidence_pane(
         .collect();
     pane.set_overlays(overlays);
     Some(pane)
+}
+
+/// Where the first mark on `side` of `ev` starts.
+fn first_mark(ev: &Evidence, side: Side) -> Option<usize> {
+    let EvidenceKind::Exchange(x) = &ev.kind else {
+        return None;
+    };
+    x.highlights
+        .iter()
+        .filter(|h| h.side == side)
+        .filter_map(|h| usize::try_from(h.range.start).ok())
+        .min()
 }
 
 /// The viewer editor for a note (attachments are drawn as metadata, no
@@ -3712,6 +4428,49 @@ impl ToolView for Findings {
         self.rects(area).to_vec()
     }
 
+    fn focus_pane(&mut self, pane: usize) -> bool {
+        if pane >= PANES.len() {
+            return false;
+        }
+        self.focus(pane);
+        true
+    }
+
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        (!self.bar_places).then(|| crate::shell::bars::SidePage {
+            entries: side::ENTRIES.to_vec(),
+            width: Some(side::WIDTH),
+        })
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        side::entry(self, id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        if self.transfer.is_some() {
+            return false;
+        }
+        self.bar_places = false;
+        self.focus(LIST);
+        true
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        side::item(self, id, node, view, cx)
+    }
+
     crate::tools::resizable_self!();
     crate::tools::lens_data_self!();
     crate::tools::lifecycle_self!();
@@ -3744,10 +4503,26 @@ impl ToolView for Findings {
                 vec![Context::TextInput]
             }
             VIEWER => vec![Context::Editor],
+            PAGE if self.page.note_keys => vec![Context::Editor],
+            PAGE => vec![Context::List, Context::FindingDetail],
             _ => Vec::new(),
         };
         chain.push(Context::Findings);
         chain
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if let Some(t) = &mut self.transfer {
+            return (t.focus == transfer::Field::Path)
+                .then(|| TextField::new(&mut t.path, help::PATH));
+        }
+        match (self.panes.focus(), self.input.as_mut()) {
+            (VIEWER, _) => self.viewer.pane.as_mut()?.text_field(),
+            (LIST, Some(Input::Filter(f))) => Some(TextField::new(f, help::SEARCH)),
+            (_, Some(Input::Field(_, f))) => Some(f.into()),
+            _ => None,
+        }
     }
 
     fn focused_title(&self) -> &'static str {
@@ -3760,11 +4535,19 @@ impl ToolView for Findings {
                 Some(Shown::Evidence(..)) => "Evidence",
                 None => "Viewer",
             },
+            PAGE if self.page.note_keys => "Note",
             i => PANES.get(i).map_or("", |s| s.title),
         }
     }
 
     fn focused_editor(&self) -> Option<super::FocusedEditor<'_>> {
+        if self.panes.focus() == PAGE && self.page.note_keys {
+            return Some(super::FocusedEditor {
+                editor: &self.page.note.as_ref()?.editor,
+                context: crate::config::EditorContext::Other,
+                stem: "finding-note",
+            });
+        }
         if self.panes.focus() != VIEWER {
             return None;
         }
@@ -3791,6 +4574,8 @@ impl ToolView for Findings {
             (LIST, _) if self.total == Some(0) && !self.filter.is_active() => EMPTY_LIST_HINTS,
             (LIST, _) => LIST_HINTS,
             (DETAIL, _) if self.open.is_some() => self.detail_hints(),
+            (PAGE, _) if self.page.note_keys => NOTE_HINTS,
+            (PAGE, _) if self.open.is_some() => PAGE_HINTS,
             (VIEWER, _) => match self.viewer.shown {
                 Some(Shown::Text(_)) => TEXT_HINTS,
                 Some(Shown::Evidence(..)) => EVIDENCE_HINTS,
@@ -3812,6 +4597,12 @@ impl ToolView for Findings {
                     ed.point_at(at.column, at.row);
                 }
             }
+            // A right click on a place: its menu is about that one.
+            Some(HitTarget::Button(a)) => {
+                if let Action::Findings(FindingsCmd::Place { at, .. }) = **a {
+                    self.press_place(at, actions::PlaceVerb::Select, api, cx);
+                }
+            }
             _ => {}
         }
     }
@@ -3820,7 +4611,10 @@ impl ToolView for Findings {
         if self.input.is_some() || self.transfer.is_some() || self.panes.focus() != LIST {
             return None;
         }
-        Some((self.sort.header().to_owned(), self.header_menu()))
+        Some((
+            self.sort.header().to_owned(),
+            Menu::new(self.sort_entries()),
+        ))
     }
 
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
@@ -3830,7 +4624,7 @@ impl ToolView for Findings {
         if let MenuTarget::Pointer(p) = at {
             if let Some(HitTarget::Button(a)) = &p.target {
                 return match **a {
-                    Action::Findings(FindingsCmd::SortBy(_)) => Some(self.header_menu()),
+                    Action::Findings(FindingsCmd::Place { .. }) => Some(self.page_menu()),
                     _ => None,
                 };
             }
@@ -3838,11 +4632,12 @@ impl ToolView for Findings {
         let m = match self.panes.focus() {
             LIST => self.list_menu(),
             DETAIL => self.detail_menu(),
+            PAGE => self.page_menu(),
             _ => self.viewer_menu(),
         };
         let cell = match self.panes.focus() {
             LIST => self.list_area.and_then(|a| {
-                let s = self.selected?.checked_sub(self.top)?;
+                let s = self.lines().line_of(self.selected?).checked_sub(self.top)?;
                 let s = u16::try_from(s).ok().filter(|s| *s < a.height)?;
                 Some(Position::new(a.x.saturating_add(2), a.y + s))
             }),
@@ -3851,6 +4646,10 @@ impl ToolView for Findings {
                 let s = u16::try_from(s).ok().filter(|s| *s < a.height)?;
                 Some(Position::new(a.x.saturating_add(2), a.y + s))
             }),
+            PAGE if self.page.note_keys => {
+                self.page.note.as_ref().and_then(|n| n.editor.caret_cell())
+            }
+            PAGE => None,
             _ => self.viewer.ed().and_then(Editor::caret_cell),
         };
         Some(match cell {
@@ -3873,6 +4672,7 @@ impl ToolView for Findings {
             AppRequest::AddEvidence(src) => self.add_evidence((**src).clone(), api, cx),
             // M9b: an `OpenFinding` pivot — select and open the exact row.
             AppRequest::ShowFinding(id) => self.show_by_id(*id, api, cx),
+            AppRequest::ShowNewFinding(id) => self.show_new(*id, api, cx),
             _ => return false,
         }
         true
@@ -3883,14 +4683,17 @@ impl ToolView for Findings {
         let api = api.as_ref().map(|a| a as &dyn FindingsCalls);
         match pane {
             LIST => {
-                let max = self
-                    .total
-                    .and_then(|t| usize::try_from(t).ok())
-                    .unwrap_or(0)
-                    .saturating_sub(self.view_rows.max(1));
-                let d = isize::try_from(delta).unwrap_or(0);
-                self.top = self.top.saturating_add_signed(d).min(max);
+                self.scroll_list(isize::try_from(delta).unwrap_or(0));
                 self.fetch(api, false);
+            }
+            PAGE => {
+                // Over the note its text scrolls; else the places walk by.
+                let note = matches!(wheel, Action::Scroll { .. })
+                    && self.page.note_keys
+                    && self.note_action(wheel, cx);
+                if !note {
+                    self.step_place(if delta < 0 { -1 } else { 1 });
+                }
             }
             DETAIL => {
                 let n = self.detail_rows().len();
@@ -3906,12 +4709,38 @@ impl ToolView for Findings {
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
         let mut changed = false;
+        // Whether the left bar drew the list: then the body is the
+        // content's, and the list's nodes are the bar's.
+        let on_bar = hits.notes_for(index).any(|(slot, _)| slot == SLOT_SIDE);
+        changed |= on_bar != self.on_bar;
+        self.on_bar = on_bar;
+        // Reveal a just-created finding now that the width is known: when the
+        // list and the content share the body (narrow), focus the content so
+        // the finding shows; wide, leave the list focused (it shows beside it).
+        if self.reveal {
+            self.reveal = false;
+            if !self.on_bar && self.open.is_some() {
+                self.focus(self.content_pane());
+                changed = true;
+            }
+        }
+        self.page.note_area = None;
         for (slot, note) in hits.notes_for(index) {
             match (slot, note) {
+                (SLOT_NOTE, LayoutNote::Area(r)) => self.page.note_area = Some(r),
+                (SLOT_PLACES, LayoutNote::Area(r)) => self.page.rows = r.height,
+                (PAGE, LayoutNote::Editor(view)) => {
+                    if let Some(n) = self.page.note.as_mut() {
+                        n.editor.set_view(view);
+                    }
+                }
                 (SLOT_LIST_ROWS, LayoutNote::Area(r)) => {
                     let rows = usize::from(r.height);
-                    changed |= rows != self.view_rows;
-                    self.view_rows = rows;
+                    if rows != self.view_rows {
+                        changed = true;
+                        self.view_rows = rows;
+                        self.scroll_to_selected();
+                    }
                     self.list_area = Some(r);
                 }
                 (SLOT_DETAIL_ROWS, LayoutNote::Area(r)) => {
@@ -4030,10 +4859,17 @@ impl crate::tools::Lifecycle for Findings {
 
     fn deadline(&self) -> Option<Instant> {
         let ed = self.viewer.ed().and_then(Editor::next_deadline);
-        [self.text_due, ed, self.dup_due.map(|(at, _)| at)]
-            .into_iter()
-            .flatten()
-            .min()
+        let note = self.page.note.as_ref();
+        [
+            self.text_due,
+            ed,
+            self.dup_due.map(|(at, _)| at),
+            note.and_then(|n| n.due),
+            note.and_then(|n| n.editor.next_deadline()),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
     }
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
@@ -4051,7 +4887,23 @@ impl crate::tools::Lifecycle for Findings {
     fn on_quit(&mut self, cx: &mut ToolCx) {
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn FindingsCalls);
-        self.save_text(api, cx);
+        // Not through `update`: its reply would come too late, and the
+        // engine's shutdown waits for this one.
+        let left = self.left_edits();
+        if let (Some(api), false) = (api, left.is_empty()) {
+            api.keep(left);
+        }
+    }
+
+    fn on_reselect(&mut self) {
+        // Findings picked on the rail that `← Places` brought back: its
+        // list returns (as Recast's does).
+        self.bar_places = false;
+    }
+
+    fn on_show(&mut self, _cx: &mut ToolCx) {
+        // `← Places` holds until the view changes.
+        self.bar_places = false;
     }
 }
 
@@ -4070,8 +4922,11 @@ impl crate::tools::LensData for Findings {
                 total: self.everything,
                 noun: "findings",
             });
-            let at = self.selected.map_or(0, |i| i.saturating_add(1));
-            line.position = Some(crate::ui::position(at as u64, n));
+            // No position while the finding shown is not in the list.
+            if self.selected.is_some() || n == 0 {
+                let at = self.selected.map_or(0, |i| i.saturating_add(1));
+                line.position = Some(crate::ui::position(at as u64, n));
+            }
         }
         line
     }
@@ -4086,9 +4941,9 @@ impl crate::tools::Resizable for Findings {
         ToolView::panes_mut(self)
     }
 
-    // Resizable split panes: boundary 0 is the list vs the detail/viewer
-    // column (or deck), boundary 1 (PL) Detail │ Viewer. Persisted
-    // `[list%, detail%]`; an old `[list%]` still loads.
+    // Boundary 1 (PL) is Detail │ Viewer. Boundary 0 was the list's width;
+    // the list is on the left bar now. Persisted `[list%, detail%]`, so a
+    // saved layout and an old `[list%]` still load.
     fn split_ratio(&self) -> Vec<u16> {
         vec![self.list_split.pct(), self.detail_split.pct()]
     }
@@ -4098,26 +4953,15 @@ impl crate::tools::Resizable for Findings {
         self.detail_split.apply(ratio.get(1).copied());
     }
 
-    fn split_boundary_horizontal(&self, boundary: usize, area: Rect) -> bool {
-        // Stacked below 80 columns → the list divider is horizontal; Detail
-        // over Viewer always is.
-        boundary == 1 || area.width < STACK_BELOW
+    fn split_boundary_horizontal(&self, _boundary: usize, _area: Rect) -> bool {
+        // Detail over Viewer: a horizontal divider.
+        true
     }
 
     fn resize_split(&mut self, boundary: usize, delta_cells: i32, area: Rect) {
-        match boundary {
-            0 if area.width < STACK_BELOW => {
-                self.list_split
-                    .resize(delta_cells, area.height, MIN_PANE_ROWS);
-            }
-            0 => self
-                .list_split
-                .resize(delta_cells, area.width, MIN_PANE_COLS),
-            1 if area.width >= STACK_BELOW => {
-                self.detail_split
-                    .resize(delta_cells, area.height, MIN_PANE_ROWS);
-            }
-            _ => {}
+        if boundary == 1 {
+            self.detail_split
+                .resize(delta_cells, area.height, MIN_PANE_ROWS);
         }
     }
 
@@ -4130,20 +4974,15 @@ impl crate::tools::Resizable for Findings {
     }
 
     fn resize_focused_split(&mut self, delta_cells: i32, area: Rect) {
-        // The list grows against the column; Detail and Viewer grow against
-        // each other where they are side by side, else against the list.
-        let side = area.width >= STACK_BELOW;
         match self.panes.focus() {
-            LIST => self.resize_split(0, delta_cells, area),
-            DETAIL if side => self.resize_split(1, delta_cells, area),
-            VIEWER if side => self.resize_split(1, -delta_cells, area),
-            _ => self.resize_split(0, -delta_cells, area),
+            DETAIL => self.resize_split(1, delta_cells, area),
+            VIEWER if self.content == Content::Details => self.resize_split(1, -delta_cells, area),
+            _ => {}
         }
     }
 
     fn toggle_split(&mut self) {
-        // The list/detail axis is width-driven (columns wide, stacked narrow);
-        // there is no manual orientation to toggle.
+        // Detail always stands over Viewer: no orientation to toggle.
     }
 
     // PL2: a hand-rolled layout, saved as its `orientation`/`ratio` pair.

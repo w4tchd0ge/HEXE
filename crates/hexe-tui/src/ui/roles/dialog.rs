@@ -109,6 +109,7 @@ pub fn draw(
             .y
             .saturating_add(u16::try_from(row).unwrap_or(u16::MAX));
         let fr = Rect::new(inner.x + 2, y, fw, 1);
+        hits.text_field(fr);
         frame.render_widget(Paragraph::new(Line::from(spans)), fr);
         frame.set_cursor_position(Position::new(fr.x.saturating_add(caret), fr.y));
     }

@@ -9,7 +9,7 @@ use ratatui::layout::Rect;
 use ratatui::Terminal;
 
 use super::*;
-use crate::action::MouseAt;
+use crate::action::{MouseAt, SignalsCmd};
 use crate::editor::ViewMode;
 use crate::keymap::Mods;
 use crate::tools::{AppRequest, ToolCx};
@@ -100,12 +100,22 @@ fn the_switch_is_by_side_and_kind() {
     let req = pane(HttpMessage::request(REQ.to_vec()));
     assert_eq!(
         labels(&req),
-        [("brief", false), ("raw", true), ("hex", false)]
+        [
+            ("brief", false),
+            ("raw", true),
+            ("pretty", false),
+            ("hex", false)
+        ]
     );
     let resp = pane(HttpMessage::response(RESP.to_vec()));
     assert_eq!(
         labels(&resp),
-        [("raw", true), ("decoded", false), ("hex", false)]
+        [
+            ("raw", true),
+            ("decoded", false),
+            ("pretty", false),
+            ("hex", false)
+        ]
     );
     let mut frame = Pane::new(Kind::Bytes, crate::editor::EditorOptions::default());
     frame.set_message(&HttpMessage::request(b"\x81\x05hello".to_vec()));
@@ -120,7 +130,7 @@ fn hex_and_back_change_the_view_and_never_the_bytes() {
     let mut cx = ToolCx::new(None);
     assert!(p.handle(&Action::View(ViewCmd::Hex), &mut cx));
     assert_eq!(p.editor().options().mode, ViewMode::Hex);
-    assert_eq!(labels(&p)[2], ("hex", true));
+    assert_eq!(labels(&p)[3], ("hex", true));
     assert!(p.handle(&Action::View(ViewCmd::Raw), &mut cx));
     assert_eq!(p.editor().options().mode, ViewMode::Http);
     // Rule 2: non-UTF-8 bytes are still exactly what was stored.
@@ -326,7 +336,10 @@ fn the_node_names_its_role_verbs_and_switch() {
         .iter()
         .flat_map(|t| t.actions.iter().map(|a| a.name.as_str()))
         .collect();
-    assert_eq!(tab_names, ["view.brief", "view.raw", "view.hex"]);
+    assert_eq!(
+        tab_names,
+        ["view.brief", "view.raw", "view.pretty", "view.hex"]
+    );
     assert!(tabs
         .children
         .iter()
@@ -494,7 +507,13 @@ fn message_nodes_share_one_vocabulary() {
         "leader.open",
     ];
     const ALWAYS: &[&str] = &["transmuter.send_to", "scry.send_to", "leader.open"];
-    const VIEWS: &[&str] = &["view.brief", "view.raw", "view.decoded", "view.hex"];
+    const VIEWS: &[&str] = &[
+        "view.brief",
+        "view.raw",
+        "view.decoded",
+        "view.pretty",
+        "view.hex",
+    ];
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut files = Vec::new();
     tree_snapshots(&src, &mut files);
@@ -548,8 +567,8 @@ fn message_nodes_share_one_vocabulary() {
     }
     // The ported views each have a tree snapshot that reaches this check.
     for want in [
-        "tree__signals__oracle",
-        "tree__signals__canary_hit",
+        "tree__signals.snap",
+        "tree__signals__canary",
         "tree__findings__detail-evidence",
         "tree__scanner__issue-exchange",
         "tree__map__exchange",
@@ -567,6 +586,11 @@ fn message_nodes_share_one_vocabulary() {
 fn role_verbs(resolve: &[(hexe_core::tree::NodeId, ActionName, Action)]) -> Vec<Action> {
     let mut out: Vec<Action> = Vec::new();
     for (_, _, a) in resolve {
+        // Signals names the pane a press is in.
+        let a = match a {
+            Action::Signals(SignalsCmd::InPane { action, .. }) => action,
+            a => a,
+        };
         let verb = matches!(
             a,
             Action::SendToRecast
@@ -649,8 +673,7 @@ pub(crate) fn verbs_are_handled(tool: &mut dyn crate::tools::ToolView) {
 fn every_ported_tool_runs_the_verb_check() {
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tools");
     for file in [
-        "oracle/tests.rs",
-        "canary/tests.rs",
+        "signals/tests.rs",
         "findings/tree_tests.rs",
         "scanner/ua2_tests.rs",
         "target/surface/tests/card.rs",

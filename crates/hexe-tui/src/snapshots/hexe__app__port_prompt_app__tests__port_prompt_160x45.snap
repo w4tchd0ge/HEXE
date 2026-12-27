@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │                                                                               
-  Held         0 │                                                              │                                                                               
-  Map          0 │                                                              │                                                                               
-  Findings     – │                                                              │                                                                               
-  Signals      0 │                                                              │                                                                               
-  Jobs         0 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Bench          │                                                              │                                                                               
-  Recast       0 │                                                              │                              No request selected                              
-  Ritual       0 │                                                              │                             Select one in Traffic                             
-  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                 ┏ Port 8080 is in use by other software ━━━━━━━━━━━━━━━━━┓                                                   
-                 │                                 ┃ The proxy is stopped. Pick another port:               ┃                                                   
-                 │                  Proxy stopped ·┃ Port 8081     on 127.0.0.1                             ┃                                                   
-                 │            hexe is not listening┃                                                        ┃                                                   
-                 │      Settings › Proxy › Listen a┃ [ ] Not saved · no config file to write to             ┃                                                   
-                 │                   Port 0 picks a┃                                                        ┃───────────────────────────────────────────────────
-                 │                palette: Restart ┃ [ Use this port ]  [ Keep stopped ]                    ┃                                                   
-                 │                                 ┃                                                        ┃                                                   
-                 │                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                             No response selected                              
-                 │                                                              │                             Select one in Traffic                             
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
+ ← Places       Traffic │ / filter…                                                    │                                                                        
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
+                        │                                                              │                                                                        
+ Hosts                  │                                                              │                                                                        
+▸all                    │                                                              │                                                                        
+                        │                                                              │                                                                        
+ Status                 │                                                              │                                                                        
+ [ ] 2xx                │                                                              │                                                                        
+ [ ] 3xx                │                                                              │                                                                        
+ [ ] 4xx                │                                                              │                                                                        
+ [ ] 5xx                │                                                              │                           No request selected                          
+                        │                                                              │                          Select one in Traffic                         
+ Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
+ [ ] ● marked           │                                                              │                                                                        
+ [ ] with a note        │                                                              │                                                                        
+                        │                                                              │                                                                        
+ Hide                   │                          ┏ Port 8080 is in use by other software ━━━━━━━━━━━━━━━━━┓                                                   
+ [ ] static             │                          ┃ The proxy is stopped. Pick another port:               ┃                                                   
+ [ ] out of scope       │                  Proxy st┃ Port 8081     on 127.0.0.1                             ┃                                                   
+                        │            hexe is not li┃                                                        ┃                                                   
+                        │      Settings › Proxy › L┃ [ ] Not saved · no config file to write to             ┃                                                   
+                        │                   Port 0 ┃                                                        ┃───────────────────────────────────────────────────
+                        │                palette: R┃ [ Use this port ]  [ Keep stopped ]                    ┃                                                   
+                        │                   CA file┃                                                        ┃                                                   
+                        │                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                          No response selected                          
+                        │                                                              │                          Select one in Traffic                         
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+  Apprentice          0 │                                                              │                                                                        
+  ○ off                 │                                                              │                                                                        
  Traffic › Port in use │ Proxy stopped · Intercept off                                                                  Tab next · Enter use · Esc keep stopped

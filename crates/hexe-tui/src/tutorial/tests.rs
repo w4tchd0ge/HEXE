@@ -203,6 +203,23 @@ fn back_skip_leave_and_resume() {
     assert_eq!(r.skip(now, &p), Moved::Finished);
 }
 
+/// QA-TUT-1: the next cards go on about something that is not on the screen
+/// when `[ Show me ]` could not do a step. The chapter's lead is not counted
+/// then; started again and done, it is.
+#[test]
+fn a_chapter_with_a_step_that_could_not_be_shown_finds_no_lead() {
+    let mut r = Runner::new(data());
+    let now = Instant::now();
+    let p = Probe::default();
+    r.start(0, now, &p);
+    r.forced.push((0, 0));
+    r.advance(now, &p);
+    assert!(r.leads.is_empty(), "{:?}", r.leads);
+    r.start(0, now, &p);
+    r.advance(now, &p);
+    assert!(r.leads.contains(&1), "{:?}", r.leads);
+}
+
 /// QA-2907: a Do step's parts are done in order. A later part whose check
 /// already holds as the step comes on (`back to brief` while the view is
 /// brief) is not ticked before the earlier one, so the step waits for

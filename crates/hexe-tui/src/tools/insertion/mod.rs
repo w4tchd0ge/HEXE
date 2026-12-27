@@ -48,7 +48,9 @@ pub use self::actions::InsertionCmd;
 use crate::editor::{Editor, Overlay, OverlayKind};
 use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
+use crate::tools::proxy::columns;
 use crate::tools::tab::TabId;
+use crate::tools::PointsOn;
 
 /// The live insertion-reveal state (one per app, attached to a request pane).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,6 +59,9 @@ pub struct InsertionView {
     tool: TabId,
     /// The pane index within the host tool.
     pane: usize,
+    /// Which of the tool's requests the points are in (none: a view built
+    /// by hand, which follows nothing).
+    on: Option<PointsOn>,
     /// The request the points were discovered in (their spans index it);
     /// Send to Ritual takes it from here, whatever pane has focus now.
     request: hexe_core::http::HttpMessage,
@@ -161,6 +166,7 @@ impl InsertionView {
         Some(Self {
             tool,
             pane,
+            on: None,
             request: msg.clone(),
             points,
             structural,
@@ -184,6 +190,16 @@ impl InsertionView {
     /// The request the points were discovered in.
     pub fn request(&self) -> &hexe_core::http::HttpMessage {
         &self.request
+    }
+
+    /// Which of the tool's requests the points are in.
+    pub fn on(&self) -> Option<PointsOn> {
+        self.on
+    }
+
+    /// Ties the view to one of the tool's requests.
+    pub fn set_on(&mut self, on: PointsOn) {
+        self.on = Some(on);
     }
 
     /// The host tool's tab.
@@ -549,8 +565,7 @@ impl InsertionView {
         if self.hot_layered().is_some() {
             return self.layered_legend(point, theme, width);
         }
-        let value = String::from_utf8_lossy(&point.base_value);
-        let value = fit_value(&value, 24);
+        let value = fit_bytes(&point.base_value, 24);
         // Marking is kept for the future multi-point scan; that runner is not
         // built yet, so the legend says so rather than leaving `m`/`x` feeling
         // like dead keys (QA-1131).
@@ -578,7 +593,7 @@ impl InsertionView {
             ),
             // SC7 §3: a plugin's point carries its mark after the name.
             TextSpan::styled(
-                format!("  {}{plugin_mark}={value}", point.name),
+                format!("  {}{plugin_mark}={value}", columns::clean(&point.name)),
                 theme.muted(),
             ),
             TextSpan::styled(
@@ -621,9 +636,9 @@ impl InsertionView {
         let w = |s: &str| u16::try_from(TextSpan::raw(s).width()).unwrap_or(u16::MAX);
         // §3: the clause drops first, then the middle layers collapse to
         // `…`; the label never drops (QA-2805).
-        let full = format!(" {label} {}", path.text(ascii));
-        let short = format!(" {label} {}", path.short(ascii));
-        let clause = format!(" · {}", inside::clause(point));
+        let full = format!(" {label} {}", columns::clean(&path.text(ascii)));
+        let short = format!(" {label} {}", columns::clean(&path.short(ascii)));
+        let clause = format!(" · {}", columns::clean(&inside::clause(point)));
         let fits = |head: &str, tail: &str| w(head).saturating_add(w(tail)) <= width;
         // A collapsed path never keeps the clause (it went first).
         let (head, clause) = if fits(&full, "") {
@@ -631,8 +646,7 @@ impl InsertionView {
         } else {
             (short, String::new())
         };
-        let value = String::from_utf8_lossy(&inside::decoded_value(point)).into_owned();
-        let value = format!("  ={}", fit_value(&value, 40));
+        let value = format!("  ={}", fit_bytes(&inside::decoded_value(point), 40));
         let plugin = self
             .plugin_of(point)
             .map(|id| format!(" · plugin {id}"))
@@ -904,18 +918,27 @@ fn line_of(bytes: &[u8], offset: usize) -> usize {
         .count()
 }
 
-/// Cuts a value preview to `width` columns, one line, control bytes shown as
-/// their escapes would be noisy here, so they are replaced by `·`.
+/// Cuts a value preview to `width` characters, one line. Escapes would be
+/// noisy here, so control, bidi and zero-width characters become `·`.
 fn fit_value(value: &str, width: usize) -> String {
-    let clean: String = value
-        .chars()
-        .map(|c| if c.is_control() { '·' } else { c })
-        .collect();
+    // One more than fits says whether to cut; a value can be megabytes.
+    let head: String = value.chars().take(width.saturating_add(1)).collect();
+    let clean = columns::clean(&head);
     if clean.chars().count() <= width {
         clean
     } else {
-        let mut s: String = clean.chars().take(width - 1).collect();
+        let mut s: String = clean.chars().take(width.saturating_sub(1)).collect();
         s.push('…');
         s
     }
+}
+
+/// [`fit_value`] of raw bytes, reading only as many as can show (this runs
+/// every frame).
+fn fit_bytes(value: &[u8], width: usize) -> String {
+    // A character is at most four bytes; the spare ones keep a character
+    // split at the end out of the preview.
+    let most = width.saturating_mul(4).saturating_add(8);
+    let head = value.get(..most).unwrap_or(value);
+    fit_value(&String::from_utf8_lossy(head), width)
 }

@@ -64,6 +64,68 @@ fn upper() -> String {
     st("upper-case", "")
 }
 
+// ---- the value after each step -------------------------------------------
+
+fn value(out: &RunOutput, i: usize) -> Option<(&[u8], usize)> {
+    out.steps
+        .get(i)
+        .and_then(|r| r.value.as_ref())
+        .map(|v| (v.head.as_slice(), v.len))
+}
+
+#[test]
+fn every_operation_reports_the_start_of_what_it_made() {
+    let out = run(&[upper(), hex()], b"ab");
+    assert_eq!(value(&out, 0), Some((&b"AB"[..], 2)));
+    assert_eq!(value(&out, 1), Some((&b"4142"[..], 4)));
+    // Empty is a value, not a missing one.
+    let out = run(&[upper()], b"");
+    assert_eq!(value(&out, 0), Some((&b""[..], 0)));
+    // A long one keeps its start and says how long it was.
+    let out = run(&[upper()], &vec![b'a'; MAX_VALUE + 9]);
+    let (head, len) = value(&out, 0).expect("a value");
+    assert_eq!((head.len(), len), (MAX_VALUE, MAX_VALUE + 9));
+    assert!(head.iter().all(|b| *b == b'A'));
+}
+
+#[test]
+fn steps_that_made_nothing_have_no_value() {
+    let off = "[[steps]]\nop = \"upper-case\"\nenabled = false\n".to_owned();
+    let out = run(
+        &[
+            st("comment", "text = 'note'"),
+            off,
+            st("hex-decode", ""),
+            upper(),
+        ],
+        b"zz",
+    );
+    assert!(matches!(out.status, RunStatus::Failed { .. }));
+    for i in 0..4 {
+        assert_eq!(value(&out, i), None, "step {i}");
+    }
+}
+
+#[test]
+fn a_block_reports_its_result_and_its_steps_their_first_branch() {
+    let out = run(&[fork(",", ";"), upper(), st("merge", "")], b"a,b,c");
+    assert_eq!(out.output, b"A;B;C");
+    assert_eq!(value(&out, 0), Some((&b"A;B;C"[..], 5)));
+    assert_eq!(value(&out, 1), Some((&b"A"[..], 1)));
+    assert_eq!(out.steps[1].runs, 3);
+}
+
+/// A branch that failed made nothing: the value names the branch it is of.
+#[test]
+fn a_value_in_a_block_names_its_branch() {
+    let drop = st("fork", "split = ','\njoin = ';'\non_error = 'drop'");
+    let out = run(&[drop, st("hex-decode", ""), st("merge", "")], b"zz,41,42");
+    assert_eq!(value(&out, 1), Some((&b"A"[..], 1)));
+    let branch = |i: usize| out.steps[i].value.as_ref().map(|v| v.branch.clone());
+    assert_eq!(branch(1), Some(vec![1]));
+    assert_eq!(branch(0), Some(vec![]), "the fork itself is in no block");
+}
+
 // ---- CyberChef's own pairs -----------------------------------------------
 
 #[test]

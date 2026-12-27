@@ -5,6 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test code: failures should be loud
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use hexe_core::plugin::package::{read_package, scan_dir, Found};
 use hexe_core::plugin::rhai_bridge::{load_rhai_with, Budget};
@@ -47,6 +48,15 @@ fn the_example_folder_is_a_valid_manifest_plugin() {
         .any(|f| matches!(f, Found::Invalid { .. })));
 }
 
+/// The limits of a user's script with time to spare: these tests are about
+/// something else, and wall time is the one limit a busy machine can trip.
+fn unhurried() -> Budget {
+    Budget {
+        max_time: Duration::from_secs(20),
+        ..Budget::default()
+    }
+}
+
 fn load(granted: Vec<Capability>) -> (PluginRegistry, PluginHost) {
     let pkg = read_package(&example(), "token-echo").unwrap();
     let m = pkg.manifest.clone();
@@ -60,7 +70,7 @@ fn load(granted: Vec<Capability>) -> (PluginRegistry, PluginHost) {
     let plugin = load_rhai_with(
         meta,
         pkg.entry_source().unwrap(),
-        Budget::default(),
+        unhurried(),
         m.settings.clone(),
     )
     .unwrap();
@@ -117,7 +127,7 @@ fn the_oracle_provider_example_registers_only_when_granted() {
         let plugin = load_rhai_with(
             meta,
             pkg.entry_source().unwrap(),
-            Budget::default(),
+            unhurried(),
             m.settings.clone(),
         )
         .unwrap();

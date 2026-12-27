@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │                                                                               
-  Held         0 │                                                              │                                                                               
-  Map          0 │                                                              │                                                                               
-  Findings     – │                                                              │                                                                               
-  Signals      0 │                                                              │                                                                               
-  Jobs         0 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Bench          │                                                              │                                                                               
-  Recast       0 │                                                              │                              No request selected                              
-  Ritual       0 │                                                              │                             Select one in Traffic                             
-  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                        No traffic yet                        │                                                                               
-                 │             Point your browser at 127.0.0.1:8080             │                                                                               
-                 │     Get the CA certificate at http://127.0.0.1:8080/cert     │                                                                               
-                 │                   Ctrl+T toggles intercept                   │─ Response┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓─
-                 │         Select a row · . pivots to every next action         │          ┃ about  #23                                                       ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃ > cook a recipe for url encoding the payload twice and then      ┃ 
-                 │                                                              │          ┃   base32 encoding it                                             ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃ Stopped · 8 rounds reached · ask again to go on                  ┃ 
-                 │                                                              │          ┃ no handoff · nothing was imported, applied or sent               ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃ > ask the Apprentice · main…                                     ┃ 
-  Apprentice   0 │                                                              │          ┃                                                                  ┃ 
-  ● T1 · local   │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ ← Places       Traffic │ / filter…                                                    │                                                                        
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
+                        │                                                              │                                                                        
+ Hosts                  │                                                              │                                                                        
+▸all                    │                                                              │                                                                        
+                        │                                                              │                                                                        
+ Status                 │                                                              │                                                                        
+ [ ] 2xx                │                                                              │                                                                        
+ [ ] 3xx                │                                                              │                                                                        
+ [ ] 4xx                │                                                              │                                                                        
+ [ ] 5xx                │                                                              │                           No request selected                          
+                        │                                                              │                          Select one in Traffic                         
+ Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
+ [ ] ● marked           │                                                              │                                                                        
+ [ ] with a note        │                                                              │                                                                        
+                        │                                                              │                                                                        
+ Hide                   │                                                              │                                                                        
+ [ ] static             │                                                              │                                                                        
+ [ ] out of scope       │                        No traffic yet                        │                                                                        
+                        │                    [ Open HEXE's browser ]                   │                                                                        
+                        │              or point your own at 127.0.0.1:8080             │                                                                        
+                        │            certificate: http://127.0.0.1:8080/cert           │─ R┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓─
+                        │                   CA file: not created yet                   │   ┃ about  #23                                                       ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃ > cook a recipe for url encoding the payload twice and then      ┃ 
+                        │                                                              │   ┃   base32 encoding it                                             ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃ Stopped · 8 rounds reached · ask again to go on                  ┃ 
+                        │                                                              │   ┃ no handoff · nothing was imported, applied or sent               ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃                                                                  ┃ 
+                        │                                                              │   ┃ > ask the Apprentice · main…                                     ┃ 
+  Apprentice          0 │                                                              │   ┃                                                                  ┃ 
+  ● T1 · local          │                                                              │   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                                  Enter send · M-Z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

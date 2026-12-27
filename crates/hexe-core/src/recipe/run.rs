@@ -145,6 +145,27 @@ pub struct BlockRun {
 /// a branch of these; the counts in [`BranchStats`] still cover every run.
 pub const MAX_BLOCK_RUNS: usize = 4096;
 
+/// Most bytes of a step's output kept as its [`StepValue`]: enough for a
+/// line on any screen, so a report stays small whatever the output is.
+pub const MAX_VALUE: usize = 512;
+
+/// The start of what a step made, for a list of steps that shows the value
+/// after each one. A fork's or subsection's is its assembled result; a step
+/// that ran more than once keeps the last run's outside a block and the
+/// first run's inside one: the first branch that got through, named by
+/// [`StepValue::branch`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StepValue {
+    /// The first bytes, at most [`MAX_VALUE`] (untrusted: escape them to
+    /// show them).
+    pub head: Vec<u8>,
+    /// How long that output was.
+    pub len: usize,
+    /// The branch it was made in: one number per enclosing block, outermost
+    /// first; empty outside a block.
+    pub branch: Vec<u32>,
+}
+
 /// The report for one step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepReport {
@@ -166,6 +187,10 @@ pub struct StepReport {
     /// step's `print()`), at most [`MAX_PROCESS_LOG`](super::MAX_PROCESS_LOG)
     /// bytes, as written (untrusted: escape it to show it).
     pub log: Option<Arc<[u8]>>,
+    /// For an operation, a fork or a subsection that ran: the start of what
+    /// it made. `None` for steps that change no bytes and those that did
+    /// not finish.
+    pub value: Option<StepValue>,
 }
 
 /// The outcome of a run as a whole.
@@ -370,6 +395,7 @@ impl BuiltRecipe {
                 branches: None,
                 block_runs: Vec::new(),
                 log: None,
+                value: None,
             })
             .collect();
         let done = |status, steps| RunOutput {

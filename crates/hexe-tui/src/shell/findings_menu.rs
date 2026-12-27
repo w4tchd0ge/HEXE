@@ -202,6 +202,7 @@ mod tests {
             occurrences: 1,
             evidence: None,
             marks: Vec::new(),
+            third_party: false,
         }
     }
 

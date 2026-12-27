@@ -22,9 +22,21 @@ track with the native OAST server (`K3`, `K8`) per the roadmap note. Plugin boun
 `I1` (CLAUDE.md "Plugins (I1)" decision — native Rust trait + Rhai bridge; **scanner checks
 and detectors are registration surfaces** on that boundary).
 
-This document describes shapes and contracts. It contains **no working attack strings** —
-payloads are described at the schema/selection level only (CLAUDE.md safety: "never ships
-working exploit payloads — only check logic and templated, backend-selected probe shapes").
+This document describes shapes and contracts. In-box checks ship **benign markers and
+non-destructive probe shapes** — minimal syntax-breakers (an unbalanced parenthesis, a bare
+separator) included, since they cannot widen, alter, damage or exfiltrate. **Working exploit
+strings** — anything that executes, writes, exfiltrates, escalates or damages on a vulnerable
+target — stay user-supplied `@file`s (CLAUDE.md safety: "never ships working exploit payloads
+— only check logic and templated, backend-selected probe shapes").
+
+**Exception — the injection family (decision 2026-12-26 in `decisions.md`; §6, §13).** Built-in
+active checks in the injection family (`command-injection-signal` and its intrusive sibling) ship
+*working*, non-destructive time/OAST probe shapes in-box: a `sleep` behind a shell separator
+(judged by `time`, corroborated by the x2 scale step) and a `curl`/`wget`/`dig`/`nslookup`
+lookup/fetch of the operator's **own** Oracle host (judged by `callback`). These are detection
+shapes, not exploitation — they delay or look up, never resource-exhaust, destroy or hand over
+control — which is why they are safe to ship while other backends' working exploit strings stay
+user-supplied.
 
 ---
 
@@ -398,7 +410,10 @@ superseded in server scope by `K3`.
 ## 6. Payloads: schema and backend selection, not an exploit catalogue
 
 Payloads vary by backend (different sleep syntax per DB engine; different command-exec shape
-per OS). The design models **selection** generically; it ships no working strings.
+per OS). The design models **selection** generically; most checks ship no working strings.
+The **injection family** is the exception: it ships working, non-destructive time/OAST probe
+shapes in-box (decision 2026-12-26 in `decisions.md`). Other backends' real exploit lists
+still come from user/plugin tables.
 
 ```rust
 /// What the engine detected about the target, to pick payload shapes without
@@ -411,7 +426,8 @@ pub struct BackendProfile {
 
 /// A probe shape is a template + where its detector-relevant marker goes. The
 /// concrete bytes come from a data table keyed by (CheckId, channel, backend),
-/// loaded from config/plugin, NOT compiled-in working exploits.
+/// loaded from config/plugin — not compiled-in working exploits (the injection
+/// family's own non-destructive time/OAST shapes are the exception; see §1, §13).
 pub struct PayloadTemplate {
     pub id: PayloadTemplateId,
     pub applies: BackendMatch,       // which BackendProfile(s) this shape is for
@@ -425,8 +441,10 @@ A check's `plan()` selects `PayloadTemplate`s whose `applies` matches the `Backe
 fills the template tokens (the OAST label for `{TOKEN}`, the baseline value for `{BASE}`),
 and hands raw bytes to `insertion::build_request`, which encodes per point context. New
 backends = new table rows; the check logic is unchanged. The repository ships **check logic
-and templated shapes only** — concrete intrusive strings, if any, live in a user-supplied or
-plugin-supplied table, consistent with "never ships working exploit payloads."
+and templated shapes** — concrete intrusive strings for most backends live in a user-supplied
+or plugin-supplied table. The **injection family** ships its canonical, non-destructive
+time/OAST probe shapes in-box (decision 2026-12-26 in `decisions.md`); other working exploit
+payloads are not shipped.
 
 ---
 
@@ -566,9 +584,12 @@ impl ScanRegistry {
 - **Check classes.** `ScanClass::{Passive, Active, Intrusive}`. **Intrusive checks are never
   enabled by default** (`default_enabled = false` enforced for `Intrusive`); turning them on
   is a deliberate, separately-consented action. Passive is always safe (read-only).
-- **No working exploits shipped.** The repository ships check *logic* and *templated,
-  backend-selected probe shapes* only (§6); concrete intrusive strings live in user/plugin
-  tables. Payloads are described at the schema level in this doc and in code.
+- **Working exploits: benign markers for most checks, in-box probes for the injection
+  family.** The repository ships check *logic* and *templated, backend-selected probe shapes*
+  (§6). For most checks the concrete intrusive strings live in user/plugin tables; the
+  **injection family** ships its canonical, non-destructive time/OAST probe shapes in-box
+  (decision 2026-12-26 in `decisions.md`). No destructive shapes ship (`sleep`, lookup/fetch —
+  never resource-exhaustion, file-destruction or reverse shells).
 - **OOB privacy.** OOB probes reveal target IPs to the OAST server operator; this reuses the
   existing Oracle-tool privacy consent (K7) — the scanner does not add a second channel that
   escapes it.

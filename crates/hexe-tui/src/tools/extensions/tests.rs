@@ -537,7 +537,7 @@ async fn the_demo_operation_follows_the_extensions_lifecycle() {
     let wait_for = |want: bool| {
         let ops = ops.clone();
         async move {
-            for _ in 0..200 {
+            for _ in 0..crate::testkit::engine::polls(20) {
                 if ops.lookup(DEMO_ROT_N_ID).is_some() == want {
                     return true;
                 }
@@ -568,7 +568,7 @@ async fn the_demo_operation_follows_the_extensions_lifecycle() {
     let listed = |want: bool| {
         let ops = ops.clone();
         async move {
-            for _ in 0..200 {
+            for _ in 0..crate::testkit::engine::polls(20) {
                 if ops.lookup(FAULTY_OP_ID).is_some() == want {
                     return true;
                 }

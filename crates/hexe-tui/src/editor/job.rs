@@ -24,6 +24,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use hexe_core::http::HttpMessage;
 
 use super::highlight::{self, Runs};
+use super::pretty::{self, Pretty};
 use super::status::{self, DetectionLabel};
 use super::{body_view, BodyView};
 
@@ -36,6 +37,8 @@ pub(super) struct Highlighted {
     pub runs: Runs,
     /// Detection label parts for the status row.
     pub detection: DetectionLabel,
+    /// The pretty view ([`Pretty::Off`] unless it was asked for).
+    pub pretty: Pretty,
     /// The snapshot the job worked on (background jobs only), with its
     /// parse, detection and body-token caches filled. Its bytes equal the
     /// editor's when the generation matches, so the editor adopts it and
@@ -44,7 +47,7 @@ pub(super) struct Highlighted {
 }
 
 /// Computes everything a job delivers (also the synchronous path).
-pub(super) fn compute(msg: &HttpMessage) -> Highlighted {
+pub(super) fn compute(msg: &HttpMessage, pretty: bool) -> Highlighted {
     #[cfg(test)]
     super::note_tokenize();
     let body = body_view(msg);
@@ -53,6 +56,11 @@ pub(super) fn compute(msg: &HttpMessage) -> Highlighted {
         body,
         runs,
         detection: status::detection_label(msg),
+        pretty: if pretty {
+            pretty::compute(msg)
+        } else {
+            Pretty::Off
+        },
         warm: None,
     }
 }
@@ -89,11 +97,12 @@ pub(super) struct HighlightJob {
 }
 
 impl HighlightJob {
-    /// Starts highlighting `msg` (a snapshot) for generation `gen`: on the
+    /// Starts highlighting `msg` (a snapshot; `pretty`: with its pretty
+    /// view's lines) for generation `gen`: on the
     /// blocking pool when a tokio runtime is available, else right here.
-    pub fn start(msg: HttpMessage, gen: u64) -> Self {
+    pub fn start(msg: HttpMessage, gen: u64, pretty: bool) -> Self {
         Self::start_with(gen, move || {
-            let mut out = compute(&msg);
+            let mut out = compute(&msg, pretty);
             out.warm = Some(msg);
             out
         })
@@ -183,10 +192,10 @@ mod tests {
     #[test]
     fn without_a_runtime_the_job_is_done_when_started() {
         let msg = big_json();
-        let mut job = HighlightJob::start(msg.clone(), 7);
+        let mut job = HighlightJob::start(msg.clone(), 7, false);
         assert_eq!(job.gen, 7);
         match job.poll() {
-            JobPoll::Ready(h) => assert_eq!(h.runs, compute(&msg).runs),
+            JobPoll::Ready(h) => assert_eq!(h.runs, compute(&msg, false).runs),
             other => panic!("{other:?}"),
         }
         // Taken once; a second poll has nothing left.
@@ -201,7 +210,7 @@ mod tests {
             .unwrap();
         let _g = rt.enter();
         let msg = big_json();
-        let mut job = HighlightJob::start(msg.clone(), 1);
+        let mut job = HighlightJob::start(msg.clone(), 1, false);
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
         let out = loop {
             match job.poll() {
@@ -213,7 +222,7 @@ mod tests {
                 JobPoll::Failed => panic!("job failed"),
             }
         };
-        assert_eq!(out.runs, compute(&msg).runs);
+        assert_eq!(out.runs, compute(&msg, false).runs);
         assert_eq!(out.detection, status::detection_label(&msg));
     }
 
@@ -249,9 +258,9 @@ mod tests {
         // Polling again stays Failed (no retry loop), and the pool still works.
         assert!(matches!(job.poll(), JobPoll::Failed));
         let msg = big_json();
-        let mut next = HighlightJob::start(msg.clone(), 2);
+        let mut next = HighlightJob::start(msg.clone(), 2, false);
         match wait(&mut next) {
-            JobPoll::Ready(h) => assert_eq!(h.runs, compute(&msg).runs),
+            JobPoll::Ready(h) => assert_eq!(h.runs, compute(&msg, false).runs),
             other => panic!("{other:?}"),
         }
     }
@@ -272,7 +281,7 @@ mod tests {
         let r = Arc::clone(&ran);
         let job = HighlightJob::start_with(1, move || {
             r.store(true, Ordering::SeqCst);
-            compute(&big_json())
+            compute(&big_json(), false)
         });
         assert!(!job.is_finished());
         drop(job);

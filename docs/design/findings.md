@@ -48,6 +48,7 @@ Finding {
   cvss: Option<Cvss4 { vector: String, score: f32 /* computed */, nomenclature: Base|BT|BE|BTE }>
   assets: Vec<Asset { host, port?, scheme?, url?, parameter?, service_ref?: ServiceId }>
   description: Text          // Markdown source
+  note: Text                 // the user's own, private (store v4)
   risk: Text
   remediation: Text
   references: Vec<Reference { kind: Cwe(u32)|Cve(String)|Owasp(String)|Url(String) }>
@@ -95,7 +96,8 @@ Rules:
 
 Storage: `<project>/findings.sqlite` (0600, WAL, `application_id` `"trfd"`),
 tables `findings`, `evidence`, `blobs (hash PK, bytes, refcount)`,
-`findings_fts` (FTS5 trigram over title/description/tags, as history).
+`findings_fts` (FTS5 trigram over title/description/tags, as history) and
+`findings_note_fts` (the note; v4, 2026-12-22).
 Every write in one transaction; `FindingsEvent` broadcast like `HistoryEvent`.
 
 ## 4. Components and data flow

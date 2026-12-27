@@ -1,0 +1,42 @@
+---
+source: crates/hexe-tui/src/tools/findings/page_tests.rs
+expression: text
+---
+Window "HEXE" #root
+  Lens(findings) "Findings" {findings.new "New finding" secondary, findings.export "Export findings…" secondary, findings.import "Import findings…" secondary} ctx=findings #findings
+    Region "List" ctx=finding_list #list
+      Heading "Critical" = "1 new · 2" #crit
+      Heading "Medium" = "1" #med
+      Heading "Info" = "1 new · 1" #info
+      List "Findings" [focusable] {mouse.findings_scroll "Scroll the findings" navigation, mouse.findings_scroll "Scroll the findings" navigation} ctx=list count=4@0 #rows
+        Button "Filter" {nav.search "Search or filter" primary agent=read} #filter
+        ListItem "F-4" = «Default credentials on admin» — «Critical · Retest · admin.shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000004
+        ListItem "F-3" = «SQL injection in login» — «Critical · New · 2 places · api.shop.test · CVSS 9.3» [focusable, selected] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000003
+        ListItem "F-2" = «Reflected XSS in search» — «Medium · Confirmed · shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000002
+        ListItem "F-1" = «Verbose error page leaks stack trace» — «Info · New · shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000001
+      Button "Show not real" = "1" {findings.show_rejected "Show or hide findings that are not real" primary agent=read} #rest
+    Region "Finding" #page
+      Heading "Title" = «SQL injection in login» #title
+      Button "Copy as Markdown" {findings.copy_markdown "Copy finding as Markdown" primary} #copy
+      Paragraph "Facts" = «F-3 · » #facts
+      Button "Severity" = "Critical" {findings.set_severity "Set finding severity…" primary} #severity
+      Toolbar "Decision" #decision
+        Button "Confirmed" {findings.status.confirmed "Set status: Confirmed" primary} #confirmed
+        Button "Not real" {findings.status.false_positive "Set status: Not real" primary} #not-real
+        Button "Retest" {findings.status.retest "Set status: Retest" primary} #retest
+        Button "Fixed" {findings.status.fixed "Set status: Fixed" primary} #fixed
+      Button "Details…" {findings.details "Finding details (or back)" primary agent=read} #details
+      Paragraph "Description" = «The `user` parameter is concatenated into SQL.» count=2@0 #description
+      MultilineTextInput "Note" — "saved" [focusable, focused] {findings.note "Write a note on the finding" primary} ctx=editor count=1@0 #note
+      Region "Places" ctx=finding_detail #places
+        List "Places" [focusable] ctx=list count=2@0 #rows
+          ListItem "Place" = «POST api.shop.test/login» — "500" [focusable, selected] {mouse.findings_place "Select this place" primary agent=read} #ordinal:0
+            Button "→ Recast" {mouse.findings_place_recast "Send this place to Recast" primary} #recast
+            Button "Traffic" {mouse.findings_place_traffic "Show this place in Traffic" primary} #traffic
+            Button "Map" {mouse.findings_place_map "Show this place on the Map" primary} #map
+            Button "whole message" {mouse.findings_place_whole "Show this place's whole message" primary agent=read} #whole
+          ListItem "Place" = «POST api.shop.test/reset?u=1» — "no response" [focusable] {mouse.findings_place "Select this place" primary agent=read} #ordinal:1
+            Button "→ Recast" {mouse.findings_place_recast "Send this place to Recast" primary} #recast
+            Button "Traffic" {mouse.findings_place_traffic "Show this place in Traffic" primary} #traffic
+            Button "Map" {mouse.findings_place_map "Show this place on the Map" primary} #map
+            Button "whole message" {mouse.findings_place_whole "Show this place's whole message" primary agent=read} #whole

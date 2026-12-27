@@ -21,6 +21,7 @@
 #[cfg(test)]
 mod a3_bar_tests;
 pub mod actions;
+pub mod feed;
 pub mod form;
 mod form_render;
 mod render;
@@ -165,6 +166,8 @@ const PANES: &[PaneSpec] = &[
 pub(super) enum TaskState {
     /// Still sending probes.
     Running,
+    /// Sends nothing until the user corrects the proxy login; why.
+    Paused(String),
     /// Ended with a three-state verdict and a request count.
     Finished {
         /// The verdict.
@@ -193,6 +196,7 @@ impl TaskState {
     pub(super) fn word(&self) -> &'static str {
         match self {
             Self::Running => "running",
+            Self::Paused(_) => "paused",
             Self::Finished { verdict, .. } => match verdict {
                 ScanVerdictView::Matched | ScanVerdictView::NotMatched => "done",
                 ScanVerdictView::Inconclusive(_) => "inconclusive",
@@ -245,7 +249,7 @@ pub(super) struct ScanTask {
 
 impl ScanTask {
     fn running(&self) -> bool {
-        matches!(self.state, TaskState::Running)
+        matches!(self.state, TaskState::Running | TaskState::Paused(_))
     }
 
     /// The task's number (`#3`), when it has a record.
@@ -329,6 +333,8 @@ enum Ask {
     CancelScan(RequestId),
     /// Clear the passive issues (SC2).
     ClearPassive,
+    /// Run this task's scan again as it was.
+    Rerun(hexe_core::scanner::ScanId),
 }
 
 /// The retroactive passive sweep in progress (SC2, `scanner-issues.md` §6).
@@ -406,7 +412,7 @@ pub struct Scanner {
     held: Option<(Option<rows::Anchor>, usize)>,
     /// The passive sweep in progress.
     sweep: Option<Sweep>,
-    /// The one-time `Passive checks are reading…` toast was shown.
+    /// The one-time [`SWEEP_NOTICE`] was shown.
     sweep_noted: bool,
     /// `[scanner] passive`, once the config is known.
     passive_on: Option<bool>,
@@ -849,6 +855,35 @@ impl Scanner {
             .is_some_and(|r| rows::is_passive(&r.view))
     }
 
+    /// True when the selected issue's request went to a host out of scope
+    /// (SR8.a).
+    fn third_party_selected(&self) -> bool {
+        self.selected_issue().is_some_and(|r| r.view.third_party())
+    }
+
+    /// The shown exchange for the message node's verbs: a third party's has
+    /// no target, so the node offers no send (SR8.a).
+    pub(super) fn shown_exchange(&self) -> crate::ui::roles::message::Exchange {
+        let mut ex = self.evidence.exchange();
+        if self.third_party_selected() {
+            ex.target = None;
+        }
+        ex
+    }
+
+    /// An issue's `menu`: both sends are disabled with the reason when its
+    /// request went to a third party (SR8.a). The rows must be listed: the
+    /// app adds the request's graph pivots to the menu and leaves out only
+    /// a send that is already a row (`menu::pivot_entries_for`).
+    fn refuse_third_party_sends(&self, mut menu: Menu) -> Menu {
+        if self.third_party_selected() {
+            for a in [Action::SendToRecast, Action::SendToRitual] {
+                menu.disable_action(&a, THIRD_PARTY_ROW);
+            }
+        }
+        menu
+    }
+
     /// The task rows from an engine record (Q5).
     fn row_of(scan: RequestId, task: &CoreTask) -> ScanTask {
         ScanTask {
@@ -956,6 +991,16 @@ impl Scanner {
                     *slot = task;
                 } else {
                     self.tasks.push(task);
+                }
+            }
+            ScanUpdate::Paused(why) => {
+                if let Some(t) = self.tasks.iter_mut().find(|t| t.id == scan && t.running()) {
+                    t.state = TaskState::Paused(why.clone());
+                }
+            }
+            ScanUpdate::Resumed => {
+                if let Some(t) = self.tasks.iter_mut().find(|t| t.id == scan && t.running()) {
+                    t.state = TaskState::Running;
                 }
             }
             ScanUpdate::Issue(view) => {
@@ -1109,6 +1154,7 @@ impl Scanner {
                 self.clear_finished();
                 // The rows under the selection may have changed.
                 self.sync_detail(cx);
+                self.feed_all(cx);
                 if let Some(engine) = cx.engine() {
                     engine.scan_tasks_clear_finished();
                 }
@@ -1357,6 +1403,7 @@ impl Scanner {
         if let Some(engine) = cx.engine() {
             engine.scan_issues_clear_passive();
         }
+        self.feed_all(cx);
         cx.toast("Passive issues cleared", ToastLevel::Info);
     }
 
@@ -1429,6 +1476,9 @@ impl Scanner {
         // asks while manual enforcement is on); the runner checks every
         // probe against it again.
         if let Some(engine) = cx.engine() {
+            if !engine.active_checks() {
+                return Some("active checks are off · Your setup turns them on");
+            }
             if check.is_intrusive() && !engine.intrusive_checks() {
                 return Some("intrusive checks are off in Settings");
             }
@@ -1436,8 +1486,10 @@ impl Scanner {
         None
     }
 
-    /// Rerun: the selected task's spec again, as it was, after the scope
-    /// check; a new task naming its parent (Q5). Never shows a form.
+    /// Rerun: the selected task's spec again, as it was, once the user said
+    /// yes and the scope check passed; a new task naming its parent (Q5).
+    /// Never shows a form. A target out of scope asks its own question
+    /// instead ([`Self::start_rerun`]), an excluded one is refused.
     fn rerun(&mut self, cx: &mut ToolCx) {
         let Some(rec) = self.selected_record() else {
             cx.toast("No scan task selected", ToastLevel::Info);
@@ -1447,7 +1499,31 @@ impl Scanner {
             cx.toast(format!("Rerun refused · {why}"), ToastLevel::Warn);
             return;
         }
-        self.start_rerun(&rec, (*rec.spec).clone(), None, cx);
+        let Some(engine) = cx.engine() else {
+            cx.toast("The engine is still starting · try again", ToastLevel::Info);
+            return;
+        };
+        use crate::scope_gate::ScanScope;
+        let scope = crate::scope_gate::scan_scope(
+            &engine.scope().get(),
+            &rec.spec.target,
+            rec.spec.base.as_ref(),
+        );
+        let asks_itself = match scope {
+            ScanScope::In => false,
+            ScanScope::Excluded => true,
+            ScanScope::Out => self.enforced(cx),
+        };
+        if asks_itself {
+            self.start_rerun(&rec, (*rec.spec).clone(), None, cx);
+            return;
+        }
+        if self.asked.any(|a| *a == Ask::Rerun(rec.id.clone())) {
+            return;
+        }
+        let dialog = rerun_dialog(&rec, matches!(scope, ScanScope::Out));
+        self.asked.ask(&dialog, Ask::Rerun(rec.id.clone()));
+        cx.request(AppRequest::Confirm(Box::new(dialog)));
     }
 
     /// Whether `[scope] manual_enforcement` is on (SCOPE-MAN).
@@ -1480,7 +1556,7 @@ impl Scanner {
         let accepted = match crate::scope_gate::scan_scope(&scope, &target, spec.base.as_ref()) {
             crate::scope_gate::ScanScope::In => None,
             crate::scope_gate::ScanScope::Excluded => {
-                let why = crate::scope_gate::excluded_toast(&target.host);
+                let why = crate::scope_gate::excluded_toast(&target.authority());
                 cx.toast(
                     why.replacen("Not scanned", "Rerun refused", 1),
                     ToastLevel::Warn,
@@ -1492,7 +1568,7 @@ impl Scanner {
             crate::scope_gate::ScanScope::Out => {
                 let dialog = crate::scope_gate::ask(
                     crate::dialog::Purpose::Tool(ToolId::Scanner),
-                    &target.host,
+                    &target.authority(),
                     crate::scope_gate::Send::Scan,
                 );
                 self.scope_ask = Some(ScopeAsk {
@@ -1841,6 +1917,15 @@ impl Scanner {
                 }
                 return;
             }
+            Some(Ask::Rerun(id)) => {
+                if confirmed {
+                    match self.record_of(&id) {
+                        Some(rec) => self.start_rerun(&rec, (*rec.spec).clone(), None, cx),
+                        None => cx.toast("That scan was cleared", ToastLevel::Info),
+                    }
+                }
+                return;
+            }
             None => return,
         };
         if !confirmed {
@@ -2005,6 +2090,10 @@ impl Scanner {
             cx.toast("No issue selected", ToastLevel::Info);
             return;
         }
+        if self.third_party_selected() {
+            cx.toast(THIRD_PARTY_NOT_SENT, ToastLevel::Info);
+            return;
+        }
         self.sync_detail(cx);
         if !self.evidence.send(to, cx) {
             cx.toast("That probe is no longer in history", ToastLevel::Info);
@@ -2025,11 +2114,51 @@ impl Scanner {
     }
 }
 
+/// What the first sweep says, once (§6): what the checks read.
+const SWEEP_NOTICE: &str =
+    "Passive checks read in-scope traffic and its Referers · nothing is sent";
+
 /// Why a passive issue has no Rerun (§4).
 const PASSIVE_NOT_SENT: &str = "passive · seen, not sent";
 
+/// Why an issue's request that went to a third party is not sent to a tool
+/// (SR8.a).
+pub(crate) const THIRD_PARTY_NOT_SENT: &str = "that request went to a host out of scope";
+
+/// The same on a menu's row: a menu keeps a reason whole and cuts the row's
+/// name, so both sends would read `Send to …`.
+const THIRD_PARTY_ROW: &str = "went to a host out of scope";
+
 /// Why Rerun with changes… is refused for a task without a kept copy.
 const NOT_KEPT_EDIT: &str = "the request was not kept (over 1 MiB) · Rerun reads its history row";
+
+/// The question before a scan runs again: what is sent, and where. The
+/// check's name and the point come from files and traffic (escaped).
+fn rerun_dialog(rec: &CoreTask, out_of_scope: bool) -> Dialog {
+    use crate::ui::escape::escaped_text;
+    let requests = match rec.budget {
+        1 => "at most 1 request".to_owned(),
+        n => format!("at most {n} requests"),
+    };
+    let target = crate::ui::target_text::fit_target(
+        &escaped_text(&rec.spec.target.authority()),
+        crate::ui::target_text::WRAPPED,
+    );
+    let mut lines = vec![format!("Sends {requests} to {target}.")];
+    if out_of_scope {
+        lines.push(format!("Not in scope: {target}"));
+    }
+    lines.push("It becomes a new scan. This one and its issues stay.".into());
+    Dialog::confirm(
+        ToolId::Scanner,
+        format!("Run {} again?", escaped_text(&rec.spec.check_name)),
+        lines,
+        "Enter runs it · Esc cancels".into(),
+        "Run",
+        false,
+    )
+    .wrapping()
+}
 
 /// Why a task without a kept copy of its request cannot be rerun: only when
 /// it has no history row to read instead (QA-1745; a row that is gone is
@@ -2178,11 +2307,13 @@ impl ToolView for Scanner {
     }
 
     fn hint_enabled(&self, action: &Action) -> bool {
-        // UX-03-03 #3: `Del cancel` only on a task that still runs.
         match action {
+            // UX-03-03 #3: `Del cancel` only on a task that still runs.
             Action::Scanner(ScannerCmd::Cancel) => {
                 self.selected_task().is_some_and(|t| t.running())
             }
+            // SR8.a: a third party's request is not sent to a tool.
+            Action::SendToRecast => self.panes.focus() == TASKS || !self.third_party_selected(),
             _ => true,
         }
     }
@@ -2196,6 +2327,17 @@ impl ToolView for Scanner {
             DETAIL if self.evidence.side() == Side::Response => DETAIL_RESPONSE_HINTS,
             _ => DETAIL_HINTS,
         }
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if let Some(f) = &mut self.form {
+            return (f.focus == form::Field::Target && f.params_form.is_none())
+                .then(|| TextField::new(&mut f.target, help::TARGET));
+        }
+        (self.panes.focus() == DETAIL)
+            .then(|| self.evidence.text_field())
+            .flatten()
     }
 
     fn focused_title(&self) -> &'static str {
@@ -2286,6 +2428,10 @@ impl ToolView for Scanner {
                         cx.toast_keys(text, ToastLevel::Warn);
                     }
                 }
+                if let ScanUpdate::Paused(why) = update {
+                    let text = format!("Scan paused · {why} · goes on when it is corrected");
+                    cx.toast(text, ToastLevel::Warn);
+                }
                 // A refusal (the common case is out of scope) is otherwise
                 // silent: surface the reason at once (QA-1150).
                 if let ScanUpdate::Rejected(reason) = update {
@@ -2332,10 +2478,7 @@ impl ToolView for Scanner {
                     if !self.sweep_noted {
                         // §6: once, the first time a sweep reads traffic.
                         self.sweep_noted = true;
-                        cx.toast(
-                            "Passive checks are reading your in-scope traffic · nothing is sent",
-                            ToastLevel::Info,
-                        );
+                        cx.toast(SWEEP_NOTICE, ToastLevel::Info);
                     }
                     self.apply_sweep_progress(check, *done, *total);
                 }
@@ -2357,6 +2500,18 @@ impl ToolView for Scanner {
             },
             EngineNotice::ScopeChanged => self.refresh_scope(cx),
             _ => {}
+        }
+        // The Jobs view lists the scans too.
+        self.feed_notice(notice, cx);
+    }
+
+    fn receive(&mut self, request: &AppRequest, cx: &mut ToolCx) -> bool {
+        match request {
+            AppRequest::ScanTask { number, cmd } => {
+                self.on_task(*number, *cmd, cx);
+                true
+            }
+            _ => false,
         }
     }
 
@@ -2500,7 +2655,7 @@ impl ToolView for Scanner {
                 if let Some(key) = self.selected_issue().map(|r| MarkKey::Issue(r.id)) {
                     entries.extend(self.scry_rows(key));
                 }
-                return Some(Menu::new(entries));
+                return Some(self.refuse_third_party_sends(Menu::new(entries)));
             }
             DETAIL
                 if self.selected_issue().is_some()
@@ -2521,11 +2676,12 @@ impl ToolView for Scanner {
                     }
                     own.extend(self.scry_rows(MarkKey::Issue(r.id)));
                 }
-                return Some(crate::ui::roles::message::menu(
+                let menu = crate::ui::roles::message::menu(
                     self.evidence.pane(),
                     &self.evidence.exchange(),
                     own,
-                ));
+                );
+                return Some(self.refuse_third_party_sends(menu));
             }
             DETAIL if self.selected_issue().is_some() => {
                 actions.push(Action::Scanner(ScannerCmd::ViewPrev));
@@ -2555,7 +2711,7 @@ impl ToolView for Scanner {
         if let Some(key) = row {
             entries.extend(self.scry_rows(key));
         }
-        Some(Menu::new(entries))
+        Some(self.refuse_third_party_sends(Menu::new(entries)))
     }
 
     fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
@@ -2731,8 +2887,21 @@ impl crate::tools::Sources for Scanner {
                 .unwrap_or_default();
             (request, task.spec.target.clone())
         };
+        // SR8.a: a third party's exchange is named, not copied: the draft
+        // already says what leaked, from where and to whom.
+        let third_party = row.view.third_party();
+        let exchange = if third_party {
+            SourceExchange::Paired {
+                row: None,
+                extra: vec![hexe_core::findings::NewEvidence::note(format!(
+                    "Seen in Traffic #{txn}, a request to a host out of scope. Its bytes are not copied here."
+                ))],
+            }
+        } else {
+            SourceExchange::History(HistoryId(txn))
+        };
         let mut src = FindingSource::new(
-            SourceExchange::History(HistoryId(txn)),
+            exchange,
             &request,
             target,
             OriginKind::ScanIssue,
@@ -2749,7 +2918,12 @@ impl crate::tools::Sources for Scanner {
         draft.description = f.description.clone();
         draft.remediation = f.remediation.clone();
         src.prefill = Some(Box::new(draft));
-        if let Some(loc) = row.view.primary.as_ref().filter(|l| l.txn == txn) {
+        if let Some(loc) = row
+            .view
+            .primary
+            .as_ref()
+            .filter(|l| l.txn == txn && !third_party)
+        {
             src.highlight = Some(hexe_core::findings::Highlight::new(
                 loc.side,
                 loc.range.clone(),
@@ -2812,7 +2986,7 @@ impl crate::tools::TutorialFacts for Scanner {
     fn tutorial_facts(&self) -> crate::tutorial::check::ToolFacts {
         let task_state = self.tasks.last().map(|t| {
             match t.state {
-                TaskState::Running => "running",
+                TaskState::Running | TaskState::Paused(_) => "running",
                 TaskState::Finished { .. } => "done",
                 TaskState::Cancelled { .. } => "cancelled",
                 TaskState::Rejected(_) => "rejected",

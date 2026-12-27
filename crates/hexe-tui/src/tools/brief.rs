@@ -5,9 +5,10 @@
 //!
 //! ```text
 //!  POST /api/v1/cart HTTP/1.1
+//!  Host: 127.0.0.1:9000
 //!  Cookie: sid=c0ffee1234
 //!  Content-Type: application/json
-//!  +5 Host · User-Agent · Accept · Proxy-Connection · Content-Length
+//!  +4 User-Agent · Accept · Proxy-Connection · Content-Length
 //!  {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
 //! ```
 //!
@@ -267,7 +268,20 @@ pub fn draw(
     drawn
 }
 
-/// Draws one raw line, wrapped; returns the row after it.
+/// Below this many cells a wrapped line has no mark: the text needs them.
+const WRAP_MARK_FROM: usize = 12;
+
+/// The mark in front of a wrapped line's further rows (two cells).
+fn wrap_mark(theme: &Theme) -> &'static str {
+    match theme.glyphs {
+        crate::shell::glyphs::Glyphs::Unicode => "↪ ",
+        crate::shell::glyphs::Glyphs::Plain => "> ",
+    }
+}
+
+/// Draws one raw line, wrapped; returns the row after it. A further row of
+/// the same line starts with [`wrap_mark`], so it never reads as a line of
+/// the message.
 fn draw_text(
     msg: &HttpMessage,
     runs: &[(Span, Syn)],
@@ -278,11 +292,18 @@ fn draw_text(
     theme: &Theme,
 ) -> u16 {
     let width = usize::from(area.width);
+    let hang = if width >= WRAP_MARK_FROM { 2 } else { 0 };
+    let mut start = 0usize;
     let mut x = 0usize;
     for g in Glyphs::new(msg.as_bytes(), span, 0, DisplayOptions::default()) {
-        if x + g.width > width && x > 0 {
-            x = 0;
+        if x + g.width > width && x > start {
+            start = hang;
+            x = hang;
             y += 1;
+            if hang > 0 && y < area.bottom() {
+                let mark = Style::default().fg(theme.text_disabled);
+                buf.set_stringn(area.x, y, wrap_mark(theme), hang, mark);
+            }
         }
         if y >= area.bottom() {
             return y;
@@ -398,23 +419,23 @@ mod tests {
             lines,
             [
                 "POST /api/v1/cart HTTP/1.1",
+                "Host: 127.0.0.1:9000",
                 "Cookie: sid=c0ffee1234",
                 "Content-Type: application/json",
-                "+5 Host · User-Agent · Accept · Proxy-Connection · Content-Length",
+                "+4 User-Agent · Accept · Proxy-Connection · Content-Length",
                 r#"{"sku":"A-1001","qty":3,"coupon":"WELCOME10"}"#,
-                "",
             ]
         );
-        assert_eq!(d.rows, 5);
-        assert_eq!(d.fold, Some(Rect::new(0, 3, 65, 1)));
-        assert_eq!(line_count(ed.message(), &FoldList::default()), 5);
+        assert_eq!(d.rows, 6);
+        assert_eq!(d.fold, Some(Rect::new(0, 4, 58, 1)));
+        assert_eq!(line_count(ed.message(), &FoldList::default()), 6);
     }
 
     #[test]
     fn the_fold_line_is_cut_by_cells() {
         let ed = editor(CART, false);
-        let (lines, d) = rows(&ed, &FoldList::default(), 0, 30, 5);
-        assert_eq!(lines[3], "+5 Host · User-Agent · Accept…");
+        let (lines, d) = rows(&ed, &FoldList::default(), 0, 30, 6);
+        assert_eq!(lines[4], "+4 User-Agent · Accept · Prox…");
         assert_eq!(d.fold.map(|r| r.width), Some(30));
         assert_eq!(fold_text("+5", "Host", 2), "+5");
         assert_eq!(fold_text("+12", "", 10), "+12");
@@ -439,20 +460,24 @@ mod tests {
     #[test]
     fn scrolling_skips_logical_lines_and_long_lines_wrap() {
         let ed = editor(CART, false);
-        let (lines, _) = rows(&ed, &FoldList::default(), 3, 78, 3);
+        let (lines, _) = rows(&ed, &FoldList::default(), 4, 78, 3);
         assert_eq!(
             lines[0],
-            "+5 Host · User-Agent · Accept · Proxy-Connection · Content-Length"
+            "+4 User-Agent · Accept · Proxy-Connection · Content-Length"
         );
-        let (lines, _) = rows(&ed, &FoldList::default(), 4, 20, 3);
+        let (lines, _) = rows(&ed, &FoldList::default(), 5, 20, 3);
+        // P-DE-6: a further row of one line is marked, a new line is not.
         assert_eq!(
             lines,
             [
                 r#"{"sku":"A-1001","qty"#,
-                r#"":3,"coupon":"WELCOM"#,
-                r#"E10"}"#
+                r#"↪ ":3,"coupon":"WELC"#,
+                r#"↪ OME10"}"#
             ]
         );
+        // Too narrow for the mark: the text keeps every cell.
+        let (lines, _) = rows(&ed, &FoldList::default(), 5, 8, 2);
+        assert_eq!(lines, [r#"{"sku":""#, r#"A-1001","#]);
         // Past the end: nothing.
         let (_, d) = rows(&ed, &FoldList::default(), 99, 20, 3);
         assert_eq!(d.rows, 0);
@@ -515,9 +540,9 @@ mod tests {
             lines[..4],
             [
                 "POST / HTTP/1.1",
+                "Host: a",
                 "Content-Length: 1",
-                "Content-Length: 9",
-                "+1 Host"
+                "Content-Length: 9"
             ]
         );
     }
@@ -545,7 +570,7 @@ mod tests {
         assert_eq!(ed.message().as_bytes(), before.as_slice());
         assert_eq!(
             shown_bytes(ed.message(), &FoldList::default()),
-            b"POST /api/v1/cart HTTP/1.1\r\nCookie: sid=c0ffee1234\r\nContent-Type: application/json\r\n\r\n{\"sku\":\"A-1001\",\"qty\":3,\"coupon\":\"WELCOME10\"}"
+            b"POST /api/v1/cart HTTP/1.1\r\nHost: 127.0.0.1:9000\r\nCookie: sid=c0ffee1234\r\nContent-Type: application/json\r\n\r\n{\"sku\":\"A-1001\",\"qty\":3,\"coupon\":\"WELCOME10\"}"
         );
     }
 }

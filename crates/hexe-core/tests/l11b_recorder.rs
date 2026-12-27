@@ -122,9 +122,16 @@ async fn in_origin_hits_are_forwarded_and_recorded_off_origin_dropped() {
     let up = upstream(Arc::clone(&hits)).await;
     let store = history().await;
     let origin = RecorderOrigin::new(Scheme::Http, "127.0.0.1", up.port());
-    let rec = Recorder::start(ca(), store.clone(), Arc::new(Only("127.0.0.1")), origin, 7)
-        .await
-        .unwrap();
+    let rec = Recorder::start(
+        ca(),
+        store.clone(),
+        Arc::new(Only("127.0.0.1")),
+        origin,
+        7,
+        Default::default(),
+    )
+    .await
+    .unwrap();
     let proxy: SocketAddr = rec
         .proxy_url()
         .strip_prefix("http://")
@@ -199,9 +206,16 @@ async fn out_of_scope_requests_are_dropped_even_on_origin() {
     let store = history().await;
     // The origin matches, but the scope allows nothing.
     let origin = RecorderOrigin::new(Scheme::Http, "127.0.0.1", up.port());
-    let rec = Recorder::start(ca(), store.clone(), Arc::new(DenyAll), origin, 9)
-        .await
-        .unwrap();
+    let rec = Recorder::start(
+        ca(),
+        store.clone(),
+        Arc::new(DenyAll),
+        origin,
+        9,
+        Default::default(),
+    )
+    .await
+    .unwrap();
     let proxy: SocketAddr = rec
         .proxy_url()
         .strip_prefix("http://")
@@ -238,9 +252,16 @@ async fn a_spoofed_host_header_does_not_smuggle_off_origin() {
     let up = upstream(Arc::clone(&hits)).await;
     let store = history().await;
     let origin = RecorderOrigin::new(Scheme::Http, "127.0.0.1", up.port());
-    let rec = Recorder::start(ca(), store.clone(), Arc::new(Only("127.0.0.1")), origin, 3)
-        .await
-        .unwrap();
+    let rec = Recorder::start(
+        ca(),
+        store.clone(),
+        Arc::new(Only("127.0.0.1")),
+        origin,
+        3,
+        Default::default(),
+    )
+    .await
+    .unwrap();
     let proxy: SocketAddr = rec
         .proxy_url()
         .strip_prefix("http://")
@@ -287,6 +308,7 @@ async fn two_recorders_are_isolated() {
         Arc::new(Only("127.0.0.1")),
         RecorderOrigin::new(Scheme::Http, "127.0.0.1", up_a.port()),
         10,
+        Default::default(),
     )
     .await
     .unwrap();
@@ -296,6 +318,7 @@ async fn two_recorders_are_isolated() {
         Arc::new(Only("127.0.0.1")),
         RecorderOrigin::new(Scheme::Http, "127.0.0.1", up_b.port()),
         11,
+        Default::default(),
     )
     .await
     .unwrap();
@@ -360,15 +383,27 @@ async fn dropping_the_recorder_closes_the_listener() {
     let up = upstream(hits).await;
     let store = history().await;
     let origin = RecorderOrigin::new(Scheme::Http, "127.0.0.1", up.port());
-    let rec = Recorder::start(ca(), store, Arc::new(Only("127.0.0.1")), origin, 1)
-        .await
-        .unwrap();
+    let rec = Recorder::start(
+        ca(),
+        store,
+        Arc::new(Only("127.0.0.1")),
+        origin,
+        1,
+        Default::default(),
+    )
+    .await
+    .unwrap();
     let port: u16 = rec.proxy_url().rsplit(':').next().unwrap().parse().unwrap();
     drop(rec);
-    // Give the listener a moment to unbind.
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    assert!(
-        TcpStream::connect(("127.0.0.1", port)).await.is_err(),
-        "the recorder port is closed after a drop"
-    );
+    // The listener closes with its task, a moment after the drop. The bound
+    // only ends a hang; it is long so that a test in another process that is
+    // handed the freed port meanwhile has time to let go of it.
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the recorder port is closed after a drop"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }

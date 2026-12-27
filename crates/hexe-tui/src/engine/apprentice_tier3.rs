@@ -521,7 +521,7 @@ impl Tier3RunSlot {
         self.reap();
         let g = self.lock();
         let r = g.as_ref()?;
-        let goal = r.store.add_goal(text, kind, target_count);
+        let goal = r.store.add_operator_goal(text, kind, target_count);
         r.store.log(
             ActivityKind::Operator,
             &format!("goal added: {}", text.trim()),
@@ -554,6 +554,7 @@ impl Tier3RunSlot {
                         lines.extend(found.into_iter().map(|l| format!("{word} {l}")));
                     }
                 }
+                ApprovalOp::DenyFor { .. } => {}
                 ApprovalOp::AllowAlways(rule) => lines.push(format!(
                     "allow always set: {} · {} already waiting still need an answer",
                     rule.label(),
@@ -562,6 +563,24 @@ impl Tier3RunSlot {
                 ApprovalOp::ClearRules => {
                     if !r.policy.rules().is_empty() {
                         lines.push("allow-always rules cleared · requests ask again".to_owned());
+                    }
+                }
+            }
+            // Not an answer of the operator, so not logged as one (QA-3082).
+            if let ApprovalOp::DenyFor { ids, reason } = &op {
+                let why = reason.label().trim_start_matches("denied · ");
+                let found: Vec<String> = ids.iter().filter_map(|id| label(*id)).collect();
+                if found.len() > LOG_BATCH_ROWS {
+                    let n = found.len();
+                    r.store.log(
+                        ActivityKind::Note,
+                        &format!("denied {n} waiting requests · {why}"),
+                        &[],
+                    );
+                } else {
+                    for l in found {
+                        r.store
+                            .log(ActivityKind::Note, &format!("denied {l} · {why}"), &[]);
                     }
                 }
             }
@@ -684,24 +703,9 @@ impl Tier3RunSlot {
     }
 }
 
-/// The planner situation with any queued operator messages prepended (drained).
-/// With none, the default bounded digest unchanged. The planner clamps the
-/// result, so no cap is needed here.
+/// The planner situation with any queued operator messages in front (drained).
 fn merge_messages(control: &RunControl, store: &ExplorationStore) -> Situation {
-    let base = default_situation(store);
-    let messages = control.drain_messages();
-    if messages.is_empty() {
-        return base;
-    }
-    let mut text = String::from("Operator messages (address these, then continue):\n");
-    for m in &messages {
-        text.push_str("- ");
-        text.push_str(m.trim());
-        text.push('\n');
-    }
-    text.push('\n');
-    text.push_str(&base.digest);
-    Situation::new(text)
+    default_situation(store).with_operator_messages(&control.drain_messages())
 }
 
 #[cfg(test)]
@@ -710,7 +714,7 @@ mod tests {
     use super::*;
     use bytes::Bytes;
     use hexe_core::apprentice::driver::run::{ModelBody, ModelReply, TransportError};
-    use hexe_core::apprentice::tier3::{AllowAlways, RunOutcome};
+    use hexe_core::apprentice::tier3::{AllowAlways, Answer, RunOutcome};
     use hexe_core::apprentice::tools::{
         AddNoteArgs, ApprenticeTools, EntitySummary, GetEntityArgs, HistoryDigest,
         InsertionSummary, ListPointsArgs, NoteReceipt, QueryHistoryArgs, ToolError,
@@ -984,7 +988,7 @@ mod tests {
 
         // Approve through the surface; the awaiting send reads `true`.
         assert!(slot.apply_approval(ApprovalOp::Approve(id)));
-        assert!(rx.await.unwrap(), "approval released the send");
+        assert_eq!(rx.await, Ok(Answer::Approved), "approval released the send");
         assert!(slot.approvals().is_empty());
 
         // AllowAlways routes through too.
@@ -1031,7 +1035,7 @@ mod tests {
         // Stop the run: the parked send is denied, not sent.
         assert!(slot.request_stop());
         assert!(
-            !rx.await.unwrap_or(false),
+            rx.await != Ok(Answer::Approved),
             "a stopped run denies the parked send"
         );
         let _ = slot.take_handle().unwrap().await;

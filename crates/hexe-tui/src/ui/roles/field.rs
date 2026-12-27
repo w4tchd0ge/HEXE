@@ -86,6 +86,107 @@ pub fn with_note(spec: NodeSpec, note: Option<&crate::ui::kit::form::CompletionN
     }
 }
 
+/// The action every one-line text field offers: open its text in the
+/// larger editor over the view ([`crate::field_editor`]). A double click on
+/// the field runs it; it has no default key. The dispatcher adds it to
+/// every node [`larger`] names something for, so no feature wires its own.
+pub const EXPAND: &str = "field.expand";
+
+/// What [`EXPAND`] opens for a field: one thing per role, decided in
+/// [`larger`] and nowhere else, so a double click never does two.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Larger {
+    /// The larger editor.
+    Text,
+    /// The search menu (`docs/ux/search-menu.md` §6); until it is built,
+    /// the larger editor as well.
+    Search,
+}
+
+/// What a field of `role` opens larger; `None`: not a one-line text field.
+pub fn larger(role: &Role) -> Option<Larger> {
+    match role {
+        Role::SearchBox => Some(Larger::Search),
+        Role::TextInput => Some(Larger::Text),
+        r if typed(r) => Some(Larger::Text),
+        _ => None,
+    }
+}
+
+/// The focused one-line text field of a view, as its host holds it
+/// ([`crate::tools::ToolView::text_field`]).
+pub struct TextField<'a> {
+    /// The field.
+    pub input: &'a mut crate::line_input::LineInput,
+    /// The one line of help for its kind ([`help`]).
+    pub help: &'static str,
+    /// The host answers a paste of several lines itself (a list takes them
+    /// as items, a stored secret refuses them with its reason).
+    pub own_paste: bool,
+}
+
+impl<'a> TextField<'a> {
+    /// `input` with `help`.
+    pub fn new(input: &'a mut crate::line_input::LineInput, help: &'static str) -> Self {
+        Self {
+            input,
+            help,
+            own_paste: false,
+        }
+    }
+
+    /// The host answers a paste of several lines itself, when `on`.
+    pub fn own_paste(mut self, on: bool) -> Self {
+        self.own_paste = on;
+        self
+    }
+}
+
+impl<'a> From<&'a mut crate::line_input::LineInput> for TextField<'a> {
+    fn from(input: &'a mut crate::line_input::LineInput) -> Self {
+        Self::new(input, help::LINE)
+    }
+}
+
+/// The help line of each kind of field (at most 90 cells: one line of the
+/// enlarged editor at 100 columns, two at 80).
+pub mod help {
+    /// Any other field.
+    pub const LINE: &str = "One line of text · a pasted line break is shown to you first";
+    /// A literal search.
+    pub const FIND: &str = "Found exactly as written · Aa in the bar matches case";
+    /// A regex.
+    pub const REGEX: &str =
+        r"Regex: . any  \d digit  \w word  [ab] one of  * + ? repeat  ( ) group  \. a dot";
+    /// Escapes, in the find or the replace field.
+    pub const ESCAPE: &str = r"Escapes: \r \n \t \0  \\ a backslash  \xNN one byte in hex";
+    /// A literal replacement.
+    pub const REPLACE: &str = "Written exactly as it is in place of each match";
+    /// A regex replacement.
+    pub const REPLACE_REGEX: &str =
+        "${1} is the first group  ${name} a named one  $$ a dollar sign";
+    /// A Traffic-like filter.
+    pub const FILTER: &str =
+        "Words and fields narrow the list: status:404,500 host:a.b  -status:404 leaves out";
+    /// A plain list filter or search.
+    pub const SEARCH: &str = "Rows that hold this text stay";
+    /// A request's target.
+    pub const TARGET: &str = "https://host:port or host:port · a path after it is ignored";
+    /// A file or folder.
+    pub const PATH: &str =
+        "A file or folder path, ~ is your home · Tab in the small field completes it";
+    /// Several words on a command line.
+    pub const ARGS: &str =
+        "As on a command line, without a shell · quote an argument that holds spaces";
+    /// A shell command.
+    pub const SHELL: &str =
+        "A shell command · it reads the selection, else the message, on its input";
+    /// Hosts to scan.
+    pub const HOSTS: &str = "Hosts or networks, a space between two";
+    /// A secret.
+    pub const SECRET: &str = "Hidden while you type · only its length shows";
+}
+
 /// The shared id of "flip this bool field" (rule 12; **no chord yet** —
 /// the key is the user's call, `docs/design/roles/forms.md` §5). Offered
 /// next to the tool's own action, which keeps working; both names

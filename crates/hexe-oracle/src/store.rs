@@ -341,6 +341,20 @@ impl Store {
         removed
     }
 
+    /// The correlation id of `key` when it is registered; counts as contact,
+    /// like a poll.
+    pub fn client(&self, key: &[u8; 32], now: SystemTime) -> Option<String> {
+        let corr = correlate::correlation_id(key);
+        let verifier = correlate::verifier(key);
+        let mut inner = self.lock();
+        let reg = inner.regs.get_mut(&corr)?;
+        if !correlate::ct_eq(&reg.verifier, &verifier) {
+            return None;
+        }
+        reg.last_seen = now_secs(now);
+        Some(corr)
+    }
+
     /// Whether `corr` is a registered correlation id.
     pub fn is_registered(&self, corr: &str) -> bool {
         self.lock().regs.contains_key(corr)
@@ -558,17 +572,18 @@ pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()
     std::fs::rename(&tmp, path)
 }
 
-mod b64 {
+/// Bytes as standard base64 in JSON.
+pub(crate) mod b64 {
     use base64::engine::general_purpose::STANDARD;
     use base64::Engine as _;
     use serde::de::Error as _;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    pub(super) fn serialize<S: Serializer>(b: &[u8], s: S) -> Result<S::Ok, S::Error> {
+    pub(crate) fn serialize<S: Serializer>(b: &[u8], s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&STANDARD.encode(b))
     }
 
-    pub(super) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
         let s = String::deserialize(d)?;
         STANDARD
             .decode(s.as_bytes())

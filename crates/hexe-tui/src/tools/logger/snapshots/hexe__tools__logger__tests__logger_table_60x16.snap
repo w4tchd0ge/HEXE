@@ -4,7 +4,7 @@ expression: screen
 ---
  intercept off │ held 0   0.0 Mb/s               findings 0 
  Traffic ▾ all ▾     from proxy recast ritual ffuf  2xx  24 
-   #▼ Tool    Method Host             Path   Status  Size   
+   #▼ Tool   │Method│Host            │Path   Status│ Size│  
    24 Proxy   GET    shop.test        /         200   524  ▀
 ▸  23 Ritual  GET    api.shop.test    /search?… 500   523  ▀
    22 Recast  GET    shop.test        /api/use… 404   522  ▀

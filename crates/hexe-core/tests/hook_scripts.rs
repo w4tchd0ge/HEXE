@@ -7,11 +7,15 @@
 //! origin is `hexe-tui`'s `hooks::tests::a_script_hook_flags_a_cast_*`.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[path = "../src/test_clock.rs"]
+mod test_clock;
+
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::Duration;
 
 use hexe_core::history::{HistoryId, HistoryStore, NewEntry, StoreOptions, ToolSource};
+use hexe_core::hooks::script::QUEUE_JOBS;
 use hexe_core::hooks::{
     set_enabled_in_toml, HookError, HookFile, HookObserver, HookOrigin, HookReport, HookSet,
     ScriptDir, SharedHooks,
@@ -53,6 +57,24 @@ fn collect(hooks: &SharedHooks) -> Arc<Mutex<Vec<HookReport>>> {
     got
 }
 
+/// [`collect`], with the script worker held inside its first report until
+/// the returned sender is dropped. `ScriptsDropped` passes: the inserting
+/// side sends that one.
+fn collect_held(hooks: &SharedHooks) -> (Arc<Mutex<Vec<HookReport>>>, mpsc::Sender<()>) {
+    let got = Arc::new(Mutex::new(Vec::new()));
+    let sink = got.clone();
+    let (release, held) = mpsc::channel::<()>();
+    let held = Mutex::new(held);
+    hooks.set_sink(Arc::new(move |r| {
+        if !matches!(r, HookReport::ScriptsDropped { .. }) {
+            // Returns once the sender is gone, then at once every time.
+            let _ = held.lock().unwrap().recv();
+        }
+        sink.lock().unwrap().push(r);
+    }));
+    (got, release)
+}
+
 fn scope_of(host: &str) -> SharedScope {
     SharedScope::new(Scope::new().include(ScopeRule::host(host).unwrap()))
 }
@@ -91,7 +113,8 @@ async fn wait_for(
     reports: &Mutex<Vec<HookReport>>,
     pred: impl Fn(&[HookReport]) -> bool,
 ) -> Vec<HookReport> {
-    for _ in 0..1500 {
+    // 60 s: ends a hang, measures nothing (a passing wait returns at once).
+    for _ in 0..6000 {
         {
             let got = reports.lock().unwrap();
             if pred(&got) {
@@ -167,8 +190,18 @@ async fn a_post_receive_script_emits_a_finding_as_a_flag_of_the_row() {
         s.set_enabled(HookOrigin::Project, "flag-debug", false);
     });
     insert(&store, "app.test").await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(flags(&reports.lock().unwrap(), "flag-debug").len(), 1);
+    // On again: the one worker takes exchanges in order, so once this row's
+    // flag is in, the row before it would have had its own.
+    hooks.update(|s| {
+        s.set_enabled(HookOrigin::Project, "flag-debug", true);
+    });
+    let last = insert(&store, "app.test").await;
+    let got = wait_for(&reports, |r| {
+        flags(r, "flag-debug").iter().any(|(id, _)| *id == last)
+    })
+    .await;
+    let rows: Vec<HistoryId> = flags(&got, "flag-debug").iter().map(|(r, _)| *r).collect();
+    assert_eq!(rows, [row, last], "the row while it was off has no flag");
 }
 
 /// Every key and helper of the script API (v1) a script reads.
@@ -227,13 +260,14 @@ async fn the_scope_guard_holds_both_ways() {
     let inside = insert(&store, "in.test").await;
     let outside = insert(&store, "out.test").await;
     let other = insert(&store, "other.test").await;
-    wait_for(&reports, |r| !flags(r, "named").is_empty()).await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    let got = reports.lock().unwrap().clone();
+    // The one worker takes exchanges in order: with this row's flag in, the
+    // rows before it are done.
+    let last = insert(&store, "out.test").await;
+    let got = wait_for(&reports, |r| flags(r, "named").len() == 2).await;
     let any: Vec<HistoryId> = flags(&got, "any").into_iter().map(|(r, _)| r).collect();
     let named: Vec<HistoryId> = flags(&got, "named").into_iter().map(|(r, _)| r).collect();
     assert_eq!(any, vec![inside], "in scope only: {got:?}");
-    assert_eq!(named, vec![outside], "its own host, out of scope too");
+    assert_eq!(named, vec![outside, last], "its own host, out of scope too");
     assert!(!any.contains(&other) && !named.contains(&other));
 
     // An empty scope (and no scope at all) puts nothing in scope.
@@ -245,11 +279,11 @@ async fn the_scope_guard_holds_both_ways() {
         let store = store_with(observer).await;
         insert(&store, "in.test").await;
         insert(&store, "out.test").await;
-        wait_for(&reports, |r| !flags(r, "named").is_empty()).await;
-        tokio::time::sleep(Duration::from_millis(200)).await;
-        let got = reports.lock().unwrap().clone();
+        insert(&store, "out.test").await;
+        // The second row's flag: everything before it is done.
+        let got = wait_for(&reports, |r| flags(r, "named").len() == 2).await;
         assert!(flags(&got, "any").is_empty(), "{got:?}");
-        assert_eq!(flags(&got, "named").len(), 1, "{got:?}");
+        assert_eq!(flags(&got, "named").len(), 2, "{got:?}");
     }
 }
 
@@ -376,18 +410,16 @@ async fn hostile_scripts_are_bounded_reported_and_do_not_stop_the_others() {
         .collect();
     let (_dir, path) = project(&file, &refs);
     let hooks = shared(load(&path).unwrap());
-    let reports = collect(&hooks);
+    let (reports, release) = collect_held(&hooks);
     let store = store_with(HookObserver::new(hooks.clone()).with_scope(scope_of("app.test"))).await;
 
-    let started = Instant::now();
+    // Inserts never wait for scripts: these return while the worker is held
+    // at its first report (else this hangs).
     for _ in 0..3 {
         insert(&store, "app.test").await;
     }
-    assert!(
-        started.elapsed() < Duration::from_secs(2),
-        "inserts never wait for scripts: {:?}",
-        started.elapsed()
-    );
+    assert!(reports.lock().unwrap().is_empty(), "the worker was held");
+    drop(release);
     let got = wait_for(&reports, |r| flags(r, "good").len() == 3).await;
     assert_eq!(
         flags(&got, "good").len(),
@@ -442,29 +474,44 @@ async fn hostile_scripts_are_bounded_reported_and_do_not_stop_the_others() {
 
 /// A slow script never delays inserts: the worker queue takes a capped copy
 /// and a full queue drops (and counts) the exchange instead of waiting.
+/// The worker is held for the whole burst, so an insert that waited for it
+/// would never return.
 #[tokio::test]
 async fn a_slow_script_never_delays_inserts() {
-    let slow = "fn post_receive(ex) { let i = 0; while i < 150000 { i += 1; } [] }";
+    const BURST: usize = 150;
+    let slow = "fn post_receive(ex) { finding(\"slow\", \"info\") }";
     let (_dir, path) = project(ONE_HOOK, &[("flag-debug.rhai", slow)]);
     let hooks = shared(load(&path).unwrap());
-    let reports = collect(&hooks);
+    let (reports, release) = collect_held(&hooks);
     let store = store_with(HookObserver::new(hooks.clone()).with_scope(scope_of("app.test"))).await;
-    let mut worst = Duration::ZERO;
-    for _ in 0..150 {
-        let t = Instant::now();
-        insert(&store, "app.test").await;
-        worst = worst.max(t.elapsed());
-    }
-    assert!(worst < Duration::from_millis(250), "worst insert {worst:?}");
-    let dropped = hooks.scripts_dropped();
-    if dropped > 0 {
-        let got = reports.lock().unwrap().clone();
-        assert!(
-            got.iter()
-                .any(|r| matches!(r, HookReport::ScriptsDropped { total: 1 })),
-            "the first drop is reported: {got:?}"
-        );
-    }
+    let burst = async {
+        for _ in 0..BURST {
+            insert(&store, "app.test").await;
+        }
+    };
+    // Only ends a hang: nothing here is measured.
+    tokio::time::timeout(Duration::from_secs(60), burst)
+        .await
+        .expect("an insert waited for the held script worker");
+    // The queue is full, plus the one exchange the worker may have taken.
+    let dropped = usize::try_from(hooks.scripts_dropped()).unwrap();
+    let kept = BURST - dropped;
+    assert!(
+        (QUEUE_JOBS..=QUEUE_JOBS + 1).contains(&kept),
+        "{kept} exchanges kept"
+    );
+    assert!(
+        reports
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, HookReport::ScriptsDropped { total: 1 })),
+        "the first drop is reported"
+    );
+    // Let go, every exchange that was queued is still run.
+    drop(release);
+    let got = wait_for(&reports, |r| flags(r, "flag-debug").len() == kept).await;
+    assert_eq!(flags(&got, "flag-debug").len(), kept);
 }
 
 /// The path rules and load errors: each names the hook and its line, and
@@ -632,9 +679,10 @@ fn find_bytes_is_linear_so_one_call_cannot_outrun_the_budget() {
     let hook = "[[hook]]\nid = \"s\"\non = \"post-receive\"\nscript = \"s.rhai\"\n";
     let run = |script: &'static str| {
         let file = HookFile::from_toml_in(hook, &Text(script)).unwrap();
-        let started = Instant::now();
+        // Processor time, as the budget counts it.
+        let work = test_clock::Work::start();
         let out = hexe_core::hooks::script::run(&file.hooks[0], &ex, None);
-        (out.map(|o| o.flags), started.elapsed())
+        (out.map(|o| o.flags), work.cpu())
     };
     let (out, took) = run(
         "fn post_receive(ex) { let b = blob(540000, 97); let n = \"\"; n.pad(270000, 'a'); \

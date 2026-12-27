@@ -974,6 +974,7 @@ impl Settings {
             error: None,
             conflict: None,
             adding: None,
+            rule: None,
         });
         self.plugin_live_check();
     }

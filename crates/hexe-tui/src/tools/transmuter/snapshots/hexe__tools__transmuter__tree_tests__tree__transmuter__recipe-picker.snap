@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
-assertion_line: 117
 expression: checked(app)
 ---
 Window "HEXE" #root
@@ -14,31 +13,53 @@ Window "HEXE" #root
             CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
             Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
             Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Show the whole value" {mouse.transmuter_recipe "Show the whole value" primary} #value
+            Button "Move down" {mouse.transmuter_recipe "Move down" primary} #down
+            Button "Take out" {mouse.transmuter_recipe "Take out" primary} #delete
           ListItem "Step 2" = "Find & replace" — «\u{22}\u{22} → » [focusable, selected] #ordinal:1
             Button "Move" {mouse.transmuter_recipe "Move" primary} #move
             CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
             Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
             Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
-            Button "Delete" {mouse.transmuter_recipe "Delete" primary} #delete
+            Button "Show the whole value" {mouse.transmuter_recipe "Show the whole value" primary} #value
+            Button "Move up" {mouse.transmuter_recipe "Move up" primary} #up
+            Button "Take out" {mouse.transmuter_recipe "Take out" primary} #delete
+      Button "Add step" {transmuter.recipe.add_op "Add step" primary} #add
     MultilineTextInput "Input" = "8 B" [focusable] ctx=editor #input
       Button "Recipe" {mouse.transmuter_recipe "Show Recipe" primary} #show-recipe
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Status "Size" = "8 B" #size
     Document "Output" = "5 B" [focusable, read-only] ctx=editor #output
       Toolbar "Output actions" #bar
+        Button "Copy output" {transmuter.recipe.copy_output "Copy output" primary} #copy
         Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
         Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Status "Size" = "5 B" #size
     Dialog "Add operation" = "146 of 146" [modal] ctx=transmuter_catalog #catalog
       TextInput "Search" #search
-      ListBox "Operations" [focusable, focused] count=146@0 #operations
-        ListBoxOption "Operation" = "Find & replace" [selected] #find-replace
-        ListBoxOption "Operation" = "Upper case" #upper-case
-        ListBoxOption "Operation" = "Lower case" #lower-case
-        ListBoxOption "Operation" = "Filter" #filter
-        ListBoxOption "Operation" = "Sort" #sort
-        ListBoxOption "Operation" = "Unique" #unique
-        ListBoxOption "Operation" = "Reverse" #reverse
-        ListBoxOption "Operation" = "Head" #head
-        ListBoxOption "Operation" = "Tail" #tail
-        ListBoxOption "Operation" = "Split" #split
-        ListBoxOption "Operation" = "Remove whitespace" #remove-whitespace
-        ListBoxOption "Operation" = "Remove null bytes" #remove-null-bytes
-        ListBoxOption "Operation" = "Pad lines" #pad-lines
+      ListBox "Operations" [focusable, focused] count=158@0 #operations
+        ListBoxOption "Operation" = "URL decode" [selected] {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Aurl-decode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "Base64 decode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Abase64-decode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "Hex decode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Ahex-decode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "HTML decode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Ahtml-decode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "JWT decode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Ajwt-decode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "JSON beautify" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Ajson-beautify
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "Gzip decompress" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Agzip-decode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "URL encode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Aurl-encode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "Base64 encode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Abase64-encode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "Hex encode" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Ahex-encode
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "Find & replace" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Afind-replace
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite
+        ListBoxOption "Operation" = "SHA-256" {mouse.transmuter_recipe "Add to the recipe" secondary} #favourite%3Asha256
+          CheckBox "Favourite" = "on" {mouse.transmuter_recipe "Remove from favourites" primary} #favourite

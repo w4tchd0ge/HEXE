@@ -333,6 +333,10 @@ pub struct Asked {
     /// `asked by main` or `asked by task #3 · …`; absent for an MCP client.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread: Option<ThreadRef>,
+    /// The step of an autonomous run whose worker asked (Tier 3, QA-3081), in
+    /// the planner's words (at most [`MAX_PROMPT`]); absent for anyone else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
 }
 
 /// Which thread of the built-in driver asked (AP6 §16.6).
@@ -731,6 +735,7 @@ impl Handoff {
         if let Some(a) = &mut self.asked {
             a.prompt = a.prompt.as_deref().map(|p| clamp(p, MAX_PROMPT));
             a.about = a.about.as_deref().map(|p| clamp(p, MAX_ABOUT));
+            a.step = a.step.as_deref().map(|p| clamp(p, MAX_PROMPT));
             if let Some(t) = &mut a.thread {
                 t.id = clamp(&t.id, MAX_NAME);
                 t.title = clamp(&t.title, MAX_NAME);

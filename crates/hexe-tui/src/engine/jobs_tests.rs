@@ -42,6 +42,7 @@ fn options(dir: &Path) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }

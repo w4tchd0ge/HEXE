@@ -85,6 +85,11 @@ fn tokens(hay: &[u8], base: usize) -> Vec<(Jwt, Span)> {
         .collect()
 }
 
+/// True when `value` holds a JWS.
+pub(super) fn holds_token(value: &[u8]) -> bool {
+    !tokens(value, 0).is_empty()
+}
+
 fn judge_query(input: &PassiveInput<'_>) -> Vec<PassiveHit> {
     let mut found: Vec<(FindingSide, Span)> = Vec::new();
     for p in util::request_query(input.request) {

@@ -627,11 +627,11 @@ fn one(
             0,
         ),
     };
-    let at = u64::try_from(e.at)
+    let stamp = u64::try_from(e.at)
         .ok()
-        .and_then(|s| UNIX_EPOCH.checked_add(Duration::from_secs(s)))
-        .unwrap_or(UNIX_EPOCH)
-        .min(now + FUTURE_SKEW);
+        .filter(|s| *s > 0)
+        .and_then(|s| UNIX_EPOCH.checked_add(Duration::from_secs(s)));
+    let at = stamp.unwrap_or(UNIX_EPOCH).min(now + FUTURE_SKEW);
     e.raw.truncate(MAX_RAW_BYTES);
     let protocol = e.protocol.to_ascii_lowercase();
     // A stable id: the same entry polled twice is one interaction.
@@ -688,6 +688,7 @@ fn one(
         _ => return Err(Drop::Malformed),
     };
     Ok(Interaction {
+        no_server_time: stamp != Some(at),
         id: InteractionId::new(format!("p-{id}")),
         kind,
         at,

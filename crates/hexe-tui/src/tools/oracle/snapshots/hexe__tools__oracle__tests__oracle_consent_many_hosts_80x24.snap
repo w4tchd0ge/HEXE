@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+expression: app.screen()
+---
+ intercept ┏ Turn on Oracle? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓findings 0 
+ Signals ▾ ┃  Server: ◇ example.line-oast · 8 hosts:                █d + canary 
+           ┃  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  █           
+           ┃  aaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  █           
+           ┃  aaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  █           
+           ┃  aaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaa  █           
+           ┃  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example,          █           
+           ┃  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  █           
+           ┃  bbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  █           
+           ┃  bbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  █           
+           ┃  bbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbb  │           
+           ┃  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.example,          │           
+           ┃  cccccccccccccccccccccccccccccccccccccccccccccccccccc  │           
+           ┃  cccccccc.ccccccccccccccccccccccccccccccccccccccccccc  │           
+           ┃  ccccccccccccccccc.cccccccccccccccccccccccccccccccccc  │           
+           ┃  cccccccccccccccccccccccccc.ccccccccccccccccccccccccc  │           
+           ┃  ccccccccccccccccccccccccccccccccccc.example,          │           
+           ┃  dddddddddddddddddddddddddddddddddddddddddddddddddddd  │           
+           ┃  dddddddd.ddddddddddddddddddddddddddddddddddddddddddd  │           
+           ┃  ddddddddddddddddd.dddddddddddddddddddddddddddddddddd  │           
+           ┃  dddddddddddddddddddddddddd.ddddddddddddddddddddddddd  │           
+           ┃    ↓ PgDn: read to the end to say yes · Esc says no    ┃           
+           ┃             [ Turn on ]   [ Keep it off ]              ┃           
+ Signals › ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

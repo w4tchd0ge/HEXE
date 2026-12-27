@@ -21,6 +21,8 @@
 //! - one `Menu` per quick menu (`#go-menu`, `#mode-menu`, `#space-menu`):
 //!   the action that opens it and its rows as `MenuItem`s, `EXPANDED`
 //!   while it is open;
+//! - `Region "Waiting"` (`#waiting`) while the waiting line shows, and
+//!   `Region "Messages"` (`#messages-panel`) while the panel is open;
 //! - `Status` (`#status`): the status line's hints;
 //! - while the one-line prompt above the status line is open, `Dialog
 //!   "<title>"` (`#prompt`) with its field: the save path is a
@@ -40,8 +42,8 @@
 use std::collections::HashSet;
 
 use hexe_core::tree::{
-    ActionKind, ActionName, AgentExposure, BarEdge, NodeAction, NodeId, NodeKey, NodeSpec,
-    NodeState, Role, SlotPos, TreeText,
+    ActionKind, ActionName, AgentExposure, BarEdge, ContextName, NodeAction, NodeId, NodeKey,
+    NodeSpec, NodeState, Role, SlotPos, TreeText,
 };
 
 use crate::action::{Action, InterceptCmd, SettingsCmd};
@@ -50,6 +52,7 @@ use crate::dispatch::{root_key, ShellNodes};
 use crate::shell::bars::{self, EntryDef};
 use crate::shell::lens::Lens;
 use crate::shell::quick_menu::{PromptKind, QuickKind, ShellCmd};
+use crate::shell::waiting::{self, WaitingCmd};
 use crate::tools::descriptor::{self, GoList};
 
 /// Whether an agent may run `action` from a shell node (§12): `Read` for
@@ -73,8 +76,31 @@ pub fn exposure(action: &Action) -> AgentExposure {
                     | crate::apprentice::ApprenticeCmd::Tier3Show
             )
             | Action::Settings(SettingsCmd::Show)
+            // Opening the panel or a place (never closing, copying, or the
+            // log).
+            | Action::Messages(crate::messages::MessagesCmd::Show)
+            | Action::Waiting(
+                WaitingCmd::Show
+                    | WaitingCmd::Back
+                    | WaitingCmd::Findings
+                    | WaitingCmd::Signals
+                    | WaitingCmd::Jobs
+            )
             // ST5: how a view shows what it holds, nothing else changes.
             | Action::History(crate::tools::proxy::actions::HistoryAction::SortBy(_))
+            // §19 (Traffic's page): which rows the list shows, as a search
+            // does; nothing is sent, stored or put in scope.
+            | Action::History(
+                crate::tools::proxy::actions::HistoryAction::Filter(_)
+                    | crate::tools::proxy::actions::HistoryAction::Host(_)
+                    | crate::tools::proxy::actions::HistoryAction::AllHosts
+                    | crate::tools::proxy::actions::HistoryAction::HostMenu
+                    | crate::tools::proxy::actions::HistoryAction::Page
+                    | crate::tools::proxy::actions::HistoryAction::Places
+                    | crate::tools::proxy::actions::HistoryAction::PageScroll(_)
+                    | crate::tools::proxy::actions::HistoryAction::Derived
+            )
+            | Action::Logger(crate::tools::logger::actions::LoggerCmd::Source(_))
             // roles-tables: a sort only reorders what the view shows; the
             // header nodes carry the same exposure.
             | Action::Jobs(crate::action::JobsCmd::SortBy(_))
@@ -86,6 +112,7 @@ pub fn exposure(action: &Action) -> AgentExposure {
                 crate::action::ViewCmd::Raw
                     | crate::action::ViewCmd::Hex
                     | crate::action::ViewCmd::Brief
+                    | crate::action::ViewCmd::Pretty
                     | crate::action::ViewCmd::Peek
             )
             | Action::ResponseDecoded(_)
@@ -161,9 +188,21 @@ pub fn build(state: &AppState) -> ShellNodes {
         out: ShellNodes::default(),
     };
     let stats = stats(state, &mut b);
+    b.out.nodes.push(stats);
+    if let Some(line) = state.waiting_line() {
+        let at = b.root.child(&NodeKey::slot("waiting"));
+        let region = waiting::region(&line, |key, action| {
+            let kind = match action {
+                Action::Waiting(cmd) => waiting::action_kind(*cmd),
+                _ => ActionKind::Secondary,
+            };
+            b.offer(at.child(&NodeKey::slot(key)), action, kind)
+        });
+        b.out.nodes.push(region);
+    }
     let rail = rail(state, &mut b, false);
     let places = places(state, &mut b);
-    b.out.nodes.extend([stats, rail, places]);
+    b.out.nodes.extend([rail, places]);
     for kind in [QuickKind::Go, QuickKind::Mode, QuickKind::Space] {
         let menu = menu(state, kind, &mut b);
         b.out.nodes.push(menu);
@@ -173,6 +212,13 @@ pub fn build(state: &AppState) -> ShellNodes {
     if let Some(Overlay::GoToId(p)) = &state.overlay {
         let prompt = prompt(p, &mut b);
         b.out.nodes.push(prompt);
+    }
+    if let Some(Overlay::Messages(p)) = &state.overlay {
+        let at = b.root.child(&NodeKey::slot("messages-panel"));
+        let region = crate::messages::region(&state.messages, p, |key, action, kind| {
+            b.offer(at.child(&NodeKey::slot(key)), action, kind)
+        });
+        b.out.nodes.push(region);
     }
     b.out
 }
@@ -302,6 +348,17 @@ fn stats(state: &AppState, b: &mut Builder) -> NodeSpec {
             )),
         ));
     }
+    if let Some(failed) = s.upstream {
+        items.push((
+            "upstream",
+            "Upstream proxy",
+            if failed { "failed" } else { "on" }.to_owned(),
+            Some((
+                crate::shell::stats_bar::open_upstream(),
+                ActionKind::Navigation,
+            )),
+        ));
+    }
     // BX-E: the `ext n` chip (user extensions loaded in HEXE's browser).
     if s.ext > 0 {
         items.push((
@@ -397,6 +454,12 @@ fn rail(state: &AppState, b: &mut Builder, page_only: bool) -> NodeSpec {
         }
     }
     let mut node = bar_node(state, edge, "Rail", entries);
+    // The page is a part of its view: the view's own keys work in it, in
+    // front of the global ones (PT042-A: `Alt+.` on Recast's tab list ran
+    // the global Next tool, because only the list's context was there).
+    if let Some(c) = page.and(state.active_tool()).and_then(|t| t.tool_context()) {
+        node = node.context(ContextName::new(c.name()));
+    }
     if !state.rail_shown() {
         node = node.state(NodeState::HIDDEN);
     }
@@ -623,6 +686,17 @@ fn status(state: &AppState, b: &mut Builder) -> NodeSpec {
     let at = b.root.child(&key);
     let mut node = NodeSpec::new(key, Role::Status, TreeText::hexe("Status line"));
     let mut taken = HashSet::new();
+    // The session's errors and warnings, until they are read.
+    if let Some((n, _)) = state.messages.unread() {
+        let show = Action::Messages(crate::messages::MessagesCmd::Show);
+        let key = unique(NodeKey::slot("messages"), 0, &mut taken);
+        let offered = b.offer(at.child(&key), &show, ActionKind::Navigation);
+        node = node.child(
+            NodeSpec::new(key, Role::Button, TreeText::hexe("Messages"))
+                .value(TreeText::hexe(n.to_string()))
+                .action(offered),
+        );
+    }
     for (i, hint) in crate::ui::status_bar::hints(state).into_iter().enumerate() {
         let key = unique(NodeKey::Slot(hint.action.id().into()), i, &mut taken);
         let kind = if hint.primary {

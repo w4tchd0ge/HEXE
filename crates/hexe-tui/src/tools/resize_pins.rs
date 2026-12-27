@@ -67,24 +67,24 @@ fn every_tab_answers_the_resize_questions_as_before() {
         .iter()
         .map(|t| answers(t.as_ref()))
         .collect();
-    let want: [&str; 17] = [
-        r#"Dashboard views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
+    let want: [&str; 15] = [
         // ST0: Proxy and Logger answer as the lens list (no first-frame
         // flag left them on the classic split before a frame).
-        r#"Proxy views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0, 0] horiz0=false why="one pane here · open the exchange""#,
+        r#"Proxy views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0, 0] horiz0=true why="one pane here · open the exchange""#,
         r#"Recast views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[50, 50, 55] horiz0=false why="one pane here""#,
         r#"Ritual views=["positions", "results"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[60, 40, 50, 50] horiz0=false why="one pane here""#,
         // ST0.c: Target answers as the lens Map (its tree alone before a
         // frame sets the level), not the classic Site map's four panes.
         r#"Target views=["services", "map"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0] horiz0=false why="the tree alone under 100 columns · the peek keeps its size""#,
         r#"Scanner views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0, 0, 0] horiz0=true why="one pane here""#,
-        r#"Transmuter views=["main", "recipe", "recipe_two_ops", "recipe_two"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=true ratio=[0, 0] horiz0=true why="one pane here""#,
+        r#"Transmuter views=["main", "recipe_shelf", "recipe_two"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=true ratio=[0, 0] horiz0=true why="one pane here""#,
         r#"Scry views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[35] horiz0=true why="one pane here""#,
         r#"Logger views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0, 0] horiz0=true why="one pane here · peek or exchange""#,
-        r#"Findings views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[50, 55] horiz0=false why="one pane here""#,
-        r#"Tools views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
-        r#"Oracle views=["interactions"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=true why="one pane here""#,
-        r#"Canary views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0, 0, 0, 0, 0] horiz0=true why="one pane here""#,
+        r#"Findings views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[50, 55] horiz0=true why="one pane here""#,
+        // JB: the output stands beside the sections, not under a table
+        // (`docs/ux/jobs.md` §12.3).
+        r#"Tools views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
+        r#"Signals views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
         r#"Extensions views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
         r#"Settings views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
         r#"Apprentice views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
@@ -178,6 +178,12 @@ fn a_flat_tool_resizes_and_restores_as_before() {
 #[test]
 fn a_hand_rolled_tool_resizes_and_restores_as_before() {
     let mut app = app();
+    // The list's `│` beside the exchange column; with Traffic's page the
+    // pair is under the list (`layout_tests`).
+    app.act(crate::action::Action::History(
+        crate::action::HistoryAction::Places,
+    ))
+    .settle();
     let got = round_trip(&mut app, ToolId::Proxy);
     // ST0: the lens list's `│` (the third value) moves, never the removed
     // classic detail split; E3 adds the stacked share (the fourth).
@@ -206,5 +212,5 @@ fn both_accessors_name_the_same_object() {
         assert_eq!(read, write.cast_const(), "{}", t.title());
         seen += 1;
     }
-    assert_eq!(seen, 17);
+    assert_eq!(seen, 15);
 }

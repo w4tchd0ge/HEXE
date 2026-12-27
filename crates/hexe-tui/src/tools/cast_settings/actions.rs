@@ -26,9 +26,11 @@ pub enum CastSettingsCmd {
     RowNext,
     /// Move to the previous row.
     RowPrev,
-    /// Run the row under the cursor (select its span, pick a layer, flip an
+    /// Run the row under the cursor (edit its value, pick a layer, flip an
     /// option).
     Activate,
+    /// Edit the value of the row under the cursor in its row (P-DE-13).
+    EditValue,
     /// Edit the marked layer's decoded value; Apply encodes it back.
     EditDecoded,
     /// Transform the selection through a chain of operations.
@@ -69,6 +71,7 @@ impl CastSettingsCmd {
             Self::RowNext,
             Self::RowPrev,
             Self::Activate,
+            Self::EditValue,
             Self::EditDecoded,
             Self::Transmute,
             Self::CopyDecoded,
@@ -98,6 +101,10 @@ impl CastSettingsCmd {
             Self::RowNext => ("cast_settings.row_next", "Cast Settings: next row"),
             Self::RowPrev => ("cast_settings.row_prev", "Cast Settings: previous row"),
             Self::Activate => ("cast_settings.activate", "Cast Settings: run row"),
+            Self::EditValue => (
+                "cast_settings.edit_value",
+                "Cast Settings: edit the row's value",
+            ),
             Self::EditDecoded => ("cast_settings.edit_decoded", "Edit decoded value"),
             Self::Transmute => ("cast_settings.transmute", "Transmute selection"),
             Self::CopyDecoded => ("cast_settings.copy_decoded", "Copy decoded value"),

@@ -104,9 +104,11 @@ pub fn namespace(plugin_id: &str) -> String {
     format!("plugin.{plugin_id}.")
 }
 
-/// The full name `plugin.<plugin id>.<short>`, validated.
+/// The full name `plugin.<plugin id>.<short>`, validated. A short name holds
+/// no dot: a plugin id may, so `notes.verdict` of the plugin `acme` would be
+/// the `verdict` of `acme.notes`.
 pub fn own_name(plugin_id: &str, short: &str) -> Result<CompName, String> {
-    if short.is_empty() || short.starts_with("plugin.") {
+    if short.is_empty() || short.contains('.') {
         return Err(format!("{short:?} is not a short name"));
     }
     CompName::new(&format!("{}{short}", namespace(plugin_id))).map_err(|e| e.to_string())

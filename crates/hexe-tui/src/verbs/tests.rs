@@ -158,7 +158,7 @@ async fn quick_cast_scans_the_selected_value() {
     let mut app = App::sized(120, 40);
     app.attach(&rig);
     // The checks load on a background task at engine start.
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if !rig.engine.handle().scanner_registry().is_empty() {
             break;
         }
@@ -205,7 +205,7 @@ async fn quick_cast_scans_the_selected_value() {
     app.act(Action::ActivateMenuRow { level: 1, row });
     assert!(app.state.overlay.is_none(), "{}", app.screen());
     assert!(app.toast().starts_with("Scanning…"), "{}", app.toast());
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if !rig.engine.handle().scan_tasks().is_empty() {
             break;
         }
@@ -243,7 +243,7 @@ fn dialog(app: &App) -> &crate::dialog::Dialog {
 /// Pumps the engine until the pipe result dialog is up.
 #[cfg(unix)]
 async fn wait_for_result(app: &mut App, rig: &mut crate::testkit::engine::RealEngine) {
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if matches!(app.state.overlay, Some(Overlay::Dialog(_))) {
             return;
         }
@@ -378,7 +378,7 @@ async fn a_late_pipe_result_does_not_replace_another_dialog() {
         "OK",
         false,
     )));
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if app.state.pipe.is_none() {
             break;
         }
@@ -527,7 +527,7 @@ async fn a_variable_set_from_a_selection_resolves_on_cast() {
     });
     app.pump(&mut rig, Duration::from_millis(100)).await;
     app.act(Action::CastRequest);
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if !seen.lock().expect("lock").is_empty() {
             break;
         }
@@ -546,7 +546,7 @@ async fn a_variable_set_from_a_selection_resolves_on_cast() {
             .and_then(|r| r.set().active())
     }
     let recorded = |app: &App| tab(app).is_some_and(|t| !t.is_sending() && t.history().len() == 1);
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if recorded(&app) {
             break;
         }
@@ -624,14 +624,14 @@ async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so()
         target: origin,
     });
     app.act(Action::SelectTab(ToolId::Recast.tab()));
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if handle.vars().project.target.len() == 2 {
             break;
         }
         app.pump(&mut rig, Duration::from_millis(25)).await;
     }
     app.act(Action::CastRequest);
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         let ended = app
             .state
             .tools
@@ -966,7 +966,7 @@ async fn reload_reopens_the_variables_view_with_fresh_data() {
     let path = handle.var_project_path().expect("a project file");
     std::fs::write(&path, "[vars]\nfresh = \"yes\"\n").expect("write");
     app.keys("r");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         let open = matches!(&app.state.overlay, Some(Overlay::Dialog(d))
             if d.purpose == crate::dialog::Purpose::Vars);
         if open {
@@ -1022,7 +1022,7 @@ async fn set_variable_without_a_project_says_this_session_only() {
     // A reload keeps a memory-only scope's values.
     let handle = rig.engine.handle();
     handle.vars_reload();
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if handle.vars_reloads() > 0 {
             break;
         }

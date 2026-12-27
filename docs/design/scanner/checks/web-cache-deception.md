@@ -16,6 +16,38 @@ engine_requirements: [G3]
 implementation: null
 ---
 
+> **Coded 2026-12-26 (build-free session, user instruction; worktree `/mnt/junk/scanner-next`)**:
+> implemented build-free — NOT COMPILED, UNTESTED; red-first procedure in the commit
+> message. How the record maps to the engine: the probe is two steps sending the SAME
+> suffixed URL — step `personal` is the check's one `insertion` step (compile() allows
+> exactly one; the payload is baked at `path.suffix`, cookie jar on) and step `anon`
+> re-sends the request under test (`source = "original"`, the `cache-poisoning-confirm`
+> shape) with the same suffix patched back on (`path.suffix` rewrite reading
+> `{{payload.transformed}}`; the in-box shapes avoid every character the path encoding
+> would transform, so both URLs are byte-identical), the Cookie and Authorization
+> headers rewritten to an invalid marker and `no_cookie_jar` — this realizes the
+> record's "two identities or one anonymous re-request" without an engine change.
+> Deviations vs this record: (1) the personalised markers are a REQUIRED scan-time
+> parameter (`personalised_markers`, regex, min 4 chars — the dedicated test identity's
+> display name, never real user data) interpolated into the signature pattern; without
+> it the run is refused pre-send (MissingParams/ParamRefused) instead of judging
+> inconclusive — no traffic either way; (2) "no cache headers present" and "the target
+> normalises the suffix away" read NOT-MATCHED, not inconclusive — the engine has no
+> member whose absence yields inconclusive (`twin_no_cache` pins the quiet reading);
+> (3) an anonymous answer to the ORIGINAL url as reference (excluding public pages
+> in-engine) is not expressible — detect members judge one step's answer only; a public
+> page showing the marker to everyone behind a caching CDN can still fire (this
+> record's own false-positive class) — the verify text puts the manual confirmation on
+> the operator; engine gap listed in REPORT.md, no engine change made; (4) the suffix
+> list ships as in-box static-looking shapes with the per-probe nonce (non-destructive
+> fresh GET URLs) instead of `payloads = "@file"` — a built-in cannot use `@file`
+> (NoFileResolver); a project copy can, as with `path-traversal`; (5) no [check.hints]
+> table (QA-2821 contract); (6) severity high (the record names none; CWE-525 private
+> data served cross-user, same grade as `cache-poisoning-confirm`), both detect members
+> capped at 0.8 (firm) — a human confirms before action. Sessions carried outside the
+> Cookie/Authorization headers (URL tokens) are not stripped. status/implementation
+> left for the coordinator until green.
+
 ## Summary
 
 Detect web cache deception: a path-confused URL (a static-looking suffix appended to

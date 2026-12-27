@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
+assertion_line: 578
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
@@ -13,14 +14,14 @@ expression: app.screen()
          ┃  Point            param.value q = <script> ▾               ┃         
          ┃  Recipe           none ▾                                   ┃estart   
          ┃  Max requests     40                                       ┃         
+         ┃  Delay            0 ms                                     ┃         
+         ┃  Jitter           ± 0 ms                                   ┃         
          ┃  Calibrate        on  2 control samples                    ┃         
          ┃  Shared cookies   on                                       ┃         
-         ┃  Target           http://127.0.0.1:9000  in scope          ┃         
-         ┃                                                            ┃         
-─ Ran · #┃  Changed fields are marked. The first run stays listed.    ┃─────────
+─ Ran · #┃  Target           http://127.0.0.1:9000  in scope          ┃─────────
 Result   ┃                                                            ┃         
-Request  ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃         
-Point    ┃                                                            ┃         
+Request  ┃                                                            ┃         
+Point    ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃         
 Check    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
 Recipe         none                                                             
 Max requests   40                                                               

@@ -5,40 +5,40 @@ expression: a.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #19 · proxy · 11-14 22:13 UTC                                
-   #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
-   20 GET    www.example.com  /                200  1740 │  1 GET /search?q=hexe HTTP/1.1                               
-▸  19 GET    www.example.com  /search?q=hexe   200  1703 │  2 Host: www.example.com                                     
-   18 GET    api.example.com  /static/app.js   500  1666 │  3 User-Agent: hexe-test                                     
-   17 POST   www.example.com  /api/v1/users/42 404  1629 │  4 Cookie: session=abc123                                    
-   16 GET    www.example.com  /l┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                 
-   15 GET    api.example.com  / ┃  Lenses                     Tools and pages         ┃                                 
-   14 GET    www.example.com  /s┃▸ Traffic             20     Recast                  ┃                                 
-   13 POST   www.example.com  /s┃  Held                 0     Ritual                  ┃                                 
-   12 GET    api.example.com  /a┃  Map                  0     Transmuter              ┃                                 
-   11 GET    www.example.com  /l┃  Findings             –     Scry                    ┃                                 
-   10 GET    www.example.com  / ┃  Signals              0     v HEXE's browser        ┃                                 
-    9 POST   api.example.com  /s┃  Jobs                 0     Dashboard               ┃                                 
-    8 GET    www.example.com  /s┃  Apprentice           0     Settings                ┃                                 
-    7 GET    www.example.com  /a┃                             Extensions              ┃                                 
-    6 GET    api.example.com  /l┃  Learn                                              ┃                                 
-    5 POST   www.example.com  / ┃  k Start the tutorial       Bench                   ┃                                 
- *  4 GET    www.example.com  /s┃  b Practice tasks           1 Recast               0┃───── raw  decoded  hex  render ─
- ●  3 GET    api.example.com  /s┃  w Open example project     2 Ritual               0┃                                 
-    2 GET    www.example.com  /a┃                             3 Scanner              0┃                                 
-    1 POST   www.example.com  /l┃                                                     ┃                                 
-                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                 
-                                                         │  5 <html><title>Hello</title>hi</html>                       
-                                                         │  6                                                           
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │ 101 B · 49 ms │ / find                                       
+ ← Places     Traffic │ / filter…                                             → Recast → Ritual ● mark note…   20 flows 
+ all  proxy  sockets  │   #▼ Method│Host            │Path                            Status│ Size│Type│ Took│UTC     │  
+                      │   20 GET    www.example.com  /                                  200  1740 html 50 ms 22:13:40  ▀
+ Hosts                │▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html 49 ms 22:13:39  ▀
+▸all                  │   18 GET    api.example.com  /static/app.js                     500  1666 js   48 ms 22:13:38  ▀
+                      │   17 POST   www.example.com  /api/v1/users/42                   404  1629 html 47 ms 22:13:37  ▀
+ Status               │   16 GET┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 302  1592 html 46 ms 22:13:36  ▀
+ [ ] 2xx              │   15 GET┃  Lenses                     Tools and pages         ┃ 200  1555 html 45 ms 22:13:35  ▀
+ [ ] 3xx              │   14 GET┃▸ Traffic             20     Recast                  ┃ 200  1518 html 44 ms 22:13:34  ▀
+ [ ] 4xx              │   13 POS┃  Held                 0     Ritual                  ┃ 500  1481 js   43 ms 22:13:33  ▀
+ [ ] 5xx              │   12 GET┃  Map                  0     Transmuter              ┃ 404  1444 html 42 ms 22:13:32  ▀
+                      │   11 GET┃  Findings             –     Scry                    ┃ 302  1407 html 41 ms 22:13:31  ▀
+ Marks                │   10 GET┃  Signals              0     v HEXE's browser        ┃ 200  1370 html 40 ms 22:13:30  ▀
+ [ ] ● marked         │    9 POS┃  Jobs                 0     d Messages              ┃ 200  1333 html 39 ms 22:13:29  ▀
+ [ ] with a note      │    8 GET┃  Apprentice           0     Settings                ┃ 500  1296 js   38 ms 22:13:28  ▀
+                      │    7 GET┃                             Extensions              ┃ ERR            37 ms 22:13:27  ▀
+ Hide                 │    6 GET┃  Learn                                              ┃ 302  1222 html 36 ms 22:13:26  ▀
+ [ ] static           │    5 POS┃  k Start the tutorial       Bench                   ┃ 200  1185 html 35 ms 22:13:25  ▀
+ [ ] out of scope     │ *  4 GET┃  b Practice tasks           1 Recast               0┃ 200  1148 html 34 ms 22:13:24  ▀
+                      │─ Request┃  w Open example project     2 Ritual               0┃w  decoded  pretty  hex  render ─
+                      │  1 GET /┃                             3 Scanner              0┃0 OK                             
+                      │  2 Host:┃                                                     ┃e: text/html                     
+                      │  3 User-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛gth: 38                          
+                      │  4 Cookie: session=abc123                      │  4                                             
+                      │  5                                             │  5 <html><title>Hello</title>hi</html>         
+                      │  6                                             │  6                                             
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+  Apprentice        0 │                                                │                                                
+  ○ off               │ 101 B │ / find                                 │ 101 B · 49 ms │ / find                         
  Traffic › Go to │ Intercept off                                                       letter go · Enter go · Esc close

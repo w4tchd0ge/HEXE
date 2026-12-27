@@ -30,3 +30,5 @@ mod sc8_authz;
 mod sc8_tracer;
 mod scorecard;
 mod server;
+#[path = "../../src/test_clock.rs"]
+mod test_clock;

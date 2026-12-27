@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use super::headless_tests::{fixture_with, settle, USER_CONFIG};
+use super::headless_tests::{fixture_with, lit_anchor, settle, USER_CONFIG};
 use crate::action::Action;
 use crate::app::Overlay;
 use crate::testkit::{App, RealEngine};
@@ -41,7 +41,7 @@ async fn until_moved(app: &mut App, rig: &mut RealEngine, from: (usize, usize), 
 
 /// Pumps until the shown Recast item holds `n` attempts with a response.
 async fn until_attempts(app: &mut App, rig: &mut RealEngine, n: usize) {
-    for _ in 0..50 {
+    for _ in 0..crate::testkit::engine::polls(100) {
         let p = app.state.tutorial_probe();
         if p.tool.attempts == Some(n) && p.tool.response.is_some() {
             return;
@@ -63,7 +63,7 @@ fn retype(app: &mut App, from: &str, to: &str) {
         .view_mut(active)
         .and_then(|t| t.sources_mut())
         .and_then(|s| s.insertion_host())
-        .is_some_and(|ed| {
+        .is_some_and(|(_, ed)| {
             let i = ed
                 .message()
                 .as_bytes()
@@ -335,6 +335,103 @@ async fn take_me_back_and_show_me_recover_the_check_list() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+/// With the real checks: the list opens on the check the step names, so
+/// one `Enter` runs it. Another row, run by key or by click, is refused
+/// before anything is sent; the lit row has not moved and has the highlight
+/// again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_enter_runs_the_named_check_after_a_refused_key_and_click() {
+    let (mut app, mut rig) = fixture_with(80, 24, None).await;
+    let ci = on_the_scan_step(&mut app, &mut rig).await;
+    let tasks = |app: &App| app.state.tutorial_probe().tool.tasks.unwrap_or(0);
+    let before = tasks(&app);
+    let Some(lit) = lit_anchor(&app) else {
+        panic!("no lit row\n{}", app.screen());
+    };
+    for by in ["key", "click"] {
+        if by == "key" {
+            app.keys("up enter");
+        } else {
+            let other = app.hits().lowered().find_map(|(r, t)| {
+                let row = matches!(t, crate::hit::HitTarget::MenuRow { .. });
+                (row && r.y != lit.y).then_some(r)
+            });
+            let other = other.unwrap_or_else(|| panic!("one row\n{}", app.screen()));
+            app.click(other.x + 2, other.y);
+        }
+        settle(&mut app, &mut rig).await;
+        let screen = app.screen();
+        assert!(menu_open(&app), "{by}: the list stays\n{screen}");
+        assert!(screen.contains("Not that one"), "{by}\n{screen}");
+        assert_eq!(tasks(&app), before, "{by}: nothing was sent\n{screen}");
+        assert_eq!(lit_anchor(&app), Some(lit), "{by}: it moved\n{screen}");
+    }
+    app.keys("enter");
+    settle(&mut app, &mut rig).await;
+    until_scanned(&mut app, &mut rig, ci).await;
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// QA-MENU-1: where the arrow keys moved the page, a click on the lit row
+/// runs that row. The press moved the page, and the release met the row that
+/// had come under the pointer: another check, which the step refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_click_runs_the_named_check_where_the_arrow_keys_moved_the_page() {
+    let (mut app, mut rig) = fixture_with(80, 24, None).await;
+    let ci = on_the_scan_step(&mut app, &mut rig).await;
+    let opened = lit_anchor(&app);
+    let mut keys = 0;
+    while keys < 10 || lit_anchor(&app) == opened {
+        keys += 1;
+        assert!(keys < 30, "the page never moves\n{}", app.screen());
+        app.keys("up");
+    }
+    let Some(lit) = lit_anchor(&app) else {
+        panic!("the lit row left the page\n{}", app.screen());
+    };
+    app.click(lit.x + 2, lit.y);
+    settle(&mut app, &mut rig).await;
+    until_scanned(&mut app, &mut rig, ci).await;
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// `Not that one … Run the lit row` is about the open list: once it is
+/// closed there is no lit row, and the line goes with it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closing_the_list_ends_the_line_about_the_refused_check() {
+    let (mut app, mut rig) = fixture_with(80, 24, None).await;
+    on_the_scan_step(&mut app, &mut rig).await;
+    app.keys("up enter");
+    settle(&mut app, &mut rig).await;
+    assert!(app.screen().contains("Not that one"), "{}", app.screen());
+    app.keys("esc");
+    settle(&mut app, &mut rig).await;
+    let screen = app.screen();
+    assert!(!menu_open(&app), "{screen}");
+    assert!(!screen.contains("Not that one"), "{screen}");
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// `[ Skip ]` and `Esc leave`, clicked over the open list of checks: the
+/// chapter's insertion mode ends, and its list goes with it (it stayed, over
+/// the next chapter or the app).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn skip_and_leave_close_the_list_of_checks() {
+    for cmd in [TutorialCmd::Skip, TutorialCmd::Leave] {
+        let (mut app, mut rig) = fixture_with(80, 24, None).await;
+        on_the_scan_step(&mut app, &mut rig).await;
+        assert!(menu_open(&app), "{}", app.screen());
+        let button = crate::hit::HitTarget::Button(Box::new(Action::Tutorial(cmd)));
+        let (x, y) = app.find(|t| *t == button);
+        app.click(x, y);
+        settle(&mut app, &mut rig).await;
+        let screen = app.screen();
+        assert!(app.state.overlay.is_none(), "{cmd:?}\n{screen}");
+        assert!(app.state.insertion.is_none(), "{cmd:?}\n{screen}");
+        rig.shutdown(Duration::from_secs(3)).await;
+    }
+}
+
 /// QA-2056: a gutter drag and the resize keys during the tutorial (any
 /// chapter) and in the example project after it leave the user's
 /// `config.toml` byte for byte as it was; the layout applies for the
@@ -399,7 +496,7 @@ async fn a_layout_change_in_the_tutorial_never_writes_the_users_config() {
     drag(&mut app, -4);
     settle(&mut app, &mut rig).await;
     let mut written = false;
-    for _ in 0..30 {
+    for _ in 0..crate::testkit::engine::polls(100) {
         app.pump(&mut rig, Duration::from_millis(100)).await;
         if sum(&file) != before {
             written = true;

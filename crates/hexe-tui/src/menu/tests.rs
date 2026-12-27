@@ -14,6 +14,7 @@ use crate::config::{ClipboardBackend, ClipboardConfig};
 use crate::editor::{EditorOptions, EditorOutcome, Rejection};
 use crate::keymap::{KeyChord, Keymap, Mods};
 use crate::testkit::{assert_screen, App};
+use crate::tools::proxy::actions::InterceptCmd;
 use crate::tools::tab::TabId;
 use crate::tools::{AppRequest, ToolId};
 
@@ -59,7 +60,29 @@ pub(crate) fn assert_in_palette(menu: &Menu) {
         if matches!(a, Action::HookToggle { .. }) {
             continue;
         }
+        // Held's rows carry the message or the kind they are about; the
+        // palette's Forward, Drop and the rest act on the one shown.
+        if matches!(
+            a,
+            Action::Intercept(
+                InterceptCmd::ForwardItem(_)
+                    | InterceptCmd::DropItem(_)
+                    | InterceptCmd::ForwardAllUpto(_)
+                    | InterceptCmd::ForwardKindUpto { .. }
+                    | InterceptCmd::DropKindUpto { .. }
+                    | InterceptCmd::LetPassOf { .. }
+                    | InterceptCmd::StopResponseOf { .. }
+                    | InterceptCmd::DiscardItem(_)
+            )
+        ) {
+            continue;
+        }
         if matches!(a, Action::PluginMenuItem { .. }) {
+            continue;
+        }
+        // The view rows of a message viewer's menu: its own tabs, a runtime
+        // payload (the pane's side); any click on a loaded message has them.
+        if matches!(a, Action::MessageView { .. }) {
             continue;
         }
         // A plugin view's action (TV4): a runtime payload (the tab and the
@@ -98,6 +121,23 @@ pub(crate) fn assert_in_palette(menu: &Menu) {
         if matches!(a, Action::RecastSetMethod(_)) {
             continue;
         }
+        // A point's own "Remove this point" row (playtest K2): the mouse form
+        // carrying the point's index, like the other `mouse.*` affordances;
+        // the outline removes the selected point with Delete/Backspace
+        // (`tools::ritual::page`) and the palette clears them all
+        // (`ritual.clear_points`).
+        if matches!(
+            a,
+            Action::Ritual(crate::tools::ritual::actions::RitualCmd::RemovePoint(_))
+        ) {
+            continue;
+        }
+        // A message pane's view rows name their own pane; each is still the
+        // palette's view action, as the trees say it (`view_tabs`).
+        let a = match a {
+            Action::MessageView { view, .. } => Action::View(view),
+            other => other,
+        };
         assert!(all.contains(&a), "{a:?} is not a palette action");
         assert!(a.is_bindable(), "{a:?}");
     }
@@ -1213,14 +1253,14 @@ fn a_refresh_keeps_the_pointer_row_and_new_rows_need_a_second_look() {
     let mut m = rows(false);
     m.at_pointer(ratatui::layout::Position::new(10, 10));
     assert_eq!(m.under_pointer, Some(0));
-    m.note_drawn(&[(10, 0), (11, 1)]);
+    m.note_drawn(&[(0, 10, 0), (0, 11, 1)]);
     // A scroll-like redraw without a refresh marks nothing.
-    m.note_drawn(&[(10, 1)]);
-    m.note_drawn(&[(10, 0), (11, 1)]);
+    m.note_drawn(&[(0, 10, 1)]);
+    m.note_drawn(&[(0, 10, 0), (0, 11, 1)]);
     let release = |m: &mut Menu, row: usize| m.handle(&Action::ActivateMenuRow { level: 0, row });
     assert!(m.refresh(rows(true)));
     assert_eq!(m.under_pointer, Some(2), "follows Copy");
-    m.note_drawn(&[(8, 0), (9, 1), (10, 2), (11, 3)]);
+    m.note_drawn(&[(0, 8, 0), (0, 9, 1), (0, 10, 2), (0, 11, 3)]);
     // Copy and Paste stayed where they were: they run.
     assert_eq!(release(&mut m, 2), Outcome::Run(Action::Copy));
     let mut m2 = m.clone();
@@ -1238,6 +1278,43 @@ fn a_refresh_keeps_the_pointer_row_and_new_rows_need_a_second_look() {
     // click runs it (with hover off no motion ever arrives).
     m3.expire_unseen();
     assert_eq!(release(&mut m3, 0), Outcome::Run(Action::Cut));
+}
+
+/// QA-MENU-3: the same in an open submenu (a service's `Run` list, whose
+/// rows start tools): a tool found while it is open takes the row the user
+/// aimed at. The frame that first shows a submenu marks nothing.
+#[test]
+fn a_new_row_in_an_open_submenu_needs_a_second_look() {
+    let menu = |tools: &[(&str, Action)]| {
+        let rows = tools
+            .iter()
+            .map(|(label, run)| Item::new(run.clone()).label(*label).into())
+            .collect();
+        Menu::new(vec![Submenu::new("Run", rows).into()])
+    };
+    let ffuf = ("ffuf", Action::Copy);
+    let nmap = ("nmap", Action::Cut);
+    let release = |m: &mut Menu, row: usize| m.handle(&Action::ActivateMenuRow { level: 1, row });
+    let mut m = menu(std::slice::from_ref(&ffuf));
+    m.note_drawn(&[(0, 5, 0)]);
+    assert!(m.open_submenu("Run"));
+    m.note_drawn(&[(0, 5, 0), (1, 5, 0)]);
+    assert!(m.refresh(menu(&[nmap, ffuf.clone()])));
+    m.note_drawn(&[(0, 5, 0), (1, 5, 0), (1, 6, 1)]);
+    let toast = Outcome::Toast(MENU_CHANGED_TOAST.to_owned());
+    let mut hovered = m.clone();
+    assert_eq!(release(&mut m, 0), toast, "nmap took ffuf's cell");
+    assert_eq!(release(&mut m, 0), Outcome::Run(Action::Cut));
+    hovered.hover(1, 0);
+    assert_eq!(release(&mut hovered, 0), Outcome::Run(Action::Cut));
+    // A list that opens in the very frame of a refresh was not there to aim
+    // at: its rows run at once.
+    let mut m = menu(std::slice::from_ref(&ffuf));
+    m.note_drawn(&[(0, 5, 0)]);
+    assert!(m.refresh(menu(&[ffuf, ("nuclei", Action::Undo)])));
+    assert!(m.open_submenu("Run"));
+    m.note_drawn(&[(0, 5, 0), (1, 5, 0), (1, 6, 1)]);
+    assert_eq!(release(&mut m, 1), Outcome::Run(Action::Undo));
 }
 
 /// UA2 (MAP-02): `open_submenu` opens a root submenu by its label; a
@@ -1291,10 +1368,10 @@ fn the_unseen_window_runs_on_the_input_clock() {
     let t0 = std::time::Instant::now();
     let mut m = rows(false);
     m.at_pointer(ratatui::layout::Position::new(10, 10));
-    m.note_drawn(&[(10, 0)]);
+    m.note_drawn(&[(0, 10, 0)]);
     m.clock = Some(t0);
     assert!(m.refresh(rows(true)));
-    m.note_drawn(&[(9, 0), (10, 1)]);
+    m.note_drawn(&[(0, 9, 0), (0, 10, 1)]);
     let release = |m: &mut Menu, row: usize| m.handle(&Action::ActivateMenuRow { level: 0, row });
     let mut late = m.clone();
     // Real time may pass; the input clock has not moved.

@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use super::{EntryTimings, HistoryId, HistoryOutcome, MimeKind, ToolSource};
 use crate::http::{BodyKind, HttpMessage};
 use crate::net::{Target, Timings};
-use crate::proxy::{ExchangeOutcome, ProxyErrorEvent, ProxyExchange};
+use crate::proxy::{ExchangeOutcome, ProxyErrorEvent, ProxyExchange, WireFacts};
 
 /// Longest `<title>` kept, in characters.
 pub const TITLE_MAX_CHARS: usize = 200;
@@ -60,6 +60,8 @@ pub struct NewEntry {
     pub request_original: Option<HttpMessage>,
     /// The ids of the rules that changed it, in order.
     pub rewritten_by: Vec<String>,
+    /// What happened on the wire that the messages do not show.
+    pub wire: WireFacts,
 }
 
 impl NewEntry {
@@ -90,6 +92,7 @@ impl NewEntry {
             listener_port: None,
             request_original: None,
             rewritten_by: Vec::new(),
+            wire: WireFacts::default(),
         }
     }
 
@@ -122,6 +125,7 @@ impl NewEntry {
             listener_port: x.listener_port,
             request_original: x.request_original,
             rewritten_by: x.rewritten_by,
+            wire: x.wire,
         }
     }
 
@@ -138,7 +142,8 @@ impl NewEntry {
         }
     }
 
-    /// A failed proxy exchange, if the error event carries a request and a
+    /// A failed proxy exchange with whatever was received of its response
+    /// (marked cut), if the error event carries a request and a
     /// target (connection-level failures without a request are not history).
     /// `now` stands in for the start time, which the event does not carry.
     pub fn from_proxy_error(e: ProxyErrorEvent, now: SystemTime) -> Option<Self> {
@@ -153,17 +158,18 @@ impl NewEntry {
             client_addr: e.client_addr,
             target,
             request,
-            response: None,
+            response_truncated: e.response.is_some(),
+            response: e.response,
             outcome: HistoryOutcome::Failed,
             error: Some(format!("{}: {}", e.kind.as_str(), e.message)),
-            request_truncated: false,
-            response_truncated: false,
+            request_truncated: e.request_truncated,
             parent_id: None,
             origin_ref: None,
             session_id: None,
             listener_port: None,
             request_original: None,
             rewritten_by: Vec::new(),
+            wire: e.wire,
         })
     }
 }

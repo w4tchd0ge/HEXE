@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
+assertion_line: 1007
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
-▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓tual    Group…  Cast Settings  + New 
- / search tabs                      │─ Req┃  ↻   Cast request          Ctrl+Space ┃esponse ─────────────────────────────
- 1 tab · a.test                     │  1 G┃      Change method             GET  ▸ ┃                                     
-▸ 1 GET    /a?q=1                   │  2 H┃───────────────────────────────────────┃                                     
-                                    │  3 C┃  ↦   Send to Recast            Ctrl+R ┃                                     
-                                    │  4  ┃  ↦   Send to Ritual             Alt+I ┃                                     
-                                    │  5  ┃  ↦   Send to Transmuter   Alt+Shift+D ┃                                     
-                                    │     ┃      Quick Cast…                      ┃                                     
-                                    │     ┃      Selection                      ▸ ┃                                     
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                           │ Reca┃  ↻   Cast request          Ctrl+Space ┃                                     
+                                    │   ▶ ┃      Change method             GET  ▸ ┃        Group…  Cast Settings  + New 
+ / search tabs                      │─ Req┃───────────────────────────────────────┃esponse ─────────────────────────────
+ 1 tab · a.test                     │  1 G┃  ↦   Send to Recast            Ctrl+R ┃                                     
+▸ 1 GET    /a?q=1                   │  2 H┃  ↦   Send to Ritual             Alt+I ┃                                     
+                                    │  3 C┃  ↦   Send to Transmuter   Alt+Shift+D ┃                                     
+                                    │  4  ┃      Quick Cast…                      ┃                                     
+                                    │  5  ┃      Selection                      ▸ ┃                                     
                                     │     ┃  ↦   Send to Scry                     ┃                                     
                                     │     ┃      Create finding from this   Alt+F ┃                                     
                                     │     ┃      Add as evidence to…              ┃                                     
@@ -23,17 +22,19 @@ expression: app.screen()
                                     │     ┃  □   Copy                      Ctrl+C ┃                                     
                                     │     ┃  ▣   Paste                     Ctrl+V ┃                                     
                                     │     ┃      Select all                Ctrl+A ┃                                     
-                                    │     ┃      Expand selection    Ctrl+Shift+↑ ┃          No response yet            
-                                    │     ┃  −   Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓uest   
+                                    │     ┃      Expand selection    Ctrl+Shift+↑ ┃                                     
+                                    │     ┃  −   Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       
                                     │     ┃▸     Convert selection              ▸ ┃┃▸ URL-decode                ┃       
-                                    │     ┃      Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃       
+                                    │     ┃      Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃uest   
                                     │     ┃───────────────────────────────────────┃┃  Base64-decode             ┃       
                                     │     ┃  □   Copy URL                         ┃┃  Base64-encode             ┃       
                                     │     ┃  □   Copy as curl command             ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       
                                     │     ┃  □   Copy as HTTP request             ┃                                     
+                                    │     ┃      Save request to file…            ┃                                     
                                     │     ┃───────────────────────────────────────┃                                     
                                     │     ┃  ↓   Save to file                   ▸ ┃                                     
                                     │     ┃───────────────────────────────────────┃                                     
+                                    │     ┃      Pretty view                      ┃                                     
                                     │     ┃    ✓ Line wrap                  Alt+Z ┃                                     
                                     │     ┃    ✓ Line numbers               Alt+L ┃                                     
                                     │     ┃───────────────────────────────────────┃                                     

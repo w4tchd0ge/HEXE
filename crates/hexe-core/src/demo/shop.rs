@@ -16,8 +16,10 @@
 //! 4. `GET /api/v1/users/{id}` returns other customers' records without an
 //!    authorisation check ([`FOREIGN_ACCOUNT_MARKERS`]).
 //!
-//! Nothing else is meant to be wrong: every other value placed in a page is
-//! HTML-escaped and every JSON string is serialised by `serde_json`.
+//! The routes of the full example project ([`annex`]) plant more, each
+//! listed there. Nothing else is meant to be wrong: every other value placed
+//! in a page is HTML-escaped and every JSON string is serialised by
+//! `serde_json`.
 
 use std::collections::VecDeque;
 
@@ -25,6 +27,11 @@ use serde_json::{json, Value};
 
 use crate::http::HttpMessage;
 use crate::net::h1;
+
+mod annex;
+
+/// The support chat's address: the server answers its WebSocket upgrade.
+pub const SUPPORT_SOCKET: &[u8] = b"/ws/support";
 
 /// The shop's `Server` header.
 pub const SERVER: &str = "shopd/2.4";
@@ -237,6 +244,8 @@ fn reason(status: u16) -> &'static str {
         100 => "Continue",
         200 => "OK",
         201 => "Created",
+        202 => "Accepted",
+        301 => "Moved Permanently",
         302 => "Found",
         400 => "Bad Request",
         401 => "Unauthorized",
@@ -244,8 +253,13 @@ fn reason(status: u16) -> &'static str {
         404 => "Not Found",
         405 => "Method Not Allowed",
         408 => "Request Timeout",
+        409 => "Conflict",
+        410 => "Gone",
         413 => "Content Too Large",
+        415 => "Unsupported Media Type",
         421 => "Misdirected Request",
+        422 => "Unprocessable Content",
+        426 => "Upgrade Required",
         431 => "Request Header Fields Too Large",
         500 => "Internal Server Error",
         501 => "Not Implemented",
@@ -439,6 +453,22 @@ pub fn respond(msg: &HttpMessage, state: &mut ShopState, port: u16) -> Response 
     route(&req, state)
 }
 
+/// What the support chat answers to one message.
+pub(super) fn chat_answer(message: &[u8]) -> String {
+    let v: Value = serde_json::from_slice(message).unwrap_or(Value::Null);
+    let text = v.get("text").and_then(Value::as_str).unwrap_or("");
+    match v.get("type").and_then(Value::as_str) {
+        Some("hello") => json!({ "type": "hello", "agent": "Example Bot", "queue": 0 }),
+        Some("bye") => json!({ "type": "bye", "ticket": "T-0042" }),
+        Some("message") if text.contains("ORD-") => {
+            json!({ "type": "message", "text": "It left the warehouse yesterday." })
+        }
+        Some("message") => json!({ "type": "message", "text": "Somebody will write to you." }),
+        _ => json!({ "type": "error", "text": "say hello first" }),
+    }
+    .to_string()
+}
+
 fn misdirected(own: &str) -> Response {
     Response::page(
         421,
@@ -516,7 +546,7 @@ fn route(req: &Req<'_>, state: &mut ShopState) -> Response {
             if let Some(id) = p.strip_prefix(b"/api/v1/users/") {
                 return user(m, id, req);
             }
-            not_found()
+            annex::route(req, state).unwrap_or_else(not_found)
         }
     }
 }

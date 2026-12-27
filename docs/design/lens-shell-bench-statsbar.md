@@ -182,9 +182,9 @@ following points replace the ones above.
   (`ctrl+r`, already global) sends the evidence request. Intercept and held
   keep `ctrl+t` and `ctrl+shift+i` / `alt+shift+i`.
 - **Empty menu.** `No findings yet`, then `Passive checks read proxied
-  traffic in scope; for an active scan press {insertion.toggle} on a
-  request, then pick a check.` with the live key. When `[scanner] passive`
-  is off, the line says so instead.
+  traffic in scope and its Referers; for an active scan press
+  {insertion.toggle} on a request, then pick a check.` with the live key.
+  When `[scanner] passive` is off, the line says so instead.
 - **Clock.** `time`'s `local-offset` feature (the crate is already in the
   tree) reads the offset once in `main()` before the tokio runtime is
   built. Failing that, the clock reads `HH:MM UTC`.

@@ -4,8 +4,8 @@ expression: app.styled_at(depth)
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
- Traffic ▾ proxy ▾   / filter…           2xx 3xx 4xx 5xx  static scope ● assets
-    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-23 key@surface b | 23-41 text_disabled@surface | 41-71 text_muted@surface | 71-79 key@surface br | 79-80 @surface
+ Traffic ▾ proxy ▾   / filter…       2xx  3xx  4xx  5xx   static  scope● assets
+    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-23 key@surface b | 23-37 text_disabled@surface | 37-71 text_muted@surface | 71-79 key@surface br | 79-80 @surface
 
 
 
@@ -14,14 +14,14 @@ expression: app.styled_at(depth)
 
                                  No traffic yet
     · 33-47 text b
-                      Point your browser at 127.0.0.1:8080
-    · 22-58 text_muted
-              Get the CA certificate at http://127.0.0.1:8080/cert
-    · 14-66 text_muted
-                            Ctrl+T toggles intercept
-    · 28-34 key b | 35-52 text_muted
-                  Select a row · . pivots to every next action
-    · 18-32 text_muted | 33-34 key b | 35-62 text_muted
+                             [ Open HEXE's browser ]
+    · 29-52 accent b
+                       or point your own at 127.0.0.1:8080
+    · 23-58 text_muted
+                     certificate: http://127.0.0.1:8080/cert
+    · 21-60 text_muted
+                            CA file: not created yet
+    · 28-52 text_muted
 
 
 

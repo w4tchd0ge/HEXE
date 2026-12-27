@@ -78,7 +78,7 @@ pub(super) fn ctx(c: Context) -> ContextName {
 
 /// FNV-1a over `bytes` (a short stable name for a key holding target
 /// text).
-pub(super) fn fnv(bytes: &[u8]) -> u64 {
+pub(crate) fn fnv(bytes: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in bytes {
         h ^= u64::from(*b);
@@ -1254,6 +1254,11 @@ impl<'a> Placer<'a> {
             Some(id) => self.nodes.place_as(self.map, rect, id, target),
             None => self.map.push(rect, target),
         }
+    }
+
+    /// Records a one-line text field drawn in `rect`.
+    pub(crate) fn text_field(&mut self, rect: Rect) {
+        self.map.text_field(rect);
     }
 
     /// Places the regions pushed since `from` (a [`HitMap::mark`]) as

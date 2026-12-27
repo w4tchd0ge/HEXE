@@ -1,7 +1,7 @@
 ---
 id: referer-leakage
 title: Cross-Origin Referer Carrying Observed Tokens
-status: proposed
+status: built
 kind: passive
 vulnerability_class: referer-token-leakage
 taxonomy:
@@ -12,7 +12,7 @@ taxonomy:
 contexts: [exchange-pair]
 detection: [header-analysis]
 engine_requirements: [G8]
-implementation: null
+implementation: crates/hexe-core/src/scanner/passive/builtins/referer_leakage.rs
 ---
 
 ## Summary
@@ -24,9 +24,9 @@ server. Pure observation: the check correlates stored exchanges and sends nothin
 
 ## Preconditions
 
-- At least two observed in-scope exchanges: one whose URL carried a token-shaped
-  value, and a later request whose `Referer` names that URL and whose target origin
-  differs (G8 pair/referrer context from the stored rows).
+- One observed request whose `Referer` is a page in scope (see As built; the plan asked
+  for two exchanges: one whose URL carried a token-shaped value, and a later request whose `Referer` names that URL and whose target origin
+  differs, G8 pair/referrer context from the stored rows).
 - Passive only.
 
 ## Detection strategy
@@ -50,13 +50,67 @@ referrers are same-origin.
 Referrer scheme/origin unknown, heads truncated, or the earlier token-bearing
 exchange has been garbage-collected from history.
 
+### As built (SR8)
+
+Judged from one request: its `Referer` names another host and has a query parameter
+that is named like a credential and looks random, is named like a password, or holds a
+JWT. No earlier exchange is needed, because the `Referer` shows the whole URL. A bare
+`token` is tentative. Values made of words (`building-reliable-systems`) do not
+count. Another port or
+scheme on the same host is not reported. `credentials-in-url` skips what is reported
+here, so a leak is one issue, and reports the rest (past 16 parameters, short values).
+
+**The page must be in scope** (SCANNER-1). The check asks the scope about the page the
+`Referer` names and stays quiet when it is outside. `credentials-in-url` does not read
+such a `Referer` either.
+
+**The receiving host may be out of scope** (SR8.a, user decision 2026-12-23). This check
+declares that it reads such a row (`Native::reads_third_party`); no other check does and
+the plugin API has no way to. The runner (`Core::leaking_page`) opens a row to a host out
+of scope only when it is proxied and its first `Referer` is an absolute URL in scope; a
+missing, relative or unreadable one is no match. It then hands this check alone the
+request, without the response.
+
+**What counts as a third party** (technical choice, 2026-12-24). The scope covers neither
+the receiving host as a whole (`Scope::host_in_scope`) nor the one service the row went to,
+its scheme, host and port (`Scope::service_in_scope`). So a path excluded from a service in
+scope is no third party's and stays unread, whatever other rules say about the host's other
+ports and protocols. An excluded host does count as a receiver, and so does an excluded port
+or protocol: the site map writes an excluded host as an exclude for its scheme and port.
+
+Such an issue is filed under the page's scheme, host and port; its item is the receiver
+and the parameter, so a repeated leak is one issue. The title names the receiver first, with
+its port when that is not the usual one (`Referer leaked to cdn.other.test: api_key`). The
+page or a link chose the parameter's name, so title and detail show at most 64 characters of
+it. The evidence points at the name in the stored row.
+
+**A page is listed with at most 32 of them** (`MAX_THIRD_PARTY_PER_PAGE`). Further hosts and
+parameters are counted on one more issue, `Referer leaked to further hosts: counted, not
+listed`. A receiver picks its own host names and could otherwise fill the issue book, which
+drops its oldest passive issues when it is full.
+
+The issue carries the tag `third-party-receiver`, and nothing sends that request from it. Its
+menus list Send to Recast and Send to Ritual disabled with the reason (a missing row would
+come back as a pivot of the request), the keys and the palette answer with the same reason,
+the message node has no send action, and the findings menu refuses. A finding made from it
+holds a note naming the row instead of a copy of the exchange. Open the row in Traffic and it
+is a recorded request like any other.
+
+**Limit:** the row has to be recorded. With out-of-scope pass-through on, HTTPS to other
+hosts is tunnelled and there is nothing to read. Of the leaks to a third party, only the
+values this check accepts are reported (`credentials-in-url` does not read these rows).
+Out of scope is what was true when the row was read: after a change of the scope the entry
+stays, and the same leak seen again can be listed a second time, filed the other way round
+(SR8.c).
+
 ## Probe contract
 
 Not applicable. This passive check sends no probes and modifies no traffic.
 
 ## Safety and limitations
 
-- Zero target egress; dedup per host pair.
+- Zero target egress; one issue per host pair and parameter, at most 32 per page for third
+  parties. The scope is not changed and no host or target is added for a third party.
 - Redaction: token values are masked; only the fact of leakage and the origins are
   recorded.
 - False positives: referrers that carry public, non-token query values — the

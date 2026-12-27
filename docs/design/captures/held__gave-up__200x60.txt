@@ -1,0 +1,60 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept on │ held 4                                                               0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                      Held │ http://example.com
+                                    │─ GET /api/poll · 3 · example.com ───────────────────────────────│   → Recast    [ Discard the edit ]  the browser gave up waiting
+ Stopped                     oldest │ [ Forward these 2 ]  Let this kind pass  wider ▾  [ Drop 2 ]    │━ ▸ Request · edit kept ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+▸•GET  /api/poll          2     30s │                                                                 │  1▎XGET /api/poll?t=1 HTTP/1.1
+  GET  /api/cart                45s │▸•GET  /api/poll?t=1                                     gave up │  2 Host: example.com
+                                    │  GET  /api/poll?t=3                                         30s │  3 User-Agent: hexe-test
+                                    │  GET  /api/poll?t=4                                         22s │  4
+                                    │                                                                 │  5
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+                                    │                                                                 │
+ Passes by itself            so far │                                                                 │
+ [x] static files                   │                                                                 │
+ [x] responses                      │                                                                 │
+ [x] sockets                        │                                                                 │
+ [ ] anything new                   │                                                                 │
+                                    │                                                                 │
+ [ Forward all 3 ]                  │                                                                 │
+                                    │                                                                 │
+  Apprentice                      0 │                                                                 │ 73 B │ / find
+  ○ off                             │                                                                 │ 1 change · line 1  (nothing) → X                                              Show before  Undo
+ Message │ Intercept on · 4 pending  Ln 1, Col 2 · offset 1   No body · CRLF   ^Space forward · ^D drop · ^R recast · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

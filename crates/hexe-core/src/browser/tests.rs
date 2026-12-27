@@ -1243,7 +1243,17 @@ async fn b_hexglass_menu_connects_and_a_page_is_refused() {
         None,
     )
     .await;
-    tokio::time::sleep(Duration::from_secs(3)).await;
+    // The page has loaded and its script has run once both are in: its own
+    // request and the refusal of its WebSocket.
+    let mut xs = h.exchanges();
+    for _ in 0..crate::test_clock::polls(50) {
+        let refused = bridge.counters().refused_upgrade.load(Ordering::Relaxed);
+        if refused >= 1 && xs.iter().any(|x| x.target.port == origin.port()) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        xs.extend(h.exchanges());
+    }
     cdp.close().await;
     let c = bridge.counters();
     let n = |a: &std::sync::atomic::AtomicU64| a.load(Ordering::Relaxed);
@@ -1278,7 +1288,6 @@ async fn b_hexglass_menu_connects_and_a_page_is_refused() {
     assert_eq!(n(&c.refused_auth), 0);
     // The page itself, on another loopback port, still came through the
     // listener: only the bridge's port is bypassed.
-    let xs = h.exchanges();
     assert!(
         xs.iter().any(|x| x.target.port == origin.port()),
         "the page was proxied: {:?}",

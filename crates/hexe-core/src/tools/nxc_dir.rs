@@ -32,6 +32,9 @@
 //!   control character, an empty or an overlong one is refused; rows over
 //!   the cap are cut. Anything refused or cut makes the listing
 //!   [`Outcome::Partial`], so nothing is marked gone because of it;
+//! - a line inside the table that is no row of this run (what follows a
+//!   line break in a name) makes the listing partial too: only output HEXE
+//!   understood whole may mark an entry gone;
 //! - no table and no error line is a failed listing, never an empty
 //!   folder;
 //! - trailing spaces of a name are lost (the path is nxc's padded last
@@ -40,7 +43,7 @@
 use super::command::CommandSpec;
 use super::discovery::Discovery;
 use super::error::ToolError;
-use super::nxc::{split_prefix, strip_ansi};
+use super::nxc::{split_prefix, split_prefix_for, strip_ansi};
 use super::target::ToolTarget;
 use super::{HostOs, Tool, ToolOptions, ToolResult};
 use crate::rtree::{valid_segment, Entry, EntryKind, Filed, Listing, Outcome, RootKind};
@@ -259,12 +262,13 @@ pub fn parse_nxc_dir(
             break;
         }
         let line = strip_ansi(raw.trim_end_matches('\r'));
-        let Some(p) = split_prefix(&line) else {
+        let ours = split_prefix(&line).filter(|p| p.host == ask.host && p.port == ask.port);
+        let Some(p) = ours else {
+            // RT4: inside the table every line is one of nxc's own rows.
+            // Any other is the rest of a name with a line break.
+            cut |= table && !line.trim().is_empty();
             continue;
         };
-        if p.host != ask.host || p.port != ask.port {
-            continue;
-        }
         let msg = p.msg;
         if msg.starts_with("[-]") {
             // A failure of the login or of the listing; nxc's other `[-]`
@@ -286,7 +290,8 @@ pub fn parse_nxc_dir(
             continue;
         }
         match row(msg, &prefix, limits.max_name) {
-            Row::No | Row::Skip => {}
+            Row::Skip => {}
+            Row::No => cut = true,
             Row::Refused => out.refused = out.refused.saturating_add(1),
             Row::Entry(e) => {
                 if out.entries.len() >= limits.max_entries {
@@ -360,20 +365,50 @@ impl Tool for NxcDir {
     }
 }
 
-/// Why a `--get-file` run did not produce its file, read from nxc's
-/// output for `host:port`: the `STATUS_…` code of its last `[-]` line.
-pub fn nxc_get_failure(output: &[u8], host: &str, port: u16) -> Option<String> {
-    let text = String::from_utf8_lossy(output.get(..output.len().min(1 << 20)).unwrap_or_default());
-    text.lines()
-        .rev()
-        .take(10_000)
-        .filter_map(|raw| {
-            let line = strip_ansi(raw.trim_end_matches('\r'));
-            let p = split_prefix(&line)?;
-            (p.host == host && p.port == port && p.msg.starts_with("[-]"))
-                .then(|| fail_status(p.msg).unwrap_or("error").to_owned())
+/// The last `[-]` line of nxc's `proto` output for `host:port` that `keep`
+/// takes, in words: its `STATUS_…` code, else (NFS, FTP) its text, cut.
+fn last_failure(
+    output: &[u8],
+    proto: &str,
+    (host, port): (&str, u16),
+    keep: impl Fn(&str) -> bool,
+) -> Option<String> {
+    let tail = output.len().saturating_sub(1 << 20);
+    let text = String::from_utf8_lossy(output.get(tail..).unwrap_or_default());
+    let found = text.lines().rev().take(10_000).find_map(|raw| {
+        let line = strip_ansi(raw.trim_end_matches('\r'));
+        let p = split_prefix_for(&line, proto)?;
+        // An NFS line carries the port nxc ended on, not the row's.
+        let ours = p.host == host && (p.port == port || proto == "nfs");
+        let msg = p.msg.strip_prefix("[-]").filter(|m| ours && keep(m))?;
+        Some(match fail_status(msg) {
+            Some(s) => s.to_owned(),
+            None if proto == "smb" => "error".to_owned(),
+            None => msg
+                .trim()
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(160)
+                .collect(),
         })
-        .next()
+    });
+    found
+}
+
+/// Why a download run did not produce its file, read from nxc's `proto`
+/// output for `host:port`: its last `[-]` line.
+pub fn nxc_get_failure(output: &[u8], proto: &str, host: &str, port: u16) -> Option<String> {
+    last_failure(output, proto, (host, port), |_| true)
+}
+
+/// Why the transfer of a file broke off, when nxc said so although it left
+/// a file: a `[-]` line with a status or that speaks of an error (its other
+/// `[-]` notes say nothing about the transfer).
+pub fn nxc_transfer_failure(output: &[u8], proto: &str, host: &str, port: u16) -> Option<String> {
+    last_failure(output, proto, (host, port), |m| {
+        let low = m.to_ascii_lowercase();
+        fail_status(m).is_some() || low.contains("error") || low.contains("fail")
+    })
 }
 
 #[cfg(test)]
@@ -503,6 +538,17 @@ mod tests {
         assert_eq!(l.entries[1].mtime, Some(1_797_213_609));
         // 2026-12-07 02:00:09 UTC (a space-padded day).
         assert_eq!(l.entries[2].mtime, Some(1_797_213_609 - 7 * 86_400));
+    }
+
+    /// RT4: a listing is complete only when every line of the table was
+    /// understood; the rest of a name with a line break is not.
+    #[test]
+    fn a_line_break_in_a_name_makes_the_listing_partial() {
+        for tail in ["rest of the name", "SMB  127.0.0.9  445  X  drw-"] {
+            let rows = [nxc_row(&[], &file(&format!("a\n{tail}"), 1), DATE)];
+            let l = parse_nxc_dir(&table(&[], &rows), &ask(&[]), &NxcDirLimits::default()).unwrap();
+            assert_eq!(l.outcome, Outcome::Partial, "{tail}");
+        }
     }
 
     #[test]
@@ -640,10 +686,24 @@ mod tests {
             pfx("127.0.0.9")
         );
         assert_eq!(
-            nxc_get_failure(out.as_bytes(), HOST, 445).as_deref(),
+            nxc_get_failure(out.as_bytes(), "smb", HOST, 445).as_deref(),
             Some("STATUS_SHARING_VIOLATION")
         );
-        assert_eq!(nxc_get_failure(b"", HOST, 445), None);
+        assert_eq!(nxc_get_failure(b"", "smb", HOST, 445), None);
+        // RT3: each protocol's own lines; NFS prints another port.
+        let ftp = "FTP  127.0.0.3  21  h  [-] Failed to download the file. Response: 426\n";
+        assert_eq!(
+            nxc_transfer_failure(ftp.as_bytes(), "ftp", HOST, 21).as_deref(),
+            Some("Failed to download the file. Response: 426")
+        );
+        assert_eq!(nxc_transfer_failure(ftp.as_bytes(), "smb", HOST, 21), None);
+        let nfs = "NFS  127.0.0.3  111  h  [-] Error: NFS3ERR_IO\n";
+        assert!(nxc_transfer_failure(nfs.as_bytes(), "nfs", HOST, 2049).is_some());
+        let note = "SMB  127.0.0.3  445  h  [-] no SMBv1 here\n";
+        assert_eq!(
+            nxc_transfer_failure(note.as_bytes(), "smb", HOST, 445),
+            None
+        );
     }
 
     /// Names a server may use: spaces, Unicode, `$`, leading dots; no

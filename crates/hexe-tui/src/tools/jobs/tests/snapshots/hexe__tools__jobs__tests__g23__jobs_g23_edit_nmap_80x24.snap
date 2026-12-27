@@ -13,7 +13,7 @@ expression: app.screen()
  ┃   Host timeout [e.g. 30m  ]                                                ┃ 
  ┃ ── ▾ Ports ─────────────────────────────────────────────────────────────── ┃ 
  ┃   Ports [Top 1000               ▾]                                         ┃ 
-─┃   Port list [e.g. 22,80,443,8000-8100]                                     ┃─
+ ┃   Port list [e.g. 22,80,443,8000-8100]                                     ┃ 
  ┃ ── ▾ Discovery and output ──────────────────────────────────────────────── ┃ 
  ┃   [ ] Treat hosts as up (-Pn)     [ ] Reason (--reason)                    ┃ 
  ┃   [ ] Open ports only (--open)                                             ┃ 
@@ -21,8 +21,8 @@ expression: app.screen()
  ┃ [any other options, as you would type them                               ] ┃ 
  ┃ Service versions (-sV): Probes each open port for the service name and ve… ┃ 
  ┃ ── Command ─────────────────────────────────────────────────────────────── ┃ 
- ┃ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.5                               ┃ 
+ ┃ nmap -sV -T4 --top-ports 1000 -v --stats-every 2s -oX '{output_file}'      ┃ 
+ ┃ 10.0.0.5                                                                   ┃ 
  ┃                      [ Reset ]  [ Once ]  [ Cancel ]                       ┃ 
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-                                                                                
  0/0 │ Intercept off

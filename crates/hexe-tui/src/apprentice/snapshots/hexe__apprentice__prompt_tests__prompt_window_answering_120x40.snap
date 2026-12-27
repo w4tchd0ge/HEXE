@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                      No request selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                     No traffic yet                ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
-          Point your browser at 127.0.0.1:8080     ┃ about  #23                                                       ┃ 
-  Get the CA certificate at http://127.0.0.1:8080/c┃                                                                  ┃─
-                Ctrl+T toggles intercept           ┃ > cook a recipe for url encoding the payload twice and then      ┃ 
-      Select a row · . pivots to every next action ┃   base32 encoding it                                             ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃ query_history · ok                                               ┃ 
-                                                   ┃ cook_recipe · running                                            ┃ 
-                                                   ┃ model says · qwen                                                ┃ 
-                                                   ┃   Looking at #23 first.                                          ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃ ⠋ thinking…   [ Stop ]                                           ┃ 
-                                                   ┃ > answering… · Esc stops                                         ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
+                      │                                                                                                 
+ Hosts                │                                                                                                 
+▸all                  │                                                                                                 
+                      │                                                                                                 
+ Status               │                                                                                                 
+ [ ] 2xx              │                                         No traffic yet                                          
+ [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
+                      │                                    CA file: not created yet                                     
+ Marks                │                                                                                                 
+ [ ] ● marked         │                                                                                                 
+ [ ] with a note      │                                                                                                 
+                      │                                                                                                 
+ Hide                 │                            ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+ [ ] static           │                            ┃ about  #23                                                       ┃ 
+ [ ] out of scope     │                            ┃                                                                  ┃ 
+                      │─ Request ──────────────────┃ > cook a recipe for url encoding the payload twice and then      ┃─
+                      │                            ┃   base32 encoding it                                             ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃ query_history · ok                                               ┃ 
+                      │                            ┃ cook_recipe · running                                            ┃ 
+                      │                            ┃ model says · qwen                                                ┃ 
+                      │                            ┃   Looking at #23 first.                                          ┃ 
+                      │               No request se┃                                                                  ┃ 
+                      │              Select one in ┃                                                                  ┃ 
+                      │          Ctrl+R Recast · Al┃                                                                  ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃ ⠋ thinking…   [ Stop ]                                           ┃ 
+                      │                            ┃ > answering… · Esc stops                                         ┃ 
+  Apprentice        0 │                            ┃                                                                  ┃ 
+  ● T1 · local        │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                       Esc stop · M-Z open · Sh-F9 halt · ^G go to · ^P palette · M-; menu

@@ -983,6 +983,7 @@ fn typing_defers_the_loader_dry_run() {
         error: None,
         conflict: None,
         adding: None,
+        rule: None,
     });
     let mut cx = ToolCx::at(None, std::time::Instant::now());
     for _ in 0..200 {
@@ -1092,6 +1093,44 @@ fn oracle_payload_domain_is_refused_inline_unless_a_dns_name() {
         file(dir.path()).contains("payload_domain = \"coven.hexe-proxy.com\""),
         "{}",
         file(dir.path())
+    );
+}
+
+/// QA-3068: switching the backend with a Payload domain set is applied; the
+/// value stays in the file and its row says it is ignored.
+#[test]
+fn switching_the_oracle_backend_keeps_an_unused_payload_domain() {
+    let dir = dir_with(Some(
+        "[oracle]\nbackend = \"hexe-oracle\"\nserver_url = \"https://api.example:8443\"\n\
+         payload_domain = \"oast.example\"\n",
+    ));
+    let sources = crate::config::Sources::read(dir.path()).unwrap();
+    let switched = file(dir.path()).replace("hexe-oracle", "interactsh");
+    crate::config::edit::check_candidate_file(
+        dir.path(),
+        &sources,
+        crate::config::edit::ConfigFile::Config,
+        &switched,
+    )
+    .unwrap();
+    // A bad value is still refused.
+    let bad = switched.replace("oast.example", "https://oast.example");
+    assert!(crate::config::edit::check_candidate_file(
+        dir.path(),
+        &sources,
+        crate::config::edit::ConfigFile::Config,
+        &bad,
+    )
+    .is_err());
+    std::fs::write(dir.path().join("config.toml"), &switched).unwrap();
+    let (mut app, _fake) = app_on(dir.path(), 120, 30);
+    open(&mut app, SectionId::Oracle);
+    select(&mut app, "Payload domain");
+    let screen = app.screen();
+    assert!(screen.contains("oast.example"), "{screen}");
+    assert!(
+        screen.contains("only the hexe-oracle backend uses it"),
+        "{screen}"
     );
 }
 
@@ -1290,7 +1329,7 @@ fn the_value_menu_picks_a_choice() {
 /// dialog defaults to Cancel with no letter accelerators.
 #[test]
 fn the_five_guards_trip_on_unsafe_values_only() {
-    let cases: [(&[&str], &str, Val, Val); 8] = [
+    let cases: [(&[&str], &str, Val, Val); 9] = [
         (
             &["proxy"],
             "listen",
@@ -1334,6 +1373,13 @@ fn the_five_guards_trip_on_unsafe_values_only() {
             Val::Bool(true),
             Val::Bool(false),
         ),
+        // UPSTREAM-PROXY: names whose address nobody checks.
+        (
+            &["upstream_proxy"],
+            "allow_unchecked_names",
+            Val::Bool(true),
+            Val::Bool(false),
+        ),
         // AP6 §15: the observer uploading in the background asks too.
         (
             &["apprentice"],
@@ -1353,13 +1399,13 @@ fn the_five_guards_trip_on_unsafe_values_only() {
         assert!(d.keys.ends_with("· Esc cancels"), "{}", d.keys);
         titles.insert(d.title.clone());
     }
-    assert_eq!(titles.len(), 7);
+    assert_eq!(titles.len(), 8);
     assert_eq!(
         schema::SETTINGS
             .iter()
             .filter(|s| s.guard.is_some())
             .count(),
-        8
+        9
     );
 }
 
@@ -1369,6 +1415,7 @@ mod letters;
 mod model_setup;
 mod plugin;
 mod qa;
+mod upstream;
 mod wordlists;
 
 mod keymap;
@@ -1520,6 +1567,39 @@ fn the_history_hide_list_is_a_settings_row() {
     assert!(app.screen().contains("unknown class"), "{}", app.screen());
     app.keys("enter");
     assert!(fake.saves().is_empty(), "refused inline");
+}
+
+/// The Transmuter's favourites: emptied means none (`[]`), and the 12 of
+/// the default come back only by the reset button, which says so.
+#[test]
+fn emptied_favourites_are_none_and_the_reset_is_its_own_button() {
+    let dir = dir_with(None);
+    let (mut app, fake) = app_on(dir.path(), 100, 30);
+    let count = |app: &App| {
+        app.state
+            .config
+            .as_ref()
+            .map_or(usize::MAX, |c| c.settings.transmutations.favourites.len())
+    };
+    open(&mut app, SectionId::Display);
+    select(&mut app, "Recipe favourites");
+    app.keys("enter ctrl+u enter");
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("favourites = []"),
+        "{}",
+        file(dir.path())
+    );
+    assert_eq!(count(&app), 0);
+    let (x, y) = app.find_text("[ Reset to default ]");
+    app.click(x + 2, y);
+    fake.run(&mut app);
+    assert!(
+        !file(dir.path()).contains("favourites"),
+        "{}",
+        file(dir.path())
+    );
+    assert_eq!(count(&app), 12);
 }
 
 /// Playtest B2: `Refuse out of scope` is off by default; it is switched on

@@ -49,6 +49,8 @@ fn names_live_in_the_plugins_own_namespace() {
     );
     assert!(own_name("acme", "").is_err());
     assert!(own_name("acme", "plugin.other.x").is_err());
+    // That would be `verdict` of the plugin `acme.notes`.
+    assert!(own_name("acme", "notes.verdict").is_err());
     assert!(own_name("acme", "Risk").is_err(), "upper case is no name");
     assert_eq!(parse_relation("found_on"), Some(RelKind::FoundOn));
     let link = parse_relation("plugin.acme.link").unwrap();

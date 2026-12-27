@@ -32,6 +32,29 @@ fn messages(c: &Config) -> Vec<String> {
     c.warnings.iter().map(|w| w.message.clone()).collect()
 }
 
+/// UPSTREAM-6: a `config.toml` that is gone or empty while a proxy is in use
+/// does not mean "connect directly".
+#[test]
+fn a_config_that_vanishes_does_not_turn_the_upstream_proxy_off() {
+    let on = load_text("[upstream_proxy]\nhttp = \"http://127.0.0.1:3128\"\n").unwrap();
+    let off = load_text("[ui]\n").unwrap();
+    for empty in ["", "\n", " \r\n\t"] {
+        let empty = load_text(empty).unwrap();
+        assert!(empty.upstream_after(&on.upstream()).blocked);
+        assert!(!empty.upstream_after(&off.upstream()).is_active());
+    }
+    let gone = from_sources(Path::new("/cfg"), &sources(None, None, None)).unwrap();
+    let now = on.upstream();
+    assert!(gone.upstream_after(&now).blocked);
+    // It stays that way while the file is away, and ends when it is back.
+    assert!(gone.upstream_after(&gone.upstream_after(&now)).blocked);
+    assert_eq!(on.upstream_after(&gone.upstream_after(&now)), now);
+    // A file without the setting is the user's word, and without a proxy
+    // there is nothing to protect.
+    assert!(!off.upstream_after(&now).is_active());
+    assert!(!gone.upstream_after(&off.upstream()).is_active());
+}
+
 /// `[launch] terminal`: auto by default, a terminal id picks it, anything
 /// else warns and means auto.
 #[test]
@@ -1265,7 +1288,7 @@ mod watcher {
     /// Short debounce so tests are quick; generous timeouts so slow CI
     /// machines still pass.
     const DEBOUNCE: Duration = Duration::from_millis(50);
-    const WAIT: Duration = Duration::from_secs(10);
+    use crate::testkit::engine::WAIT;
 
     async fn next(rx: &mut Receiver<ConfigEvent>) -> ConfigEvent {
         tokio::time::timeout(WAIT, rx.recv())

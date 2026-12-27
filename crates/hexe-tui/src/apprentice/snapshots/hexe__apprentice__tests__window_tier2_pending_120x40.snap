@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                      No request selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                     No traffic yet                ┏ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓ 
-          Point your browser at 127.0.0.1:8080     ┃ about  no selection attached                                     ┃ 
-  Get the CA certificate at http://127.0.0.1:8080/c┃                                                                  ┃─
-                Ctrl+T toggles intercept           ┃ send_request · waiting for you                                   ┃ 
-      Select a row · . pivots to every next action ┃ ▸ Send  POST https://shop.example/api/v1/cart          needs you ┃ 
-                                                   ┃   cage    in scope                                               ┃ 
-                                                   ┃   source  none named                                             ┃ 
-                                                   ┃   request  78 B · exactly as it will be sent                     ┃ 
-                                                   ┃   POST /api/v1/cart HTTP/1.1                                     ┃ 
-                                                   ┃   Host: shop.example                                             ┃ 
-                                                   ┃   Content-Length: 9                                              ┃ 
-                                                   ┃   {"qty":2}                                                      ┃ 
-                                                   ┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┃ > prompts come from your MCP client · 1 connected                ┃ 
-                                                   ┃                                                                  ┃ 
-                                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
+                      │                                                                                                 
+ Hosts                │                                                                                                 
+▸all                  │                                                                                                 
+                      │                                                                                                 
+ Status               │                                                                                                 
+ [ ] 2xx              │                                         No traffic yet                                          
+ [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
+                      │                                    CA file: not created yet                                     
+ Marks                │                                                                                                 
+ [ ] ● marked         │                                                                                                 
+ [ ] with a note      │                                                                                                 
+                      │                                                                                                 
+ Hide                 │                            ┏ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓ 
+ [ ] static           │                            ┃ about  no selection attached                                     ┃ 
+ [ ] out of scope     │                            ┃                                                                  ┃ 
+                      │─ Request ──────────────────┃ send_request · waiting for you                                   ┃─
+                      │                            ┃ ▸ Send  POST https://shop.example/api/v1/cart          needs you ┃ 
+                      │                            ┃   cage    in scope                                               ┃ 
+                      │                            ┃   source  none named                                             ┃ 
+                      │                            ┃   request  78 B · exactly as it will be sent                     ┃ 
+                      │                            ┃   POST /api/v1/cart HTTP/1.1                                     ┃ 
+                      │                            ┃   Host: shop.example                                             ┃ 
+                      │               No request se┃   Content-Length: 9                                              ┃ 
+                      │              Select one in ┃   {"qty":2}                                                      ┃ 
+                      │          Ctrl+R Recast · Al┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃                                                                  ┃ 
+                      │                            ┃ > prompts come from your MCP client · 1 connected                ┃ 
+  Apprentice        1 │                            ┃                                                                  ┃ 
+  ● T2 · local        │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                       y approve · z open · n deny · M-; menu · Sh-F9 halt · Esc hide = deny

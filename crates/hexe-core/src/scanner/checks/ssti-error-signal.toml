@@ -1,0 +1,62 @@
+# Server-side template engine error signal (SR3, roadmap §5 M3, WSTG-INPV-18,
+# CWE-1336) — the ERROR-TEXT leg. Split from `ssti-expression-eval` on
+# 2026-12-23 (coordinator Review 2): the check schema applies detect mode
+# check-wide and cannot nest per-member logic, so the smallest way to let the
+# evaluated product alone suffice (it lives in `ssti-expression-eval`) while
+# error texts still need the diff is TWO CHECKS — this one keeps the family
+# error-dialect configuration (mode "all": new_only signature AND diff) so
+# WAF block pages, dynamic pages, literal reflections and quoted error text
+# stay quiet.
+#
+# Payload rule (coordinator, 2026-12-23): in-box shapes are division-by-zero
+# probes inside common delimiters — `{{1234/0}}`, `${1234/0}` — NOTHING else
+# inside the delimiters (no names, attributes, objects, functions, filters,
+# string methods). Engine-specific syntax beyond the common delimiters stays
+# user-supplied: payloads = "@ssti.txt" in a project copy. Error-text patterns
+# are sourced from public language/library documentation, never from payload
+# repositories.
+#
+# Review 2 item 4b: a page that says "division by zero" in its help text on
+# every answer stays quiet — `new_only` subtracts what the baseline already
+# shows; the trap_help_text fixture pins this.
+[check]
+id = "ssti-error-signal"
+name = "Template engine error signal (template)"
+kind = "single"
+severity = "high"
+tags = ["injection", "ssti", "template"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "{{1234/0}}",
+  "${1234/0}",
+]
+description = "A division-by-zero shape sent at this input drew template engine error text the baseline did not show, and its response diverged from the calibrated controls — the input may reach a server-side template engine."
+verify = "Confirm the error text comes from a template engine evaluating the shape (not a format validator) and that the response diverges from the controls; then send your own engine-specific tag syntax for the engine you suspect (payloads = \"@ssti.txt\" in a project copy). The evaluated-product leg lives in `ssti-expression-eval`."
+remediation = "Never evaluate user input as a template expression; render user text as data (autoescaped), keep templates server-side and static, and validate the value against what the field expects."
+references = ["CWE-1336"]
+
+# Same hints as the product leg: template/mail-merge-ish field names rank
+# first. Hints only order the list; they never hide the check.
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:template|tpl|format|mail|merge|preview|render|message|subject|greeting|text|body|title|name)(?:[_\-.\]]|$))|[a-z0-9](?:Template|Tpl|Format|Mail|Merge|Preview|Render|Message|Subject|Greeting|Text|Body|Title|Name)(?:[A-Z]|$)'
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # text the baseline already shows (help text, quoted errors) is not news
+  max_confidence = 0.8       # firm: family error text
+  case_insensitive = true
+  patterns = [
+    "division by zero",      # public Python/Twig error semantics for the /0 probes
+    "ZeroDivisionError",     # public Python exception name (Jinja2 surfaces it)
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

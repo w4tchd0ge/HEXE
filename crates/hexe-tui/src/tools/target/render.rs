@@ -726,7 +726,7 @@ fn render_cred_form(
                     frame.set_cursor_position(Position::new(field.x.saturating_add(at), field.y));
                 }
             }
-            (_, Some(input)) => input_line(input, field, is_focus, None, frame, theme),
+            (_, Some(input)) => input_line(input, field, is_focus, None, frame, hits, theme),
             (_, None) => {
                 let text = format!("‹ {} ›", form.kind.title());
                 let style = if is_focus {
@@ -960,7 +960,7 @@ fn render_args_editor(
         };
         let focused = e.focus == ArgsFocus::Field(k);
         let placeholder = (k + 1 == n).then_some("add an argument");
-        input_line(input, field, focused, placeholder, frame, theme);
+        input_line(input, field, focused, placeholder, frame, hits, theme);
         if let Ok(i) = u8::try_from(k) {
             hits.push(
                 r,
@@ -1069,6 +1069,7 @@ fn render_scan_form(
         on_field && !f.waiting,
         Some("host, address or CIDR · space between targets"),
         frame,
+        hits,
         theme,
     );
     let (source, warn) = f.source_line();
@@ -1236,7 +1237,7 @@ fn render_remove_form(
                 width: r.width.saturating_sub(label_w),
                 ..r
             };
-            input_line(input, field, true, Some(placeholder), frame, theme);
+            input_line(input, field, true, Some(placeholder), frame, hits, theme);
         }
         _ => frame.render_widget(
             Paragraph::new(Span::styled(
@@ -1332,8 +1333,10 @@ fn input_line(
     focused: bool,
     placeholder: Option<&str>,
     frame: &mut Frame,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
+    hits.text_field(rect);
     let base = Style::default()
         .fg(theme.text)
         .bg(theme.bg)
@@ -1582,7 +1585,7 @@ fn render_modal(
                     )))),
                 );
                 match form.input(*f) {
-                    Some(input) => input_line(input, field, is_focus, None, frame, theme),
+                    Some(input) => input_line(input, field, is_focus, None, frame, hits, theme),
                     None => {
                         let text = format!("‹ {} ›", form.protocol.as_str());
                         let style = if is_focus {
@@ -1679,6 +1682,7 @@ fn render_modal(
                 p.waiting.is_none(),
                 Some(p.placeholder()),
                 frame,
+                hits,
                 theme,
             );
             // L8 UX review 7: a path scrolled past its start says so.

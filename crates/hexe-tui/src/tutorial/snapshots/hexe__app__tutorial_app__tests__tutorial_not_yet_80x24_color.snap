@@ -1,11 +1,12 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 646
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-80 border@surface_raised u
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
-    · 0-1 @accent | 1-9 border@accent | 9-15 border@surface | 15-16 @selection | 16-22 border@selection | 22-23 @surface | 23-80 border@surface
+ Traffic ▾ proxy ▾   / filter…               2xx  3xx  4xx  5xx   static  scope
+    · 0-1 @accent | 1-9 border@accent | 9-10 border@surface | 10-11 @selection | 11-17 border@selection | 17-80 border@surface
 
 
 
@@ -16,14 +17,14 @@ expression: app.styled_at(depth)
 
                                  No traffic yet
     · 33-47 border
-                      Point your browser at 127.0.0.1:8080
-    · 22-58 border
-              Get the CA certificate at http://127.0.0.1:8080/cert
-    · 14-66 border
-                            Ctrl+T toggles intercept
+                             [ Open HEXE's browser ]
+    · 29-52 border
+                       or point your own at 127.0.0.1:8080
+    · 23-58 border
+                     certificate: http://127.0.0.1:8080/cert
+    · 21-60 border
+                            CA file: not created yet
     · 28-52 border
-                  Select a row · . pivots to every next action
-    · 18-62 border
 
         ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓
     · 8-10 border_focus@surface | 10-33 accent@surface b | 33-51 border_focus@surface | 51-70 text_muted@surface | 70-72 border_focus@surface
@@ -35,7 +36,7 @@ expression: app.styled_at(depth)
     · 8-10 border_focus@surface | 10-71 warn@surface | 71-72 border_focus@surface
         ┃                                                              ┃
     · 8-72 border_focus@surface
-        ┃ [ Show me ]  [ Take me back ]   [ Next ]  [ Back ]  [ Skip ] ┃
+        ┃ [ Next ]  [ Take me back ]                [ Back ]  [ Skip ] ┃
     · 8-10 border_focus@surface | 10-71 accent@surface | 71-72 border_focus@surface
         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 8-72 border_focus@surface

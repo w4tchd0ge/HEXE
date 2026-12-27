@@ -346,22 +346,28 @@ impl AppState {
             .is_some_and(|v| v.tool() == self.active && !v.layered().is_empty())
     }
 
-    /// SC5: an open menu lists a check row ending in `…` (a params form
-    /// follows); the tour shows once the menu is closed.
+    /// SC5: the open list of checks holds one that takes parameters (a form
+    /// follows its row); the tour shows once the list is closed. The checks
+    /// say so, not their rows: a name that is only cut ends in `…` as well.
     fn params_row_moment(&mut self) {
         fn has(entries: &[crate::menu::Entry]) -> bool {
             entries.iter().any(|e| match e {
-                crate::menu::Entry::Item(i) => {
-                    matches!(i.action, Action::InsertionScan { .. }) && i.label.ends_with('…')
-                }
+                crate::menu::Entry::Item(i) => matches!(i.action, Action::InsertionScan { .. }),
                 crate::menu::Entry::Submenu(s) => has(&s.entries),
                 _ => false,
             })
         }
-        if let Some(crate::app::Overlay::Menu(m)) = self.overlay.as_ref() {
-            if has(m.entries()) {
-                self.tutorial.params_row_seen = true;
-            }
+        if self.tutorial.params_row_seen
+            || !matches!(&self.overlay, Some(Overlay::Menu(m)) if has(m.entries()))
+        {
+            return;
+        }
+        let point = self.insertion.as_ref().and_then(|v| v.hot_point());
+        if let (Some(engine), Some(point)) = (&self.engine, point) {
+            self.tutorial.params_row_seen = engine
+                .scanner_checks(point)
+                .iter()
+                .any(|c| !c.params().is_empty());
         }
     }
 

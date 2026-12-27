@@ -241,10 +241,15 @@ async fn proxy_request_detail_shows_enrichment() {
         .await
         .unwrap();
     app.act(Action::SelectTab(TabId(1))); // Proxy
-    app.wait_for_screen(&mut rig, "shop.example").await;
+    app.wait_for_screen(&mut rig, "GET    /a").await;
     app.keys("g"); // select the row (loads the record, requests enrichment)
-                   // QA-1246: the muted "derived" enrichment line shows in the detail.
-    app.wait_for_screen(&mut rig, "decodes as a JWT").await;
+                   // QA-1246: the muted "derived" enrichment line shows in the
+                   // detail, once its word on the rule is pressed (§19).
+    app.wait_for_screen(&mut rig, "· derived").await;
+    let (x, y) = app.find_text("· derived");
+    app.click(x + 3, y);
+    app.wait_for_screen(&mut rig, "cookie `sid` decodes as a")
+        .await;
     assert!(
         app.screen().contains("derived ·"),
         "enrichment line is led by 'derived ·':\n{}",
@@ -266,7 +271,7 @@ async fn editor_param_selection_resolves_to_a_node() {
         .await
         .unwrap();
     app.act(Action::SelectTab(TabId(1))); // Proxy
-    app.wait_for_screen(&mut rig, "shop.example").await;
+    app.wait_for_screen(&mut rig, "/s?user=alice").await;
     app.keys("g"); // select the row and load its record
                    // Wait for the request editor to load (the request line, which
                    // the history table does not show).

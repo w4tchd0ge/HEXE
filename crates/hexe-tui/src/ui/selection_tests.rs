@@ -247,6 +247,9 @@ fn ritual_results_response_drag_copies_the_dragged_text() {
 #[test]
 fn ritual_results_request_drag_copies_the_dragged_text() {
     let mut app = ritual();
+    // One message fits beside the outline: the request's turn.
+    app.act(Action::Message(crate::action::MessageCmd::Request))
+        .settle();
     let got = drag_in(&mut app, 1, "POST /login?q=abc", 5, 6, 0);
     assert_eq!(got.as_deref(), Some("/login"), "{}", app.screen());
 }
@@ -256,12 +259,11 @@ fn ritual_results_request_drag_copies_the_dragged_text() {
 /// Oracle panes: 0 table, 1 detail.
 #[test]
 fn oracle_http_detail_drag_copies_request_and_response_text() {
-    let mut app = crate::tools::oracle::tests::http_detail_app(120, 40);
+    let mut app = crate::tools::signals::tests::http_detail_app(120, 40);
     let got = drag_in(&mut app, 1, "User-Agent: curl/8.5.0", 12, 4, 0);
     assert_eq!(got.as_deref(), Some("curl"), "{}", app.screen());
-    // The Response part.
-    let (x, y) = app.find_text(" Response ");
-    app.click(x + 1, y);
+    // The Oracle server's answer.
+    app.act(Action::Canary(crate::action::CanaryCmd::ViewNext));
     let got = drag_in(&mut app, 1, "<html><head>", 0, 6, 0);
     assert_eq!(got.as_deref(), Some("<html>"), "{}", app.screen());
     let (word, line) = dbl_triple(&mut app, 1, "Server: oast.fun", 9);
@@ -641,7 +643,7 @@ async fn render_text_drag_in_recast_copies_the_displayed_text() {
 #[test]
 fn render_text_drag_in_oracle_copies_the_displayed_text() {
     let r = Arc::new(crate::render_view::two_notices());
-    let mut app = crate::tools::oracle::tests::http_rendering_app(r, 120, 40);
+    let mut app = crate::tools::signals::tests::http_rendering_app(r, 120, 40);
     let got = drag_in(&mut app, 1, "<h1>Welcome</h1>", 4, 7, 0);
     assert_eq!(got.as_deref(), Some("Welcome"), "{}", app.screen());
 }
@@ -1014,7 +1016,7 @@ async fn render_menu_and_send_to_transmuter_in_recast() {
 #[test]
 fn render_menu_in_oracle() {
     let r = Arc::new(crate::render_view::two_notices());
-    let mut app = crate::tools::oracle::tests::http_rendering_app(r, 120, 40);
+    let mut app = crate::tools::signals::tests::http_rendering_app(r, 120, 40);
     let (x, y) = app.find_text_in("<h1>Welcome</h1>", 1);
     app.right_click(x, y);
     let mut want = vec![Some(Action::SendToRecast)];

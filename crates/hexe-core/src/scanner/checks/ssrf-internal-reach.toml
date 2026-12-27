@@ -1,0 +1,101 @@
+# SSRF internal reach (M4/SR4, roadmap §5 M4, CWE-918, WSTG-INPV-19). A URL
+# value the target fetches answered materially differently for an
+# internal-style canary address than for an external one: a lead for
+# server-side request forgery.
+#
+# Elli's SSRF decision 2026-12-26 (task checks-2.md, relayed by the
+# coordinator) — the in-box probe shapes are FIXED:
+# - pair a (the external side) stays a reserved example address:
+#   TEST-NET-1 `http://192.0.2.1/hexe{{nonce}}` (RFC 5737 — never
+#   assigned; the fetch attempt reaches nothing real);
+# - pair b (the internal side) is ONLY `http://127.0.0.1:9/hexe{{nonce}}`
+#   and `http://127.0.0.1:7/hexe{{nonce}}` — loopback on the discard and
+#   echo ports, normally closed; no other spelling, no other port;
+# - NOT in the box: RFC1918, link-local, cloud-metadata addresses (HEXE
+#   cannot know what is behind them);
+# - everything else only from the user's own file — realized as a project
+#   copy editing the [[check.pair]] strings, because the pair mechanism
+#   excludes a payloads list (check.rs:954-958) and a built-in cannot use
+#   @file anyway (NoFileResolver). Deviation from the record's
+#   `payloads = "@file"` wording, recorded in the Built note.
+#
+# Class STANDARD (Elli: not intrusive) — the probe asks the target to
+# fetch two canary URLs; the check itself stores and changes nothing.
+# The signal is a LEAD: a different answer for the internal-style address
+# is not proof of a fetch — a validator refusing internal names with its
+# own error text looks the same, and a closed port cannot be told apart
+# from a refusal by answer text alone. The verify text says what must be
+# confirmed by hand; the ambiguity is recorded in REPORT.md without
+# loosening the judgement (Elli).
+#
+# Pair semantics (judge_pair, runner.rs:1213-1300): the pair fires only
+# when a does NOT match the detect and no diff member diverges on a (a
+# behaves like the baseline), b differs from a itself, and b matches the
+# full detect against baseline+controls. The issue names b; evidence
+# order baseline → a → b. A pair is budgeted and sent whole or not at all
+# (runner.rs:829-842). Pair strings interpolate {{nonce}} and
+# {{params.*}} at run time (fill_text, runner.rs:887).
+#
+# Detection mode "all" — the boolean-differential configuration
+# (precedented, green): diff [status, length, body_similarity] capped
+# 0.8 (firm — a lead, never a claim) AND a negated 5xx signature (a
+# server error on b is not a differential; the error-dialect family
+# covers error texts — fetch failures answered with 5xx stay quiet, an
+# FN class noted in the Built note). calibrate = true with the DEFAULT
+# canary controls (control_samples = 2): canary controls establish a
+# floor that absorbs answers differing only by their own echo (the
+# boolean-differential trap_echo precedent) — repeat controls would make
+# a pure echo app fire.
+#
+# [check.when] value restricts the check to URL-shaped values (the
+# record's precondition). No [check.hints] table (QA-2821; hints only
+# reorder, the check takes its severity-order place).
+[check]
+id = "ssrf-internal-reach"
+name = "Internal-style address answered differently from an external one"
+kind = "single"
+severity = "high"
+tags = ["ssrf", "server-side-request-forgery", "internal-network"]
+contexts = ["param.value", "body.form.value", "body.json.value"]
+description = "A URL value the target fetches was answered materially differently for an internal-style canary address (loopback on a normally closed port) than for an external reserved one, and differently from the original value's answer: a lead for server-side request forgery — the target may fetch internal addresses."
+verify = "A different answer is a lead, not proof of a fetch: a validator that refuses internal-style names with its own error text looks the same, and a closed port cannot be told apart from a refusal by answer text alone. Confirm by hand that the target actually fetched the internal address (its logs, or a canary HTTP service on a port you control) before reporting. Blind SSRF with uniform answers is the out-of-band family's case, not this check's."
+remediation = "Do not fetch URLs from user input; where fetches are required, allowlist schemes and hosts, resolve and validate addresses against internal ranges (loopback, RFC1918, link-local, cloud metadata) after every redirect, and refuse internal destinations."
+references = ["CWE-918"]
+
+# Elli's SSRF decision 2026-12-26: fixed in-box pairs — external reserved
+# TEST-NET-1 (a) vs loopback on the normally closed discard/echo ports (b).
+# The scalar keys above must precede these array-of-tables headers: in TOML
+# a bare key after `[[check.pair]]` would bind to the pair table, not [check].
+[[check.pair]]
+a = "http://192.0.2.1/hexe{{nonce}}"
+b = "http://127.0.0.1:9/hexe{{nonce}}"
+
+[[check.pair]]
+a = "http://192.0.2.1/hexe{{nonce}}"
+b = "http://127.0.0.1:7/hexe{{nonce}}"
+
+[check.when]
+# URL-shaped values only (the record's precondition). `when.value` matches
+# the raw on-wire value (point.base_value), so — like the `external-interaction`
+# sibling's `(?::|%3a)(?://|%2f%2f)` — the scheme separator is matched in both
+# its literal and percent-encoded forms, or a param carrying `http%3A%2F%2F…`
+# (the common encoded case) would be skipped as "not URL-shaped".
+value = '(?i)^https?(?::|%3a)(?://|%2f%2f)'
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "length", "body_similarity"]
+  max_confidence = 0.8       # firm: a lead, never a claim
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  negate = true              # a server error on b is not a differential
+  weight = 0.1
+  patterns = ["^HTTP/[0-9.]+ 5[0-9][0-9]"]
+
+[check.run]
+calibrate = true             # default canary controls: their answers set the diff floor (echo absorption)
+control_samples = 2
+max_requests = 10            # baseline + 2 controls + 2 pairs x 2 probes

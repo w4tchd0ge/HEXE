@@ -883,6 +883,10 @@ proptest! {
                     read_only: *ro,
                     scroll_lines: 3,
                     mode: super::ViewMode::Http,
+                    mark_empty_points: true,
+                    private: false,
+                    pretty: *nums != *wrap,
+                    plain_breaks: false,
                 }),
             }
             let _ = e.status();
@@ -1330,6 +1334,30 @@ fn empty_insertion_point_survives_unrelated_edits() {
     assert_eq!(e.overlays()[0].span, Span::empty(point - 2));
 }
 
+/// P-DE-18: a point with nothing in it is drawn, in a cell between its
+/// bytes; the bytes do not change and none is hidden.
+#[test]
+fn an_empty_insertion_point_is_drawn() {
+    let raw = b"GET /a?x= HTTP/1.1\r\nHost: h\r\n\r\n";
+    // Only where the host asks: the reveal's text must not move.
+    for (mark, want) in [(true, "GET /a?x=¤ HTTP/1.1"), (false, "GET /a?x= HTTP/1.1")] {
+        let mut e = Editor::new(HttpMessage::detect(raw.to_vec())).with_options(EditorOptions {
+            mark_empty_points: mark,
+            ..EditorOptions::default()
+        });
+        e.set_overlays(vec![Overlay {
+            span: Span::empty(9),
+            kind: OverlayKind::Insertion,
+        }]);
+        let area = Rect::new(0, 0, 40, 8);
+        let mut buf = Buffer::empty(area);
+        e.render(area, &mut buf, &Theme::default(), true);
+        let row: String = (0..area.width).map(|x| buf[(x, 0)].symbol()).collect();
+        assert!(row.contains(want), "{row}");
+        assert_eq!(e.message().as_bytes(), raw);
+    }
+}
+
 #[test]
 fn typing_over_a_selection_undoes_in_one_step() {
     let raw = b"GET / HTTP/1.1\r\nHost: example\r\n\r\n";
@@ -1437,7 +1465,7 @@ fn settle_now(e: &mut Editor) {
 
 /// True if the editor's derived state equals a fresh synchronous compute.
 fn highlight_is_current(e: &Editor) -> bool {
-    let fresh = job::compute(e.message());
+    let fresh = job::compute(e.message(), false);
     e.runs == fresh.runs && e.body == fresh.body && e.detection == fresh.detection
 }
 

@@ -23,6 +23,6 @@ expression: app.screen()
   ┃                                                                          ┃  
   ┃ [ Save ]  [ Test ]  [ Cancel ]                                           ┃  
   ┃ Tab next field · Space or ←→ change · Enter saves · Esc cancels          ┃──
- ─┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
-   Editors          │                                                           
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+ ── read-only ──    │                                                           
  Settings › Proxy │ Intercept off

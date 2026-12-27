@@ -1,6 +1,7 @@
 #!/bin/sh
-# gate.sh — HEXE's commit gate (same commands as CI's stable/debug job), run
-# in the foreground with each step's real exit code recorded.
+# gate.sh — HEXE's commit gate (CI's stable/debug job; the tests also go on
+# past a red crate), run in the foreground with each step's real exit code
+# recorded.
 #
 # Usage: sh .claude/skills/gate/gate.sh [--no-test] [--keep-going] [-- <extra cargo test args>]
 #   --no-test     names + fmt + clippy only
@@ -58,7 +59,9 @@ run() {
   step names sh scripts/check-names.sh || return
   step fmt cargo fmt --all -- --check || return
   step clippy cargo clippy --workspace --all-targets --locked -- -D warnings || return
-  [ $no_test -eq 1 ] || step test cargo test --workspace --locked "$@" || return
+  # --no-fail-fast: a red crate does not hide the ones after it. It stands
+  # before "$@", which may bring a `--` of its own.
+  [ $no_test -eq 1 ] || step test cargo test --workspace --locked --no-fail-fast "$@" || return
   # Hexglass's JavaScript (docs/design/hexglass.md §9): optional, skipped
   # with a message when node is absent.
   if [ $no_test -eq 0 ]; then

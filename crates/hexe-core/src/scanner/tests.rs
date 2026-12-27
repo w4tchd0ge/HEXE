@@ -721,6 +721,16 @@ fn builtin_checks_declare_class_and_verify_text() {
         // SC8.c: the stored-input tracer ships as a built-in and plants a
         // marker on the target (stores data) — intrusive.
         "stored-input-tracer",
+        // SR3 (2026-12-26): the command-injection rework split its aggressive
+        // quote-breakout / chaining / Windows-wait variants into a separate
+        // sibling gated behind `[scanner] intrusive_checks` — intrusive.
+        "command-injection-intrusive",
+        // SR4 (roadmap §5 M4): Elli's payload decision 2026-12-22 —
+        // an accepted negative/out-of-range value and a GraphQL mutation
+        // honoured over GET can both change data on the target, so both are
+        // intrusive, off by default and never in a default profile.
+        "negative-value-accepted",
+        "graphql-get-mutation",
     ];
     let checks = super::check::load_builtin_checks().expect("built-ins load");
     for c in &checks {
@@ -876,5 +886,22 @@ fn when_path_loads_and_bad_regexes_are_refused() {
             matches!(err, CheckLoadError::Invalid { .. }),
             "{bad}: {err:?}"
         );
+    }
+}
+
+proptest::proptest! {
+    /// A real check with a piece replaced: a check or an error, never a
+    /// panic (check files are shared between testers).
+    #[test]
+    fn a_damaged_check_file_is_read_without_a_panic(
+        at in 0usize..4096,
+        len in 0usize..64,
+        with in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..16),
+    ) {
+        let mut src = include_bytes!("checks/auth-header-not-enforced.toml").to_vec();
+        let at = at % (src.len() + 1);
+        let end = (at + len).min(src.len());
+        src.splice(at..end, with);
+        let _ = Check::from_toml(&src, &NoFileResolver);
     }
 }

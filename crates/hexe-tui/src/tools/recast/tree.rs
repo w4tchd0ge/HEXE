@@ -37,7 +37,7 @@ use crate::keymap::Context;
 use crate::render_view::RenderCmd;
 use crate::shell::quick_menu::ShellCmd;
 use crate::tools::ToolView as _;
-use crate::ui::roles::message::find;
+use crate::ui::roles::message::{find, pair};
 use crate::ui::roles::toolbar::{Hint, Hints, Tone};
 
 /// Longest summary or body line kept as a node value (cells-ish; the
@@ -49,14 +49,14 @@ const MAX_HEADERS: usize = 64;
 /// What the builder reads besides Recast itself.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct TreeCx<'a> {
+    /// One message is shown at a time (P14).
+    pub one: bool,
     /// Focus is drawn (no overlay of the app holds it).
     pub show_focus: bool,
     /// `[scope] manual_enforcement` (the bar's note).
     pub scope_enforced: bool,
     /// The live insertion key Cast Settings names.
     pub points_key: Option<&'a str>,
-    /// The live labels the cast block names: cast, cancel.
-    pub cast_keys: [Option<&'a str>; 2],
     /// The view's page (`← Places`, the search, the tab list) is drawn;
     /// else only the tab list is there, for the context line's switcher.
     pub page: bool,
@@ -78,6 +78,8 @@ pub(crate) struct Ids {
     /// The request and response views (`[request, response]`), when an
     /// item is shown.
     pub panes: Option<[NodeId; 2]>,
+    /// The split that holds them.
+    pub split: Option<NodeId>,
     /// The Cast Settings region, when an item is shown.
     pub settings: Option<NodeId>,
     /// The request | response divider, when an item is shown.
@@ -250,6 +252,7 @@ pub(crate) fn build(r: &Recast, cx: &TreeCx<'_>) -> RecastTree {
         place: place_id,
         bar: bar_id,
         panes: None,
+        split: None,
         settings: None,
         divider: None,
         tabs: ids_tabs,
@@ -302,6 +305,7 @@ pub(crate) fn build(r: &Recast, cx: &TreeCx<'_>) -> RecastTree {
             let split_id = panel_id.child(&slot("split"));
             let (split, panes) = split(r, cx, tab, ui, split_id, &mut b);
             ids.panes = Some(panes);
+            ids.split = Some(split_id);
             if r.not_kept_note(tab).is_some() {
                 ids.not_kept = Some(panes[1].child(&slot("not-kept")));
             }
@@ -505,8 +509,7 @@ fn cast_bar(r: &Recast, cx: &TreeCx<'_>, parent: NodeId, b: &mut B) -> (NodeSpec
     let id = parent.child(&slot("bar"));
     let mut toolbar = node(slot("bar"), Role::Toolbar, "Cast bar");
     let mut hints = Hints::new();
-    let [cast_key, cancel_key] = cx.cast_keys;
-    for (i, button) in bar::buttons(r, cx.scope_enforced, cast_key, cancel_key, cx.page)
+    for (i, button) in bar::buttons(r, cx.scope_enforced, cx.page)
         .into_iter()
         .enumerate()
     {
@@ -605,6 +608,7 @@ fn cast_bar(r: &Recast, cx: &TreeCx<'_>, parent: NodeId, b: &mut B) -> (NodeSpec
                 spot: button.spot,
                 weight: button.weight,
                 strips: Vec::new(),
+                ..Hint::default()
             },
         );
     }
@@ -763,10 +767,19 @@ fn split(
         ))
         .action(b.act(div_id, Action::PaneGrow, ActionKind::Secondary, never))
         .action(b.act(div_id, Action::PaneShrink, ActionKind::Secondary, never));
-    let s = s
-        .child(request(r, cx, tab, ui, req_id, b))
-        .child(divider)
-        .child(response(r, cx, tab, ui, resp_id, b));
+    let mut req = request(r, cx, tab, ui, req_id, b);
+    let mut resp = response(r, cx, tab, ui, resp_id, b);
+    let mut divider = divider;
+    if cx.one {
+        // P14: the switch between them; the other one and the divider are
+        // not drawn.
+        let shown = r.message_shown() == RESPONSE;
+        s = s.child(pair::node(id, shown, &mut b.resolve));
+        let hide = if shown { &mut req } else { &mut resp };
+        hide.state |= NodeState::HIDDEN;
+        divider = divider.state(NodeState::HIDDEN);
+    }
+    let s = s.child(req).child(divider).child(resp);
     (s, [req_id, resp_id])
 }
 
@@ -780,11 +793,18 @@ fn view_tabs(id: NodeId, items: &[(&'static str, Action, bool)], b: &mut B) -> N
         if *on {
             state |= NodeState::SELECTED;
         }
+        // An item that names its pane is still the view's own action.
+        let named = match action {
+            Action::MessageView { view, .. } => Action::View(*view),
+            other => other.clone(),
+        };
         list = list.child(
             NodeSpec::new(key, Role::Tab, TreeText::hexe(*name))
                 .state(state)
-                .action(b.act(
+                .action(b.named(
                     tid,
+                    named.id(),
+                    named.title(),
                     action.clone(),
                     ActionKind::Primary,
                     AgentExposure::Read,
@@ -794,10 +814,20 @@ fn view_tabs(id: NodeId, items: &[(&'static str, Action, bool)], b: &mut B) -> N
     list
 }
 
+/// Requests up to this size have their body's parameter names looked at for
+/// secrets when points are listed; a point in a larger body is its length.
+const POINT_NAMES_CAP: usize = 64 * 1024;
+
 /// The insertion points on `ed` as `InsertionPoint` marks (committed
-/// points and the insertion mode's candidates).
+/// points and the insertion mode's candidates). A secret's is its length.
 fn points(ed: &Editor, parent: NodeId, b: &mut B) -> Vec<NodeSpec> {
     let msg = ed.message();
+    // Worked out on every frame with points: a small body's names only.
+    let secrets = if ed.overlays().is_empty() {
+        Vec::new()
+    } else {
+        crate::tools::cast_settings::secret_spans(msg, POINT_NAMES_CAP)
+    };
     let mut out = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for o in ed.overlays() {
@@ -818,9 +848,17 @@ fn points(ed: &Editor, parent: NodeId, b: &mut B) -> Vec<NodeSpec> {
         if marked {
             state |= NodeState::SELECTED;
         }
+        let secret = secrets
+            .iter()
+            .any(|v| v.start < o.span.end && o.span.start < v.end);
+        let value = if secret {
+            crate::apprentice::request_view::masked_len(o.span.len())
+        } else {
+            msg.span_text(o.span).into_owned()
+        };
         out.push(
             NodeSpec::new(key, Role::InsertionPoint, TreeText::hexe(label))
-                .value(target_text(&msg.span_text(o.span)))
+                .value(target_text(&value))
                 .state(state)
                 .action(b.act(
                     pid,
@@ -868,10 +906,15 @@ fn request(
     b: &mut B,
 ) -> NodeSpec {
     let brief = r.brief_shown();
-    let ctx = r.pane_chain(REQUEST).first().map_or("editor", |c| c.name());
+    let mut ctx = r.pane_chain(REQUEST).first().map_or("editor", |c| c.name());
     let mut state = NodeState::FOCUSABLE;
     let focused = pane_focused(r, cx, REQUEST);
-    let find = &ui.find[REQUEST];
+    let find = &r.find[REQUEST];
+    // While a find field is typed in, the editor's keys are not live
+    // (`Ctrl+Z` is the field's undo, never the request's).
+    if focused && find.typing() {
+        ctx = crate::keymap::Context::TextInput.name();
+    }
     // A field of the bottom bar has the keys: the bar's node is the focus.
     if focused && !find.typing() {
         state |= NodeState::FOCUSED;
@@ -905,7 +948,11 @@ fn request(
         AgentExposure::Never,
     ))
     .action(b.act(id, length, ActionKind::Secondary, AgentExposure::Never))
-    .child(view_tabs(id.child(&slot("view")), &r.req_view.items(), b));
+    .child(view_tabs(
+        id.child(&slot("view")),
+        &request_items(r.req_view),
+        b,
+    ));
     if let Some(cue) = request_cue(tab, ui) {
         let nid = id.child(&slot("note"));
         let mut note = node(slot("note"), Role::Status, "Note").value(cue);
@@ -930,6 +977,24 @@ fn request(
     n
 }
 
+/// The request's view switch. `raw` and `pretty` are views of the response
+/// too, so those items name the pane they stand on: a press on them does
+/// not act on the pane that happens to have the focus.
+fn request_items(view: crate::tools::peek::MsgView) -> [(&'static str, Action, bool); 4] {
+    use crate::action::ViewCmd;
+    view.items().map(|(label, action, on)| match action {
+        Action::View(view @ (ViewCmd::Raw | ViewCmd::Pretty)) => (
+            label,
+            Action::MessageView {
+                response: false,
+                view,
+            },
+            on,
+        ),
+        other => (label, other, on),
+    })
+}
+
 fn response(
     r: &Recast,
     cx: &TreeCx<'_>,
@@ -938,17 +1003,19 @@ fn response(
     id: NodeId,
     b: &mut B,
 ) -> NodeSpec {
-    let ctx = r
+    let mut ctx = r
         .pane_chain(RESPONSE)
         .first()
         .map_or("editor", |c| c.name());
     let mut state = NodeState::FOCUSABLE | NodeState::READ_ONLY;
     let focused = pane_focused(r, cx, RESPONSE);
-    let find = &ui.find[RESPONSE];
-    // The Render view has no bytes to search: no bar there.
-    let barred = !r.render.rendering();
+    let find = &r.find[RESPONSE];
+    // Only a response's bytes can be searched: no bar without them.
+    let barred = r.response_barred(tab);
     // A field of the bottom bar has the keys: the bar's node is the focus.
-    if focused && !(barred && find.typing()) {
+    if focused && barred && find.typing() {
+        ctx = crate::keymap::Context::TextInput.name();
+    } else if focused {
         state |= NodeState::FOCUSED;
     }
     let item = tab.shown_item();
@@ -1002,16 +1069,25 @@ fn response(
     if r.render.enabled() {
         // E6: `decoded` between the bytes as received and the render.
         let decoded = r.resp_decoded && !r.render.rendering();
+        let pretty = r.resp_pretty && !r.render.rendering();
         let items = [
             (
                 "raw",
                 Action::Render(RenderCmd::ShowRaw),
-                !r.render.rendering() && !decoded,
+                !r.render.rendering() && !decoded && !pretty,
             ),
             (
                 crate::tools::decoded::SWITCH,
                 Action::ResponseDecoded(true),
                 decoded,
+            ),
+            (
+                crate::tools::peek::PRETTY,
+                Action::MessageView {
+                    response: true,
+                    view: crate::action::ViewCmd::Pretty,
+                },
+                pretty,
             ),
             (
                 "render",
@@ -1041,7 +1117,8 @@ fn response(
 }
 
 /// `DescriptionList "Headers"`: name and value of each header line, the
-/// first [`MAX_HEADERS`].
+/// first [`MAX_HEADERS`]. A credential or a cookie is its length only
+/// (`docs/arch/semantic-tree.md` §12: secrets are never in the tree).
 fn headers(msg: &HttpMessage) -> NodeSpec {
     let all = msg.headers();
     let mut list = node(slot("headers"), Role::DescriptionList, "Headers").count(Count {
@@ -1050,6 +1127,12 @@ fn headers(msg: &HttpMessage) -> NodeSpec {
     });
     for (i, h) in all.iter().take(MAX_HEADERS).enumerate() {
         let i = i as u32;
+        let name = msg.span_text(h.name);
+        let value = if crate::tools::cast_settings::secret_name(&name) {
+            crate::apprentice::request_view::masked_len(h.value.len())
+        } else {
+            msg.span_text(h.value).into_owned()
+        };
         list = list
             .child(
                 NodeSpec::new(
@@ -1057,7 +1140,7 @@ fn headers(msg: &HttpMessage) -> NodeSpec {
                     Role::Term,
                     TreeText::hexe("Header"),
                 )
-                .value(target_text(&msg.span_text(h.name))),
+                .value(target_text(&name)),
             )
             .child(
                 NodeSpec::new(
@@ -1065,7 +1148,7 @@ fn headers(msg: &HttpMessage) -> NodeSpec {
                     Role::Definition,
                     TreeText::hexe("Value"),
                 )
-                .value(target_text(&msg.span_text(h.value))),
+                .value(target_text(&value)),
             );
     }
     list
@@ -1153,7 +1236,8 @@ fn settings(r: &Recast, cx: &TreeCx<'_>, id: NodeId, b: &mut B) -> NodeSpec {
         if row.label.is_empty() && row.cells.is_empty() {
             continue;
         }
-        let cells: Vec<&str> = row.cells.iter().map(|c| c.text.as_str()).collect();
+        // On screen in full; a secret is its length here.
+        let cells: Vec<_> = row.cells.iter().map(|c| c.tree_text()).collect();
         let text = if row.label.is_empty() {
             cells.join(" ")
         } else {
@@ -1166,15 +1250,20 @@ fn settings(r: &Recast, cx: &TreeCx<'_>, id: NodeId, b: &mut B) -> NodeSpec {
         if row.marked {
             s |= NodeState::SELECTED;
         }
-        list = list.child(
-            NodeSpec::new(
-                NodeKey::Ordinal(i as u32),
-                Role::ListItem,
-                TreeText::hexe("Row"),
-            )
-            .value(target_text(&text))
-            .state(s),
-        );
+        let mut item = NodeSpec::new(
+            NodeKey::Ordinal(i as u32),
+            Role::ListItem,
+            TreeText::hexe("Row"),
+        )
+        .value(target_text(&text))
+        .state(s);
+        // P-DE-13: the value edited in its row (never an agent's, §12).
+        if let Some(input) = &row.input {
+            item = item.child(crate::tools::cast_settings::form::text_field(
+                "value", "Value", input, row.secret,
+            ));
+        }
+        list = list.child(item);
     }
     n.child(list)
 }
@@ -1295,10 +1384,11 @@ fn dialog(r: &Recast, place: NodeId, b: &mut B) -> Option<NodeSpec> {
             &mut b.resolve,
         ));
     }
-    if let Some(d) = &r.settings.dialog {
+    if let Some(d) = r.settings.boxed_dialog() {
         return Some(crate::tools::cast_settings::form::tree(
             d,
             place,
+            r.settings.selection_is_secret(),
             &mut b.resolve,
         ));
     }
@@ -1316,9 +1406,9 @@ pub(crate) fn snapshot_of(state: &crate::app::AppState) -> Option<String> {
         .and_then(|a| a.downcast_ref::<Recast>())?;
     let cx = TreeCx {
         show_focus: true,
+        one: false,
         scope_enforced: true,
         points_key: None,
-        cast_keys: [None, None],
         page: false,
         rail: false,
     };
@@ -1335,9 +1425,9 @@ pub(crate) fn snapshot_of(state: &crate::app::AppState) -> Option<String> {
 pub(crate) fn dialog_snapshot(r: &Recast) -> String {
     let cx = TreeCx {
         show_focus: true,
+        one: false,
         scope_enforced: true,
         points_key: None,
-        cast_keys: [None, None],
         page: false,
         rail: false,
     };

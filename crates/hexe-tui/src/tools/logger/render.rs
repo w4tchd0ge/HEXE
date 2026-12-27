@@ -30,6 +30,7 @@ use crate::shell::lens::{Lens, LensView};
 use crate::tools::proxy::actions::{FilterToggle, HistoryAction, StatusClass};
 use crate::tools::proxy::columns;
 use crate::tools::proxy::filter::HistoryFilter;
+use crate::tools::proxy::page;
 use crate::tools::proxy::render::chip_label;
 use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, Filled, RenderCx, ToolView};
@@ -103,13 +104,15 @@ const STATUSES: [StatusClass; 4] = [
 ];
 
 /// Palette-only quick toggles, shown as chips while on.
-const TOGGLES: [FilterToggle; 6] = [
+const TOGGLES: [FilterToggle; 8] = [
     FilterToggle::HideStatic,
     FilterToggle::HasParams,
     FilterToggle::InScope,
     FilterToggle::MimeNext,
     FilterToggle::Since,
     FilterToggle::Last,
+    FilterToggle::Marked,
+    FilterToggle::Noted,
 ];
 
 /// Placeholder of the empty filter field.
@@ -138,7 +141,7 @@ fn render_lens(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    let rects = l.lens_rects_at(area, cx.level);
+    let rects = l.lens_rects_at(area, cx.level, cx.side_page);
     let src = l.traffic_src(index);
     let chain = l.pane_chain(LOG);
     let t = &l.table;
@@ -154,11 +157,9 @@ fn render_lens(
         onboarding,
         empty: body_empty_lines(l, cx, &chain),
         filter_note,
-        hide: None,
         pane_empty: [PANES[REQUEST].empty, PANES[RESPONSE].empty],
     };
-    let m =
-        crate::tools::traffic_view::model(&src, list, area, area, rects, frame.area().width, cx);
+    let m = crate::tools::traffic_view::model(&src, list, area, area, rects, cx);
     crate::tools::traffic_view::draw(&m, frame, hits, cx);
 }
 
@@ -229,7 +230,12 @@ fn body_empty_lines(l: &Logger, cx: &RenderCx, chain: &[Context]) -> Option<Vec<
 pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> {
     let mut line = ContextLine::lens(Lens::Traffic, Some(LensView::All));
     // U3: the folded constant columns (from the cached facets).
-    line.crumbs = crate::tools::proxy::lens_list::crumbs(&l.folds());
+    (line.crumbs, line.crumbs_held) = page::line_crumbs(&l.table, &l.folds(), cx.side_page);
+    if cx.side_page {
+        // §19: the page has the views and the chips that filter.
+        line.switcher = None;
+        line.rail = true;
+    }
     let chain = l.pane_chain(LOG);
     let key = cx
         .labels
@@ -265,7 +271,15 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
         },
         None => FilterSlot::Idle { key },
     });
-    let shown = chips(l);
+    let mut shown = chips(l);
+    if cx.side_page {
+        shown.retain(|c| match c {
+            Chip::Source(_) | Chip::Status(_) => false,
+            Chip::Toggle(t) => !page::has(*t),
+            Chip::Clear => true,
+        });
+    }
+    let shown = shown;
     // QA-1624: the source chips read like a second view switcher beside
     // `proxy`; a muted `from` says they filter by tool.
     let sources = shown
@@ -279,12 +293,18 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
         });
     }
     line.chip_fold = true;
+    line.steady = true;
     line.chips = (0..shown.len())
         .filter_map(|i| shown.get(i).map(|c| (i, *c)))
         .map(|(i, c)| {
             let on = chip_on(filter, c);
             QuickChip {
                 label: c.label(filter),
+                count: match c {
+                    Chip::Status(s) => page::chip_rows(FilterToggle::Status(s), &l.table),
+                    Chip::Toggle(t) => page::chip_rows(t, &l.table),
+                    Chip::Source(_) | Chip::Clear => None,
+                },
                 on,
                 sticky: on || c == Chip::Clear,
                 command: c == Chip::Clear,
@@ -292,6 +312,7 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
                 held: false,
                 // Two cells between groups, as in the classic bar.
                 group: gap_before(&shown, i) == 2,
+                passing: c == Chip::Clear,
                 action: c.action(),
             }
         })
@@ -303,14 +324,21 @@ pub(super) fn context_line<'a>(l: &'a Logger, cx: &RenderCx) -> ContextLine<'a> 
     ] {
         line.chips.push(QuickChip {
             label: label.to_owned(),
+            count: None,
             on: false,
             sticky: false,
             command: true,
             lasting: false,
             held: false,
             group: false,
+            passing: false,
             action: Action::Logger(cmd),
         });
+    }
+    line.chips
+        .extend(page::back_chip(&l.traffic.page, cx.level));
+    if cx.side_page && l.traffic.pair_shown() && l.table.selected_id().is_some() {
+        line.chips.extend(page::word_chips(&l.table));
     }
     let t = &l.table;
     if l.is_paused() {
@@ -360,18 +388,22 @@ fn chip_on(f: &HistoryFilter, c: Chip) -> bool {
     }
 }
 
+/// The tools offered as sources: the ones that always are, and the late
+/// ones the log has rows of (or that are on).
+pub(super) fn sources(l: &Logger) -> Vec<SourceChip> {
+    let on = l.table.filter.sources();
+    let late = LATE_SOURCES
+        .into_iter()
+        .filter(|s| l.has_rows_from(*s) || on.contains(&s.source()));
+    SOURCES.into_iter().chain(late).collect()
+}
+
 /// The filter bar's chips, before any are dropped for width: the source
 /// chips, the status chips, the palette-only toggles that are on, then
 /// `clear` while a filter is active.
 fn chips(l: &Logger) -> Vec<Chip> {
     let f = &l.table.filter;
-    let mut v: Vec<Chip> = SOURCES.into_iter().map(Chip::Source).collect();
-    v.extend(
-        LATE_SOURCES
-            .into_iter()
-            .filter(|s| l.has_rows_from(*s) || f.sources().contains(&s.source()))
-            .map(Chip::Source),
-    );
+    let mut v: Vec<Chip> = sources(l).into_iter().map(Chip::Source).collect();
     v.extend(STATUSES.into_iter().map(Chip::Status));
     v.extend(
         TOGGLES

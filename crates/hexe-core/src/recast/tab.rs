@@ -287,8 +287,9 @@ pub struct HistoryItem {
     #[serde(default)]
     pub elapsed: Duration,
     /// Why "follow redirects" stopped at this attempt's last `3xx` instead
-    /// of following it (QA-1849: another host, or an internal address); the
-    /// `follow redirect` control then asks first.
+    /// of following it (QA-1849: another host, or an internal address; or a
+    /// URL the scope does not allow); the `follow redirect` control then
+    /// asks first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub redirect_held: Option<String>,
     /// The request as written, when a group cast rendered it into other
@@ -567,6 +568,9 @@ pub(crate) struct SendSpec {
     pub(crate) withheld: Vec<String>,
     /// Why they were left as typed.
     pub(crate) withheld_why: Option<crate::vars::WithheldWhy>,
+    /// What an automatic redirect hop is checked against; `None` while
+    /// manual enforcement is off.
+    pub(crate) hops: Option<super::engine::HopScope>,
 }
 
 /// One Recast tab.
@@ -1077,6 +1081,7 @@ impl RecastTab {
             hooks: Vec::new(),
             withheld: Vec::new(),
             withheld_why: None,
+            hops: None,
         })
     }
 

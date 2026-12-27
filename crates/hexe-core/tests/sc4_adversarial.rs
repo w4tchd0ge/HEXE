@@ -5,7 +5,10 @@
 //! that is offered (a point may also simply not be offered).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::time::{Duration, Instant};
+#[path = "../src/test_clock.rs"]
+mod test_clock;
+
+use std::time::Duration;
 
 use hexe_core::http::HttpMessage;
 use hexe_core::insertion::{
@@ -355,10 +358,10 @@ fn hostile_json_does_not_panic_and_points_stay_valid() {
         deep_obj.as_str(),
     ] {
         let msg = json_req(body);
-        let t = Instant::now();
+        let t = test_clock::Work::start();
         let d = discover_with(&msg, on());
         assert!(
-            t.elapsed() < Duration::from_secs(2),
+            t.cpu() < Duration::from_secs(2),
             "slow on {} bytes",
             body.len()
         );
@@ -388,12 +391,12 @@ fn json_declared_as_text_plain_still_gets_structural_json_points() {
 fn huge_body_is_bounded() {
     let body = format!("{{\"a\":\"{}\"}}", "x".repeat(8 << 20));
     let msg = json_req(&body);
-    let t = Instant::now();
+    let t = test_clock::Work::start();
     let d = discover_with(&msg, on());
     assert!(
-        t.elapsed() < Duration::from_secs(3),
+        t.cpu() < Duration::from_secs(3),
         "discovery took {:?}",
-        t.elapsed()
+        t.cpu()
     );
     // Head points still offered.
     assert!(d

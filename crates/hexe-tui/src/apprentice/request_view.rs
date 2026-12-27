@@ -103,8 +103,13 @@ pub fn has_secrets(raw: &[u8]) -> bool {
 }
 
 /// `••• (18 B)`: a masked value, its length kept.
-fn masked(value: &[u8]) -> String {
-    format!("••• ({} B)", value.len())
+pub(crate) fn masked(value: &[u8]) -> String {
+    masked_len(value.len())
+}
+
+/// [`masked`] for a value of `len` bytes.
+pub(crate) fn masked_len(len: usize) -> String {
+    format!("••• ({len} B)")
 }
 
 fn bytes_word(n: usize) -> &'static str {

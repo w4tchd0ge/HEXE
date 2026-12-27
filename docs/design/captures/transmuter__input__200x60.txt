@@ -56,5 +56,5 @@
                  │
                  │
   Apprentice   0 │
-  ○ off          │
+  ○ off          │  36 B │ / find
  Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0                                     M-S smart · M-D decode · M-E encode · M-H hash · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

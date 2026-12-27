@@ -43,6 +43,7 @@ pub const ENTRIES: &[EntryDef] = &[
     def("intercept", BarEdge::Top, SlotPos::Start, 10),
     def("held", BarEdge::Top, SlotPos::Start, 20),
     def("rules", BarEdge::Top, SlotPos::Start, 30),
+    def("upstream", BarEdge::Top, SlotPos::Start, 35),
     def("ext", BarEdge::Top, SlotPos::Start, 40),
     def("traffic", BarEdge::Top, SlotPos::Mid, 10),
     def("ram", BarEdge::Top, SlotPos::Mid, 20),

@@ -65,7 +65,7 @@ fn h2_the_scan_confirm_edits_with_the_nmap_fields() {
     let d = dialogs(&reqs)[0].clone();
     assert_eq!(
         d.message[0],
-        "/usr/bin/nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test"
+        "/usr/bin/nmap -sV -T4 --top-ports 1000 --stats-every 2s -oX '{output_file}' 192.0.2.0/24 app.test"
     );
     assert_eq!(
         d.extras.first().map(|x| x.label.as_str()),
@@ -85,7 +85,7 @@ fn h2_the_scan_confirm_edits_with_the_nmap_fields() {
     let want = words(&t);
     assert_eq!(
         want,
-        "/usr/bin/nmap -sV -O -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test"
+        "/usr/bin/nmap -sV -O -T4 --top-ports 1000 --stats-every 2s -oX '{output_file}' 192.0.2.0/24 app.test"
     );
     let reqs = once(&mut t, &api);
     assert!(t.modal.is_none());

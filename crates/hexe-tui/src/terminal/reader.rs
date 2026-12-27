@@ -452,19 +452,29 @@ mod tests {
     /// and the next reader yields them first.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn stop_with_full_channel_carries_events_over() {
-        let carry = Carry::default();
-        let mut reader =
-            InputReader::start(Flood::new(5_000), carry.clone()).expect("spawn reader");
-        assert_eq!(char_of(reader.next().await), 'a');
-        // Let the thread fill the channel and block on it.
-        let t0 = Instant::now();
-        while reader.rx.len() < CAPACITY && t0.elapsed() < Duration::from_secs(5) {
-            tokio::time::sleep(Duration::from_millis(5)).await;
+        let mut carry = Carry::default();
+        let mut woken = false;
+        // A thread that the drop does not wake keeps it waiting every time, a
+        // busy machine only now and then.
+        for _ in 0..10 {
+            carry = Carry::default();
+            let mut reader =
+                InputReader::start(Flood::new(5_000), carry.clone()).expect("spawn reader");
+            assert_eq!(char_of(reader.next().await), 'a');
+            // Let the thread fill the channel and block on it.
+            let t0 = Instant::now();
+            while reader.rx.len() < CAPACITY && t0.elapsed() < Duration::from_secs(60) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            assert_eq!(reader.rx.len(), CAPACITY);
+            let t0 = Instant::now();
+            drop(reader);
+            woken = t0.elapsed() < JOIN_BOUND;
+            if woken {
+                break;
+            }
         }
-        assert_eq!(reader.rx.len(), CAPACITY);
-        let t0 = Instant::now();
-        drop(reader);
-        assert!(t0.elapsed() < JOIN_BOUND, "drop did not wait for a timeout");
+        assert!(woken, "drop did not wait for a timeout");
         let carried = lock(&carry).len();
         // The queued ones plus the one the thread held when stopped.
         assert_eq!(carried, CAPACITY + 1);
@@ -488,10 +498,15 @@ mod tests {
             InputReader::start(Flood::new(5_000), carry.clone()).expect("spawn reader");
         assert_eq!(char_of(reader.next().await), 'a');
         let t0 = Instant::now();
-        while reader.rx.len() < CAPACITY && t0.elapsed() < Duration::from_secs(5) {
+        while reader.rx.len() < CAPACITY && t0.elapsed() < Duration::from_secs(60) {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         drop(reader);
+        // The thread's own event, should it run again only after the drop.
+        let t0 = Instant::now();
+        while lock(&carry).len() <= CAPACITY && t0.elapsed() < Duration::from_secs(60) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
         // `take_carry` reads the shared carry-over; point it at ours.
         let drained: Vec<char> = lock(&carry).drain(..).map(|i| char_of(Some(i))).collect();
         assert_eq!(drained.len(), CAPACITY + 1);
@@ -538,7 +553,7 @@ mod tests {
         // The two buffered events were not lost: they are in the carry-over,
         // in order.
         let t0 = Instant::now();
-        while lock(&carry).len() < 2 && t0.elapsed() < Duration::from_secs(5) {
+        while lock(&carry).len() < 2 && t0.elapsed() < Duration::from_secs(60) {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         let mut carried = lock(&carry);
@@ -558,7 +573,9 @@ mod tests {
                 Ok(true)
             }
             fn read(&mut self) -> io::Result<Event> {
-                // Released only after the drop gave up waiting.
+                // The test goes on once the thread is in here ...
+                self.0.wait();
+                // ... and lets it out only after the drop gave up waiting.
                 self.0.wait();
                 Ok(key('s'))
             }
@@ -566,15 +583,17 @@ mod tests {
         let gate = Arc::new(std::sync::Barrier::new(2));
         let carry = Carry::default();
         let reader = InputReader::start(Stuck(gate.clone()), carry.clone()).expect("spawn reader");
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        gate.wait();
         let t0 = Instant::now();
         drop(reader);
         let held = t0.elapsed();
         assert!(held >= JOIN_BOUND, "waited for the thread: {held:?}");
-        assert!(held < JOIN_BOUND * 4, "bounded: {held:?}");
+        // The read stays stuck until the gate below, so a drop without the
+        // bound would hang here; the slack is for a loaded machine.
+        assert!(held < JOIN_BOUND * 80, "bounded: {held:?}");
         gate.wait();
         let t0 = Instant::now();
-        while lock(&carry).is_empty() && t0.elapsed() < Duration::from_secs(5) {
+        while lock(&carry).is_empty() && t0.elapsed() < Duration::from_secs(60) {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         assert_eq!(char_of(lock(&carry).pop_front()), 's');

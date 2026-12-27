@@ -73,8 +73,11 @@ fn null_heavy_fixture() -> Vec<NewEntry> {
                     request: Some(HttpMessage::request(
                         &b"GET /down HTTP/1.1\r\nHost: down.example\r\n\r\n"[..],
                     )),
+                    request_truncated: false,
+                    response: None,
                     kind: ProxyErrorKind::UpstreamConnect,
                     message: "refused".into(),
+                    wire: Default::default(),
                 },
                 t(i),
             )

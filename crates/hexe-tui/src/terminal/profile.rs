@@ -206,6 +206,27 @@ impl Multiplexer {
     }
 }
 
+/// True if Konsole's default shortcuts take `chord` before hexe sees it
+/// (each pressed in Konsole 25.04 with one tab and one view). A user who
+/// changed them knows; only the order and mark of a label depend on this.
+pub fn konsole_grabs(chord: &KeyChord) -> bool {
+    let m = chord.mods;
+    if m.alt || m.super_ {
+        return false;
+    }
+    match chord.key {
+        Key::Menu => true,
+        Key::F(10) => m.shift && !m.ctrl,
+        Key::F(11) => !m.shift && !m.ctrl,
+        Key::Tab | Key::BackTab => m.ctrl,
+        Key::Char(c) if m.ctrl && m.shift => "abcdfimnpqstvw".contains(c),
+        // Punctuation is stored as the character produced: `<` is
+        // `Ctrl+Shift+,`.
+        Key::Char(c) if m.ctrl => "<>?()*+-=".contains(c),
+        _ => false,
+    }
+}
+
 /// Which picture protocol a profile suggests for `[render] protocol = auto`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pictures {
@@ -313,6 +334,8 @@ pub struct Snapshot {
     pub sty: Option<String>,
     /// `WEZTERM_PANE` (WezTerm; only confirms its pictures, QA-1702).
     pub wezterm_pane: Option<String>,
+    /// `HEXE_KEYS` (HEXE's Konsole profile sets it to `csi-u`).
+    pub hexe_keys: Option<String>,
 }
 
 impl Snapshot {
@@ -337,6 +360,7 @@ impl Snapshot {
             zellij: get("ZELLIJ"),
             sty: get("STY"),
             wezterm_pane: get("WEZTERM_PANE"),
+            hexe_keys: get(crate::launch::konsole::KEYS_ENV),
         }
     }
 }
@@ -700,6 +724,24 @@ impl TerminalState {
             MultiplexerSetting::None => None,
             MultiplexerSetting::Fixed(m) => Some(m),
         }
+    }
+
+    /// HEXE's Konsole profile is in use: its key table sends the chords a
+    /// legacy terminal cannot tell apart, though the terminal answered no
+    /// kitty keyboard query. The variable is inherited, so another terminal
+    /// opened from that window (or a multiplexer in it) does not count.
+    pub fn csi_u_keys(&self) -> bool {
+        let d = self.detection();
+        self.env.hexe_keys.as_deref() == Some(crate::launch::konsole::KEYS_CSI_U)
+            && d.terminal == TerminalId::Konsole
+            && d.confidence == Confidence::Medium
+            && self.effective_multiplexer().is_none()
+    }
+
+    /// Konsole runs hexe with its own shortcuts in force (not opened by
+    /// `hexe launch`), so it takes [`konsole_grabs`]' chords first.
+    pub fn konsole_shortcuts(&self) -> bool {
+        self.effective() == TerminalId::Konsole && !self.caps.launched
     }
 
     /// The profile in effect (`None`: Other).

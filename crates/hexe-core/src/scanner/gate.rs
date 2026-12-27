@@ -20,10 +20,13 @@
 //! that finds no budget left is reported **`Inconclusive`** (it was never run),
 //! never silently dropped.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use crate::scope::SharedScope;
+
+use super::check::Check;
+use super::error::ScanError;
 
 /// A scan-level request budget shared by every check in one scan.
 ///
@@ -153,6 +156,81 @@ impl ScanGate {
     /// attached to).
     pub fn budget(&self) -> &BudgetAccount {
         &self.budget
+    }
+}
+
+/// Which classes of probe checks may run (FIRSTRUN): `[scanner]
+/// active_checks` and `[scanner] intrusive_checks`, as one live switch pair
+/// every runner of an engine shares.
+///
+/// It is the one gate for "HEXE starts no active check": a
+/// [`ScanRunner`](super::runner::ScanRunner) carrying it
+/// ([`with_policy`](super::runner::ScanRunner::with_policy)) refuses a probe
+/// check of a class that is off before anything is sent, whoever asked (a
+/// menu, a rerun, a profile, an agent). Passive checks are not its business:
+/// they send nothing. Cheap to clone; all clones share the switches, so a
+/// config reload applies to runs started afterwards.
+#[derive(Clone, Debug)]
+pub struct ClassPolicy {
+    active: Arc<AtomicBool>,
+    intrusive: Arc<AtomicBool>,
+}
+
+impl Default for ClassPolicy {
+    /// Active checks on, intrusive checks off (the settings' defaults).
+    fn default() -> Self {
+        Self::new(true, false)
+    }
+}
+
+impl ClassPolicy {
+    /// A policy with the two switches as given.
+    pub fn new(active: bool, intrusive: bool) -> Self {
+        Self {
+            active: Arc::new(AtomicBool::new(active)),
+            intrusive: Arc::new(AtomicBool::new(intrusive)),
+        }
+    }
+
+    /// Sets both switches (a config reload).
+    pub fn set(&self, active: bool, intrusive: bool) {
+        self.active.store(active, Ordering::Release);
+        self.intrusive.store(intrusive, Ordering::Release);
+    }
+
+    /// Checks that send requests may run.
+    pub fn active(&self) -> bool {
+        self.active.load(Ordering::Acquire)
+    }
+
+    /// Intrusive checks may run: their own switch is on **and** active
+    /// checks are (an intrusive check is an active one).
+    pub fn intrusive(&self) -> bool {
+        self.active() && self.intrusive.load(Ordering::Acquire)
+    }
+
+    /// True if `check` may be offered and run: a passive check always, a
+    /// probe check only while its class is on.
+    pub fn offers(&self, check: &Check) -> bool {
+        check.is_passive() || (self.active() && (!check.is_intrusive() || self.intrusive()))
+    }
+
+    /// `Err` with the refusal for a probe check whose class is off.
+    pub fn permit(&self, check: &Check) -> Result<(), ScanError> {
+        if check.is_passive() {
+            return Ok(());
+        }
+        if !self.active() {
+            return Err(ScanError::ActiveOff {
+                check: check.id().to_owned(),
+            });
+        }
+        if check.is_intrusive() && !self.intrusive() {
+            return Err(ScanError::IntrusiveOff {
+                check: check.id().to_owned(),
+            });
+        }
+        Ok(())
     }
 }
 

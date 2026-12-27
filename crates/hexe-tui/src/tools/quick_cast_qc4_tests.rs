@@ -463,7 +463,7 @@ async fn a_card_for_an_operator_who_moved_on_waits_and_opens_on_the_asked_reques
     recast_with_selection(&mut app, a_test());
     click_ask(&mut app);
     // The operator goes to Proxy before the answer.
-    app.act(Action::SelectTab(crate::tools::tab::TabId(0)));
+    app.act(Action::SelectTab(crate::tools::tab::TabId(1)));
     gate.notify_one();
     until(&mut app, &mut rig, |a| !a.state.cast_asking()).await;
     assert!(form(&app).is_none(), "nothing opens over another surface");
@@ -504,6 +504,7 @@ fn cast_snapshot() -> ApprenticeSnapshot {
             prompt: Some("Quick Cast: …".into()),
             about: Some("request:23".into()),
             exchange: Some(1),
+            step: None,
             thread: Some(ThreadRef {
                 id: "task-1".into(),
                 title: "Cast for param.value".into(),

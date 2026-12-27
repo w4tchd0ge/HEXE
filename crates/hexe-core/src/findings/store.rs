@@ -14,6 +14,8 @@
 //!   count, removing the item subtracts one, and a blob at zero is deleted.
 //! - `findings_fts`: FTS5 with the `trigram` tokenizer over title,
 //!   description and tags (case-insensitive substring search, as history).
+//! - `findings_note_fts`: the same over the user's notes; a row only for a
+//!   finding that has one (v4).
 //! - `counters`: the per-project `F-n` sequence, never reused.
 //!
 //! **Store convergence (F5).** These tables live in the one engagement DB
@@ -48,9 +50,11 @@ use rusqlite::{params, params_from_iter, Connection, OpenFlags, OptionalExtensio
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 
+use super::cutout::{self, CutSide, PlaceCut};
 use super::cvss::Cvss4;
 use super::evidence::{
     validate_highlights, BlobRef, Evidence, EvidenceKind, Highlight, NewEvidence, NewEvidenceKind,
+    Side,
 };
 use super::id::{EvidenceId, FindingId, IdError};
 use super::json::{Bundle, BundledFinding, MAX_FINDINGS};
@@ -166,6 +170,14 @@ const MIGRATIONS: &[&str] = &[
     // multi-host join; `findings.host` indexes the primary-host pivot that the
     // graph derives a `finding → host` edge from without a lookup-table join.
     "CREATE INDEX IF NOT EXISTS findings_host ON findings(host);",
+    // v4: the user's own note. A column, not a field of `body`: an older
+    // hexe rewrites `body` whole and would drop the note without a word,
+    // so it has to refuse the file instead. FTS5 has no ADD COLUMN; the
+    // notes get an index of their own, empty because every note starts
+    // empty, which spares rebuilding `findings_fts`. Only findings with a
+    // note have a row there.
+    "ALTER TABLE findings ADD COLUMN note TEXT NOT NULL DEFAULT '';
+    CREATE VIRTUAL TABLE findings_note_fts USING fts5(note, tokenize = 'trigram');",
 ];
 
 /// Why a findings operation failed.
@@ -180,11 +192,25 @@ pub enum FindingsError {
         /// Why.
         source: rusqlite::Error,
     },
-    /// The file belongs to another application or a newer hexe.
+    /// The file belongs to another application.
     #[error("{} is not a findings database this hexe can use", path.display())]
     Foreign {
         /// The file.
         path: PathBuf,
+    },
+    /// The findings were written by a newer hexe; the file is untouched.
+    #[error(
+        "the findings in {} were written by a newer hexe (format {found}, this one reads up to \
+         {known}) · update hexe to open them",
+        path.display()
+    )]
+    Newer {
+        /// The file.
+        path: PathBuf,
+        /// Its findings format.
+        found: i64,
+        /// The newest format this hexe reads.
+        known: i64,
     },
     /// Another process holds the database lock.
     #[error("findings database is locked by another process")]
@@ -333,16 +359,21 @@ pub struct FindingsQuery {
     pub severities: Vec<Severity>,
     /// Any of these statuses (empty: all).
     pub statuses: Vec<Status>,
+    /// None of these statuses.
+    pub hidden: Vec<Status>,
     /// A host containing this (ASCII case-insensitive).
     pub host: Option<String>,
     /// Exactly this tag.
     pub tag: Option<String>,
-    /// Title, description or tags containing this (case-insensitive).
+    /// Title, description, tags or note containing this (case-insensitive).
     pub text: Option<String>,
     /// Sort column; ties break by `F-n` in the same direction.
     pub sort: FindingSort,
     /// Sort direction.
     pub dir: SortDir,
+    /// Severities first (most severe on top), `sort` inside each; sorting by
+    /// severity itself turns the groups with `dir`.
+    pub grouped: bool,
     /// Rows to skip.
     pub offset: usize,
     /// Rows to return (at most [`MAX_PAGE`]).
@@ -354,11 +385,13 @@ impl Default for FindingsQuery {
         Self {
             severities: Vec::new(),
             statuses: Vec::new(),
+            hidden: Vec::new(),
             host: None,
             tag: None,
             text: None,
             sort: FindingSort::Seq,
             dir: SortDir::Asc,
+            grouped: false,
             offset: 0,
             limit: DEFAULT_PAGE,
         }
@@ -386,6 +419,8 @@ pub struct FindingSummary {
     pub tags: Vec<String>,
     /// Evidence items.
     pub evidence_count: u32,
+    /// Exchanges among them: the requests the finding was seen at.
+    pub exchange_count: u32,
     /// Created.
     pub created_at: SystemTime,
     /// Last change.
@@ -404,6 +439,18 @@ impl FindingSummary {
     pub fn cvss_score(&self) -> Option<f32> {
         self.cvss_tenths.map(|t| f32::from(t) / 10.0)
     }
+}
+
+/// How many findings share a severity and a status
+/// ([`FindingsStore::tally`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FindingTally {
+    /// The severity.
+    pub severity: Severity,
+    /// The status.
+    pub status: Status,
+    /// How many.
+    pub count: u64,
 }
 
 /// Where one finding sits ([`FindingsStore::owners`]).
@@ -704,8 +751,9 @@ impl FindingsStore {
             let body = body_json(&finding.draft)?;
             tx.execute(
                 "INSERT INTO findings (id, seq, title, title_norm, status, severity, cvss,
-                     cvss_score, host, author, created_us, updated_us, version, body)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     cvss_score, host, author, created_us, updated_us, version, body,
+                     note)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 params![
                     id.to_string(),
                     seq,
@@ -721,6 +769,7 @@ impl FindingsStore {
                     to_micros(now),
                     1i64,
                     body,
+                    finding.draft.note,
                 ],
             )?;
             let rid = tx.last_insert_rowid();
@@ -780,7 +829,7 @@ impl FindingsStore {
             tx.execute(
                 "UPDATE findings SET title = ?, title_norm = ?, status = ?, severity = ?,
                      cvss = ?, cvss_score = ?, host = ?, author = ?, updated_us = ?,
-                     version = ?, body = ?
+                     version = ?, body = ?, note = ?
                  WHERE rid = ?",
                 params![
                     draft.title,
@@ -794,6 +843,7 @@ impl FindingsStore {
                     to_micros(now),
                     to_i64(next),
                     body_json(&draft)?,
+                    draft.note,
                     rid,
                 ],
             )?;
@@ -803,6 +853,59 @@ impl FindingsStore {
             tx.commit()?;
             inner.notify(FindingsEvent::Updated { id, version: next });
             Ok(finding)
+        })
+        .await
+    }
+
+    /// The places finding `id` was seen at: its exchanges in evidence order,
+    /// each cut to the lines around its marks. Reads every pinned message
+    /// once, one at a time, so memory holds one of them.
+    pub async fn places(&self, id: FindingId) -> FindingsResult<Vec<PlaceCut>> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || {
+            let evidence = {
+                let conn = lock(&inner.conn);
+                let Some(finding) = load_finding(&conn, "id = ?", Value::Text(id.to_string()))?
+                else {
+                    return Err(FindingsError::NotFound(id));
+                };
+                evidence_of(&conn, &finding)?
+            };
+            let mut out = Vec::new();
+            for e in &evidence {
+                let EvidenceKind::Exchange(x) = &e.kind else {
+                    continue;
+                };
+                // The lock is taken per message: a save must not wait for
+                // 200 places. An item removed meanwhile reads as lost.
+                let read = |side: Side| match cutout::blob_of(x, side) {
+                    None => (CutSide::NotRecorded, None),
+                    Some(blob) => match blob_bytes(&lock(&inner.conn), blob) {
+                        Ok(bytes) => (CutSide::Cut(cutout::side(x, side, &bytes)), Some(bytes)),
+                        Err(error) => {
+                            tracing::warn!(%error, "a finding's pinned message cannot be read");
+                            (CutSide::Lost, None)
+                        }
+                    },
+                };
+                let (request, bytes) = read(Side::Request);
+                let (method, path) = bytes
+                    .as_deref()
+                    .map(cutout::request_line)
+                    .unwrap_or_default();
+                drop(bytes);
+                let (response, bytes) = read(Side::Response);
+                out.push(PlaceCut {
+                    evidence: e.id,
+                    target: x.target.clone(),
+                    method,
+                    path,
+                    status: bytes.as_deref().and_then(cutout::status_code),
+                    request,
+                    response,
+                });
+            }
+            Ok(out)
         })
         .await
     }
@@ -836,6 +939,7 @@ impl FindingsStore {
                 release_blob(&tx, h)?;
             }
             tx.execute("DELETE FROM findings_fts WHERE rowid = ?", [rid])?;
+            tx.execute("DELETE FROM findings_note_fts WHERE rowid = ?", [rid])?;
             tx.execute("DELETE FROM findings WHERE rid = ?", [rid])?;
             tx.execute(
                 "DELETE FROM duplicate_dismissals WHERE a = ?1 OR b = ?1",
@@ -868,14 +972,20 @@ impl FindingsStore {
                 FindingSort::Updated => "f.updated_us",
                 FindingSort::Created => "f.created_us",
             };
+            let group = match (query.grouped, query.sort) {
+                (true, FindingSort::Severity) | (false, _) => "",
+                (true, _) => "f.severity DESC, ",
+            };
             let sql = format!(
                 "SELECT f.id, f.seq, f.title, f.status, f.severity, f.cvss_score, f.host,
                     f.created_us, f.updated_us, f.version,
                     (SELECT count(*) FROM evidence e WHERE e.finding = f.rid),
                     (SELECT json_group_array(tag) FROM
-                        (SELECT tag FROM finding_tags t WHERE t.rid = f.rid ORDER BY tag))
+                        (SELECT tag FROM finding_tags t WHERE t.rid = f.rid ORDER BY tag)),
+                    (SELECT count(*) FROM evidence e
+                        WHERE e.finding = f.rid AND e.kind = 'exchange')
                  FROM findings f{filter}
-                 ORDER BY {column} {dir}, f.seq {dir}
+                 ORDER BY {group}{column} {dir}, f.seq {dir}
                  LIMIT ? OFFSET ?"
             );
             values.push(Value::Integer(to_i64(query.limit.min(MAX_PAGE) as u64)));
@@ -943,6 +1053,48 @@ impl FindingsStore {
         .await
     }
 
+    /// How many findings match `query`'s filters, by severity and status
+    /// (only pairs that occur). [`FindingsQuery::hidden`] is not applied, so
+    /// a list can say what it hides.
+    pub async fn tally(&self, query: FindingsQuery) -> FindingsResult<Vec<FindingTally>> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || {
+            let query = FindingsQuery {
+                hidden: Vec::new(),
+                ..query
+            };
+            let conn = lock(&inner.conn);
+            let (filter, values) = where_clause(&query);
+            let mut stmt = conn.prepare(&format!(
+                "SELECT f.severity, f.status, count(*) FROM findings f{filter}
+                 GROUP BY f.severity, f.status ORDER BY f.severity DESC, f.status"
+            ))?;
+            let rows = stmt.query_map(params_from_iter(values), |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                ))
+            })?;
+            let mut out = Vec::new();
+            for row in rows {
+                let (severity, status, count) = row?;
+                let (Some(severity), Some(status)) =
+                    (Severity::from_rank(severity), Status::from_tag(&status))
+                else {
+                    continue;
+                };
+                out.push(FindingTally {
+                    severity,
+                    status,
+                    count: u64::try_from(count).unwrap_or(0),
+                });
+            }
+            Ok(out)
+        })
+        .await
+    }
+
     /// How many findings match `query`'s filters.
     pub async fn count(&self, query: FindingsQuery) -> FindingsResult<u64> {
         let inner = Arc::clone(&self.inner);
@@ -959,15 +1111,45 @@ impl FindingsStore {
         .await
     }
 
+    /// How many findings recorded before `before` are still drafts, and the
+    /// newest one with its title: what waits for a decision when a project
+    /// is opened again. Scanner issues are not findings until recorded.
+    pub async fn drafts_before(
+        &self,
+        before: SystemTime,
+    ) -> FindingsResult<(u64, Option<(FindingId, String)>)> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || {
+            let conn = lock(&inner.conn);
+            let args = params![Status::Draft.as_str(), to_micros(before)];
+            let n: i64 = conn.query_row(
+                "SELECT count(*) FROM findings WHERE status = ?1 AND created_us < ?2",
+                args,
+                |r| r.get(0),
+            )?;
+            let newest = conn
+                .query_row(
+                    "SELECT id, title FROM findings WHERE status = ?1 AND created_us < ?2
+                     ORDER BY seq DESC LIMIT 1",
+                    args,
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()?
+                .and_then(|(id, title)| Some((id.parse::<FindingId>().ok()?, title)));
+            Ok((u64::try_from(n).unwrap_or(0), newest))
+        })
+        .await
+    }
+
     /// Every tag in use with its finding count, by tag.
     pub async fn tags(&self) -> FindingsResult<Vec<(String, u64)>> {
-        self.tally("SELECT tag, count(*) FROM finding_tags GROUP BY tag ORDER BY tag")
+        self.counted("SELECT tag, count(*) FROM finding_tags GROUP BY tag ORDER BY tag")
             .await
     }
 
     /// Every asset host with its finding count, by host.
     pub async fn hosts(&self) -> FindingsResult<Vec<(String, u64)>> {
-        self.tally("SELECT host, count(*) FROM finding_hosts GROUP BY host ORDER BY host")
+        self.counted("SELECT host, count(*) FROM finding_hosts GROUP BY host ORDER BY host")
             .await
     }
 
@@ -979,18 +1161,18 @@ impl FindingsStore {
     /// row, QA-2221) and the ones its exchange evidence was copied from
     /// (at most [`MAX_PLACE_EVIDENCE`] a finding).
     pub async fn owners(&self, cap: usize) -> FindingsResult<(Vec<FindingPlace>, bool)> {
-        self.places(cap, None).await
+        self.sites(cap, None).await
     }
 
     /// Where finding `id` sits: its row of [`Self::owners`], by the same
     /// rules (`None` for a false positive or an unknown id). The entity
     /// graph's finding sync reads one finding's place with this (EG2).
     pub async fn place(&self, id: FindingId) -> FindingsResult<Option<FindingPlace>> {
-        Ok(self.places(1, Some(id)).await?.0.into_iter().next())
+        Ok(self.sites(1, Some(id)).await?.0.into_iter().next())
     }
 
     /// [`Self::owners`], of every finding or of `only`.
-    async fn places(
+    async fn sites(
         &self,
         cap: usize,
         only: Option<FindingId>,
@@ -1073,7 +1255,7 @@ impl FindingsStore {
         .await
     }
 
-    async fn tally(&self, sql: &'static str) -> FindingsResult<Vec<(String, u64)>> {
+    async fn counted(&self, sql: &'static str) -> FindingsResult<Vec<(String, u64)>> {
         let inner = Arc::clone(&self.inner);
         run_blocking(move || {
             let conn = lock(&inner.conn);
@@ -1554,8 +1736,9 @@ impl FindingsStore {
                 )?;
                 tx.execute(
                     "INSERT INTO findings (id, seq, title, title_norm, status, severity, cvss,
-                         cvss_score, host, author, created_us, updated_us, version, body)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         cvss_score, host, author, created_us, updated_us, version, body,
+                         note)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     params![
                         f.id.to_string(),
                         seq,
@@ -1571,6 +1754,7 @@ impl FindingsStore {
                         to_micros(f.updated_at),
                         to_i64(f.version),
                         body_json(&f.draft)?,
+                        f.draft.note,
                     ],
                 )?;
                 let rid = tx.last_insert_rowid();
@@ -1895,6 +2079,10 @@ fn write_lookups(
         tx.execute("DELETE FROM finding_cwes WHERE rid = ?", [rid])?;
         tx.execute("DELETE FROM findings_fts WHERE rowid = ?", [rid])?;
     }
+    // For a new finding too: a hexe before v4 with the project still open
+    // deletes findings without knowing this index, and their row ids are
+    // used again.
+    tx.execute("DELETE FROM findings_note_fts WHERE rowid = ?", [rid])?;
     for a in &d.assets {
         tx.execute(
             "INSERT OR IGNORE INTO finding_hosts (rid, host) VALUES (?, ?)",
@@ -1918,6 +2106,12 @@ fn write_lookups(
         "INSERT INTO findings_fts (rowid, title, description, tags) VALUES (?, ?, ?, ?)",
         params![rid, d.title, d.description, tags],
     )?;
+    if !d.note.is_empty() {
+        tx.execute(
+            "INSERT INTO findings_note_fts (rowid, note) VALUES (?, ?)",
+            params![rid, d.note],
+        )?;
+    }
     Ok(())
 }
 
@@ -2011,12 +2205,13 @@ fn load_finding(conn: &Connection, filter: &str, key: Value) -> FindingsResult<O
         i64,
         i64,
         String,
+        String,
     );
     let row: Option<Row> = conn
         .query_row(
             &format!(
                 "SELECT rid, id, seq, title, status, severity, cvss, author, created_us,
-                    updated_us, version, body FROM findings WHERE {filter}"
+                    updated_us, version, body, note FROM findings WHERE {filter}"
             ),
             [key],
             |r| {
@@ -2033,6 +2228,7 @@ fn load_finding(conn: &Connection, filter: &str, key: Value) -> FindingsResult<O
                     r.get(9)?,
                     r.get(10)?,
                     r.get(11)?,
+                    r.get(12)?,
                 ))
             },
         )
@@ -2050,6 +2246,7 @@ fn load_finding(conn: &Connection, filter: &str, key: Value) -> FindingsResult<O
         updated,
         version,
         body,
+        note,
     )) = row
     else {
         return Ok(None);
@@ -2084,6 +2281,7 @@ fn load_finding(conn: &Connection, filter: &str, key: Value) -> FindingsResult<O
             cvss,
             assets: body.assets,
             description: body.description,
+            note,
             risk: body.risk,
             remediation: body.remediation,
             references: body.references,
@@ -2108,6 +2306,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<FindingSummary>
     let tags: String = r.get(11)?;
     let count: i64 = r.get(10)?;
     let version: i64 = r.get(9)?;
+    let exchanges: i64 = r.get(12)?;
     let parsed = (
         id.parse::<FindingId>().ok(),
         u32::try_from(seq).ok(),
@@ -2129,6 +2328,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<FindingSummary>
         host: r.get(6)?,
         tags,
         evidence_count: u32::try_from(count).unwrap_or(u32::MAX),
+        exchange_count: u32::try_from(exchanges).unwrap_or(u32::MAX),
         created_at: from_micros(r.get(7)?),
         updated_at: from_micros(r.get(8)?),
         version: u64::try_from(version).unwrap_or(0),
@@ -2159,6 +2359,13 @@ fn where_clause(q: &FindingsQuery) -> (String, Vec<Value>) {
                 .map(|s| Value::Text(s.as_str().to_owned())),
         );
     }
+    if !q.hidden.is_empty() {
+        clauses.push(format!(
+            "f.status NOT IN ({})",
+            placeholders(q.hidden.len())
+        ));
+        values.extend(q.hidden.iter().map(|s| Value::Text(s.as_str().to_owned())));
+    }
     if let Some(host) = q.host.as_deref().map(str::trim).filter(|h| !h.is_empty()) {
         clauses.push("f.rid IN (SELECT rid FROM finding_hosts WHERE instr(host, ?) > 0)".into());
         values.push(Value::Text(host.to_ascii_lowercase()));
@@ -2171,18 +2378,22 @@ fn where_clause(q: &FindingsQuery) -> (String, Vec<Value>) {
         if text.chars().count() >= 3 {
             // A quoted FTS5 string: trigram matches it as a substring.
             clauses.push(
-                "f.rid IN (SELECT rowid FROM findings_fts WHERE findings_fts MATCH ?)".into(),
+                "f.rid IN (SELECT rowid FROM findings_fts WHERE findings_fts MATCH ? \
+                 UNION ALL SELECT rowid FROM findings_note_fts WHERE findings_note_fts MATCH ?)"
+                    .into(),
             );
-            values.push(Value::Text(format!("\"{}\"", text.replace('"', "\"\""))));
+            let needle = Value::Text(format!("\"{}\"", text.replace('"', "\"\"")));
+            values.extend([needle.clone(), needle]);
         } else {
             // Too short for trigrams: scan the same columns.
             clauses.push(
                 "f.rid IN (SELECT rowid FROM findings_fts WHERE instr(lower(title), ?) > 0 \
-                 OR instr(lower(description), ?) > 0 OR instr(lower(tags), ?) > 0)"
+                 OR instr(lower(description), ?) > 0 OR instr(lower(tags), ?) > 0 \
+                 UNION ALL SELECT rowid FROM findings_note_fts WHERE instr(lower(note), ?) > 0)"
                     .into(),
             );
             let needle = Value::Text(text.to_lowercase());
-            values.extend([needle.clone(), needle.clone(), needle]);
+            values.extend([needle.clone(), needle.clone(), needle.clone(), needle]);
         }
     }
     let sql = if clauses.is_empty() {
@@ -2346,6 +2557,11 @@ fn migrate(conn: &mut Connection, path: &Path) -> FindingsResult<()> {
     let foreign = || FindingsError::Foreign {
         path: path.to_path_buf(),
     };
+    let newer = |found: i64| FindingsError::Newer {
+        path: path.to_path_buf(),
+        found,
+        known,
+    };
     if app != 0 && app != APPLICATION_ID && app != LEGACY_APPLICATION_ID {
         return Err(foreign());
     }
@@ -2366,7 +2582,7 @@ fn migrate(conn: &mut Connection, path: &Path) -> FindingsResult<()> {
             .optional()?
             .unwrap_or(0);
         if version > known {
-            return Err(foreign());
+            return Err(newer(version));
         }
         let start = usize::try_from(version).unwrap_or(0);
         for (step, sql) in MIGRATIONS.iter().enumerate().skip(start) {
@@ -2393,7 +2609,7 @@ fn migrate(conn: &mut Connection, path: &Path) -> FindingsResult<()> {
             }
         }
         if version > known {
-            return Err(foreign());
+            return Err(newer(version));
         }
         let start = usize::try_from(version).unwrap_or(0);
         for (step, sql) in MIGRATIONS.iter().enumerate().skip(start) {
@@ -2439,13 +2655,38 @@ fn absorb_findings(conn: &mut Connection) -> FindingsResult<LegacyAbsorb> {
     } else {
         "legacy.findings_blobs"
     };
+    // A file from before v4 has no notes. A newer one never gets here with
+    // columns we do not know: they would be lost, so it is refused.
+    let version: i64 = conn.query_row("PRAGMA legacy.user_version", [], |r| r.get(0))?;
+    let known = MIGRATIONS.len() as i64;
+    if app == LEGACY_APPLICATION_ID && version > known {
+        let path: String = conn.query_row(
+            "SELECT file FROM pragma_database_list WHERE name = 'legacy'",
+            [],
+            |r| r.get(0),
+        )?;
+        return Err(FindingsError::Newer {
+            path: PathBuf::from(path),
+            found: version,
+            known,
+        });
+    }
+    let has_note = conn.query_row(
+        "SELECT count(*) FROM pragma_table_info('findings', 'legacy') WHERE name = 'note'",
+        [],
+        |r| r.get::<_, i64>(0),
+    )? > 0;
+    let note = if has_note { "note" } else { "''" };
+    const COLUMNS: &str = "rid, id, seq, title, title_norm, status, severity, cvss, cvss_score, \
+                           host, author, created_us, updated_us, version, body";
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Parents before children (foreign_keys = ON). Both schemas carry a
     // `findings` table, so every name is qualified. The lone renamed table is
     // `blobs` → `findings_blobs`; the FTS index needs its implicit rowid.
     tx.execute_batch(&format!(
         "INSERT INTO main.counters            SELECT * FROM legacy.counters;
-         INSERT INTO main.findings            SELECT * FROM legacy.findings;
+         INSERT INTO main.findings ({COLUMNS}, note)
+             SELECT {COLUMNS}, {note} FROM legacy.findings;
          INSERT INTO main.finding_hosts       SELECT * FROM legacy.finding_hosts;
          INSERT INTO main.finding_tags        SELECT * FROM legacy.finding_tags;
          INSERT INTO main.finding_cwes        SELECT * FROM legacy.finding_cwes;
@@ -2454,6 +2695,8 @@ fn absorb_findings(conn: &mut Connection) -> FindingsResult<LegacyAbsorb> {
          INSERT INTO main.evidence_blobs      SELECT * FROM legacy.evidence_blobs;
          INSERT INTO main.findings_fts (rowid, title, description, tags)
              SELECT rowid, title, description, tags FROM legacy.findings_fts;
+         INSERT INTO main.findings_note_fts (rowid, note)
+             SELECT rid, note FROM main.findings WHERE note <> '';
          INSERT INTO main.duplicate_dismissals SELECT * FROM legacy.duplicate_dismissals;"
     ))?;
     let findings: i64 = tx.query_row("SELECT count(*) FROM main.findings", [], |r| r.get(0))?;
@@ -2469,14 +2712,12 @@ fn absorb_findings(conn: &mut Connection) -> FindingsResult<LegacyAbsorb> {
 /// Creates `path` empty with mode 0600 if missing and tightens an existing
 /// file to 0600 (it holds captured traffic). A symlink is refused.
 fn ensure_private_file(path: &Path) -> io::Result<()> {
-    match fs::symlink_metadata(path) {
-        Ok(m) if !m.file_type().is_file() => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "not a regular file",
-            ));
-        }
-        Ok(_) | Err(_) => {}
+    // Its `-wal` and `-shm` too: SQLite writes through a link there.
+    if crate::project::fsutil::irregular_database_file(path).is_some() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
     }
     let mut opts = fs::OpenOptions::new();
     opts.write(true).create(true).truncate(false);

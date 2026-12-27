@@ -28,10 +28,10 @@ expression: app.screen()
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
-                               │                                                                   │                                                                                                    
                                │                                       ┏ Run nmap: Scripts + versions? ━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
                                │                                       ┃                                                        ┃                                                                       
-                               │                                       ┃  /usr/bin/nmap -sC -sV -oX - 192.0.2.0/24 app.test     ┃                                                                       
+                               │                                       ┃  /usr/bin/nmap -sC -sV --stats-every 2s -oX '{output_  ┃                                                                       
+                               │                                       ┃  file}' 192.0.2.0/24 app.test                          ┃                                                                       
                                │                                       ┃  Every target is in scope                              ┃                                                                       
                                │                                       ┃               Enter runs it · Esc cancels              ┃                 Loading…                                              
                                │                                       ┃                                                        ┃                                                                       

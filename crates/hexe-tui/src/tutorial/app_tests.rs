@@ -271,6 +271,70 @@ fn another_overlay_pauses_and_closing_it_resumes() {
     assert!(app.screen().contains("Tutorial · Look around"));
 }
 
+/// The Apprentice window's own menu pauses the tutorial as the window does,
+/// so its rows run (the step refused every one of them). A pane's menu opened
+/// over the window (QA-2173) is judged like any other, and leaving the
+/// tutorial there keeps the window that waits beneath it.
+#[test]
+fn the_apprentice_windows_own_menu_pauses_and_a_panes_menu_does_not() {
+    use crate::action::ApprenticeCmd;
+    use crate::apprentice::Attach;
+    let mut app = at(160, 45, 0, 0);
+    // Recast's request pane at the left edge, beside the window.
+    app.state.tutorial_leave();
+    app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
+    app.act(Action::RecastNewTab);
+    app.act(Action::Shell(
+        crate::shell::quick_menu::ShellCmd::RailToggle,
+    ));
+    jump(&mut app, 0, 0);
+    app.act(Action::Apprentice(ApprenticeCmd::Toggle));
+    app.act(Action::Apprentice(ApprenticeCmd::AboutMenu));
+    let screen = app.screen();
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Menu(_))),
+        "{screen}"
+    );
+    assert!(app.state.tutorial_paused(), "{screen}");
+    assert_ne!(app.state.apprentice.attach, Attach::Nothing);
+    app.keys("end enter");
+    let screen = app.screen();
+    assert_eq!(app.state.apprentice.attach, Attach::Nothing, "{screen}");
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Apprentice(_))),
+        "the window is back\n{screen}"
+    );
+    assert!(app.state.tutorial.running() && app.state.tutorial_paused());
+
+    app.right_click(30, 12);
+    let screen = app.screen();
+    assert!(app.state.apprentice.beneath.is_some(), "{screen}");
+    assert!(app.state.tutorial_live(), "{screen}");
+    let row = match &app.state.overlay {
+        Some(Overlay::Menu(m)) => m
+            .entries()
+            .iter()
+            .position(|e| matches!(e, crate::menu::Entry::Item(_)) && e.enabled()),
+        _ => None,
+    };
+    let row = row.unwrap_or_else(|| panic!("no row to run\n{screen}"));
+    let ran = app.state.menu_runs.len();
+    app.act(Action::ActivateMenuRow { level: 0, row });
+    let screen = app.screen();
+    assert_eq!(app.state.menu_runs.len(), ran, "refused\n{screen}");
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Menu(_))),
+        "the menu stays\n{screen}"
+    );
+    app.act(Action::Tutorial(TutorialCmd::Leave));
+    app.keys("esc");
+    assert!(
+        matches!(app.state.overlay, Some(Overlay::Apprentice(_))),
+        "the window is not lost\n{}",
+        app.screen()
+    );
+}
+
 #[test]
 fn a_resize_keeps_the_step_the_strip_and_the_too_small_pause() {
     let mut app = at(80, 24, 0, 4);
@@ -470,8 +534,6 @@ proptest! {
 
 // ---- snapshots ----------------------------------------------------------------
 
-/// Round trips to the shop take real time: every `<digits> ms` reads
-/// `0 ms` (padded to its width), so snapshots do not move with the clock.
 /// Masks a wall-clock stamp `MM-DD HH:MM UTC` (the exchange header of the
 /// row the Traffic list selects for the user, UX-01-07) to `MM-DD HH:MM`
 /// letters, so a snapshot does not depend on when it ran.
@@ -501,50 +563,20 @@ fn mask_clock(s: &str) -> String {
     out
 }
 
-fn mask_ms(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let mut out = String::with_capacity(s.len());
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i].is_ascii_digit() && (i == 0 || !chars[i - 1].is_ascii_alphanumeric()) {
-            let start = i;
-            while i < chars.len() && chars[i].is_ascii_digit() {
-                i += 1;
-            }
-            let ms = chars.get(i..i + 3) == Some(&[' ', 'm', 's'][..]);
-            let pad = i - start - 1;
-            let rule = ms && chars.get(i + 3) == Some(&' ') && chars.get(i + 4) == Some(&'─');
-            if rule {
-                // In a pane title the padding joins the rule, so a 2-digit
-                // time under load reads as `· 0 ms ───` too.
-                out.push_str("0 ms ");
-                out.extend(std::iter::repeat_n('─', pad));
-                i += 4;
-            } else if ms {
-                out.extend(std::iter::repeat_n(' ', pad));
-                out.push('0');
-            } else {
-                out.extend(&chars[start..i]);
-            }
-            continue;
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
-
-/// A pane title's time masks to one width however long the reply took.
-#[test]
-fn mask_ms_keeps_a_title_rule_steady() {
-    assert_eq!(mask_ms("B · 0 ms ───┐"), "B · 0 ms ───┐");
-    assert_eq!(mask_ms("B · 12 ms ──┐"), "B · 0 ms ───┐");
-    assert_eq!(mask_ms("took 345 ms."), "took   0 ms.");
-}
-
 /// The screen and the styled cells at `depth` (colour, 16 colours, none).
 fn shots(app: &mut App, name: &str) {
     let (w, h) = app.size();
+    // The shop takes real time to answer, and Traffic says how long: every
+    // number is the same here, or a slow machine draws another picture.
+    app.state
+        .tools
+        .view_mut(crate::tools::ToolId::Proxy.tab())
+        .and_then(|t| t.as_any_mut())
+        .and_then(|t| t.downcast_mut::<crate::tools::proxy::Proxy>())
+        .expect("Traffic is there")
+        .still_times_for_test();
+    app.state.dirty = true;
+    app.settle();
     // The rig's proxy listens on a free port; the rail shows it.
     let port = app
         .state
@@ -575,7 +607,7 @@ fn shots(app: &mut App, name: &str) {
                 .replace(&format!("{} tcp", &p[1..]), "9000 tcp"),
             _ => s,
         };
-        mask_clock(&mask_ms(&s))
+        mask_clock(&s)
     };
     insta::assert_snapshot!(format!("{name}_{w}x{h}"), steady(app.screen()));
     for (depth, tag) in [
@@ -994,6 +1026,7 @@ fn the_example_notice_switches_the_sending_chapters_on_only_when_caged() {
         seeded: None,
         degraded: None,
         loopback_only: true,
+        full: false,
     };
     let example = |app: &App| {
         app.state
@@ -1089,6 +1122,58 @@ fn opening_and_closing_the_example_project_ask_first() {
     assert_eq!(q.state.example_exit, Some(ExampleExit::Leave));
 }
 
+/// The tutorial's small example project and the full one each offer to
+/// restart into the other; the tutorial never runs on the full one's rows.
+#[test]
+fn the_two_example_projects_lead_to_each_other() {
+    use crate::app::example_app::ExampleExit;
+    use crate::engine::example::{ExampleInfo, ExampleUpdate};
+    use crate::engine::EngineNotice;
+    let inside = |full: bool| {
+        let mut app = own_project(80, 24);
+        app.state.start_example(None, false);
+        app.state
+            .handle_notice(EngineNotice::Example(ExampleUpdate::Ready(ExampleInfo {
+                shop: Some(std::net::SocketAddr::from(([127, 0, 0, 1], 9000))),
+                proxy: None,
+                seeded: None,
+                degraded: None,
+                loopback_only: true,
+                full,
+            })));
+        app
+    };
+    for (full, action, title) in [
+        (
+            true,
+            Action::Tutorial(TutorialCmd::Start),
+            "Start the tutorial?",
+        ),
+        (false, Action::ExampleOpen, "Open the example project?"),
+    ] {
+        let mut app = inside(full);
+        app.act(action);
+        assert!(!app.state.tutorial.running());
+        let screen = app.screen();
+        assert!(screen.contains(title), "{screen}");
+        assert!(screen.contains("are discarded"), "{screen}");
+        assert!(!screen.contains("Without sending"), "{screen}");
+        app.keys("enter");
+        assert_eq!(
+            app.state.example_exit,
+            Some(ExampleExit::Enter { tutorial: full })
+        );
+    }
+    // Each one's own action stays here.
+    let mut app = inside(true);
+    app.act(Action::ExampleOpen);
+    assert!(app.toast().contains("This is the example project"));
+    let mut app = inside(false);
+    app.act(Action::Tutorial(TutorialCmd::Start));
+    assert!(app.state.example_exit.is_none());
+    assert_eq!(on(&app), Some((0, 0)));
+}
+
 /// QA-2054 remainder: at 80×24 the navigation menu is taller than the room
 /// above or below it, so the callout goes beside it or shrinks to one line
 /// on a free row; it never covers the menu's rows or the lit anchor.
@@ -1148,6 +1233,160 @@ fn the_callout_never_covers_the_navigation_menu_or_its_lit_row() {
         if matches!((w, h), (80, 24) | (80, 18) | (120, 18)) {
             crate::testkit::assert_screen!(app, "tutorial_callout_and_the_go_menu");
         }
+    }
+}
+
+/// Opens a list of `n` checks over the step on screen, as its key does;
+/// row `lit` is the check the step names.
+fn open_checks(app: &mut App, n: usize, lit: Option<usize>) {
+    let rows: Vec<crate::menu::Entry> = (0..n)
+        .map(|check| {
+            let name = if lit == Some(check) {
+                "Reflected input".to_owned()
+            } else {
+                format!("Another check, number {check}")
+            };
+            crate::menu::Item::new(Action::InsertionScan { check })
+                .label(format!("Quick scan for {name}"))
+                .into()
+        })
+        .collect();
+    let mut menu = Menu::new(rows);
+    menu.anchor = Some(ratatui::layout::Position::new(18, 3));
+    menu.select_first();
+    app.state.overlay = Some(Overlay::Menu(menu));
+    app.state.tutorial_select_lit();
+    app.state.dirty = true;
+    app.settle();
+}
+
+/// The rows of the open list on screen: index and cells.
+fn menu_rows(app: &App) -> Vec<(usize, ratatui::layout::Rect)> {
+    app.hits()
+        .lowered()
+        .filter_map(|(r, t)| match t {
+            HitTarget::MenuRow { level: 0, row } => Some((*row, r)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Row `lit` of the open list is on screen, lit and highlighted (`Enter`
+/// runs it); the callout covers no row and cuts none of its own words.
+fn lit_row_in_sight(app: &App, lit: usize, case: &str) {
+    let screen = app.screen();
+    let note = |want: usize| {
+        app.hits()
+            .notes_for(TUTORIAL_NOTE)
+            .find_map(|(slot, n)| match n {
+                crate::hit::LayoutNote::Area(r) if slot == want => Some(r),
+                _ => None,
+            })
+    };
+    let drawn = menu_rows(app).into_iter().find(|(row, _)| *row == lit);
+    assert!(drawn.is_some(), "{case}: off the page\n{screen}");
+    let drawn = drawn.map(|(_, r)| r);
+    assert_eq!(note(ANCHOR_SLOT), drawn, "{case}: not lit\n{screen}");
+    let on = match &app.state.overlay {
+        Some(Overlay::Menu(m)) => m.selected_action(),
+        _ => None,
+    };
+    let want = Some(Action::InsertionScan { check: lit });
+    assert_eq!(on, want, "{case}: not highlighted\n{screen}");
+    let covered = crate::tutorial::headless_tests::callout_clear(app, case);
+    assert!(covered.is_empty(), "{}", covered.join("\n"));
+    let c = note(CALLOUT_SLOT).unwrap_or_default();
+    let (x, w) = (usize::from(c.x), usize::from(c.width));
+    let mut said = screen
+        .lines()
+        .skip(usize::from(c.y))
+        .take(usize::from(c.height))
+        .flat_map(|l| l.chars().skip(x).take(w));
+    assert!(said.all(|ch| ch != '…'), "{case}: words cut\n{screen}");
+}
+
+/// The Scan step's list outgrew 80×24 (18 checks, then 22) and the callout
+/// fell on the row to choose. At every size and length: the list opens with
+/// that row in sight and highlighted; no row moves by one arrow key, under
+/// the pointer (also where ten arrow keys or `Home` moved the page,
+/// QA-MENU-1) or by a line the callout adds; a refused row, clicked or run
+/// from the far end, brings the highlight back. A list with no lit row is
+/// not covered either, and without the tutorial it has the whole height
+/// (MENU-04).
+#[test]
+fn the_scan_list_shows_its_lit_row_at_every_size_and_length() {
+    let ch = crate::tutorial::model::builtin()
+        .and_then(|t| t.chapters.iter().position(|c| c.id == "scan"))
+        .unwrap_or_else(|| panic!("no chapter scan"));
+    for (w, h) in [
+        (60, 16),
+        (80, 18),
+        (80, 20),
+        (80, 24),
+        (100, 30),
+        (120, 40),
+        (160, 45),
+    ] {
+        for n in [18, 22, 40] {
+            let case = format!("{w}x{h}, {n} checks");
+            // Last but one, where the built-in checks put it.
+            let lit = n - 2;
+            let mut app = at(w, h, ch, 1);
+            open_checks(&mut app, n, Some(lit));
+            lit_row_in_sight(&app, lit, &case);
+            let rows = menu_rows(&app);
+            let (Some((_, first)), Some((_, last))) = (rows.first(), rows.last()) else {
+                panic!("{case}: no rows\n{}", app.screen());
+            };
+            app.keys("up");
+            assert_eq!(menu_rows(&app), rows, "{case}: moved by a key");
+            for r in [last, first] {
+                app.hover(r.x + 2, r.y);
+                assert_eq!(menu_rows(&app), rows, "{case}: moved by the pointer");
+            }
+            app.click(first.x + 2, first.y);
+            let screen = app.screen();
+            assert!(screen.contains("Not that one"), "{case}\n{screen}");
+            lit_row_in_sight(&app, lit, &format!("{case}, a refused click"));
+            for keys in ["up up up up up up up up up up", "home"] {
+                app.keys(keys);
+                let page = menu_rows(&app);
+                for (row, r) in [page[page.len() - 1], page[page.len() / 2]] {
+                    app.hover(r.x + 2, r.y);
+                    assert_eq!(menu_rows(&app), page, "{case}: {keys}, hover on {row}");
+                    app.press(r.x + 2, r.y);
+                    assert_eq!(menu_rows(&app), page, "{case}: {keys}, press on {row}");
+                    // Off the list: the release runs nothing.
+                    app.release(0, 0);
+                }
+            }
+            app.keys("home enter");
+            lit_row_in_sight(&app, lit, &format!("{case}, a refused Enter"));
+            let runner = app.state.tutorial.runner.as_mut();
+            if let Some(s) = runner.and_then(|r| r.step.as_mut()) {
+                s.said = Some("Listed the checks · that is Enter".to_owned());
+                s.stuck = true;
+            }
+            app.state.tutorial.dead_keys = crate::tutorial::DEAD_KEYS;
+            app.state.dirty = true;
+            app.settle();
+            lit_row_in_sight(&app, lit, &format!("{case}, every line"));
+            assert_eq!(menu_rows(&app), rows, "{case}: moved by the callout");
+        }
+        // At a point the named check does not fit.
+        let mut app = at(w, h, ch, 1);
+        open_checks(&mut app, 40, None);
+        let case = format!("{w}x{h}, no lit row");
+        let covered = crate::tutorial::headless_tests::callout_clear(&app, &case);
+        assert!(covered.is_empty(), "{}", covered.join("\n"));
+        app.state.tutorial.runner = None;
+        app.state.dirty = true;
+        app.settle();
+        let screen = ratatui::layout::Rect::new(0, 0, w, h);
+        let area = crate::shell::top_panel::overlay_area(screen);
+        // The status line and the list's frame.
+        let whole = usize::from(area.height - 3).min(40);
+        assert_eq!(menu_rows(&app).len(), whole, "{w}x{h}\n{}", app.screen());
     }
 }
 

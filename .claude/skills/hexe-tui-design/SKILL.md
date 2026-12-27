@@ -178,6 +178,7 @@ thing in every tool.
 | `│` | separator between status segments, deck titles, **lens column separator** | n/a |
 | `┄` | dashed rule between a stacked request and response inside one pane | `-` |
 | `▏▎▍▌▋▊▉█` | size-bar steps (8 per cell, 4 cells) | `#` |
+| `★` / `☆` | a favourite / offered on the highlighted row | `*` / `o` |
 | `▀` | minimap cell: two list slices (fg upper, bg lower) | not drawn |
 | `▄` | the Map's status bar, one cell per status class (reserved, U8) | worst class in text (`4xx`) |
 | `▎` | change mark (merge phase), `warn` | `*` |

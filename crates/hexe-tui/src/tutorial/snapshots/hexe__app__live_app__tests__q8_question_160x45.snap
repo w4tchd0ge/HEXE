@@ -5,45 +5,45 @@ expression: app.screen()
                                                                                                                                                                 
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │                                                                               
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │                                                                               
-  Held         0 │                                                              │                                                                               
-  Map          0 │                                                              │                                                                               
-  Findings     – │                                                              │                                                                               
-  Signals      0 │                                                              │                                                                               
-  Jobs         0 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Bench          │                                                              │                                                                               
-  Recast       0 │                                                              │                              No request selected                              
-  Ritual       0 │                                                              │                             Select one in Traffic                             
-  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-                 │                                                              │                                                                               
-                 │                           ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                             
-                 │                           ┃ How much help do you want? You can change this in Settings.        ┃                                             
-                 │                           ┃                                                                    ┃                                             
-                 │                           ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃                                             
-                 │                        No ┃  Live tips only             one line, when it is useful            ┃                                             
-                 │             Point your bro┃  No tutorial                no tour and no tips                    ┃                                             
-                 │     Get the CA certificate┃                                                                    ┃                                             
-                 │                   Ctrl+T t┃ The demo shop runs on this machine. Nothing leaves it.             ┃─────────────────────────────────────────────
-                 │         Select a row · . p┃                                                                    ┃                                             
-                 │                           ┃  [ Start ]                                                         ┃                                             
-                 │                           ┃                                                                    ┃                                             
-                 │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                             No response selected                              
-                 │                                                              │                             Select one in Traffic                             
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
+ ← Places       Traffic │ / filter…                                                    │                                                                        
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
+                        │                                                              │                                                                        
+ Hosts                  │                                                              │                                                                        
+▸all                    │                                                              │                                                                        
+                        │                                                              │                                                                        
+ Status                 │                                                              │                                                                        
+ [ ] 2xx                │                                                              │                                                                        
+ [ ] 3xx                │                                                              │                                                                        
+ [ ] 4xx                │                                                              │                                                                        
+ [ ] 5xx                │                                                              │                           No request selected                          
+                        │                                                              │                          Select one in Traffic                         
+ Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
+ [ ] ● marked           │                                                              │                                                                        
+ [ ] with a note        │                    ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                             
+                        │                    ┃ How much help do you want? You can change this in Settings.        ┃                                             
+ Hide                   │                    ┃                                                                    ┃                                             
+ [x] assets             │                    ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃                                             
+ [ ] static             │                    ┃  Live tips only             one line, when it is useful            ┃                                             
+ [ ] out of scope       │                    ┃  No tutorial                no tour and no tips                    ┃                                             
+                        │              or poi┃                                                                    ┃                                             
+                        │            certific┃ The demo shop runs on this machine. Nothing leaves it.             ┃─────────────────────────────────────────────
+                        │                   C┃                                                                    ┃                                             
+                        │                    ┃  [ Start ]                                                         ┃                                             
+                        │                    ┃                                                                    ┃                                             
+                        │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                          No response selected                          
+                        │                                                              │                          Select one in Traffic                         
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+  Apprentice          0 │                                                              │                                                                        
+  ○ off                 │                                                              │                                                                        
  Welcome │ first start                                                                                                          Enter choose · Esc decide later

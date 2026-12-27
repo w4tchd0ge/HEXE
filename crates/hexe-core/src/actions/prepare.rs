@@ -560,6 +560,8 @@ pub struct PreparedAction {
     live_offered: bool,
     /// The live recorder this run uses (L11b), when `record_live` is set.
     recorder: Option<RecorderUse>,
+    /// HEXE uses an upstream proxy now; the tool will not.
+    bypasses_upstream: bool,
     /// The checked values it was rendered with (the "Edit command"
     /// preview renders an edit with them).
     values: Values,
@@ -855,6 +857,20 @@ impl PreparedAction {
     /// The action's label.
     pub fn label(&self) -> &str {
         &self.label
+    }
+
+    /// Notes that HEXE uses an upstream proxy the tool does not know, for
+    /// the confirm.
+    #[must_use]
+    pub fn with_upstream_bypass(mut self, bypasses: bool) -> Self {
+        self.bypasses_upstream = bypasses;
+        self
+    }
+
+    /// The tool connects directly while HEXE's own requests go through an
+    /// upstream proxy.
+    pub fn bypasses_upstream(&self) -> bool {
+        self.bypasses_upstream
     }
 
     /// The definition's `note` (what its flags do), if it has one.
@@ -1817,6 +1833,7 @@ pub fn prepare_with(
         default_args,
         live_offered: is_ffuf,
         recorder,
+        bypasses_upstream: false,
         session_offer,
         session,
         values: v,

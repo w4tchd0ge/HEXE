@@ -14,7 +14,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::panic::PanicHookInfo;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -114,7 +114,36 @@ fn file_writer(dir: &Path) -> Result<(NonBlocking, WorkerGuard), LogInitError> {
         .max_log_files(MAX_LOG_FILES)
         .build(dir)
         .map_err(|e| LogInitError::new(dir, e.to_string()))?;
-    Ok(tracing_appender::non_blocking(appender))
+    // The appender has made today's file.
+    note_written_day();
+    Ok(tracing_appender::non_blocking(DayNoted(appender)))
+}
+
+/// The day (UTC, days since 1970) the log was last written: the appender
+/// names its file by it. Written by the log's own thread, so naming the
+/// file needs no look at the disk.
+static WRITTEN_DAY: AtomicU64 = AtomicU64::new(0);
+
+fn note_written_day() {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    WRITTEN_DAY.store(secs / 86_400, Ordering::Relaxed);
+}
+
+/// The appender, noting the day of each write.
+struct DayNoted(RollingFileAppender);
+
+impl Write for DayNoted {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let n = self.0.write(buf)?;
+        note_written_day();
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.0.flush()
+    }
 }
 
 /// Builds the subscriber writing to `dir`; split from [`init`] so tests can
@@ -191,10 +220,33 @@ pub fn init(paths: &Paths, debug: bool, configured: Option<&str>) -> Result<Logg
     let (sub, guard) = subscriber(filter, &paths.log_dir)?;
     sub.try_init()
         .map_err(|e| LogInitError::new(&paths.log_dir, e.to_string()))?;
+    let _ = LOG_DIR.set(paths.log_dir.clone());
     if let Some(w) = warning {
         tracing::warn!("{w}");
     }
     Ok(Logging { _guard: guard })
+}
+
+/// The directory this session's log goes to, once logging is on.
+static LOG_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// The log file written last: the appender starts one a day, but only when
+/// it has something to write, so today's may not exist. `None` while
+/// nothing is logged. No I/O.
+pub fn current_file() -> Option<PathBuf> {
+    Some(day_file(
+        LOG_DIR.get()?,
+        WRITTEN_DAY.load(Ordering::Relaxed),
+    ))
+}
+
+/// The appender's file for `day` (UTC, days since 1970) in `dir`.
+fn day_file(dir: &Path, day: u64) -> PathBuf {
+    let at = UNIX_EPOCH
+        .checked_add(std::time::Duration::from_secs(day.saturating_mul(86_400)))
+        .unwrap_or(UNIX_EPOCH);
+    let day = crate::shell::stats_bar::date(at, None);
+    dir.join(format!("{LOG_PREFIX}.{day}.{LOG_SUFFIX}"))
 }
 
 /// Logs version, platform and terminal identification at startup.
@@ -492,7 +544,7 @@ fn format_utc(secs: u64, human: bool) -> String {
 
 /// Days since 1970-01-01 to a proleptic Gregorian (year, month, day)
 /// (Howard Hinnant's `civil_from_days`, restricted to non-negative days).
-fn civil_from_days(days: u64) -> (u64, u64, u64) {
+pub(crate) fn civil_from_days(days: u64) -> (u64, u64, u64) {
     let z = days + 719_468;
     let era = z / 146_097;
     let doe = z % 146_097;
@@ -522,6 +574,17 @@ mod tests {
         std::env::remove_var("HEXE_LOG");
         assert_eq!(std::env::var(LOG_ENV).ok(), None);
         std::env::remove_var(retired);
+    }
+
+    #[test]
+    fn the_newest_log_that_exists_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(latest_log_file(dir.path()), None);
+        for name in ["hexe.2026-01-01.log", "hexe.2026-01-02.log", "notes.txt"] {
+            std::fs::write(dir.path().join(name), "x").unwrap();
+        }
+        let newest = dir.path().join("hexe.2026-01-02.log");
+        assert_eq!(latest_log_file(dir.path()), Some(newest));
     }
 
     #[test]
@@ -613,6 +676,9 @@ mod tests {
         });
         drop(guard); // flushes the non-blocking writer
         let file = latest_log_file(&logs).expect("a log file");
+        // The name Messages shows, without a look at the disk.
+        assert_eq!(day_file(&logs, WRITTEN_DAY.load(Ordering::Relaxed)), file);
+        assert!(day_file(&logs, 1).ends_with("hexe.1970-01-02.log"));
         let name = file.file_name().unwrap().to_string_lossy().into_owned();
         assert!(
             name.starts_with("hexe.") && name.ends_with(".log"),

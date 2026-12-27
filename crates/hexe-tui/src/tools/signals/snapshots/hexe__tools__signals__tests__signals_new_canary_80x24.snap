@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/signals/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Signals ▾ oast.fun ✓ 22:23:32 UTC [ Poll now ]  /        + payload + canary  3 
+▸ wait 39m        c58b…004                          copied · in no request seen 
+  wait 38m        ssrf1                                        POST /api/import 
+  wait            admin-id                          copied · in no request seen 
+─ Planted ──────────────────────────────│─ Came back ───────────────────────────
+                                        │                                       
+                                        │                                       
+                                        │                                       
+            ┏ New canary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            
+            ┃ Label:                                               ┃            
+            ┃                                                      ┃            
+            ┃                                                      ┃            
+c58bduhe008d┃ [ Create ]  [ Cancel ]     Enter create · Esc cancel ┃yet         
+            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛the project 
+       copied · in no request seen      │                is open                
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                           Edit Oracle's Response    Copy again 
+ List │ Intercept off

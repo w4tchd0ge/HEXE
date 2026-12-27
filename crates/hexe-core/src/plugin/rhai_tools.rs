@@ -289,6 +289,7 @@ mod tests {
     use crate::field::FieldValue;
     use crate::plugin::package::read_package;
     use crate::plugin::rhai_bridge::{load_rhai, load_rhai_with, Budget};
+    use crate::plugin::tests::unhurried;
     use crate::plugin::{
         is_budget_fault, ApiVersion, DeclaredField, Plugin, PluginAccess, PluginHost, PluginMeta,
         PluginRegistry, Surface, ToolArgs, ToolCallError, ViewEvent, ViewId, API_VERSION,
@@ -306,7 +307,7 @@ mod tests {
     }
 
     fn script(id: &str, source: &str) -> Arc<dyn Plugin> {
-        load_rhai(meta(id), source, Budget::default()).expect("the script compiles")
+        load_rhai(meta(id), source, unhurried()).expect("the script compiles")
     }
 
     const SCRIPT: &str = r#"
@@ -894,7 +895,7 @@ fn on_view_event(id, ev) {
         let plugin = load_rhai_with(
             meta,
             package.entry_source().unwrap(),
-            Budget::default(),
+            unhurried(),
             manifest.settings.clone(),
         )
         .unwrap();

@@ -11,7 +11,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio_rustls::LazyConfigAcceptor;
 
-use super::events::{ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange};
+use super::events::{ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange, WireFacts};
 use super::hooks::{
     ConnectContext, ConnectDecision, ExchangeContext, RequestDecision, ResponseDecision,
     UpgradeDecision,
@@ -21,11 +21,13 @@ use super::ws::{self, WsSetup};
 use super::{h2srv, mitm_target, Shared};
 use crate::cert::CertError;
 use crate::http::{HttpMessage, Span};
-use crate::net::client::{read_h1_response_head, H1ResponseHead, Wire};
+use crate::net::client::{read_h1_response_head, H1ResponseHead, HeadError, Wire};
 use crate::net::h1::{self, BodyReader, FrameError, Framing};
 use crate::net::io::{BoxIo, BufConn, Rewind};
 use crate::net::tls::{self, ALPN_H2, ALPN_HTTP11};
-use crate::net::{parse_authority, Connection, NetError, Protocol, Scheme, Target, Timings};
+use crate::net::{
+    parse_authority, Connection, NetError, Protocol, Scheme, SendWatch, Target, Timings,
+};
 use crate::websocket::deflate::{self, is_websocket_upgrade};
 
 /// How requests on a connection find their upstream.
@@ -74,24 +76,18 @@ async fn fail(shared: &Shared, client: &mut BufConn<BoxIo>, error: ProxyErrorEve
     fail_with(shared, client, error, None).await;
 }
 
-/// [`fail`] for an upstream failure: the page is built from `e` itself
-/// (what kind of TLS failure it was), not only from the event's text.
-async fn fail_upstream(
-    shared: &Shared,
-    client: &mut BufConn<BoxIo>,
-    ctx: &ExchangeContext,
-    request: &HttpMessage,
-    e: &NetError,
-) {
-    fail_with(shared, client, upstream_error(ctx, request, e), Some(e)).await;
-}
-
+/// [`fail`]; for an upstream failure `cause` is the error itself, which the
+/// page is built from (what kind of TLS failure it was), not only the
+/// event's text.
 async fn fail_with(
     shared: &Shared,
     client: &mut BufConn<BoxIo>,
-    error: ProxyErrorEvent,
+    mut error: ProxyErrorEvent,
     cause: Option<&NetError>,
 ) {
+    if let Some(e) = cause {
+        error.wire.note_failure(e);
+    }
     let page = error_page(&shared.config.pages, &error, cause);
     let _ = client.write_all(page.as_bytes()).await;
     shared.emit_error(error);
@@ -103,8 +99,11 @@ fn client_error(peer: SocketAddr, kind: ProxyErrorKind, message: String) -> Prox
         client_addr: Some(peer),
         target: None,
         request: None,
+        request_truncated: false,
+        response: None,
         kind,
         message,
+        wire: WireFacts::default(),
     }
 }
 
@@ -116,11 +115,39 @@ pub(super) fn client_gone(ctx: &ExchangeContext, request: &HttpMessage) -> Proxy
         client_addr: Some(ctx.client_addr),
         target: Some(ctx.target.clone()),
         request: Some(request.clone()),
+        request_truncated: false,
+        response: None,
         kind: ProxyErrorKind::ClientGone,
         message: format!(
             "{}: the client closed the connection before the request was sent",
             ctx.target
         ),
+        wire: WireFacts::default(),
+    }
+}
+
+/// The exchange went upstream and ended before its answer was relayed:
+/// the client left, or HEXE is stopping.
+pub(super) fn not_relayed(
+    ctx: &ExchangeContext,
+    request: &HttpMessage,
+    shared: &Shared,
+) -> ProxyErrorEvent {
+    let (kind, why) = if shared.cancel.is_cancelled() {
+        (
+            ProxyErrorKind::Io,
+            "HEXE stopped before the answer was relayed",
+        )
+    } else {
+        (
+            ProxyErrorKind::ClientGone,
+            "the client closed the connection before the answer was relayed",
+        )
+    };
+    ProxyErrorEvent {
+        kind,
+        message: format!("{}: {why}", ctx.target),
+        ..client_gone(ctx, request)
     }
 }
 
@@ -130,8 +157,34 @@ fn upstream_error(ctx: &ExchangeContext, request: &HttpMessage, e: &NetError) ->
         client_addr: Some(ctx.client_addr),
         target: Some(ctx.target.clone()),
         request: Some(request.clone()),
+        request_truncated: false,
+        response: None,
         kind: ProxyErrorKind::from_net(e),
         message: format!("{}: {e}", ctx.target),
+        wire: WireFacts::default(),
+    }
+}
+
+/// What a server sent of a response that cannot be relayed, as received;
+/// `None` if that is nothing.
+pub(super) fn as_received(bytes: impl Into<bytes::Bytes>) -> Option<HttpMessage> {
+    Some(HttpMessage::response(bytes)).filter(|m| !m.is_empty())
+}
+
+/// The event for a client that broke off while sending `request`: nothing
+/// more of it came, and nothing was sent on to the server unless
+/// `message` says so.
+fn cut_off(
+    peer: SocketAddr,
+    target: Target,
+    request: HttpMessage,
+    message: String,
+) -> ProxyErrorEvent {
+    ProxyErrorEvent {
+        target: Some(target),
+        request: Some(request),
+        request_truncated: true,
+        ..client_error(peer, ProxyErrorKind::ClientGone, message)
     }
 }
 
@@ -143,13 +196,18 @@ fn not_forwarded(e: &FrameError) -> String {
     format!("not forwarded · {e}")
 }
 
+/// The part of `buffered` kept on a row (at most [`REFUSED_TAIL`]).
+pub(super) fn tail_of(buffered: &[u8]) -> &[u8] {
+    buffered
+        .get(..buffered.len().min(REFUSED_TAIL))
+        .unwrap_or_default()
+}
+
 /// A refused head plus the bytes the client had already sent after it
 /// (capped): what was received, never re-framed. Its framing is not trusted,
 /// so no body is read from the socket for it.
 fn with_received_body(head: &HttpMessage, buffered: &[u8]) -> HttpMessage {
-    let tail = buffered
-        .get(..buffered.len().min(REFUSED_TAIL))
-        .unwrap_or_default();
+    let tail = tail_of(buffered);
     if tail.is_empty() {
         return head.clone();
     }
@@ -255,6 +313,23 @@ enum Route {
     /// Answered here: the path, and whether the request named the
     /// listener's own address (not `hexe`, not origin-form).
     Local(Vec<u8>, bool),
+    /// Asked for one of HEXE's own pages under some other site's name.
+    ForeignHost,
+}
+
+/// Whether an origin-form request's `Host` can only mean this listener:
+/// none, an IP address, `localhost` or HEXE's own name. A web page that has
+/// its own name resolve to this address (DNS rebinding) could otherwise read
+/// the CA certificate and the managed browser's start page.
+fn names_this_machine(msg: &HttpMessage) -> bool {
+    let Some(value) = msg.header_value("host") else {
+        return true;
+    };
+    parse_authority(value, 80).is_some_and(|(host, _)| {
+        host.eq_ignore_ascii_case("localhost")
+            || is_self_name(&host)
+            || host.parse::<IpAddr>().is_ok()
+    })
 }
 
 /// Resolves an absolute-form request to its target and rewrites the
@@ -264,6 +339,9 @@ fn route_forward(shared: &Shared, msg: &HttpMessage) -> Result<Route, &'static s
     let target_span = line.target.ok_or("missing request target")?;
     let (Some(scheme), Some(authority)) = (line.scheme, line.authority) else {
         // Origin-form: addressed to the proxy itself.
+        if !names_this_machine(msg) {
+            return Ok(Route::ForeignHost);
+        }
         return Ok(Route::Local(msg.span_bytes(line.path).to_vec(), false));
     };
     let scheme = Scheme::from_bytes(msg.span_bytes(scheme)).ok_or("unsupported scheme")?;
@@ -390,6 +468,13 @@ async fn serve_h1(
                     }
                     continue;
                 }
+                Ok(Route::ForeignHost) => {
+                    let why = "HEXE's own pages are served under the listener's address, \
+                               localhost or hexe, not under another site's name";
+                    let err = client_error(peer, ProxyErrorKind::Refused, why.into());
+                    fail(shared, &mut client, err).await;
+                    return Exit::Done;
+                }
                 Err(why) => {
                     let err = ProxyErrorEvent {
                         request: Some(msg),
@@ -427,27 +512,33 @@ async fn serve_h1(
             return Exit::Done;
         }
         let mut reader = BodyReader::strict(framing, cfg.max_head);
-        let body = match h1::read_body_limited(&mut client, &mut reader, cfg.max_body).await {
-            Ok(b) => b,
+        let mut raw = BytesMut::from(msg.as_bytes());
+        let fits = |n| n <= cfg.max_body;
+        let read = h1::read_body_into(&mut client, &mut reader, fits, &mut raw).await;
+        let complete = match read {
+            Ok(complete) => complete,
             Err(e) => {
                 let kind = match e {
                     FrameError::InvalidChunk(_) => ProxyErrorKind::BadRequest,
                     _ => {
+                        // Nobody is left to answer; what came is recorded.
                         tracing::debug!(%peer, error = %e, "client body read failed");
+                        let request = HttpMessage::request(raw.freeze());
+                        shared.emit_error(cut_off(peer, target, request, not_forwarded(&e)));
                         return Exit::Done;
                     }
                 };
+                raw.extend_from_slice(tail_of(client.buffer()));
                 let err = ProxyErrorEvent {
                     target: Some(target),
-                    request: Some(msg),
+                    request: Some(HttpMessage::request(raw.freeze())),
+                    request_truncated: true,
                     ..client_error(peer, kind, not_forwarded(&e))
                 };
                 fail(shared, &mut client, err).await;
                 return Exit::Done;
             }
         };
-        let mut raw = BytesMut::from(msg.as_bytes());
-        raw.extend_from_slice(&body.raw);
         let request = HttpMessage::request(raw.freeze());
         let ctx = ExchangeContext {
             id: shared.next_id(),
@@ -457,7 +548,7 @@ async fn serve_h1(
             client_tls,
             rewritten_by: Vec::new(),
         };
-        let pending = (!body.complete).then_some(reader);
+        let pending = (!complete).then_some(reader);
         let flow = exchange_h1(
             shared,
             &ctx,
@@ -497,8 +588,15 @@ async fn serve_h1(
 enum SendFail {
     /// The client side broke (nothing useful can be sent back).
     Client(FrameError),
-    /// The upstream side failed.
-    Upstream(NetError),
+    /// The upstream side failed, after sending these bytes of an answer.
+    Upstream(HeadError),
+}
+
+impl SendFail {
+    /// The upstream failed before anything of an answer arrived.
+    fn silent(error: NetError) -> Self {
+        Self::Upstream(HeadError::silent(error))
+    }
 }
 
 /// Writes the request (streaming any remaining body from the client) and
@@ -509,37 +607,54 @@ async fn send_request_h1(
     request: &HttpMessage,
     pending: Option<&mut BodyReader>,
     max_head: usize,
+    watch: &SendWatch,
 ) -> Result<H1ResponseHead, SendFail> {
+    let bytes = conn.wire_bytes(request).map_err(SendFail::silent)?;
     let Wire::H1(up) = &mut conn.wire else {
-        return Err(SendFail::Upstream(NetError::InvalidH2(
+        return Err(SendFail::silent(NetError::InvalidH2(
             "expected an HTTP/1 upstream".into(),
         )));
     };
-    up.write_all(request.as_bytes())
+    // Not before: a login the upstream proxy refused is not sent again.
+    let sending = watch.begin(request.as_bytes());
+    up.write_all(&bytes)
         .await
-        .map_err(|e| SendFail::Upstream(NetError::Io(e)))?;
+        .map_err(|e| SendFail::silent(NetError::Io(e)))?;
     if let Some(reader) = pending {
         while let Some(piece) = reader.next(client).await.map_err(SendFail::Client)? {
             up.write_all(&piece.raw)
                 .await
-                .map_err(|e| SendFail::Upstream(NetError::Io(e)))?;
+                .map_err(|e| SendFail::silent(NetError::Io(e)))?;
         }
     }
     let method = request.method().unwrap_or(b"GET");
-    read_h1_response_head(up, method, max_head)
+    let head = read_h1_response_head(up, method, max_head)
         .await
-        .map_err(SendFail::Upstream)
+        .map_err(SendFail::Upstream)?;
+    conn.check_answer(&head.head).map_err(|e| {
+        sending.refused();
+        SendFail::silent(e)
+    })?;
+    Ok(head)
 }
 
-/// Errors on a reused keep-alive connection that mean "the server closed it
-/// while idle" and justify one retry on a fresh connection. A partial
-/// response (`UnexpectedEof`) is excluded: the server saw the request, and
-/// replaying a non-idempotent request would duplicate it.
-fn is_stale(e: &NetError) -> bool {
-    matches!(
-        e,
-        NetError::NoResponse | NetError::Io(_) | NetError::Frame(FrameError::Io(_))
-    )
+/// Methods HEXE may send a second time on its own: they only read
+/// (RFC 9110 §9.2.1). PUT and DELETE are idempotent, but repeating them is
+/// still the user's call.
+pub(super) fn safe_to_repeat(method: &[u8]) -> bool {
+    matches!(method, b"GET" | b"HEAD" | b"OPTIONS" | b"TRACE")
+}
+
+/// True if a failure on a reused keep-alive connection looks like the
+/// server having closed it while idle: the connection broke and nothing of
+/// an answer arrived. The server may still have acted on the request, so
+/// only a [safe](safe_to_repeat) one is sent again.
+fn is_stale(e: &HeadError) -> bool {
+    e.received.is_empty()
+        && matches!(
+            e.error,
+            NetError::NoResponse | NetError::Io(_) | NetError::Frame(FrameError::Io(_))
+        )
 }
 
 /// One request/response through hooks and upstream.
@@ -573,6 +688,7 @@ async fn exchange_h1(
         listener_port: shared.listener_tag(),
         request_original: None,
         rewritten_by: Vec::new(),
+        wire: WireFacts::default(),
     };
 
     // MR: match and replace, before scope and the intercept hold, so a
@@ -645,41 +761,79 @@ async fn exchange_h1(
     // From here the request is on its way (CQ-5): held, or slow, it is
     // announced as pending; every return below reports its end, or the
     // mark does when it is dropped.
-    let upstream = shared.went_upstream(&rec, hook_started.elapsed());
+    rec.wire.via = shared.client.via_label(&ctx.target);
+    let _upstream = shared.went_upstream(&rec, hook_started.elapsed());
 
     let (mut conn, head) = loop {
-        let reused = slot
-            .as_ref()
-            .is_some_and(|c| c.target() == &ctx.target && c.is_reusable());
-        let mut conn = match slot.take().filter(|_| reused) {
+        let mut idle = slot
+            .take()
+            .filter(|c| c.target() == &ctx.target && c.is_reusable() && c.carries(&request));
+        // A connection the server has closed (or written to unasked) since
+        // the last answer is replaced before anything is sent on it.
+        if let Some(Wire::H1(up)) = idle.as_mut().map(|c| &mut c.wire) {
+            if !up.is_quiet().await {
+                idle = None;
+            }
+        }
+        let reused = idle.is_some();
+        let mut conn = match idle {
             Some(c) => c,
-            None => match shared.client.connect(&ctx.target, false).await {
+            None => match shared
+                .client
+                .connect_for(&ctx.target, &request, false)
+                .await
+            {
                 Ok(c) => c,
                 Err(e) => {
-                    fail_upstream(shared, client, ctx, &request, &e).await;
+                    let mut event = upstream_error(ctx, &request, &e);
+                    event.wire = rec.wire;
+                    event.request_truncated = rec.request_truncated;
+                    fail_with(shared, client, event, Some(&e)).await;
                     return Flow::Close;
                 }
             },
         };
-        match send_request_h1(&mut conn, client, &request, pending.as_mut(), cfg.max_head).await {
+        let sent = send_request_h1(
+            &mut conn,
+            client,
+            &request,
+            pending.as_mut(),
+            cfg.max_head,
+            &cfg.client.watch,
+        );
+        match sent.await {
             Ok(head) => break (conn, head),
-            Err(SendFail::Upstream(e)) if reused && pending.is_none() && is_stale(&e) => {
-                tracing::debug!(error = %e, "stale upstream connection; retrying");
+            Err(SendFail::Upstream(e))
+                if reused && pending.is_none() && safe_to_repeat(&method) && is_stale(&e) =>
+            {
+                tracing::debug!(error = %e.error, "stale upstream connection; sending again");
+                rec.wire.resent = true;
                 continue;
             }
             Err(SendFail::Upstream(e)) => {
-                fail_upstream(shared, client, ctx, &request, &e).await;
+                let mut event = upstream_error(ctx, &request, &e.error);
+                event.wire = rec.wire;
+                event.request_truncated = rec.request_truncated;
+                event.response = as_received(e.received);
+                fail_with(shared, client, event, Some(&e.error)).await;
                 return Flow::Close;
             }
             Err(SendFail::Client(e)) => {
                 tracing::debug!(error = %e, "client failed while streaming request body");
+                let mut event = not_relayed(ctx, &request, shared);
+                event.message = format!("{}: the client broke off its request: {e}", ctx.target);
+                event.wire = rec.wire;
+                event.request_truncated = true;
+                shared.emit_error(event);
                 return Flow::Close;
             }
         }
     };
     let (connect, tls_time) = conn.take_fresh_timings();
     rec.upstream_protocol = Some(Protocol::Http1);
+    rec.wire.via = conn.via();
     rec.tls = conn.tls().cloned();
+    rec.wire.note_tls(rec.tls.as_ref());
     rec.timings = Timings {
         connect,
         tls: tls_time,
@@ -696,10 +850,15 @@ async fn exchange_h1(
             let e = NetError::Frame(FrameError::MalformedHead(
                 "101 Switching Protocols to a request without Upgrade",
             ));
-            fail_upstream(shared, client, ctx, &request, &e).await;
+            let mut event = upstream_error(ctx, &request, &e);
+            event.wire = rec.wire;
+            event.response = Some(head.head);
+            fail_with(shared, client, event, Some(&e)).await;
             return Flow::Close;
         }
         if client.write_all(head.head.as_bytes()).await.is_err() {
+            rec.response = Some(head.head);
+            shared.emit_exchange(rec);
             return Flow::Close;
         }
         let decision = shared.hooks.on_upgrade(ctx, &request, &head.head);
@@ -720,10 +879,21 @@ async fn exchange_h1(
         return Flow::Close;
     };
     let mut reader = BodyReader::new(head.framing, cfg.max_head);
-    let body = match h1::read_body_limited(up, &mut reader, cfg.max_body).await {
-        Ok(b) => b,
+    let mut raw = BytesMut::from(head.head.as_bytes());
+    // Held until this exchange is over.
+    let mut charge = shared.body_budget.open();
+    let fits = |n| n <= cfg.max_body && charge.covers(n, 1);
+    let complete = match h1::read_body_into(up, &mut reader, fits, &mut raw).await {
+        Ok(complete) => complete,
         Err(e) => {
-            fail_upstream(shared, client, ctx, &request, &NetError::Frame(e)).await;
+            // Cut short or misframed: recorded as far as it came.
+            raw.extend_from_slice(tail_of(up.buffer()));
+            let e = NetError::Frame(e);
+            let mut event = upstream_error(ctx, &request, &e);
+            event.wire = rec.wire;
+            event.request_truncated = rec.request_truncated;
+            event.response = as_received(raw.freeze());
+            fail_with(shared, client, event, Some(&e)).await;
             return Flow::Close;
         }
     };
@@ -731,7 +901,7 @@ async fn exchange_h1(
     // Bytes left over after the response are not ours to interpret: they
     // would be served as the answer to the next request.
     let upstream_reusable = was_reusable
-        && body.complete
+        && complete
         && up.buffer().is_empty()
         && head.framing != Framing::UntilClose
         && !request_ambiguous
@@ -739,18 +909,21 @@ async fn exchange_h1(
         && !h1::wants_close(&request)
         && !h1::wants_close(&head.head);
 
-    let mut raw = BytesMut::from(head.head.as_bytes());
-    raw.extend_from_slice(&body.raw);
     let upstream_raw = raw.freeze();
     let response = HttpMessage::response(upstream_raw.clone());
     // Set when a hook replaced the response with one whose body does not
     // match its own head: the client would frame it differently, so the
     // connection must not carry another exchange.
     let mut response_misframed = false;
-    let final_response = if body.complete {
+    let final_response = if complete {
         let hook = shared.hooks.on_response(ctx, &request, response);
         let Some(decision) = await_hook(shared, client, hook).await else {
             tracing::debug!(id = %ctx.id, "client gone while the response hook was pending");
+            let mut event = not_relayed(ctx, &request, shared);
+            event.wire = rec.wire;
+            event.request_truncated = rec.request_truncated;
+            event.response = as_received(upstream_raw);
+            shared.emit_error(event);
             return Flow::Close;
         };
         match decision {
@@ -764,15 +937,11 @@ async fn exchange_h1(
                 response_misframed = resp.as_bytes() != &upstream_raw[..]
                     && !h1::response_body_matches_framing(&resp, &method);
                 if client.write_all(resp.as_bytes()).await.is_err() {
-                    // The client is gone, the answer is in hand: an
-                    // exchange that has its (pending) row keeps the
-                    // response on it instead of ending as `client-gone`
-                    // without one (QA-CQ4-11).
-                    if upstream.as_ref().is_some_and(super::PendingMark::announced) {
-                        rec.response = Some(resp);
-                        rec.timings.total = t0.elapsed();
-                        shared.emit_exchange(rec);
-                    }
+                    // The client is gone, the answer is in hand: the
+                    // exchange keeps it (QA-CQ4-11).
+                    rec.response = Some(resp);
+                    rec.timings.total = t0.elapsed();
+                    shared.emit_exchange(rec);
                     return Flow::Close;
                 }
                 resp
@@ -780,6 +949,7 @@ async fn exchange_h1(
         }
     } else {
         // Too large to buffer: send what we have, then relay the rest.
+        shared.hooks.on_response_streamed(ctx, &request, &response);
         if let Err(e) = relay_rest(client, up, &mut reader, response.as_bytes()).await {
             tracing::debug!(error = %e, "streaming response failed");
             rec.response = Some(response);
@@ -1113,7 +1283,7 @@ async fn open_tunnel(
                 match dial {
                     Some(r) => r,
                     None => {
-                        match shared.client.connect(target, false).await {
+                        match shared.client.connect_raw(target).await {
                             Ok(conn) => *upstream = Some(conn),
                             Err(e) => {
                                 shared.emit_error(tunnel_error(peer, target, &e));
@@ -1144,8 +1314,11 @@ fn tunnel_error(peer: SocketAddr, target: &Target, e: &NetError) -> ProxyErrorEv
         client_addr: Some(peer),
         target: Some(target.clone()),
         request: None,
+        request_truncated: false,
+        response: None,
         kind: ProxyErrorKind::from_net(e),
         message: format!("tunnel: {e}"),
+        wire: WireFacts::default(),
     }
 }
 
@@ -1208,7 +1381,7 @@ async fn raw_tunnel(
     port: u16,
 ) {
     let target = Target::new(Scheme::Http, host, port);
-    match shared.client.connect(&target, false).await {
+    match shared.client.connect_raw(&target).await {
         Ok(conn) => {
             if let Wire::H1(up) = conn.wire {
                 tunnel(shared, client, up).await;
@@ -1231,8 +1404,11 @@ async fn intercept_tls(
         client_addr: Some(peer),
         target: Some(Target::new(Scheme::Https, host.clone(), port)),
         request: None,
+        request_truncated: false,
+        response: None,
         kind,
         message,
+        wire: WireFacts::default(),
     };
     let (io, buffered) = client.into_parts();
     let acceptor = LazyConfigAcceptor::new(
@@ -1309,5 +1485,41 @@ async fn intercept_tls(
         let conn = BufConn::new(io, Some(idle));
         // CONNECT is refused inside a tunnel, so this never hands back.
         let _ = serve_h1(shared, conn, peer, Mode::Mitm(target), None).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::*;
+
+    const MAX_LINE: usize = 256;
+
+    proptest! {
+        #[test]
+        fn sniffing_hostile_bytes_never_panics(
+            buf in proptest::collection::vec(any::<u8>(), 0..300),
+        ) {
+            let verdict = http1_request_line(&buf, MAX_LINE);
+            // It may only ask for more while there is room for more.
+            prop_assert!(verdict != Sniff::More || buf.len() < MAX_LINE);
+        }
+
+        /// However a request line is cut into reads, no part of it is taken
+        /// for another protocol.
+        #[test]
+        fn a_split_request_line_is_never_called_raw(
+            method in "[A-Z]{1,23}",
+            target in "/[!-~]{0,40}",
+            cr in any::<bool>(),
+        ) {
+            let end = if cr { "\r\n" } else { "\n" };
+            let line = format!("{method} {target} HTTP/1.1{end}");
+            for n in 0..line.len() {
+                prop_assert_eq!(http1_request_line(&line.as_bytes()[..n], MAX_LINE), Sniff::More);
+            }
+            prop_assert_eq!(http1_request_line(line.as_bytes(), MAX_LINE), Sniff::Http1);
+        }
     }
 }

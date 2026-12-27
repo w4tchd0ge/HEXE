@@ -17,7 +17,7 @@ You will run an external tool (nmap, ffuf or subfinder) on a target from inside 
 
 ## Steps
 
-1. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> (or <kbd>Ctrl</kbd>+<kbd>G</kbd> then <kbd>j</kbd>). The Jobs lens opens on its `tools` view: the job table on top, the Output pane below.
+1. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> (or <kbd>Ctrl</kbd>+<kbd>G</kbd> then <kbd>j</kbd>). The Jobs lens opens on its `tools` view: the hosts on the left bar, the chosen host's jobs and scans, and the output beside them (in a narrow window, one of the two at a time).
 2. Press <kbd>n</kbd>. The **Run a tool** form opens with three parts: the tool chips, **Target** and, for ffuf only, **Wordlist**.
 3. With the chips focused, press <kbd>Left</kbd> or <kbd>Right</kbd> to pick the tool. The help line says what the target is for each one:
 
@@ -36,9 +36,9 @@ You will run an external tool (nmap, ffuf or subfinder) on a target from inside 
    - If an argument sends the run somewhere other than the target (ffuf `-x`, `-H Host:`, a second `-u`, `-r`; nmap `-iL`, `--proxies`, `--resolve-all`; subfinder `-dL`), the confirmation names it on a line `Also points the run elsewhere: …` and asks as for an out-of-scope run.
    - A CIDR block shows how many addresses it covers. A block wider than 65,536 addresses is marked `! Wide range` and needs <kbd>Tab</kbd> then <kbd>Enter</kbd>.
    - If the window is too small to show the whole command, the dialog says `Terminal too small to review this command` and only <kbd>Esc</kbd> answers it. Enlarge the terminal and try again.
-6. Confirm. A toast says `Job <n> queued` and the job appears in the table with its status, action, target, start time (UTC), duration and exit code.
+6. Confirm. A toast says `Job <n> queued` and the job appears under its host. **Running now** above the list shows everything that runs, on every host; click an entry to go to it.
 7. Watch the **Output** pane. It shows the tool's live output, then the stored transcript once the job ends. ffuf's progress line updates in place. Control characters in the output are shown escaped. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> (or <kbd>Alt</kbd>+<kbd>z</kbd>) to switch between wrapped and cut lines.
-8. Press <kbd>Enter</kbd> on the job's row to switch the lower pane to **Results**: the parsed hosts, open ports, URLs, subdomains, TLS and SMB results and notes. <kbd>Enter</kbd> again goes back to **Output**. See [Use tool results](/docs/guides/tools/tool-results).
+8. A finished job shows its first results in the list, marked `new` or `known`. Press <kbd>Enter</kbd> on it to open **Results**: the parsed hosts, open ports, URLs, subdomains, TLS and SMB results and notes. <kbd>Esc</kbd> goes back to the jobs. See [Use tool results](/docs/guides/tools/tool-results).
 
 While a job runs you can leave the Jobs lens. When it finishes, fails or is cancelled, a toast tells you from any lens, for example `ffuf: common paths done · 37 URLs`; several jobs ending together collapse into one summary.
 
@@ -53,7 +53,7 @@ To act on a job, select its row and press:
 
 ## Result
 
-The job is in the table with a status mark (`✓` done, `✗` failed, `■` cancelled, `!` needs a look) and its output and results are stored in the project. When you reopen the project, earlier jobs are still listed with their output and results; a job that was still queued or running when HEXE closed shows as `Interrupted`.
+The job is under its host with a status mark (`✓` done, `✗` failed, `■` cancelled, `!` needs a look) and its output and results are stored in the project. When you reopen the project, earlier jobs are still listed with their output and results; a job that was still queued or running when HEXE closed shows as `Interrupted`.
 
 What HEXE did for you while the job ran:
 

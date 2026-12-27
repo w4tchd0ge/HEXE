@@ -291,6 +291,7 @@ impl Jobs {
         self.sel.clear();
         self.result_cursor = 0;
         self.result_top = 0;
+        self.waits.result = false;
     }
 
     /// Scrolls the results by `delta` results.

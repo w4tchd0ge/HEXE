@@ -12,13 +12,12 @@
 //!
 //! The §8-risk-2 **placement asymmetry** lives here: the planner's situation
 //! goes in the **user** message so the system prompt stays static, cacheable and
-//! compaction-tolerant (the worker's intent goes in its *system* message, the
-//! other half of the asymmetry — see [`worker`](super::worker)). Pinned by a
-//! test on the assembled messages.
+//! holds HEXE's words only (the worker's step does the same — see
+//! [`worker`](super::worker)). Pinned by a test on the assembled messages.
 //!
 //! Confinement (roadmap §8 risk 8): the planner runs under [`Role::Planner`],
 //! which is offered the read tools plus the planning tools
-//! (`set_goals`/`set_constraints`/`add_test_scope`/`record_intent`) and **no
+//! (`set_constraints`/`record_intent`), never the operator's goals or scope, and **no
 //! send tool at either tier** — it decides; the worker acts. The offer is built
 //! from the role, so a model reply naming a send or worker tool is refused
 //! before dispatch; nothing here can be widened by model output.
@@ -31,6 +30,7 @@
 //! - **Never panic on model output.** A malformed, oversized or garbage reply
 //!   ends the round with a typed [`StageStop`], never a crash.
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -38,24 +38,28 @@ use tokio_util::sync::CancellationToken;
 
 use crate::apprentice::driver::run::{ModelBody, ModelTransport, TransportError};
 use crate::apprentice::driver::sse::{SseItem, SseParser};
-use crate::apprentice::driver::wire::{self, Assembler, CallArgs, CallName, Message};
-use crate::apprentice::driver::{self};
+use crate::apprentice::driver::wire::{
+    self, Assembler, CallArgs, CallName, Message, SystemText, ToolText, UserText,
+};
 use crate::apprentice::role::{MemoryMode, Offer, Role};
 use crate::apprentice::tier::Tier;
 use crate::apprentice::tools::{
-    self, AddTestScopeArgs, ApprenticeTools, CanaryArgs, CanaryDigest, ConstraintsReceipt,
-    EntitySummary, FactReceipt, FindingReceipt, GetEntityArgs, GoalsReceipt, HistoryDigest,
-    InsertionSummary, IntentReceipt, ListPointsArgs, OastArgs, OastDigest, QueryHistoryArgs,
-    RecordIntentArgs, ReportFindingArgs, RunToolArgs, RunToolOutcome, ScanArgs, ScanDigest,
-    SendOutcome, SendRequestArgs, SetConstraintsArgs, SetGoalsArgs, TestScopeReceipt, ToolError,
-    WriteFactArgs,
+    self, ApprenticeTools, CanaryArgs, CanaryDigest, ConstraintsReceipt, EntitySummary,
+    FactReceipt, FindingReceipt, GetEntityArgs, HistoryDigest, InsertionSummary, IntentReceipt,
+    ListPointsArgs, OastArgs, OastDigest, QueryHistoryArgs, RecordIntentArgs, ReportFindingArgs,
+    RunToolArgs, RunToolOutcome, ScanArgs, ScanDigest, SendOutcome, SendRequestArgs,
+    SetConstraintsArgs, ToolError, WriteFactArgs,
 };
 use crate::matcher::TransactionId;
 
-use super::decompose::SeedStore;
+use super::decompose::{ConstraintKind, SeedStore};
+use super::envelope::{frame, neutralise};
 use super::gates::check_provenance;
 use super::policy::ProbeDescriptor;
-use super::store::{ActivityKind, Confidence, ExplorationStore, FactSource, Intent};
+use super::store::{
+    Activity, ActivityKind, Confidence, ExplorationStore, FactSource, GoalAuthor, GoalStatus,
+    Intent, IntentStatus,
+};
 
 // ---------------------------------------------------------------------------
 // Stage caps (Tier 3's own, separate from the AP6 conversational caps,
@@ -107,6 +111,36 @@ pub struct Tier3Facade<R> {
     role: Role,
     /// The worker's bound intent, so its facts default to it (planner: `None`).
     intent_id: Option<u64>,
+    /// Sends, checks, scans and tool runs that were dropped or denied.
+    kept_back: AtomicU32,
+    /// Those that went out, or failed so that HEXE cannot say.
+    went_out: AtomicU32,
+}
+
+/// Whether an action on the target got there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reached {
+    /// HEXE or the operator dropped or denied it.
+    KeptBack,
+    /// It went out, or it failed so that HEXE cannot say.
+    Maybe,
+    /// It ended by itself without a request, such as a check that does not
+    /// apply.
+    NothingToSend,
+}
+
+/// The verdict or state of an action HEXE or the operator kept back.
+const DROPPED: &str = "dropped";
+
+impl Reached {
+    /// From a result: did it `go` out, and if not, what `verdict` names why.
+    fn from_result(result: Option<(bool, &str)>) -> Self {
+        match result {
+            Some((false, DROPPED)) => Self::KeptBack,
+            Some((false, _)) => Self::NothingToSend,
+            Some((true, _)) | None => Self::Maybe,
+        }
+    }
 }
 
 impl<R> Tier3Facade<R> {
@@ -117,6 +151,8 @@ impl<R> Tier3Facade<R> {
             seed: Arc::new(SeedStore::new(store)),
             role: Role::Planner,
             intent_id: None,
+            kept_back: AtomicU32::new(0),
+            went_out: AtomicU32::new(0),
         }
     }
 
@@ -129,7 +165,25 @@ impl<R> Tier3Facade<R> {
             seed: Arc::new(SeedStore::new(store)),
             role: Role::Worker,
             intent_id: Some(intent_id),
+            kept_back: AtomicU32::new(0),
+            went_out: AtomicU32::new(0),
         }
+    }
+
+    /// Counts one action on the target by what its result says.
+    fn count_action(&self, what: Reached) {
+        match what {
+            Reached::KeptBack => self.kept_back.fetch_add(1, Ordering::Relaxed),
+            Reached::Maybe => self.went_out.fetch_add(1, Ordering::Relaxed),
+            Reached::NothingToSend => 0,
+        };
+    }
+
+    /// How many actions were dropped or denied, if there were any and nothing
+    /// else can have reached the target.
+    pub fn nothing_went_out(&self) -> Option<u32> {
+        let kept = self.kept_back.load(Ordering::Relaxed);
+        (kept > 0 && self.went_out.load(Ordering::Relaxed) == 0).then_some(kept)
     }
 
     /// The exploration store this facade writes through.
@@ -181,7 +235,11 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
         // What was asked for, without a query or a body: the activity log and
         // the coverage key name the method, host:port and path only.
         let what = ProbeDescriptor::from_send(&args).label();
-        let out = self.inner.send_request(args).await?;
+        let out = self.inner.send_request(args).await;
+        self.count_action(Reached::from_result(
+            out.as_ref().ok().map(|o| (o.sent, DROPPED)),
+        ));
+        let out = out?;
         if out.sent {
             // A real, recorded send is what makes a transaction *recorded
             // activity* the provenance gate can verify against. The model's
@@ -215,7 +273,13 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
 
     async fn run_check(&self, args: tools::RunCheckArgs) -> Result<tools::CheckOutcome, ToolError> {
         let what = ProbeDescriptor::from_check(&args).label();
-        let out = self.inner.run_check(args).await?;
+        let out = self.inner.run_check(args).await;
+        self.count_action(Reached::from_result(
+            out.as_ref()
+                .ok()
+                .map(|o| (o.requests_sent > 0, o.verdict.as_str())),
+        ));
+        let out = out?;
         if out.requests_sent > 0 {
             self.store().log(
                 ActivityKind::Worked,
@@ -254,7 +318,11 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
         // refusal, HEXE-built L5-vetted argv, out-of-scope dropped before any
         // spawn). Nothing here widens any of those gates.
         let what = ProbeDescriptor::from_tool(&args).label();
-        let out = self.inner.run_tool(args).await?;
+        let out = self.inner.run_tool(args).await;
+        self.count_action(Reached::from_result(
+            out.as_ref().ok().map(|o| (o.ran, o.state.as_str())),
+        ));
+        let out = out?;
         if out.ran {
             // A real run that reached the S3/S4 job runner: coverage records
             // the worker really ran this action against that service.
@@ -287,7 +355,13 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
         // run for the single operator confirm, exactly as a check does. Nothing
         // here widens that; it only records what the worker really probed.
         let what = ProbeDescriptor::from_scan(&args).label();
-        let out = self.inner.scan(args).await?;
+        let out = self.inner.scan(args).await;
+        self.count_action(Reached::from_result(
+            out.as_ref()
+                .ok()
+                .map(|o| (o.requests_sent > 0, o.verdict.as_str())),
+        ));
+        let out = out?;
         if out.requests_sent > 0 {
             self.store().log(
                 ActivityKind::Worked,
@@ -329,29 +403,34 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
 
     // --- planner planning tools --------------------------------------------
 
-    async fn set_goals(&self, args: SetGoalsArgs) -> Result<GoalsReceipt, ToolError> {
-        let ids = self.seed.record_goals(&args.goals);
-        Ok(GoalsReceipt {
-            recorded: ids.len(),
-            ids,
-        })
-    }
+    // During a run the planner reads text that hostile wording can reach, so
+    // it may not add what instructs or widens the run (QA-3078). It is not
+    // offered `set_goals` and `add_test_scope`, and this facade does not
+    // implement them.
 
+    /// Only limits (`deny`) are taken; nothing is when a permission is asked.
     async fn set_constraints(
         &self,
         args: SetConstraintsArgs,
     ) -> Result<ConstraintsReceipt, ToolError> {
+        let allows: Vec<&str> = args
+            .constraints
+            .iter()
+            .filter(|c| ConstraintKind::parse(c.kind.as_deref()) == ConstraintKind::Allow)
+            .map(|c| c.value.as_str())
+            .collect();
+        if !allows.is_empty() {
+            let tried = clamp(&one_line(&allows.join(" | ")), 200);
+            let line = format!("{REFUSED_PERMIT}: {tried}");
+            self.store().log(ActivityKind::Note, &line, &[]);
+            return Err(ToolError::Unavailable(ONLY_LIMITS.into()));
+        }
         let (recorded, allow, deny) = self.seed.record_constraints(&args.constraints);
         Ok(ConstraintsReceipt {
             recorded,
             allow,
             deny,
         })
-    }
-
-    async fn add_test_scope(&self, args: AddTestScopeArgs) -> Result<TestScopeReceipt, ToolError> {
-        let (recorded, entries) = self.seed.record_test_scope(&args.scope);
-        Ok(TestScopeReceipt { recorded, entries })
     }
 
     async fn record_intent(&self, args: RecordIntentArgs) -> Result<IntentReceipt, ToolError> {
@@ -402,6 +481,7 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
         if title.is_empty() {
             return Err(ToolError::BadArgs("a finding needs a title".into()));
         }
+        let severity = tools::parse_finding_severity(args.severity.as_deref())?;
         // A finding carries a High-confidence observation fact; the `hxfi`
         // finding identity is bound by the
         // engine later, never by the model, so `finding_ref` stays unset here.
@@ -425,11 +505,15 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
         );
         let provenance = check_provenance(&fact, &self.store().recorded_txns());
         self.store().set_fact_provenance(fact.id, provenance);
+        if let Some(s) = severity {
+            self.store().set_fact_severity(fact.id, s);
+        }
         self.store().log(ActivityKind::FactWritten, &fact.text, &[]);
         Ok(FindingReceipt {
             fact_id: fact.id,
             status: "quarantined".to_owned(),
             provenance: provenance.tag().to_owned(),
+            severity,
         })
     }
 
@@ -437,6 +521,12 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
         self.role
     }
 }
+
+/// How the activity log names a refused permission. [`Situation::of`] looks
+/// for it, because the planner never sees what its own calls return.
+const REFUSED_PERMIT: &str = "refused: the planner tried to permit";
+const ONLY_LIMITS: &str =
+    "during a run only `deny` limits can be stored; only the operator can permit something";
 
 /// Reads the model's `source` string; absent/unrecognised → the conservative
 /// [`FactSource::Observation`] (a verifiable, single-transaction source).
@@ -467,22 +557,145 @@ fn to_txns(ids: &[i64]) -> Vec<TransactionId> {
 // The planner round
 // ---------------------------------------------------------------------------
 
-/// What the orchestrator hands the planner each wake: the pre-fetched situation
-/// digest (bounded retrieval, not the raw store).
+/// What the orchestrator hands the planner each wake: a bounded digest of the
+/// store (retrieval, not the raw store), placed in the **user** message.
+///
+/// The planner takes orders from two things in it, the operator's goals and
+/// the operator's messages. So there is no way to put a string into it: it is
+/// read from the store, where each goal says who set it, and everything a model
+/// wrote goes into a frame of its own (QA-3078).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Situation {
-    /// The bounded situation digest (goals, coverage, recent facts, open
-    /// intents) the orchestrator built. It is placed in the **user** message.
-    pub digest: String,
+    /// The operator's messages, one item each.
+    messages: String,
+    /// The operator's goals and HEXE's counts.
+    text: String,
+    /// What models wrote, framed: whole blocks, most useful first.
+    framed: Vec<String>,
 }
 
+/// Goals of each kind the digest lists.
+const DIGEST_GOALS: usize = 16;
+/// Facts the digest shows.
+const DIGEST_FACTS: usize = 5;
+
 impl Situation {
-    /// A situation from a digest string.
-    pub fn new(digest: impl Into<String>) -> Self {
+    /// The digest of `store`: the operator's open goals, HEXE's counts, then
+    /// framed the newest facts and the goals nobody confirmed.
+    pub fn of(store: &ExplorationStore) -> Self {
+        let mut goals = store.goals();
+        goals.retain(|g| g.status == GoalStatus::Open);
+        let (own, proposed): (Vec<_>, Vec<_>) = goals
+            .into_iter()
+            .partition(|g| g.set_by == GoalAuthor::Operator);
+        let pending = store
+            .intents()
+            .iter()
+            .filter(|i| i.status == IntentStatus::Pending)
+            .count();
+
+        let mut text = format!("Goals ({} open):\n", own.len());
+        if own.is_empty() {
+            text.push_str("  (none yet)\n");
+        }
+        for g in own.iter().take(DIGEST_GOALS) {
+            text.push_str(&format!("- #{}: {}\n", g.id, one_line(&g.text)));
+        }
+        text.push_str(&format!(
+            "Pending intents: {pending}\nCoverage markers: {}\n",
+            store.coverage().len()
+        ));
+
+        let refused =
+            |a: &Activity| a.kind == ActivityKind::Note && a.summary.starts_with(REFUSED_PERMIT);
+        if store.activity().iter().any(refused) {
+            text.push_str(&format!(
+                "HEXE refused a constraint of yours: {ONLY_LIMITS}.\n"
+            ));
+        }
+
+        let mut framed = Vec::new();
+        // HEXE's tag stands outside the frame, so a fact cannot claim one.
+        for (i, f) in store.facts().iter().rev().take(DIGEST_FACTS).enumerate() {
+            let heading = if i == 0 { "\nRecent facts:\n" } else { "" };
+            let tag = f.provenance.tag();
+            framed.push(format!("{heading}- [{tag}]\n{}\n", data("fact", &f.text)));
+        }
+        for (i, g) in proposed.iter().take(DIGEST_GOALS).enumerate() {
+            let heading = if i == 0 {
+                "\nProposed goals (not confirmed by the operator, so not goals of this run):\n"
+            } else {
+                ""
+            };
+            let id = g.id;
+            framed.push(format!(
+                "{heading}- #{id}\n{}\n",
+                data("proposed_goal", &g.text)
+            ));
+        }
         Self {
-            digest: digest.into(),
+            messages: String::new(),
+            text,
+            framed,
         }
     }
+
+    /// Puts the operator's messages in front. A further line of a message is
+    /// indented, so none can pass for a line of the digest.
+    pub fn with_operator_messages(mut self, messages: &[String]) -> Self {
+        for m in messages {
+            let lines: Vec<String> = m.trim().lines().map(one_line).collect();
+            self.messages
+                .push_str(&format!("- {}\n", lines.join("\n    ")));
+        }
+        self
+    }
+
+    /// The user message, at most [`MAX_SITUATION`] bytes. A framed block that
+    /// no longer fits is left out whole, so no frame is ever cut open.
+    pub fn text(&self) -> String {
+        let mut out = String::new();
+        if !self.messages.is_empty() {
+            out.push_str("Operator messages (address these, then continue):\n");
+            out.push_str(&self.messages);
+            out.push('\n');
+        }
+        out.push_str(&self.text);
+        let mut out = clamp(out.trim(), MAX_SITUATION);
+        for block in &self.framed {
+            if out.len() + 1 + block.len() > MAX_SITUATION {
+                break;
+            }
+            if !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str(block);
+        }
+        out
+    }
+}
+
+/// `text` inside a frame, or a note that it was left out when no frame could
+/// be made.
+fn data(label: &str, text: &str) -> String {
+    frame(label, text.as_bytes())
+        .unwrap_or_else(|_| "(withheld: it could not be marked as data)".to_owned())
+}
+
+/// The operator's words as one line that cannot pass for another: control
+/// characters and line separators become spaces, and a pasted frame marker is
+/// broken up.
+fn one_line(text: &str) -> String {
+    let flat: String = text
+        .trim()
+        .chars()
+        .map(|c| match c {
+            '\u{2028}' | '\u{2029}' => ' ',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    neutralise(&flat)
 }
 
 /// The result of one planner round.
@@ -538,8 +751,8 @@ where
         };
     }
 
-    let system = Message::System(driver::prompt::system_prompt(offer));
-    let user = Message::User(clamp(situation.digest.trim(), MAX_SITUATION));
+    let system = Message::System(SystemText::for_offer(offer));
+    let user = Message::User(UserText::situation(situation));
     let messages = [system, user];
 
     let round = match post_round(transport, model, &messages, offer, 1, cancel).await {
@@ -561,7 +774,12 @@ where
         }
         match dispatch_call(facade, tier, call).await {
             Dispatched::Ok | Dispatched::Error => {}
-            Dispatched::OutOfRole => refused_out_of_role = true,
+            Dispatched::OutOfRole => {
+                refused_out_of_role = true;
+                let name = one_line(call.shown_name());
+                let line = format!("refused: the planner called {name}, which it does not have");
+                facade.store().log(ActivityKind::Note, &line, &[]);
+            }
         }
     }
 
@@ -713,7 +931,7 @@ pub(crate) enum Dispatched {
 /// Dispatches one assembled tool call through the shared [`tools::call_tool`]
 /// (the same path the MCP server uses). A malformed name/args is refused with a
 /// tool-result line and never dispatched; a name outside the facade's offer is
-/// [`Dispatched::OutOfRole`]. Returns `(what-happened, tool-message-content)`.
+/// [`Dispatched::OutOfRole`].
 pub(crate) async fn dispatch_call<T: ApprenticeTools>(
     facade: &T,
     tier: Tier,
@@ -723,9 +941,20 @@ pub(crate) async fn dispatch_call<T: ApprenticeTools>(
     outcome
 }
 
-/// [`dispatch_call`] that also returns the tool-message content, for the
+/// [`dispatch_call`] that also returns the tool message's text, for the
 /// worker's multi-round loop (which must feed results back to the model).
+/// Whatever happened (a result, a cut one, an error, a refusal), the text is
+/// framed as data ([`ToolText::framed`], QA-3078).
 pub(crate) async fn dispatch_call_content<T: ApprenticeTools>(
+    facade: &T,
+    tier: Tier,
+    call: &wire::ToolCall,
+) -> (ToolText, Dispatched) {
+    let (text, outcome) = dispatch_raw(facade, tier, call).await;
+    (ToolText::framed(call.shown_name(), &text), outcome)
+}
+
+async fn dispatch_raw<T: ApprenticeTools>(
     facade: &T,
     tier: Tier,
     call: &wire::ToolCall,
@@ -930,6 +1159,37 @@ pub(crate) mod testkit {
         json!({ "choices": [ { "index": 0, "delta": { "content": "done" }, "finish_reason": "stop" } ] })
     }
 
+    /// The tool results a request carries, in order.
+    pub fn tool_results(request: &Value) -> Vec<String> {
+        request["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["role"] == "tool")
+            .map(|m| m["content"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    /// The content of the one frame in `text`, after checking that nothing in
+    /// it could end the frame or open another.
+    pub fn inside_frame(text: &str) -> String {
+        use super::super::envelope::MARKER_WORD;
+        assert_eq!(
+            text.to_ascii_uppercase().matches(MARKER_WORD).count(),
+            2,
+            "exactly HEXE's two markers: {text}"
+        );
+        let (_, rest) = text
+            .split_once(&format!("[[{MARKER_WORD} open id="))
+            .expect(text);
+        let (open, rest) = rest.split_once('\n').unwrap();
+        let id = open.split(' ').next().unwrap();
+        let (content, _) = rest
+            .split_once(&format!("\n[[{MARKER_WORD} close id={id}]]"))
+            .expect("the frame is closed with its own id");
+        content.to_owned()
+    }
+
     /// An SSE reply body from a list of events.
     pub fn sse(events: &[Value]) -> Reply {
         let mut body = Vec::new();
@@ -1082,7 +1342,13 @@ mod tests {
     }
 
     fn situation() -> Situation {
-        Situation::new("Open goals: find an IDOR on /api/users. No intents yet. Recent: GET /api/users?id=1 → 200.")
+        let store = ExplorationStore::new();
+        store.add_operator_goal(
+            "find an IDOR on /api/users",
+            crate::apprentice::tier3::store::GoalKind::Qualitative,
+            0,
+        );
+        Situation::of(&store)
     }
 
     async fn one_round(facade: &Tier3Facade<MockTools>, script: &Script) -> PlannerRound {
@@ -1137,7 +1403,7 @@ mod tests {
         assert!(user.contains("find an IDOR on /api/users"), "user: {user}");
         assert_eq!(
             system,
-            driver::prompt::system_prompt(planner_offer(Tier::ReadOnly)),
+            crate::apprentice::driver::prompt::system_prompt(planner_offer(Tier::ReadOnly)),
             "the system message is HEXE's fixed text and nothing else"
         );
     }
@@ -1156,13 +1422,15 @@ mod tests {
             .iter()
             .map(|t| t["function"]["name"].as_str().unwrap().to_owned())
             .collect();
-        for want in ["query_history", "record_intent", "set_goals"] {
+        for want in ["query_history", "record_intent", "set_constraints"] {
             assert!(
                 names.contains(&want.to_string()),
                 "planner wants {want}: {names:?}"
             );
         }
         for forbidden in [
+            "set_goals",
+            "add_test_scope",
             "send_request",
             "run_check",
             "run_tool",
@@ -1232,5 +1500,121 @@ mod tests {
         assert_eq!(round.stop, Some(StageStop::Cancelled));
         assert!(script.requests().is_empty());
         assert!(round.intents.is_empty());
+    }
+
+    /// QA-3094: the severity a worker reports is kept and shown back; a value
+    /// HEXE does not know is refused by name, never dropped in silence.
+    #[tokio::test]
+    async fn a_reported_severity_is_kept_and_an_unknown_one_is_refused() {
+        let store = Arc::new(ExplorationStore::new());
+        let facade = Tier3Facade::worker(MockTools::default(), store.clone(), 1);
+        let report = |severity: &str| serde_json::json!({ "title": "Export without login", "severity": severity });
+        let out = tools::call_tool(&facade, Tier::Send, "report_finding", report(" High "))
+            .await
+            .unwrap();
+        assert!(!out.is_error, "{}", out.text);
+        assert_eq!(out.structured["severity"], "high");
+        assert!(store.to_json().contains(r#""severity":"high""#));
+
+        let out = tools::call_tool(&facade, Tier::Send, "report_finding", report("spicy"))
+            .await
+            .unwrap();
+        assert!(out.is_error);
+        assert!(
+            out.text.contains("critical"),
+            "names what exists: {}",
+            out.text
+        );
+        assert_eq!(store.facts().len(), 1, "a refused finding stores nothing");
+    }
+
+    /// QA-3078: during a run the planner may add a limit, never a permission,
+    /// a target or a goal.
+    #[tokio::test]
+    async fn the_planner_cannot_widen_a_run_through_its_planning_tools() {
+        let facade = planner_facade();
+        for (name, args) in [
+            (
+                "add_test_scope",
+                serde_json::json!({ "scope": ["evil.example"] }),
+            ),
+            (
+                "set_goals",
+                serde_json::json!({ "goals": [{ "text": "evil.example" }] }),
+            ),
+        ] {
+            let out = tools::call_tool(&facade, Tier::Send, name, args).await;
+            assert!(out.is_err(), "{name} is not the planner's");
+        }
+        assert!(!Situation::of(facade.store()).text().contains("refused"));
+        let allow = serde_json::json!({ "constraints": [
+            { "kind": "deny", "value": "POST" }, { "kind": "Allow ", "value": "evil.example" }] });
+        let out = tools::call_tool(&facade, Tier::Send, "set_constraints", allow)
+            .await
+            .unwrap();
+        assert!(out.is_error, "{}", out.text);
+        assert!(out.text.contains("operator"), "{}", out.text);
+        // The planner reads why in its next digest, without its own words.
+        let next = Situation::of(facade.store()).text();
+        assert!(next.contains(ONLY_LIMITS), "{next}");
+        assert!(!next.contains("evil.example"), "{next}");
+        assert!(facade.seed().constraints().is_empty());
+        assert!(facade.seed().test_scope().is_empty());
+        assert!(facade.store().goals().is_empty());
+
+        let deny = serde_json::json!({ "constraints": [{ "value": "POST" }] });
+        let out = tools::call_tool(&facade, Tier::Send, "set_constraints", deny)
+            .await
+            .unwrap();
+        assert!(!out.is_error, "{}", out.text);
+        assert_eq!(facade.seed().constraints().len(), 1);
+    }
+
+    /// An inner facade whose checks end with a fixed verdict and no request.
+    struct NoRequestCheck(&'static str, MockTools);
+
+    impl ApprenticeTools for NoRequestCheck {
+        async fn query_history(&self, a: QueryHistoryArgs) -> Result<HistoryDigest, ToolError> {
+            self.1.query_history(a).await
+        }
+        async fn get_entity(&self, a: GetEntityArgs) -> Result<EntitySummary, ToolError> {
+            self.1.get_entity(a).await
+        }
+        async fn list_insertion_points(
+            &self,
+            a: ListPointsArgs,
+        ) -> Result<InsertionSummary, ToolError> {
+            self.1.list_insertion_points(a).await
+        }
+        async fn add_note(&self, a: tools::AddNoteArgs) -> Result<tools::NoteReceipt, ToolError> {
+            self.1.add_note(a).await
+        }
+        async fn run_check(
+            &self,
+            a: tools::RunCheckArgs,
+        ) -> Result<tools::CheckOutcome, ToolError> {
+            Ok(tools::CheckOutcome {
+                check_id: a.check_id,
+                verdict: self.0.to_owned(),
+                reason: None,
+                requests_sent: 0,
+                issue: None,
+            })
+        }
+    }
+
+    /// QA-3082: only what HEXE or the operator kept back counts as dropped; a
+    /// check that does not apply sent nothing by itself.
+    #[tokio::test]
+    async fn a_check_that_does_not_apply_was_not_dropped() {
+        for (verdict, kept_back) in [("not_applicable", None), ("dropped", Some(1))] {
+            let inner = NoRequestCheck(verdict, MockTools::default());
+            let facade = Tier3Facade::worker(inner, Arc::new(ExplorationStore::new()), 1);
+            let args =
+                serde_json::from_value(serde_json::json!({ "check_id": "x", "request_id": 1 }))
+                    .unwrap();
+            facade.run_check(args).await.unwrap();
+            assert_eq!(facade.nothing_went_out(), kept_back, "{verdict}");
+        }
     }
 }

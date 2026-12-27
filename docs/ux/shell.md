@@ -26,9 +26,10 @@ OSC 52 toast fallback. Interaction rules (keys, chords, mouse, focus path)
 live in `interaction.md`. Colours live in `theme.md`. Keys for the Space
 menu and the peek: `keybindings.md` §3.9.
 
-**Stale-fact fix [U0].** There are **15** tools (`ToolId::ALL`: Dashboard,
+**Stale-fact fix [U0].** There are **15** tools (`ToolId::ALL`:
 Proxy, Recast, Ritual, Target, Scanner, Transmuter, Scry, Logger,
-Findings, Tools, Oracle, Canary, Extensions, Settings).
+Findings, Tools, Oracle, Canary, Extensions, Settings, Apprentice). The
+Dashboard is gone (2026-12-22, `no-dashboard.md`).
 
 ---
 
@@ -294,7 +295,7 @@ One row on `surface` at row 0 **per column**. Left to right:
    re-selecting the lens shown (rail, Go menu, lens menu, palette) returns
    it to its top instead of doing nothing (UX-01-03,
    `ux-loop/iter-01/roadmap.md`). For a tool with no lens
-   (Dashboard, Transmuter, Scry, Extensions, Settings) the chip carries
+   (Transmuter, Scry, Extensions, Settings) the chip carries
    the tool's name and is shown even with a rail.
 2. **View switcher.** Today's sub-tabs become the lens's views, listed
    inline when they fit (active item `active_subtab()`, others `text_muted`,
@@ -467,10 +468,9 @@ Choices where the spec is silent:
   hosts, scope rules, credentials. The scope quick filter reads `in scope`
   (the line also lists the `scope` view); classic's filter bar keeps
   `scope`.
-- **Signals › oracle**: Interactions and Payloads (with their counts) are
-  the inner group; the server state of the classic strip is a crumb whose
-  click runs the strip's button action. **Signals › canary**: the count of
-  canaries.
+- **Signals**: one view (`signals.md`): the count, the filter where no left
+  bar holds the list, and the Oracle server's state as a crumb whose click
+  polls, retries or opens its settings.
 - **Ritual**: chip, then the attack tabs as Recast's (markers `↻ ✗ • ⏸ ?`,
   `+`, window algorithm); the view strip with Start / Pause / Cancel stays
   a view-owned row. While a tab is renamed the strip's field owns row 0.
@@ -479,7 +479,7 @@ Choices where the spec is silent:
   is `recast.history_prev`. Editing the target puts the field (and caret)
   in the line; the field stays the target's hit region (M3).
 - **Findings, Jobs, Scanner**: chip and count only (Scanner, a bench tool,
-  shows its name). Dashboard, Transmuter, Scry, Extensions, Settings:
+  shows its name). Transmuter, Scry, Extensions, Settings:
   the chip only.
 - **Count**: plain text, not a hit target and not hoverable. `Go to id…`
   (its click, a palette row) arrives with the Space menu's Find `g` (U6);
@@ -493,7 +493,7 @@ Choices where the spec is silent:
   chips their filter toggles; the prompt `nav.search`.
 - **Lens menu**: the lenses (the shown one checked), a separator, then the
   tools with no lens (Recast, Ritual, Scanner, Transmuter, Scry,
-  Dashboard, Extensions, Settings). Every tool stays reachable by mouse.
+  Extensions, Settings). Every tool stays reachable by mouse.
 - **Status line**: a tool with a lens shows its position (`11/20`) or,
   without one, its pane's name, unless that name is a word of the
   intercept state beside it (`Intercept`, Oracle's `Off`): then the lens
@@ -507,11 +507,12 @@ Choices where the spec is silent:
 The brief (§5, §6) is normative; this is the shell-level contract.
 
 - **Columns:** marker (2), `#`, Method (6), Path (flexible), Status (3),
-  Size (5), then optional, shed from the right: size bar (4), Type (4),
-  Time (5). Path takes all leftover width and never drops below 32 cells
+  Size (5), then optional, shed from the right: the size bar (4, off by
+  default since TRAFFIC-A), Type (4), Took (5), UTC (8, lists of 90 cells
+  and more). Path takes all leftover width and never drops below 32 cells
   while an optional column remains. Constant columns fold into crumbs
   (derived from the active filter and cached, off-thread store facets;
-  never from visible rows and never in `render`). Title, TLS, UTC, Tool,
+  never from visible rows and never in `render`). Title, TLS, Tool,
   Comment stay on the existing column toggle.
 - **Size bar** 4 cells × 8 steps: `█` plus one of `▏▎▍▌▋▊▉` (L15), linear in
   bytes against the largest value in the filtered set, at least one step;
@@ -525,9 +526,9 @@ The brief (§5, §6) is normative; this is the shell-level contract.
   `danger`/`warn` keep their colours. With `color = "none"` the minimap is
   not drawn (colour is its only encoding).
 - **Peek (one-column form only):** `v` toggles it under the list (`p` in the
-  mocks; see keybindings §3.9). Height: at 24 rows, 10 content rows (list
-  keeps 10); in general the list keeps at least 4 rows under its column
-  header and the peek takes `min(10, rows available − 5 − 1)` content rows
+  mocks; see keybindings §3.9). Height: at 24 rows, 11 content rows (list
+  keeps 9; 10 and 10 before `Host` stayed in the brief view, P-DE-5); in general the list keeps at least 4 rows under its column
+  header and the peek takes `min(11, rows available − 5 − 1)` content rows
   (the peek shrinks first; 8 at 60×16); with fewer than 3 it does not open
   and says `Too short for a peek` (toast). The list scrolls so the selected
   row is on screen when the peek opens, on every move and when the window
@@ -608,8 +609,8 @@ is silent:
   (palette `Show or fold history column: <name>`, toggles) and `Copy
   <value>` (`history.copy_folded.*`); `history.crumb_menu` opens it from
   the palette or a key at the first crumb.
-- **Column toggle** under the lens: Title, TLS, UTC, Tool and Comment are
-  extras, off by default; Size, Type and Time hide as in classic (one shared
+- **Column toggle** under the lens: Title, TLS, Tool and Comment are
+  extras, off by default; Size, Type, Took and UTC hide as in classic (one shared
   hidden set). Optional and extra columns shed from the right.
 - **Status** shows `ERR` / `DRP` / `—` without a response; **Time** is 5
   cells (`2 ms`, `120ms`, `1.2 s`); **Type** labels are ≤ 4 cells (`js`,
@@ -695,7 +696,7 @@ is silent:
 - **The noise list** is `[ui] brief_fold_headers` (a comma-separated string
   as Settings writes it, or an array; ASCII case-insensitive, `*` suffix for
   a prefix; a bad entry is a warning and means the default; hot-reloaded;
-  Settings › Display `Brief folds`). Default: `Host, User-Agent, Accept*,
+  Settings › Display `Brief folds`). Default: `User-Agent, Accept*,
   Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*`.
 - **Sockets.** A WebSocket message has no brief view: `v` (or `Enter`)
   shows the message pane as a peek-sized pane under the table, `Esc`
@@ -971,7 +972,7 @@ border**; frameless panes have none. Decision:
   `s` scan points…, `d` compare with…, `x` transmute…, `y` copy as…. Find:
   `/` filter, `;` search bodies, `.` pivot, `g` go to id…. App: `b` bench,
   `,` settings, `?` keys, `q` quit. Two free App rows fit for the tools the
-  brief files under App (event log = Dashboard, Extensions); the palette
+  brief files under App (event log = the Messages panel, Extensions); the palette
   remains the route to everything unbound.
 - **Opening it [Q0: `F8` moved to the mode menu, L21].** `Space` in
   non-text-entry contexts; `Alt+;` everywhere, including text-entry
@@ -1067,7 +1068,12 @@ border**; frameless panes have none. Decision:
   1. the editor segment's detection, then the rest of it down to `1:1`
      plus a caveat (L9);
   2. `Lens ›` (the left becomes the position), and a tool with no lens its
-     `› Pane`. A pane crumb always yields to a pinned hint: a place such
+     `› Pane`. **[2026-12-26]** The lens's name goes where one of the pane's
+     first three hints would drop beside it and its cells show more of them.
+     A view's page on the left bar brings the rail, and so the name, to 100
+     cells, where it cost the third hint; the context line still says which
+     view it is (`4 findings`). Hints below the third do not cost the
+     name. A pane crumb always yields to a pinned hint: a place such
      as a plugin tab reads `◇ <Title>` without `› <Pane>` wherever the
      row cannot keep the crumb beside `^P palette · Space menu` (TV3
      review item 4; at 80 cells a plugin tab's line is `◇ <Title>`);
@@ -1208,19 +1214,19 @@ existing go-to chords, which now resolve through this table).
 | Held | Proxy › Intercept (count = pending queue) | none |
 | Map | Target | `sitemap`, `services`, `scope`, `creds`, `graph` (merge into one tree plus card is U8/U9) |
 | Findings | Findings | its own |
-| Signals | Oracle, Canary | `oracle`, `canary` (+ Oracle's own inner views) |
+| Signals | Oracle, Canary | none (one view, `signals.md`) |
 | Jobs | Tools | its own |
 | Apprentice **[AP3]** | Apprentice (`ToolId::Apprentice`, appended last; placement `Bottom`: the rail's block above Proxy, not the Space menu's Go group) | `inbox`, `thread`, `activity`, `cage` (`apprentice.md` §7, §7.1) |
 | Bench | Recast tabs, Ritual attacks, Scanner tasks | an item opens that tool on that tab |
 | Space ▸ Act | Transmuter (`x`), Scry (`d`) | Phase U opens the tool; later they become sheets on a selection |
-| Space ▸ App | Dashboard (event log), Extensions, Settings; the navigation menu's Tools and pages column also has a `d` Dashboard row (QA-2767) | |
+| Space ▸ App | Messages, Extensions, Settings; the navigation menu's Tools and pages column also has a `d` Messages row and, while something waits, `What waits` (`no-dashboard.md`) | |
 
 `proxy.show_intercept` = Go to Held; `proxy.show_history` = Traffic ›
 `proxy`; `proxy.show_websockets` = Traffic › `sockets`; `findings.show`,
 `oast.show`, `canary.show`, `jobs.show`, `scanner.show`, `recast.switch_to`,
 `settings.show` keep their chords. The Traffic rail count is the count of the
 view in use (`proxy` 20, `all` 23 once casts are rows). A tool with no lens
-(Dashboard, Transmuter, Scry, Extensions, Settings) has no active rail
+(Transmuter, Scry, Extensions, Settings) has no active rail
 row; its chip is shown (L7). **Reachability gaps** (Scanner issues with no
 task on the bench; Recast/Ritual with an empty bench; the Dashboard task
 pane) are listed under L17 item 3 (decided).
@@ -1245,6 +1251,7 @@ Every lens snapshot and the qa pass use these four, plus the minimum:
 | `┄` | dashed rule between a stacked request and response inside one pane | `-` |
 | `▀` | the minimap cell, two list slices (upper = fg, lower = bg) | minimap not drawn |
 | `▏▎▍▌▋▊▉█` | size-bar steps (8 per cell, 4 cells = 32 steps) | `#`, one per started eighth-run of a cell (bar of 4 cells = up to `####`) |
+| `★` / `☆` | a favourite / offered on the highlighted row (Transmuter operations, TX-SHELF) | `*` / `o` |
 | `▄` | the Map's status bar, one cell per status class (reserved for U8) | the worst class in text (`4xx`) |
 | `▄` `▀` full width | the top bar panel's upper and lower edge [TOPBAR] | a row of band; in 16 colours and `none` blank and `─` |
 | `⠤` `⠶` `⠿` | sparkline steps of a one-row top bar [TOPBAR] | sparkline not drawn |
@@ -1648,7 +1655,8 @@ focused split, `Esc` leaves).
   than one (Proxy: list↔detail, request↔response); `o` turns the split (the
   same as `layout.split_toggle`); `0` resets the active boundary to its
   default; `Esc` leaves. The first active gutter is the one beside the
-  focused pane (trailing side first).
+  focused pane (trailing side first); one the layout tree knows not to
+  touch that pane is passed over (Scanner and Canary from Detail).
 - **What it shows.** The active gutter is drawn heavy (`┃` vertical, `━`
   horizontal) in `border_focus`; the others as usual (the heavy glyph is
   the non-colour cue). Status: `Resize panes · list ↔ exchange 48/52 %`,
@@ -1796,8 +1804,8 @@ of the selection's menu as a small menu), `k` make a finding
 (`find.search_bodies`: the Traffic filter with `HistoryQuery::search_bodies`,
 the prompt reads `/ bodies: …`), `.` pivot, `g` go to id… (`find.go_to_id`),
 `p` palette (L17 item 1); App `b` bench (`shell.bench`: focuses the rail's
-bench, below 150 cells the navigation menu), `l` dashboard (the event log;
-named `dashboard` since QA-2767), `e`
+bench, below 150 cells the navigation menu), `l` messages (`no-dashboard.md` §3;
+the Dashboard's row until 2026-12-22), `e`
 extensions, `,` settings, `?` keys, `q` quit. Height 1 + 1 + 7 rows. The L17
 quiet rows `c` recast / `n` ritual are **not** drawn (re-checked at the U6
 merge): the navigation menu already has them (`Recast` /
@@ -1912,7 +1920,7 @@ Window "HEXE"                                                     #root
 │   context; the places entries placed at the bottom stay)
 ├─ TabList "Places" [hidden: the lens and Go to menus list them]  #places
 │  ├─ Tab "Recast" [selected?] {recast.switch_to | tab.select.N | settings.show … agent=read}         #<tool config id>  (Recast, Ritual,
-│  │    Transmuter, Scry, Dashboard, Extensions, Settings: `GoList::Place`)
+│  │    Transmuter, Scry, Extensions, Settings: `GoList::Place`)
 │  └─ Tab ◇"<title>" {tab.select… agent=read}                      #plugin:<plugin>:<view>
 ├─ Menu "Go to" [collapsed | expanded] {shell.go_menu navigation agent=read}   #go-menu
 │  └─ MenuItem "<row name>" [disabled?] {<row action> primary, agent=read for navigation}   #<action id>
@@ -1959,23 +1967,11 @@ The help overlay over Recast groups its Here section by node (`Recast`,
 then `Recast · Request`); the existing help steps read the overlay as a
 region and keep working.
 
-### L27.1 Dashboard tree schema [ST5, built]
+### L27.1 The waiting line and the messages
 
-The Dashboard (a place, `Go to › Dashboard`) as nodes, built by
-`crates/hexe-tui/src/tools/dashboard.rs` (`place`), pinned by
-`tree__dashboard__stub` and the capture `tree__dashboard__stub.txt`:
-
-```text
-Place(dashboard) "Dashboard"                                      #dashboard
-├─ Region "Tasks" = "No tasks yet" [focusable, focused?] ctx=list   #tasks
-└─ Region "Event log" = "Welcome to hexe" [focusable, focused?] ctx=list   #log
-```
-
-Each pane's title is drawn from its region's label and the pane is placed
-as its node (press: focus the pane, as before). The value is the pane's
-headline (its first empty line). The chain from the focus path is the pane
-chain (`list`). No actions; nothing offered to agents.
-**Tutorial checklist (ST5 · Dashboard).** `none`: screens unchanged.
+The Dashboard's place and its schema are gone (2026-12-22). The shell's tree has
+`Region "Waiting"` and `Region "Messages"` instead, and the status line a
+`Messages` button: schema in `no-dashboard.md` §6.
 
 ---
 
@@ -2006,7 +2002,7 @@ status line; dialogs (§8) and the too-small state (§9) are identical.
   restarted per event, so a burst cannot pin it to the bar.
 - **Durations (decided):** Info and Success 4 s, Warn 6 s, Error 8 s
   **[change, fold into A6]**. Any Error toast is also written to the
-  Dashboard event log (fold into the Dashboard item) so it can be reread.
+  Messages panel, and so is any Warn toast (`no-dashboard.md` §3), so it can be reread.
   Durations are not configurable in v1.
 - **[change R4]** While a toast shows, the left segment shrinks to the tool
   name and the listener is hidden, so the toast gets the room. Today
@@ -2064,9 +2060,7 @@ Copy table **[change R7]** (as-built text is replaced):
 
 | Tool › pane | Headline | Teaching lines |
 |---|---|---|
-| Dashboard › Tasks | No tasks yet | Scans, attacks and tool runs report here |
-| Dashboard › Event log | Welcome to hexe | Proxy listening on {proxy.listener} / {app.palette} lists every action · {app.help} shows keys / Hold Shift to use your terminal's own selection |
-| Proxy › HTTP history | No traffic yet | Point your browser at {proxy.listener} / Get the CA certificate at {proxy.cert_url} / {proxy.intercept_toggle} toggles intercept (B7: a third line is allowed here; it is dropped first when the pane is short). **Proxy stopped (CQ-3):** `Proxy stopped · <reason>` / `hexe is not listening on <address>` / `Settings › Proxy › Listen address changes the port` / `Port 0 picks a free port` / `palette: Restart proxy retries`; no address to point a browser at, and `{proxy.listener}` / `{proxy.cert_url}` read `the proxy (stopped)` / `the proxy once it runs` in every other empty state |
+| Proxy › HTTP history | No traffic yet | the button `[ Open HEXE's browser ]` / or point your own at {proxy.listener} / certificate: {proxy.cert_url} / CA file: {ca.cert_path} (`no-dashboard.md` §4). **Proxy stopped (CQ-3):** `Proxy stopped · <reason>` / `hexe is not listening on <address>` / `Settings › Proxy › Listen address changes the port` / `Port 0 picks a free port` / `palette: Restart proxy retries` / `CA file: <path>`; no address to point a browser at, and `{proxy.listener}` / `{proxy.cert_url}` read `the proxy (stopped)` / `the proxy once it runs` in every other empty state |
 | Proxy › HTTP history, no match | No matching items | {n} items hidden by the filter / {nav.search} edit · {history.filter.clear} clear filters |
 | Proxy › Request | No request selected | Select one in HTTP history / {recast.send_to} Recast · {ritual.send_to} Ritual |
 | Proxy › Response | No response selected | Select one in HTTP history |
@@ -2248,7 +2242,7 @@ jump), the 100-cell cap, full screen below 60×16, and the status bar
 Here order, header rhythm, `↓ n more` cue, the no-match line, the bottom
 border rule, the project snapshots, and row clicks that keep the help
 open), with tests and snapshots (`help_recast_80x24`,
-`help_header_project_80x24`, `project_status_dashboard_*`).*
+`help_header_project_80x24`, `project_status_extensions_*`).*
 
 **J1 re-check (78df7ed / b35c2f7, hands-on 25c85e2): signed off.**
 Checked against `palette_filter_80x24`/`_120x40`, `help_recast_80x24`,
@@ -2269,8 +2263,8 @@ Checked against `palette_filter_80x24`/`_120x40`, `help_recast_80x24`,
   ends on a `│` row above the panes' `└──┘`. Remaining cases: QA-80.
 - Project snapshots: deviation accepted. `project_status_history_80x24`
   is the case where `◆ acme` is hidden, because the hints fill the status
-  bar. Dashboard at 80×24 has room for it, so it cannot show the hidden
-  case. `project_status_dashboard_100x30` shows the item.
+  bar. Extensions at 80×24 has room for it, so it cannot show the hidden
+  case. `project_status_extensions_100x30` shows the item.
 
 Hands-on issues from 25c85e2:
 
@@ -2424,12 +2418,17 @@ Fix in A4 now:
   only the tool name stays and the listener is hidden (§4, §5).
 - **R5** Per-pane hint lists with `^P palette` pinned. Drop
   `Tab next pane` (§4).
-- **R6** No dead end on `Alt+.` / `Alt+,`: in Recast, Next/Previous
-  Recast tab with no Recast tab to go to (today: always) runs
-  Next/Previous tool. Today a keyboard user cycling tools gets stuck in
-  Recast with `Next Recast tab: not available yet`. D4 keeps the
-  rule: past the last or first Recast tab, move to the next or
-  previous tool.
+- **R6** (changed 2026-12-22, PT042-A, the user: "ALT + ,/. shouldnt go
+  to next view when in recast") `Alt+.` / `Alt+,` (and `Ctrl+.` /
+  `Ctrl+,`) inside Recast and Ritual step through that view's own tabs
+  from **every** focus spot and never leave the view: past the last tab
+  they go on at the first, and with no other tab a toast says `No other
+  Recast tab` / `No other Ritual tab`. The tools are cycled with
+  `tab.next` / `tab.prev`'s remaining default, `Ctrl+PgDn` /
+  `Ctrl+PgUp`, from anywhere. A view's page on the left bar (Recast's tab
+  list, the Map's hosts) is a part of the view: the bar node carries the
+  view's keymap context, so the view's keys win there too. The places page
+  of the bar is the shell's: there the global keys apply.
 - **R7** Empty-state copy per §6, with `{proxy.listener}` and
   `{config.dir}` value placeholders and no literal address.
 - **R8** Tab bar: no gap between padded labels (§2).

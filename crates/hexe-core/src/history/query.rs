@@ -461,8 +461,12 @@ pub struct HistoryQuery {
     pub in_scope_only: bool,
     /// Only rows whose request has query or body parameters.
     pub has_params: bool,
-    /// Only rows with this highlight.
-    pub highlight: Option<Highlight>,
+    /// Only rows with one of these highlights (empty: any; `mark:red`).
+    pub highlights: Vec<Highlight>,
+    /// Only rows with a highlight (`Some(true)`) or without (`mark:yes`).
+    pub marked: Option<bool>,
+    /// Only rows with a comment (`Some(true)`) or without (`note:yes`).
+    pub noted: Option<bool>,
     /// Lineage edge (§3/§4, M9 graph): only rows whose `parent_id` equals
     /// this id — i.e. the resends/mutations of one transaction. Uses the
     /// `entries_parent_id` index.
@@ -520,7 +524,9 @@ impl Default for HistoryQuery {
             sources: Vec::new(),
             in_scope_only: false,
             has_params: false,
-            highlight: None,
+            highlights: Vec::new(),
+            marked: None,
+            noted: None,
             parent_id: None,
             origin_ref: None,
             session_id: None,
@@ -536,6 +542,25 @@ impl Default for HistoryQuery {
     }
 }
 
+/// SQL: the row has a highlight.
+pub(crate) const MARKED: &str = "e.highlight IS NOT NULL";
+
+/// SQL: the row has a comment (1 or 0, never NULL).
+pub(crate) const NOTED: &str = "(COALESCE(e.comment, '') <> '')";
+
+/// A group of filter choices counted without its own terms
+/// ([`FacetCounts`](super::FacetCounts)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CountGroup {
+    Hosts,
+    Status,
+    Marked,
+    Noted,
+    Assets,
+    Static,
+    Scope,
+}
+
 /// SQL pieces of a compiled query.
 #[derive(Debug, Default)]
 pub(crate) struct Compiled {
@@ -546,6 +571,40 @@ pub(crate) struct Compiled {
 }
 
 impl HistoryQuery {
+    /// The extra passes the counts need: each group with terms of its own
+    /// in this query, and the query without them. A group without any is
+    /// counted by the main pass.
+    pub(crate) fn count_passes(&self) -> Vec<(CountGroup, HistoryQuery)> {
+        let mut out = Vec::new();
+        let mut add = |group, clear: fn(&mut HistoryQuery)| {
+            let mut q = self.clone();
+            clear(&mut q);
+            if q != *self {
+                out.push((group, q));
+            }
+        };
+        add(CountGroup::Hosts, |q| {
+            q.host = None;
+            q.also_hosts.clear();
+            q.host_patterns.clear();
+        });
+        add(CountGroup::Status, |q| q.status.clear());
+        // Two switches that are ANDed: each keeps the other's term.
+        add(CountGroup::Marked, |q| {
+            q.highlights.clear();
+            q.marked = None;
+        });
+        add(CountGroup::Noted, |q| q.noted = None);
+        // `last:N` moves its window when a switch goes: "N hidden" would
+        // not be the rows that come back.
+        if self.last.is_none() {
+            add(CountGroup::Assets, |q| q.hide = HideSet::NONE);
+            add(CountGroup::Static, |q| q.exclude_mime.clear());
+            add(CountGroup::Scope, |q| q.in_scope_only = false);
+        }
+        out
+    }
+
     /// Compiles the filters (without cursor, order or paging).
     pub(crate) fn compile_filter(&self) -> Compiled {
         self.compile_filter_window(None)
@@ -748,9 +807,23 @@ impl HistoryQuery {
         if self.has_params {
             conds.push("e.has_params = 1".into());
         }
-        if let Some(h) = self.highlight {
-            conds.push("e.highlight = ?".into());
-            params.push(Value::Text(h.as_str().into()));
+        if !self.highlights.is_empty() {
+            conds.push(format!(
+                "e.highlight IN ({})",
+                placeholders(self.highlights.len())
+            ));
+            params.extend(
+                self.highlights
+                    .iter()
+                    .map(|h| Value::Text(h.as_str().into())),
+            );
+        }
+        if let Some(on) = self.marked {
+            let sql = if on { MARKED } else { "e.highlight IS NULL" };
+            conds.push(sql.into());
+        }
+        if let Some(on) = self.noted {
+            conds.push(format!("{NOTED} = {}", u8::from(on)));
         }
         if let Some(parent) = self.parent_id {
             conds.push("e.parent_id = ?".into());

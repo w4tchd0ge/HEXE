@@ -129,27 +129,25 @@ fn all_reads(app: &App) -> Vec<String> {
 #[tokio::test]
 async fn every_tab_answers_the_tutorial_reads_as_before_under_the_lens() {
     let got = all_reads(&app());
-    let want: [&str; 17] = [
+    let want: [&str; 15] = [
         // EG5b: `ToolFacts` gained `entity_tagged` (the tutorial's `entity has
         // tag` check), `false` wherever no tagged card is on screen; the debug
         // form of each non-default line below names it.
-        r#"Dashboard intrusive=false facts=default"#,
-        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(19), label: "/search?q=hexe" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "", list_only: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(101) resp=Some(101) rows=Some((20, Some("/")))"#,
+        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(19), label: "/search?q=hexe" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(101) resp=Some(101) rows=Some((20, Some("/")))"#,
         r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(144) resp=Some(97) rows=None"#,
         r#"Ritual intrusive=false facts=default"#,
         // ST0.c: Target answers as the lens Map (its empty tree) before a
         // frame, not the classic Site map.
-        r#"Target intrusive=false facts=ToolFacts { view: "", selection: None, list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=Some((0, None))"#,
+        r#"Target intrusive=false facts=ToolFacts { view: "", selection: None, list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=Some((0, None))"#,
         r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Transmuter intrusive=false facts=default"#,
         r#"Scry intrusive=false facts=default"#,
         r#"Logger intrusive=false facts=default"#,
         r#"Findings intrusive=false facts=default"#,
         r#"Tools intrusive=false facts=default"#,
-        r#"Oracle intrusive=false facts=default"#,
-        r#"Canary intrusive=false facts=default"#,
+        r#"Signals intrusive=false facts=default"#,
         r#"Extensions intrusive=false facts=default"#,
-        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
+        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Apprentice intrusive=false facts=default"#,
         r#"host-notes: Host notes intrusive=false facts=default"#,
     ];
@@ -186,7 +184,7 @@ fn on_tutorial_section() -> App {
 #[tokio::test]
 async fn only_settings_acts_on_the_preview_and_the_tip_rows() {
     let mut app = on_tutorial_section();
-    let got: Vec<String> = (0..app.state.tools.len())
+    let got: Vec<String> = (crate::tools::FIRST_BUILTIN_SLOT..app.state.tools.len())
         .map(|slot| {
             let on = step(&mut app, slot, |t| {
                 if let Some(t) = t.tutorial_mut() {
@@ -209,8 +207,7 @@ async fn only_settings_acts_on_the_preview_and_the_tip_rows() {
             format!("{title} preview_on={on} preview_off={off} rows={rows}")
         })
         .collect();
-    let want: [&str; 17] = [
-        r#"Dashboard preview_on=- preview_off=- rows=-"#,
+    let want: [&str; 15] = [
         r#"Proxy preview_on=- preview_off=- rows=-"#,
         r#"Recast preview_on=- preview_off=- rows=-"#,
         r#"Ritual preview_on=- preview_off=- rows=-"#,
@@ -221,8 +218,7 @@ async fn only_settings_acts_on_the_preview_and_the_tip_rows() {
         r#"Logger preview_on=- preview_off=- rows=-"#,
         r#"Findings preview_on=- preview_off=- rows=-"#,
         r#"Tools preview_on=- preview_off=- rows=-"#,
-        r#"Oracle preview_on=- preview_off=- rows=-"#,
-        r#"Canary preview_on=- preview_off=- rows=-"#,
+        r#"Signals preview_on=- preview_off=- rows=-"#,
         r#"Extensions preview_on=- preview_off=- rows=-"#,
         r#"Settings preview_on=- preview_off=- rows=S"#,
         r#"Apprentice preview_on=- preview_off=- rows=-"#,

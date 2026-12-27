@@ -17,6 +17,7 @@
 use crate::findings::Severity;
 use crate::http::{HttpMessage, Span};
 use crate::net::Target;
+use crate::scope::Scope;
 
 use super::{ApiVersion, PluginContext, Source};
 
@@ -225,9 +226,23 @@ pub struct PassiveInput<'a> {
     pub target: &'a Target,
     /// Origins the project trusts (`[scanner] trusted_origins`).
     pub trusted_origins: &'a [String],
+    /// The project's scope, for a built-in check that reads a URL of
+    /// another page out of the row (`None`: nobody asked, as in unit tests).
+    pub(crate) scope: Option<&'a Scope>,
 }
 
 impl<'a> PassiveInput<'a> {
+    /// True when `url` is absolute and the scope does not include it (one
+    /// that cannot be read is not included). The runner answers for the
+    /// row's own target only, not for the pages its headers name.
+    pub(crate) fn names_page_out_of_scope(&self, url: &[u8]) -> bool {
+        let Some(scope) = self.scope else {
+            return false;
+        };
+        let url = String::from_utf8_lossy(url);
+        url.contains("://") && !scope.url_in_scope(url.trim())
+    }
+
     /// The [`ObservedExchange`] view of this input.
     pub fn exchange(&self) -> ObservedExchange<'a> {
         ObservedExchange {

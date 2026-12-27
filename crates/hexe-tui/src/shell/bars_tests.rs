@@ -46,6 +46,10 @@ fn slot_of(app: &App, id: NodeId) -> Option<String> {
 fn moving_an_entry_keeps_its_id() {
     let mut app = App::sized(160, 40);
     app.lens();
+    // The places page has the entry at the top; a view's page only keeps
+    // what stands at the bottom.
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let findings = bars::entry_id(BarEdge::Top, "findings");
     let apprentice = bars::entry_id(BarEdge::Left, "apprentice");
     assert_eq!(slot_of(&app, findings).as_deref(), Some("right"), "F12");

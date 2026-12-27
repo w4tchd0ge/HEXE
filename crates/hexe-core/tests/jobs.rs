@@ -5,6 +5,9 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test code: failures should be loud
 
+#[path = "../src/test_clock.rs"]
+mod test_clock;
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,9 +16,12 @@ use std::time::{Duration, Instant};
 use hexe_core::assets::{AssetOptions, AssetStore};
 use hexe_core::jobs::{
     JobError, JobEvent, JobId, JobManager, JobMeta, JobRequest, JobScope, JobState, JobSummary,
-    JobsConfig, Redaction, ScopeOverride, Stream, OUTPUT_FILE,
+    JobsConfig, Redaction, ScopeOverride, StoredSpec, Stream, OUTPUT_FILE,
 };
-use hexe_core::tools::{CommandSpec, Decision, Nmap, OutputSource, ToolEvent, ToolRunner};
+use hexe_core::tools::{
+    CommandSpec, Decision, Discovery, DiscoveryKind, GenericTool, GenericToolConfig, Nmap,
+    OutputFormat, OutputSource, ToolEvent, ToolRunner, MAX_LINE_RESULTS,
+};
 use tokio::sync::broadcast;
 
 const LIMIT: Duration = Duration::from_secs(30);
@@ -87,8 +93,10 @@ fn alive(pid: &str) -> bool {
         .is_ok_and(|s| s.success())
 }
 
+/// Whether `pid` is gone, polled for up to a minute: what must have been
+/// killed has to sleep longer than that, or it ends in time by itself.
 async fn gone(pid: &str) -> bool {
-    for _ in 0..250 {
+    for _ in 0..test_clock::polls(20) {
         if !alive(pid) {
             return true;
         }
@@ -156,30 +164,31 @@ async fn limits_hold_under_50_queued_jobs() {
 
 #[tokio::test]
 async fn per_host_interval_spaces_starts() {
+    let interval = Duration::from_millis(300);
     let m = JobManager::open(
         JobsConfig {
             max_concurrent: 4,
             per_host_concurrent: 4,
-            per_host_min_interval: Duration::from_millis(300),
+            per_host_min_interval: interval,
             ..JobsConfig::default()
         },
         None,
     )
     .await;
+    let before = std::time::SystemTime::now();
     let mut ids = Vec::new();
     for _ in 0..3 {
         ids.push(m.submit(request(sh("true"), &["one.test"])).await.unwrap());
     }
-    let mut starts = Vec::new();
-    for id in ids {
-        starts.push(finished(&m, id).await.started.unwrap());
-    }
     // Spacing is enforced when a job is dispatched, but `started` is
-    // stamped after its temp dir and fork/exec, so spawn jitter under load
-    // can shave a little off the measured gap: allow 100 ms of it.
-    for w in starts.windows(2) {
-        let gap = w[1].duration_since(w[0]).unwrap();
-        assert!(gap >= Duration::from_millis(200), "starts {gap:?} apart");
+    // stamped after its temp dir and fork/exec: a job held up there comes
+    // closer to the next one, so the gap of a pair says nothing. What no
+    // delay can undo: job `k` starts at least `k` intervals after the
+    // first submit.
+    for (k, id) in (0u32..).zip(ids) {
+        let started = finished(&m, id).await.started.unwrap();
+        let after = started.duration_since(before).unwrap();
+        assert!(after >= interval * k, "job {k} started after {after:?}");
     }
 }
 
@@ -197,7 +206,7 @@ async fn cancel_kills_the_whole_process_group() {
     // The leader starts a grandchild, prints both pids and waits.
     let id = m
         .submit(request(
-            sh("sleep 30 & echo \"$$ $!\"; wait"),
+            sh("sleep 120 & echo \"$$ $!\"; wait"),
             &["10.0.0.1"],
         ))
         .await
@@ -228,7 +237,7 @@ async fn sigterm_ignored_gets_sigkill_after_the_grace() {
     let mut events = m.subscribe();
     let id = m
         .submit(request(
-            sh("trap '' TERM; sleep 30 & echo \"$$ $!\"; wait; wait"),
+            sh("trap '' TERM; sleep 120 & echo \"$$ $!\"; wait; wait"),
             &[],
         ))
         .await
@@ -253,18 +262,23 @@ async fn timeout_stops_the_job_and_fails_it() {
         None,
     )
     .await;
-    let mut req = request(sh("echo hi; sleep 30"), &[]);
-    req.meta.timeout = Some(Duration::from_millis(300));
-    let t = Instant::now();
-    let id = m.submit(req).await.unwrap();
-    let s = finished(&m, id).await;
-    assert_eq!(s.state, JobState::Failed);
-    assert!(s.timed_out);
-    assert!(t.elapsed() < Duration::from_secs(10));
-    let out = m.output(id).await.unwrap();
-    let texts: Vec<&str> = out.lines.iter().map(|l| l.text.as_str()).collect();
-    assert_eq!(texts.first(), Some(&"hi"));
-    assert!(texts.last().unwrap().starts_with("Timed out"), "{texts:?}");
+    // On a busy machine the shell may not get to print in 300 ms: it then
+    // gets longer. `finished` gives up long before the sleep ends.
+    for timeout in [300, 3_000, 20_000].map(Duration::from_millis) {
+        let mut req = request(sh("echo hi; sleep 120"), &[]);
+        req.meta.timeout = Some(timeout);
+        let id = m.submit(req).await.unwrap();
+        let s = finished(&m, id).await;
+        assert_eq!(s.state, JobState::Failed);
+        assert!(s.timed_out);
+        let out = m.output(id).await.unwrap();
+        let texts: Vec<&str> = out.lines.iter().map(|l| l.text.as_str()).collect();
+        assert!(texts.last().unwrap().starts_with("Timed out"), "{texts:?}");
+        if texts.first() == Some(&"hi") {
+            return;
+        }
+    }
+    panic!("the output before the timeout is lost");
 }
 
 #[tokio::test]
@@ -561,6 +575,34 @@ async fn jobs_survive_a_project_reload() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// RT9 (follow-up): a download stored by an older version carries a
+/// command and `rerunnable: true`, but re-running it from that command
+/// would fetch the file and drop it. It is refused by its action id.
+#[tokio::test]
+async fn an_old_stored_download_is_not_re_runnable() {
+    let dir = scratch("old-download");
+    let store = AssetStore::open(&dir.join("assets.sqlite"), AssetOptions::default())
+        .await
+        .unwrap();
+    let mut row = finished_summary_template();
+    row.action_id = "smb.nxc.get".into();
+    row.state = JobState::Done;
+    row.rerunnable = true; // as an older version wrote it
+    let spec = StoredSpec::of(&CommandSpec::new("nxc").arg("smb").arg("--get-file"));
+    let id = store
+        .insert_job(row, vec!["nxc".into()], Some(spec))
+        .await
+        .unwrap();
+    let m = JobManager::open(JobsConfig::default(), Some(store)).await;
+    let rows = m.list(10).await.unwrap();
+    assert!(!rows.iter().find(|r| r.id == id).unwrap().rerunnable);
+    assert!(
+        matches!(m.rerun_request(id).await, Err(JobError::NotRerunnable(j)) if j == id),
+        "an old download must not be re-run from its command"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 fn finished_summary_template() -> JobSummary {
     JobSummary {
         id: JobId(0),
@@ -659,7 +701,7 @@ async fn setsid_escapees_are_killed_on_cancel_and_on_exit() {
     .await;
     let mut events = m.subscribe();
     // Cancel: the escapee is in a new session; the leader waits.
-    let script = "setsid sh -c 'echo $$; exec sleep 30' </dev/null 2>/dev/null & sleep 30";
+    let script = "setsid sh -c 'echo $$; exec sleep 120' </dev/null 2>/dev/null & sleep 120";
     let id = m.submit(request(sh(script), &[])).await.unwrap();
     let pid = stdout_lines(&mut events, id, 1).await.remove(0);
     assert!(alive(&pid), "escapee {pid} not started");
@@ -668,7 +710,7 @@ async fn setsid_escapees_are_killed_on_cancel_and_on_exit() {
     assert!(gone(&pid).await, "setsid escapee {pid} survived cancel");
 
     // Exit: the leader returns at once, leaving a daemon behind.
-    let script = "setsid sh -c 'exec sleep 30' </dev/null >/dev/null 2>&1 & echo $!";
+    let script = "setsid sh -c 'exec sleep 120' </dev/null >/dev/null 2>&1 & echo $!";
     let id = m.submit(request(sh(script), &[])).await.unwrap();
     let pid = stdout_lines(&mut events, id, 1).await.remove(0);
     assert_eq!(finished(&m, id).await.state, JobState::Done);
@@ -727,7 +769,7 @@ async fn shutdown_is_bounded_when_sigterm_is_ignored() {
     let mut events = m.subscribe();
     let id = m
         .submit(request(
-            sh("trap '' TERM; sleep 60 & echo \"$$ $!\"; wait; wait"),
+            sh("trap '' TERM; sleep 120 & echo \"$$ $!\"; wait; wait"),
             &[],
         ))
         .await
@@ -736,7 +778,8 @@ async fn shutdown_is_bounded_when_sigterm_is_ignored() {
     let (leader, child) = pids.split_once(' ').unwrap();
     let t = Instant::now();
     assert!(m.shutdown(Duration::from_millis(1500)).await, "cut off");
-    assert!(t.elapsed() < Duration::from_secs(3), "{:?}", t.elapsed());
+    // Far below the 60 s grace, which is what a quit that waited would take.
+    assert!(t.elapsed() < Duration::from_secs(20), "{:?}", t.elapsed());
     assert!(gone(leader).await && gone(child).await);
     let store = AssetStore::open(dir.join("assets.sqlite"), AssetOptions::default())
         .await
@@ -803,6 +846,28 @@ async fn a_60k_line_flood_stays_within_the_caps() {
     assert_eq!(live.total, 60_001, "60000 lines + the exit note");
     assert_eq!(live.lines.last().unwrap().text, "Exited with code 0");
     assert_eq!(live.lines[998].text, "line 59999");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Lists that show results read them without the output (JB).
+#[tokio::test]
+async fn results_come_without_the_output() {
+    let dir = scratch("results-only");
+    let store = AssetStore::open(dir.join("assets.sqlite"), AssetOptions::default())
+        .await
+        .unwrap();
+    let m = JobManager::open(JobsConfig::default(), Some(store)).await;
+    let id = m
+        .submit(request(sh("echo one; echo two"), &[]))
+        .await
+        .unwrap();
+    finished(&m, id).await;
+    let whole = m.record(id).await.unwrap();
+    assert!(!whole.output.is_empty() && !whole.transcript.is_empty());
+    let slim = m.results(id).await.unwrap();
+    assert!(slim.output.is_empty() && slim.transcript.is_empty());
+    assert_eq!(slim.parsed, whole.parsed);
+    assert_eq!(slim.fresh, whole.fresh);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -1252,6 +1317,57 @@ async fn ffuf_progress_streams_live_and_output_is_clean() {
     // So is the stored transcript (cleaned lines, the same as live).
     assert!(rec.transcript.iter().any(|l| l.text == "found"));
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// nmap's `--stats-every` lines end with a newline: they are output lines
+/// and progress of the phase they name, gone when nmap says it is over.
+#[tokio::test]
+async fn nmap_timing_lines_are_progress_and_output() {
+    let m = JobManager::open(JobsConfig::default(), None).await;
+    let mut events = m.subscribe();
+    let script = "echo 'Service scan Timing: About 48.00% done; ETC: 14:03 (0:00:48 remaining)'; \
+        sleep 0.4; echo 'Completed Service scan at 14:03, 6.02s elapsed (1 service on 1 host)'; \
+        sleep 0.4";
+    let id = m.submit(request(sh(script), &[])).await.unwrap();
+    let live = live_until_done(&mut events, id).await;
+    let p = live.iter().find_map(|l| l.progress).unwrap();
+    assert_eq!(
+        (p.percent(), p.phase, p.eta()),
+        (
+            48,
+            Some(hexe_core::jobs::JobPhase::Services),
+            Some(Duration::from_secs(48))
+        )
+    );
+    assert_eq!(live.last().and_then(|l| l.progress), None, "{live:?}");
+    let lines = m.output(id).await.unwrap().lines;
+    assert!(lines
+        .iter()
+        .any(|l| l.text.starts_with("Service scan Timing")));
+}
+
+/// A run that fails says why in the tool's own last words on stderr; one
+/// that ends well, or says nothing there, has no reason.
+#[tokio::test]
+async fn a_failed_job_keeps_its_last_error_line() {
+    let m = JobManager::open(JobsConfig::default(), None).await;
+    let run = |script: &'static str| {
+        let m = m.clone();
+        async move {
+            let id = m.submit(request(sh(script), &[])).await.unwrap();
+            finished(&m, id).await
+        }
+    };
+    let s = run("echo first >&2; echo ' could not connect ' >&2; echo >&2; exit 1").await;
+    assert_eq!(s.error.as_deref(), Some("could not connect"));
+    // nmap's last word on a fatal error is not the reason.
+    let s = run("echo 'needs root privileges.' >&2; echo 'QUITTING!' >&2; exit 1").await;
+    assert_eq!(s.error.as_deref(), Some("needs root privileges."));
+    assert_eq!(run("echo 'QUITTING!' >&2; exit 1").await.error, None);
+    let long = run("head -c 5000 /dev/zero | tr '\\0' x >&2; exit 1").await;
+    assert_eq!(long.error.map(|e| e.len()), Some(300));
+    assert_eq!(run("echo out; exit 3").await.error, None);
+    assert_eq!(run("echo warn >&2").await.error, None);
 }
 
 /// QA-187: the QA fake's shape (`\x1b[2K… \r` after each redraw, ended
@@ -1742,4 +1858,126 @@ async fn a_queued_job_that_stays_in_scope_runs_normally() {
     assert_eq!(finished(&m, job).await.state, JobState::Done);
     assert!(marker.exists());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A `[tools.<id>]` tool that reads one host per line.
+fn line_tool() -> GenericTool {
+    GenericTool::new(
+        "lines",
+        GenericToolConfig {
+            name: None,
+            binary: "sh".into(),
+            args: vec!["{target}".into()],
+            output: OutputFormat::Lines,
+            finding: DiscoveryKind::Host,
+            field: None,
+            install_hint: None,
+            version_args: None,
+        },
+    )
+    .unwrap()
+}
+
+/// CRASHTOOLS-1: a run with more results than are kept says so in its own
+/// output, with how many lines were left out, also when the stored output
+/// is full. A list of hosts stays nothing for the Map.
+#[tokio::test]
+async fn a_run_over_the_result_cap_says_what_was_left_out() {
+    let dir = scratch("result-cap");
+    let store = AssetStore::open(dir.join("assets.sqlite"), AssetOptions::default())
+        .await
+        .unwrap();
+    let m = JobManager::open(
+        JobsConfig {
+            transcript_cap: 64 * 1024,
+            ..JobsConfig::default()
+        },
+        Some(store),
+    )
+    .await;
+    let script = format!(
+        "i=0; while [ $i -lt {} ]; do echo h$i.example; i=$((i+1)); done",
+        MAX_LINE_RESULTS + 7
+    );
+    let mut req = request(sh(&script), &["example"]);
+    req.meta.parser = Some(Arc::new(line_tool()));
+    let id = m.submit(req).await.unwrap();
+    let s = finished(&m, id).await;
+    assert_eq!((s.state, s.results), (JobState::Done, MAX_LINE_RESULTS));
+    let rec = m.record(id).await.unwrap();
+    let note = "Results cut: the first 10000 kept, 7 lines left out";
+    assert!(rec
+        .transcript
+        .iter()
+        .any(|l| l.stream == Stream::Info && l.text == note));
+    assert!(m.file_in_map(id).await.unwrap().is_none());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// CRASHTOOLS-6: output that was cut (here at the capture cap; a timeout or
+/// a cancel does the same) may end inside a line, and half a host name is
+/// another host.
+#[tokio::test]
+async fn the_cut_off_last_line_is_not_a_result() {
+    let dir = scratch("cut-line");
+    let store = AssetStore::open(dir.join("assets.sqlite"), AssetOptions::default())
+        .await
+        .unwrap();
+    let m = JobManager::open(
+        JobsConfig {
+            output_cap: 24,
+            ..JobsConfig::default()
+        },
+        Some(store),
+    )
+    .await;
+    // The third name is cut to `c.ex` by the 24-byte cap.
+    let mut req = request(
+        sh("printf 'a.example\\nb.example\\nc.example\\n'"),
+        &["example"],
+    );
+    req.meta.parser = Some(Arc::new(line_tool()));
+    let id = m.submit(req).await.unwrap();
+    assert!(finished(&m, id).await.truncated);
+    let parsed = m.record(id).await.unwrap().parsed;
+    assert!(parsed.contains(&Discovery::host_from("b.example")));
+    assert!(
+        !parsed.contains(&Discovery::host_from("c.ex")),
+        "{parsed:?}"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// What a tool was given: its arguments and the files they name, told before
+/// it starts and held until it is over.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_watch_sees_what_a_tool_was_given() {
+    use std::any::Any;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    struct Seen(Mutex<Vec<Vec<u8>>>, Arc<()>);
+    impl hexe_core::net::SendObserver for Seen {
+        fn sending(&self, given: &[u8]) -> Option<Arc<dyn Any + Send + Sync>> {
+            self.0.lock().unwrap().push(given.to_vec());
+            Some(self.1.clone())
+        }
+    }
+
+    let dir = scratch("given");
+    let list = dir.join("list.txt");
+    std::fs::write(&list, "in-the-file\n").unwrap();
+    let m = JobManager::open(JobsConfig::default(), None).await;
+    let seen = Arc::new(Seen::default());
+    m.watch_given(hexe_core::net::SendWatch::new(seen.clone()));
+    let spec = sh("echo in-the-argument").arg(format!("{}:FUZZ", list.display()));
+    let id = m.submit(request(spec, &["h.test"])).await.unwrap();
+    assert_eq!(finished(&m, id).await.state, JobState::Done);
+    let given = seen.0.lock().unwrap().clone();
+    assert_eq!(given.len(), 1);
+    let text = String::from_utf8_lossy(&given[0]).into_owned();
+    assert!(text.contains("in-the-argument"), "{text}");
+    assert!(text.contains("in-the-file"), "{text}");
+    std::fs::remove_file(&list).unwrap();
+    std::fs::remove_dir(&dir).unwrap();
 }

@@ -186,8 +186,7 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before() {
         .iter_mut()
         .map(|t| answers(t.as_mut(), None))
         .collect();
-    let want: [&str; 17] = [
-        "Dashboard fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+    let want: [&str; 15] = [
         // Proxy `applied`: the hide list of `[proxy] history_hide` (B8).
         "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
         "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
@@ -200,9 +199,10 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before() {
         "Scry fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Logger fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Findings fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Tools fresh_t=false attach=- show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=D quit=-",
-        "Oracle fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Canary fresh_t=false attach=- show=t hide=- tick=t render=t actions=t findings=t applied=t failed=t project=t example=t quit=t",
+        // JB: it lists scans now and notes whether it shows: a hidden one
+        // leaves the Scans view's selection alone (`by_host.rs`).
+        "Tools fresh_t=false attach=- show=D hide=D tick=D render=- actions=- findings=- applied=- failed=- project=- example=D quit=-",
+        "Signals fresh_t=false attach=- show=t hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Extensions fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Settings fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Apprentice fresh_t=false attach=- show=Dt hide=D tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
@@ -223,8 +223,7 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before_with_an_engine() {
         .map(|t| answers(t.as_mut(), Some(&handle)))
         .collect();
     rig.shutdown(Duration::from_secs(10)).await;
-    let want: [&str; 17] = [
-        "Dashboard fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+    let want: [&str; 15] = [
         "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
         "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=D",
         "Ritual fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
@@ -235,9 +234,9 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before_with_an_engine() {
         "Scry fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Logger fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Findings fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Tools fresh_t=false attach=D show=- hide=- tick=D render=- actions=- findings=- applied=- failed=- project=- example=D quit=-",
-        "Oracle fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
-        "Canary fresh_t=false attach=- show=t hide=- tick=t render=t actions=t findings=t applied=t failed=t project=t example=t quit=t",
+        // JB: as without an engine.
+        "Tools fresh_t=false attach=D show=D hide=D tick=D render=- actions=- findings=- applied=- failed=- project=- example=D quit=-",
+        "Signals fresh_t=false attach=- show=t hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Extensions fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Settings fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Apprentice fresh_t=false attach=- show=Dt hide=D tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
@@ -449,7 +448,7 @@ async fn the_app_calls_the_hooks_on_every_tab_in_tab_order() {
 
 /// A tab answers reads and writes with the same object, or with neither
 /// (`lifecycle_self` gives both accessors at once); every tab but
-/// Dashboard and Scanner has hooks of its own.
+/// Scanner has hooks of its own.
 #[tokio::test]
 async fn both_accessors_name_the_same_object() {
     let mut app = app();
@@ -476,8 +475,7 @@ async fn both_accessors_name_the_same_object() {
             "Logger",
             "Findings",
             "Tools",
-            "Oracle",
-            "Canary",
+            "Signals",
             "Extensions",
             "Settings",
             "Apprentice",

@@ -49,7 +49,7 @@ async fn entity_calls_answer_off_thread_from_the_world() {
 
     // The world takes the rows in its own time; ask until it holds them.
     let mut held = None;
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         let req = handle.graph().entity_focus(host.clone());
         let EntityReply::Focus(f) = ask(&mut rig, req).await else {
             panic!("expected Focus")
@@ -301,7 +301,7 @@ async fn a_hostile_server_header_reaches_card_and_digest_as_visible_escapes() {
         let entity = EntityRef::from_node(node);
         // The world takes the row in its own time; ask until Tech is there.
         let mut card = None;
-        for _ in 0..100 {
+        for _ in 0..crate::testkit::engine::polls(50) {
             let req = handle.graph().entity_card(entity.clone());
             let EntityReply::Card { card: c, .. } = ask(&mut rig, req).await else {
                 panic!("expected Card")

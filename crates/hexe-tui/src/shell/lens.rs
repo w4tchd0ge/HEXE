@@ -33,7 +33,7 @@ pub enum Lens {
     Map,
     /// Findings.
     Findings,
-    /// Oracle and Canary.
+    /// What was planted and what came back.
     Signals,
     /// Tools (external tool jobs) and Scanner (scan tasks and issues).
     Jobs,
@@ -68,10 +68,6 @@ pub enum LensView {
     Scope,
     /// Map › `creds`.
     Creds,
-    /// Signals › `oracle`.
-    Oracle,
-    /// Signals › `canary`.
-    Canary,
     /// Jobs › `tools`: the external tool jobs.
     Tools,
     /// Jobs › `scans`: the Scanner's tasks and issues (menu-layout §5.1).
@@ -214,7 +210,7 @@ pub const LENSES: [LensDef; 7] = [
         "lens.signals",
         "Signals",
         "Go to Signals",
-        &[LensView::Oracle, LensView::Canary],
+        &[],
         Placement::Top,
     ),
     LensDef::new(
@@ -244,15 +240,13 @@ pub const LENSES: [LensDef; 7] = [
 ];
 
 /// The views, with their switcher labels (shell.md L7, L13).
-pub const VIEWS: [ViewDef; 15] = [
+pub const VIEWS: [ViewDef; 13] = [
     ViewDef::new(LensView::All),
     ViewDef::new(LensView::Proxy),
     ViewDef::new(LensView::Sockets),
     ViewDef::new(LensView::Surface),
     ViewDef::new(LensView::Scope),
     ViewDef::new(LensView::Creds),
-    ViewDef::new(LensView::Oracle),
-    ViewDef::new(LensView::Canary),
     ViewDef::new(LensView::Tools),
     ViewDef::new(LensView::Scans),
     ViewDef::new(LensView::Inbox),

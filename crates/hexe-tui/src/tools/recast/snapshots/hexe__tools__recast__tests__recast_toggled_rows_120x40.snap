@@ -1,10 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 1640
 expression: "draw_tool(&r, 120, 40)"
 ---
                                                                                                                         
-   ▶ Cast ^Space       ‹   1 200   ›  POST ▾  redirects off  → Ritual            Group…  Cast Settings  + New  Tab list 
-━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
+        ▶ Cast         ‹   1 200   ›  POST ▾  redirects off  → Ritual            Group…  Cast Settings  + New  Tab list 
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
   1 POST /api/login HTTP/1.1                                                                                            
   2 Host: shop.test                                                                                                     
   3 Content-Type: application/json                                                                                      
@@ -31,7 +32,7 @@ expression: "draw_tool(&r, 120, 40)"
                                                                                                                         
                                                                                                                         
  144 B │ / find                                                                                                         
-─ Response ────────────────────────────────────────────────────────────────────────────────────── raw  decoded  render ─
+─ Response ────────────────────────────────────────────────────────────────────────────── raw  decoded  pretty  render ─
   1 HTTP/1.1 200 OK                                                                                                     
   2 Content-Type: application/json                                                                                      
   3 Content-Length: 27                                                                                                  

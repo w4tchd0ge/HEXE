@@ -151,6 +151,7 @@ mod tests {
     fn hit(id: &str, p: &Payload, kind: InteractionKind) -> (Interaction, SystemTime) {
         let at = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
         let i = Interaction {
+            no_server_time: false,
             id: InteractionId::new(id),
             kind,
             at,

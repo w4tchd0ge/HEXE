@@ -143,17 +143,25 @@ pub fn completes(role: &Role, action: &Action) -> bool {
         || rides(crate::ui::roles::field::COMPLETE) == Some(action.id())
 }
 
-/// The pivot finishing pass (ST6.4, `semantic-tree.md` §6): every node of
-/// `lens` that stands for an entity offers HEXE's pivot
+/// The finishing pass: what a node's role or entity brings, whatever view
+/// it is in. A text field's role brings [`Action::FieldExpand`]
+/// (PT042-A). The pivot (ST6.4, `semantic-tree.md` §6): every node of
+/// the tree under `parent` that stands for an entity offers HEXE's pivot
 /// ([`Action::PivotOpen`], `Navigation`, `Read`: an agent may open it, as
 /// it may on Recast's target) unless it offers it already. The plugin that
 /// built a row hears nothing about a pivot (O2). Iterative and bounded by
-/// the tree's depth cap.
-fn finish_entities(lens: &mut NodeSpec, resolve: &mut Vec<(NodeId, ActionName, Action)>) {
+/// the tree's depth cap. Ids fold as [`TreeBuilder`] folds them: a bar's
+/// slot adds no segment (§8.2), or a view's page on the rail would offer
+/// actions its nodes cannot resolve.
+fn finish_nodes(
+    top: &mut NodeSpec,
+    parent: NodeId,
+    resolve: &mut Vec<(NodeId, ActionName, Action)>,
+) {
     let pivot = Action::PivotOpen;
-    let lens_id = NodeId::root(&root_key()).child(&lens.key);
-    let mut stack: Vec<(&mut NodeSpec, NodeId, usize)> = vec![(lens, lens_id, 1)];
-    while let Some((node, id, depth)) = stack.pop() {
+    let mut stack: Vec<(&mut NodeSpec, NodeId, usize)> = vec![(top, parent, 1)];
+    while let Some((node, parent, depth)) = stack.pop() {
+        let id = parent.child(&node.key);
         if node.entity.is_some() && !node.actions.iter().any(|a| a.name.as_str() == pivot.id()) {
             node.actions.push(
                 hexe_core::tree::NodeAction::new(pivot.id(), pivot.title(), ActionKind::Navigation)
@@ -161,12 +169,32 @@ fn finish_entities(lens: &mut NodeSpec, resolve: &mut Vec<(NodeId, ActionName, A
             );
             resolve.push((id, ActionName::new(pivot.id()), pivot.clone()));
         }
+        // Rule 12: every one-line text field opens in the larger editor.
+        if crate::ui::roles::field::larger(&node.role).is_some()
+            && !node.state.contains(NodeState::DISABLED)
+            && !node
+                .actions
+                .iter()
+                .any(|a| a.name.as_str() == Action::FieldExpand.id())
+        {
+            let enlarge = Action::FieldExpand;
+            node.actions.push(hexe_core::tree::NodeAction::new(
+                enlarge.id(),
+                enlarge.title(),
+                ActionKind::Secondary,
+            ));
+            resolve.push((id, ActionName::new(enlarge.id()), enlarge));
+        }
         if depth >= hexe_core::tree::MAX_DEPTH {
             continue;
         }
+        let base = if crate::tree::build::transparent(&node.role) {
+            parent
+        } else {
+            id
+        };
         for child in &mut node.children {
-            let child_id = id.child(&child.key);
-            stack.push((child, child_id, depth + 1));
+            stack.push((child, base, depth + 1));
         }
     }
 }
@@ -215,7 +243,7 @@ impl View {
     }
 
     fn build(mut lens: NodeSpec, mut resolve: Vec<(NodeId, ActionName, Action)>) -> Self {
-        finish_entities(&mut lens, &mut resolve);
+        finish_nodes(&mut lens, NodeId::root(&root_key()), &mut resolve);
         let root = NodeSpec::new(
             root_key(),
             Role::Window,
@@ -233,7 +261,10 @@ impl View {
     /// window root, their actions in the resolve table (§8.1, rule 11).
     /// A shell node is never focused, so the focus path, the chain and
     /// [`View::key`] do not change.
-    pub fn with_shell(mut self, shell: ShellNodes) -> Self {
+    pub fn with_shell(mut self, mut shell: ShellNodes) -> Self {
+        for node in &mut shell.nodes {
+            finish_nodes(node, NodeId::root(&root_key()), &mut shell.resolve);
+        }
         let mut root = NodeSpec::new(
             root_key(),
             Role::Window,
@@ -266,11 +297,16 @@ impl View {
         let Some(view) = path.get(1) else {
             return Vec::new();
         };
-        let base = match &view.label.origin {
+        // A view's page on the left bar is the view, not the bar.
+        let label = match view.role {
+            Role::Bar(_) => &self.view.label,
+            _ => &view.label,
+        };
+        let base = match &label.origin {
             hexe_core::tree::Origin::Plugin(id) => {
-                crate::tools::plugin_tab::group_title(marker, id, &view.label.text)
+                crate::tools::plugin_tab::group_title(marker, id, &label.text)
             }
-            _ => view.label.text.clone(),
+            _ => label.text.clone(),
         };
         let mut groups = path
             .iter()
@@ -605,14 +641,18 @@ pub fn gesture(node: &Node, actions: Actions<'_>, spot: bool) -> Option<HitTarge
     ) {
         return None;
     }
-    // A role-owned action (a path field's completion) is a key's, never
-    // a press's.
+    // A role-owned action (a path field's completion) is a key's and
+    // `field.expand` a double click's, never a press's.
     let action = actions
         .of_kind(node, ActionKind::Primary)
         .or_else(|| {
             node.actions
                 .iter()
-                .filter(|a| a.kind == ActionKind::Secondary && rides(a.name.as_str()).is_none())
+                .filter(|a| {
+                    a.kind == ActionKind::Secondary
+                        && rides(a.name.as_str()).is_none()
+                        && a.name.as_str() != crate::ui::roles::field::EXPAND
+                })
                 .find_map(|a| actions.get(node.id, a.name.as_str()))
         })?
         .clone();

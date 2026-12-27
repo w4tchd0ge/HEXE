@@ -37,7 +37,7 @@ After most actions a toast appears on the right of the status bar, in place of t
 | Warn | 6 seconds |
 | Error | 8 seconds |
 
-Each level has its own glyph (such as `✓`), so you can tell them apart without colour. A toast caused by something in the background waits 1.5 seconds rather than replace a fresh toast caused by you. The durations cannot be changed and there is no toast history: the Dashboard's event log (<kbd>Space</kbd> then <kbd>l</kbd>) is the lasting record.
+Each level has its own glyph (such as `✓`), so you can tell them apart without colour. A toast caused by something in the background waits 1.5 seconds rather than replace a fresh toast caused by you. The durations cannot be changed. Errors and warnings are kept for the session: while some are unread, the status line shows how many, and a click there (or <kbd>Space</kbd> then <kbd>l</kbd>) opens them.
 
 ## Read the status bar
 

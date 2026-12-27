@@ -36,9 +36,8 @@ use crate::apprentice::tier::Tier;
 use crate::apprentice::tools::{self, ApprenticeTools, CallOutput, ToolError};
 
 use super::convo::{self, Ask, Earlier, EarlierCall};
-use super::prompt;
 use super::sse::{SseItem, SseParser};
-use super::wire::{self, Assembler, CallArgs, CallName, Message, StreamError, ToolCall};
+use super::wire::{self, Assembler, CallArgs, CallName, Message, StreamError, ToolCall, ToolText};
 
 /// Rounds (model requests) per answer. The note's proposal (§4.4).
 pub const MAX_ROUNDS: u32 = 8;
@@ -571,7 +570,7 @@ where
     // The role and memory mode come from the facade, the tier from the
     // config: the same offer `call_tool` enforces below.
     let offer = tools::offer_of(tools, config.tier);
-    let system = prompt::system_prompt(offer);
+    let system = wire::SystemText::for_offer(offer);
     let prelude: Vec<Message> = config
         .memory
         .as_ref()
@@ -661,7 +660,8 @@ where
             st.incomplete = st.prose.len() > prose_before;
             return stop(s);
         }
-        let round_out = asm.finish();
+        let mut round_out = asm.finish();
+        round_out.make_ids_fresh(round, &messages);
         if round_out.calls.is_empty() && round_out.excess.is_none() {
             return Ending::Done;
         }
@@ -716,7 +716,7 @@ where
             }
             current.push(Message::Tool {
                 call_id: call.id.clone(),
-                content: done.content,
+                content: ToolText::for_role(offer.role, call.shown_name(), done.content),
             });
         }
         if let Some(excess) = &round_out.excess {
@@ -733,11 +733,11 @@ where
                     Some(&format!("at most {} at once", wire::MAX_ROUND_CALLS)),
                 ),
             );
-            current.push(Message::User(format!(
+            current.push(Message::User(wire::UserText::plain(format!(
                 "HEXE: only the first {} tool calls of a turn run; {} more were refused.",
                 wire::MAX_ROUND_CALLS,
                 excess.count
-            )));
+            ))));
         }
         if any_ok {
             refused_rounds = 0;

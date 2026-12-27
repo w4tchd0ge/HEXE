@@ -305,6 +305,12 @@ impl TaskSlot {
         let _ = rx.wait_for(|v| *v).await;
     }
 
+    /// Puts the slot back to "still reading", or lets it go on (tests).
+    #[cfg(test)]
+    pub(super) fn set_loaded(&self, loaded: bool) {
+        self.loaded.send_replace(loaded);
+    }
+
     /// Changes the book and queues a write.
     pub(super) fn change<R>(&self, f: impl FnOnce(&mut TaskBook) -> R) -> R {
         let out = f(&mut self.lock());
@@ -654,11 +660,75 @@ impl TaskWriter {
     }
 }
 
+/// Why a scan was not started while `[scanner] active_checks` is off: the
+/// task row's reason, the menus' greyed row and the Apprentice's refusal
+/// all say where the switch is.
+pub const ACTIVE_OFF: &str =
+    "Active checks are off · Your setup or Settings › Scanner turns them on";
+/// Likewise for an intrusive check while `[scanner] intrusive_checks` is
+/// off.
+pub const INTRUSIVE_OFF: &str =
+    "Intrusive checks are off · Your setup or Settings › Scanner turns them on";
+
+/// A class of the first-start card's check list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum CheckClass {
+    /// Reads recorded traffic; sends nothing.
+    Passive,
+    /// Sends requests when started.
+    Active,
+    /// An active check that can change state on the target.
+    Intrusive,
+}
+
+/// One loaded check, as [`EngineHandle::scanner_catalog`] lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogEntry {
+    /// The check id.
+    pub id: String,
+    /// Its name (a native passive check: its title).
+    pub name: String,
+    /// Its class.
+    pub class: CheckClass,
+    /// Its severity, when it declares one.
+    pub severity: Option<hexe_core::findings::Severity>,
+    /// A probe check's request cap for one run.
+    pub max_requests: Option<usize>,
+    /// Shipped with HEXE (false: a file of the user's or the project's,
+    /// whose words are someone else's).
+    pub builtin: bool,
+}
+
+/// The source digests of the checks shipped with HEXE (probe and passive
+/// TOML files), compiled once: what tells a built-in from a file of the
+/// user's with the same id.
+fn builtin_digests() -> &'static std::collections::HashSet<[u8; 32]> {
+    static DIGESTS: std::sync::OnceLock<std::collections::HashSet<[u8; 32]>> =
+        std::sync::OnceLock::new();
+    DIGESTS.get_or_init(|| {
+        hexe_core::scanner::load_builtin_checks()
+            .unwrap_or_default()
+            .iter()
+            .chain(
+                hexe_core::scanner::passive::builtins::builtin_passive_checks()
+                    .unwrap_or_default()
+                    .iter(),
+            )
+            .map(Check::source_digest)
+            .collect()
+    })
+}
+
 /// The engine's check registry: empty until the background load at start
 /// finishes, then swapped in whole. Cheap to clone; readers take a snapshot.
 #[derive(Clone, Default)]
 pub(super) struct CheckSlot {
     registry: Arc<StdMutex<Arc<hexe_core::scanner::CheckRegistry>>>,
+    /// `[scanner] active_checks` / `intrusive_checks` as applied
+    /// (FIRSTRUN): the one gate every runner of this engine carries. It
+    /// travels with the registry, so whoever can look a check up also
+    /// holds the switches that say whether it may run.
+    policy: hexe_core::scanner::ClassPolicy,
 }
 
 impl CheckSlot {
@@ -668,6 +738,11 @@ impl CheckSlot {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// The class switches (shared: a reload applies to every holder).
+    pub(super) fn policy(&self) -> &hexe_core::scanner::ClassPolicy {
+        &self.policy
     }
 
     pub(super) fn set(&self, registry: hexe_core::scanner::CheckRegistry) {
@@ -722,9 +797,10 @@ impl EngineHandle {
             .into_iter()
             // A `disabled` check loads but is never offered (QA-2634).
             .filter(|c| !c.is_disabled())
-            // An intrusive check (it changes state or can lock an account) is
-            // not offered unless `[scanner] intrusive_checks` turned it on.
-            .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
+            // No check that sends is offered while `[scanner] active_checks`
+            // is off, and an intrusive one (it changes state or can lock an
+            // account) only when `[scanner] intrusive_checks` turned it on.
+            .filter(|c| self.inner.checks.policy().offers(c))
             // An out-of-band check (M8) is offered only while an Oracle
             // client is registered: without one it could only be
             // inconclusive.
@@ -749,7 +825,7 @@ impl EngineHandle {
             .get()
             .checks_for_point(point)
             .into_iter()
-            .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
+            .filter(|c| self.inner.checks.policy().offers(c))
             .filter(|c| !c.is_disabled())
             .filter(|c| c.uses_oast())
             .cloned()
@@ -760,7 +836,10 @@ impl EngineHandle {
     /// `[scanner] intrusive_checks` is off (SC4 §5.3: the dropdown names
     /// them in one disabled row at a structural point). Zero while it is on.
     pub fn scanner_intrusive_hidden(&self, point: &hexe_core::insertion::InsertionPoint) -> usize {
-        if self.inner.options.intrusive_checks {
+        let policy = self.inner.checks.policy();
+        // With active checks off the one greyed row says that instead
+        // ([`Self::scanner_active_hidden`]).
+        if policy.intrusive() || !policy.active() {
             return 0;
         }
         self.inner
@@ -769,6 +848,22 @@ impl EngineHandle {
             .checks_for_point(point)
             .into_iter()
             .filter(|c| c.is_intrusive() && !c.is_disabled())
+            .count()
+    }
+
+    /// How many checks matching `point` are held back because `[scanner]
+    /// active_checks` is off (FIRSTRUN: the dropdown names them in one
+    /// greyed row that says where to turn them on). Zero while it is on.
+    pub fn scanner_active_hidden(&self, point: &hexe_core::insertion::InsertionPoint) -> usize {
+        if self.inner.checks.policy().active() {
+            return 0;
+        }
+        self.inner
+            .checks
+            .get()
+            .checks_for_point(point)
+            .into_iter()
+            .filter(|c| !c.is_passive() && !c.is_disabled())
             .count()
     }
 
@@ -792,7 +887,7 @@ impl EngineHandle {
             .get()
             .all()
             .iter()
-            .filter(|c| self.inner.options.intrusive_checks || !c.is_intrusive())
+            .filter(|c| self.inner.checks.policy().offers(c))
             // A passive check reads traffic; it has nothing to cast.
             .filter(|c| !c.is_passive())
             .filter(|c| !c.is_disabled())
@@ -811,13 +906,74 @@ impl EngineHandle {
     ) -> Result<Vec<hexe_core::scanner::Profile>, hexe_core::scanner::ProfileLoadError> {
         hexe_core::scanner::offered_profiles(hexe_core::scanner::ProfileOffer {
             oast_backend: self.oracle_ready(),
-            intrusive_checks: self.inner.options.intrusive_checks,
+            intrusive_checks: self.inner.checks.policy().intrusive(),
         })
     }
 
-    /// Whether `[scanner] intrusive_checks` is on (the rerun form re-asks).
+    /// Whether intrusive checks may run: `[scanner] intrusive_checks` is on
+    /// and active checks are (the rerun form re-asks).
     pub fn intrusive_checks(&self) -> bool {
-        self.inner.options.intrusive_checks
+        self.inner.checks.policy().intrusive()
+    }
+
+    /// Whether `[scanner] active_checks` is on: off, HEXE offers and starts
+    /// no check that sends requests (FIRSTRUN).
+    pub fn active_checks(&self) -> bool {
+        self.inner.checks.policy().active()
+    }
+
+    /// Applies `[scanner] active_checks` and `[scanner] intrusive_checks`
+    /// at once (a config reload, the first-start card). The example
+    /// project keeps its own: active checks on (the tutorial's Scan
+    /// chapter runs against the demo shop on loopback), intrusive off.
+    pub fn configure_scan_classes(&self, active: bool, intrusive: bool) {
+        let (active, intrusive) = if self.inner.example.is_some() {
+            (true, false)
+        } else {
+            (active, intrusive)
+        };
+        self.inner.checks.policy().set(active, intrusive);
+    }
+
+    /// Every loaded check with what the first-start card's list shows of it
+    /// (FIRSTRUN): the probe and TOML passive checks of the registry, then
+    /// the native passive checks. A snapshot; cheap (no I/O).
+    pub fn scanner_catalog(&self) -> Vec<CatalogEntry> {
+        let registry = self.inner.checks.get();
+        let builtin = builtin_digests();
+        let mut out: Vec<CatalogEntry> = registry
+            .all()
+            .iter()
+            .filter(|c| !c.is_disabled())
+            .map(|c| CatalogEntry {
+                id: c.id().to_owned(),
+                name: c.name().to_owned(),
+                class: if c.is_passive() {
+                    CheckClass::Passive
+                } else if c.is_intrusive() {
+                    CheckClass::Intrusive
+                } else {
+                    CheckClass::Active
+                },
+                severity: Some(c.severity()),
+                max_requests: (!c.is_passive()).then(|| c.run_config().max_requests),
+                builtin: builtin.contains(&c.source_digest()),
+            })
+            .collect();
+        for (id, name, severity) in self.inner.passive.all_checks() {
+            if out.iter().any(|e| e.id == id) {
+                continue;
+            }
+            out.push(CatalogEntry {
+                id,
+                name,
+                class: CheckClass::Passive,
+                severity,
+                max_requests: None,
+                builtin: true,
+            });
+        }
+        out
     }
 
     /// Runs `request`'s check at its point on a spawned task, **with the
@@ -1186,6 +1342,13 @@ async fn run_scan(
             inner.user_hooks.clone(),
             hexe_core::history::ToolSource::Scanner,
         );
+    // RT1: a run-level throttle paces every probe of the whole scan as one
+    // (the gate is shared across checks, so the effective rate holds across
+    // the run). An off or unset throttle leaves the engine unpaced.
+    let engine = match spec.overrides.throttle.filter(|t| t.is_on()) {
+        Some(t) => engine.with_throttle(std::sync::Arc::new(hexe_core::send::Pace::new(t))),
+        None => engine,
+    };
     // SCOPE-MAN: a target the operator accepted (sent once, or manual
     // enforcement off) widens this run's scope by exactly that target; the
     // runner keeps its gate, and excludes still win.
@@ -1196,7 +1359,10 @@ async fn run_scan(
         },
         None => inner.scope.clone(),
     };
-    let mut runner = ScanRunner::new(engine).with_scope(scope).with_session_tag();
+    let mut runner = ScanRunner::new(engine)
+        .with_scope(scope)
+        .with_policy(inner.checks.policy().clone())
+        .with_session_tag();
     if let Some(store) = &inner.history {
         runner = runner.with_history(store.clone());
     }
@@ -1209,16 +1375,24 @@ async fn run_scan(
     // project's tracer book (this runner only, never the Apprentice's).
     runner = inner.tracer.attach(runner);
     debug_assert!(
-        runner.has_scope(),
-        "the quick-scan runner must gate on scope"
+        runner.has_scope() && runner.has_policy(),
+        "the quick-scan runner must gate on scope and on the class switches"
     );
 
     // The dropdown never offers an intrusive check while they are off; this
     // also covers a remembered check id (`s` repeats the last check) and a
     // rerun of a task made while they were on.
-    if check.is_intrusive() && !inner.options.intrusive_checks {
-        let (f, u) =
-            reject("Intrusive check · set [scanner] intrusive_checks = true to run it".to_owned());
+    // FIRSTRUN: the same switches the runner carries, asked here first so
+    // the task row says why in the UI's words. With active checks off no
+    // way in (a menu, the palette, a remembered check, a rerun) starts one.
+    let policy = inner.checks.policy();
+    if !check.is_passive() && !policy.active() {
+        let (f, u) = reject(ACTIVE_OFF.to_owned());
+        finish(&inner, id, &scan, f, u).await;
+        return;
+    }
+    if check.is_intrusive() && !policy.intrusive() {
+        let (f, u) = reject(INTRUSIVE_OFF.to_owned());
         finish(&inner, id, &scan, f, u).await;
         return;
     }
@@ -1238,6 +1412,10 @@ async fn run_scan(
         return;
     }
 
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    let runner = runner.with_login_pause(tx);
+    tokio::spawn(tell_pauses(ui.clone(), id, rx));
+
     let insertion = InsertionTarget::at_point(spec.target.clone(), template, spec.point.clone());
     let params = spec.params.clone();
     let (_, watch) = run_and_finish_watched(
@@ -1252,6 +1430,25 @@ async fn run_scan(
         drop((check, insertion));
         let stop = inner.scans.add_listener(scan.clone());
         tokio::spawn(listen_late(inner.clone(), id, scan, watch, key, stop));
+    }
+}
+
+/// Tells the UI when a refused proxy login holds scan `id` up, until its
+/// runner is gone.
+async fn tell_pauses(
+    ui: super::NoticeTx,
+    id: RequestId,
+    mut rx: tokio::sync::mpsc::UnboundedReceiver<hexe_core::scanner::LoginPause>,
+) {
+    use hexe_core::scanner::LoginPause;
+    while let Some(pause) = rx.recv().await {
+        let update = match pause {
+            LoginPause::Paused(why) => ScanUpdate::Paused(truncate(&why)),
+            LoginPause::Resumed => ScanUpdate::Resumed,
+        };
+        if !ui.deliver(EngineNotice::Scan { scan: id, update }).await {
+            return;
+        }
     }
 }
 

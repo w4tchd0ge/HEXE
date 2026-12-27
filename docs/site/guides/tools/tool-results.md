@@ -15,7 +15,7 @@ You will find what an external tool discovered (hosts and services from nmap, pa
 
 ## Steps
 
-1. In the Jobs lens, select a finished job and press <kbd>Enter</kbd>. The lower pane shows **Results**: hosts, open ports, URLs, subdomains, TLS and SMB results and notes, as parsed from the tool's output.
+1. In the Jobs lens, select a finished job and press <kbd>Enter</kbd>. The output pane shows **Results**: hosts, open ports, URLs, subdomains, TLS and SMB results and notes, as parsed from the tool's output.
 2. Press <kbd>s</kbd> on the job to jump to the hosts it found in the Map. A job that imported nothing says `This job imported nothing into Services`. nmap results become hosts and services; ffuf results become URLs of the service they were found on; subfinder results stay in the job's Results.
 3. To bring in a scan you ran outside HEXE, open the Map (<kbd>Ctrl</kbd>+<kbd>G</kbd> then <kbd>m</kbd>) and press <kbd>i</kbd>. The **Import scan…** prompt takes an nmap XML file (`-oX`), an nmap grepable file (`-oG`), or an ffuf JSON report (`-of json`); `~` and globs work, <kbd>Tab</kbd> completes, <kbd>Enter</kbd> imports. A file of the wrong type is refused with a line that says what to import instead.
 

@@ -1,0 +1,130 @@
+# Web cache deception (M4/SR4, roadmap §5 M4, CWE-525). A static-looking
+# suffix appended to a personalised URL can make a shared cache store the
+# private response under a URL other users can then fetch. Distinct from
+# `cache-poisoning-confirm` (a marker in an unkeyed header): this check
+# confuses the cache key via the path.
+#
+# Two steps send the SAME suffixed URL. Step `personal` is the check's one
+# `insertion` step (compile() allows exactly one): the payload is baked at
+# `path.suffix` and the request keeps its own identity (cookie jar on).
+# Step `anon` re-sends the request under test (`source = "original"`, the
+# cache-poisoning-confirm shape) and patches the same suffix back on with a
+# `path.suffix` rewrite reading `{{payload.transformed}}`, so both steps
+# produce byte-identical URLs — the payload shapes below deliberately avoid
+# every character the path encoding would transform (`?` `#` line-unsafe
+# bytes), so raw, transformed and re-encoded forms are the same string.
+# `anon` also opts out of the cookie jar (`no_cookie_jar`) and rewrites the
+# Cookie and Authorization headers to an invalid marker, so it is anonymous
+# even when the request under test carries an explicit session header. A
+# rewrite whose label resolves to no point is skipped, never faked — a
+# cookieless request stays anonymous anyway. Sessions carried elsewhere
+# (URL tokens) are NOT stripped; the verify text says so.
+#
+# The nonce in the suffix makes every probe URL fresh: no pre-existing
+# cache entry can answer, and no real URL is poisoned. `require_nonce`
+# refuses a payload file without one at load (SC5).
+#
+# The personalised marker is a REQUIRED scan-time parameter
+# (`personalised_markers`, at least 4 characters): a string only the
+# signed-in test identity's page shows — the dedicated low-privilege test
+# account's display name, never real user data. Without it the run is
+# refused before any send (ScanError::MissingParams); a shorter marker is
+# refused too (ScanError::ParamRefused) — no traffic on a run that cannot
+# judge. The value is interpolated verbatim into the pattern, so it is a
+# regex: escape metacharacters.
+#
+# Detection mode "all" on the `anon` step's answer:
+# - the personalised marker appears. `new_only` is deliberately ABSENT:
+#   the baseline (the signed-in original request) shows the marker by
+#   design; what proves deception is the marker in the ANONYMOUS answer.
+# - cache headers show the answer was stored (Age, X-Cache: HIT, …).
+# Both members cap at 0.8 (firm): the pair is strong but a human confirms
+# (cache-purge, second identity) before anything is done about it.
+#
+# Deviations from the record (Built note in the record lists them):
+# (1) "no cache headers present" and "the target normalises the suffix
+# away" read NOT-MATCHED, not inconclusive — the engine has no member
+# whose absence yields inconclusive; (2) a public page that shows the
+# marker to everyone behind a caching CDN can still fire (the record's own
+# false-positive class) — the verify text puts the manual confirmation on
+# the operator; (3) an anonymous answer to the ORIGINAL url as a reference
+# (to exclude public pages in-engine) is not expressible: detect members
+# judge one step's answer only — engine gap listed in REPORT.md, no engine
+# change made.
+#
+# Payloads: in-box static-looking suffix shapes with the per-probe nonce
+# (non-destructive: a fresh GET URL; nothing is stored on the target
+# beyond what the target's own cache does with its own answer). The
+# record's user-supplied suffix list (`payloads = "@file"`) stays available
+# in a project copy, as with `path-traversal` — a built-in cannot use
+# `@file` (NoFileResolver refuses it and the whole built-in set would fail
+# to load).
+#
+# No [check.hints] table, deliberately (QA-2821): no name or value shape is
+# specifically cache-deception-ish, and hints only reorder — the check
+# takes its severity-order place.
+[check]
+id = "web-cache-deception"
+name = "Personalised response cached under a shared URL"
+kind = "sequence"
+severity = "high"
+tags = ["cache-deception", "cache", "information-disclosure"]
+contexts = ["path.suffix"]
+payloads = [".hexe{{nonce}}.css", "/hexe{{nonce}}.css"]
+description = "The suffixed URL answered an anonymous re-request with the signed-in identity's personalised content (the configured marker) and cache headers show the answer was stored: a shared cache kept a private response under a path-confused URL that other users can fetch."
+verify = "Confirm the marker is specific to the signed-in test identity — an anonymous request to the ORIGINAL url must not show it (a public page that shows the marker to everyone behind a caching CDN looks the same). Confirm a second identity can fetch the suffixed URL and receive the same private content, then purge the cache entry: this run left a private response stored under the suffixed URL. Sessions carried outside the Cookie and Authorization headers (URL tokens) are not stripped by this check."
+remediation = "Mark personalised responses private or no-store (or Vary: Cookie) so shared caches never store them, and reject or normalise static-looking suffixes on dynamic routes so a path-confused URL cannot reach the personalised handler."
+references = ["CWE-525"]
+
+[check.params.personalised_markers]
+label = "Personalised marker (regex, at least 4 characters): a string only the signed-in test identity's page shows"
+required = true
+min_length = 4
+
+[check.when]
+# Caches store GET answers; the record's probe is GETs.
+method = ["GET"]
+
+[check.detect]
+on = "anon"
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  max_confidence = 0.8       # firm: marker + storage proof together
+  patterns = ["{{params.personalised_markers}}"]
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false           # the storage proof lives in the headers
+  case_insensitive = true
+  max_confidence = 0.8
+  patterns = [
+    '(?m)^age:\s*[1-9][0-9]*',
+    '(?m)^x-cache(-status|-lookup)?:\s*hit',
+    '(?m)^cf-cache-status:\s*hit',
+    '(?m)^x-proxy-cache:\s*hit',
+    '(?m)^x-varnish:\s*hit',
+    '(?m)^x-drupal-cache:\s*hit',
+  ]
+
+[check.run]
+calibrate = false             # no diff member: the two signatures judge the anon answer alone
+require_nonce = true
+max_requests = 8              # baseline (when taken) + 2 payloads x 2 steps
+
+[[check.step]]
+id = "personal"
+source = "insertion"
+
+[[check.step]]
+id = "anon"
+source = "original"
+no_cookie_jar = true
+  [[check.step.rewrite]]
+  point = "path.suffix"
+  value = "{{payload.transformed}}"
+  [[check.step.rewrite]]
+  point = "header.value:Cookie"
+  value = "hexeANON={{nonce}}"
+  [[check.step.rewrite]]
+  point = "header.value:Authorization"
+  value = "hexeANON={{nonce}}"

@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/ritual/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Ritual ▾ 1 POST /login?q=abc ↻  +                                    3 results 
- Positions  Payloads  Options  Results 3         3/6  ⏸ Pause M-P  ■ Cancel M-K 
-━ ▸ Payloads · 6 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Payload set                                                                    
-  Set           ‹ 1 of 2 › · ¤ user                                             
-  Type          ‹ Simple list ›                                                 
-    1           admin                                                           
-    2           root                                                            
-                + Add item · or paste lines here                                
-                ✕ Clear 2 items                                                 
- Processing, in order                                                           
-    1           Add suffix "!"                                                  
-                + ‹ Add prefix ›                                                
- Requests                                                                       
-                6 requests                                                      
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+ Ritual ▾ 1 POST /login ↻  +  a.test                                  3 results 
+─ Attack ──────────────────────────────────────────────────────────── ↓ 1 more ─
+ ▸ 1 user                                                               2 items 
+   2 pass                                                            3 payloads 
+   + Add point   Auto points                                                    
+   Combinations   grep Welcome   8 at once · delay                              
+   ‖ Pause   ■ Cancel                                                           
+  █████░░░░░  3 of 6                                                            
+━ ▸ Point 1 · user ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Place         body param · line 7                                            █
+  Encode        ‹ URL (form) ›                                                 █
+                                                                               █
+  Payloads      ‹ Simple list ›                                                █
+                admin                                                          █
+                root                                                           █
+                + Add item · or paste lines here                               █
+                ✕ Clear 2 items                                                █
+                                                                               █
+  Then          Add suffix "!"                                                 █
+                + ‹ Add prefix ›                                               █
+                                                                               │
+  Goes in as    "admin%21" → "root%21"                                         │
  Ritual │ Intercept off     M-Right view · ^N new tab · ^P palette · M-; menu

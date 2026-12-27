@@ -1,19 +1,19 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
+assertion_line: 941
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
  1 tab · a.test                     │  1 GET /a?q=1 HTTP/1.1                   │                                        
 ▸ 1 GET    /a?q=1                   │  2 Host: a.test                          │                                        
-                                    │  3 Cookie: sid=abc                       │                                        
-                                    │  4                                      ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                                    │  5                                      ┃  ↦   Send to Recast             Ctrl+R ┃
-                                    │                                         ┃  ↦   Send to Ritual              Alt+I ┃
+                                    │  3 Cookie: sid=abc                      ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                                    │  4                                      ┃  ↦   Send to Recast             Ctrl+R ┃
+                                    │  5                                      ┃  ↦   Send to Ritual              Alt+I ┃
                                     │                                         ┃  ↦   Send to Transmuter          empty ┃
                                     │                                         ┃      Selection                       ▸ ┃
                                     │                                         ┃  ↦   Send to Scry                empty ┃
@@ -32,6 +32,7 @@ expression: app.screen()
                                     │                                         ┃  □   Copy URL                          ┃
                                     │                                         ┃  □   Copy as curl command              ┃
                                     │                                         ┃  □   Copy as HTTP request              ┃
+                                    │                                         ┃      Save request to file…             ┃
                                     │                                         ┃────────────────────────────────────────┃
                                     │                                         ┃  ↓   Save to file                    ▸ ┃
                                     │                                         ┃────────────────────────────────────────┃

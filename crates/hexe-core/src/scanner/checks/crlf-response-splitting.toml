@@ -1,0 +1,66 @@
+# CRLF response splitting signal (SR3, roadmap §5 M3, WSTG-INPV-15, CWE-113).
+# Technique `sig` per the roadmap catalog row: one `signature` member over the
+# raw response (`body_only = false` — rule 2, raw bytes are authoritative),
+# `new_only` against the baseline, anchored at \A so the match walks only
+# complete head lines and cannot cross the blank line into the body (fix
+# 2026-12-23, coordinator: false hits on body reflections). `reflect` cannot express
+# this judgment (it searches parsed header values, not the raw head), which is
+# why no reflect member ships.
+#
+# Payload rule (user decision 2026-12-22, loosened globally): ONE minimal
+# non-destructive canary shape ships in-box — `hexe\r\nX-Hexe-Canary: hexe`,
+# a raw line break plus a harmless marker header name. It only breaks header
+# syntax: it runs nothing, reads no file, writes nothing, takes no data out
+# and overloads nothing; the marker header carries a fixed canary word.
+# Concrete line-break encodings per context (bare LF, double-encoded forms,
+# context-specific spellings) stay user-supplied: payloads = "@crlf.txt" in
+# a project copy. Value points context-encode the shape when splicing, so the
+# wire never carries a raw line break there; header points insert VERBATIM
+# (Encoding::None) — there the break splits our own request and proves nothing
+# about the response, so `header.value` is NOT in contexts (fix 2026-12-23,
+# coordinator). Cookie points percent-encode control bytes, so `cookie.value` stays.
+#
+# Head anchoring (fix 2026-12-23): the pattern starts at the first raw byte
+# (verified: the signature haystack is response.as_bytes() from offset 0) and
+# its line-walk cannot cross the head/body blank line, so a value reflected
+# decoded in the BODY at a line start stays quiet — pinned by the
+# `trap_body_reflection` fixture (added red-first against the old pattern).
+[check]
+id = "crlf-response-splitting"
+name = "Input breaks into response headers (template)"
+kind = "single"
+severity = "high"
+tags = ["injection", "crlf"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value"]
+payloads = [
+  "hexe\r\nX-Hexe-Canary: hexe",
+]
+description = "A shape sent at this input put a marker line into the raw response that the baseline did not have: the input may break into the response headers (CRLF injection, response splitting)."
+verify = "Confirm the marker sits on a new line in the raw response HEAD (not reflected into the body), then send your own line-break encodings for the context you suspect (payloads = \"@crlf.txt\" in a project copy)."
+remediation = "Never copy input into response headers or redirect targets; reject or strip CR, LF and other control characters from header values, and validate the value against what the field expects."
+references = ["CWE-113"]
+
+# No [check.hints] table, deliberately (QA-2820/QA-2821 in tests/sc8_hints.rs):
+# no parameter name or value shape is specifically CRLF-ish — any reflected
+# value point can split a response header, and header points are out of
+# contexts (verbatim insertion splits our own request, a hit proves nothing).
+# A name hint claiming `next`/`url`/`redirect` outranked the dedicated URL
+# checks (open-redirect, external-interaction) in the offered list. Hints
+# only reorder and never hide, so the check takes its severity-order place.
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false         # judge the whole raw response: the canary line lives in the head (rule 2)
+  new_only = true           # a marker the baseline already shows is not news
+  max_confidence = 0.8      # firm: head-anchored since the 2026-12-23 fix; keep firm pending field evidence
+  case_insensitive = true   # header names are case-insensitive
+  patterns = [
+    "\\A(?:[^\\r\\n]+\\r?\\n)+X-Hexe-Canary:",
+  ]
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

@@ -438,6 +438,8 @@ pub(crate) fn next_request(
 mod tests {
     #![allow(clippy::unwrap_used)]
 
+    use proptest::prelude::*;
+
     use super::*;
 
     fn base() -> Target {
@@ -760,5 +762,20 @@ mod tests {
         let lo = consent_guard(&ConnectPolicy::LoopbackOnly, &risk.consent());
         assert!(lo.check_resolved("b.example", addr("10.0.0.7")).is_err());
         assert_eq!(refused_risk(&hop, "connection refused"), None);
+    }
+
+    proptest! {
+        /// `Location` is the server's text; it becomes a request line.
+        #[test]
+        fn hostile_locations_never_panic_or_split_the_request(loc in prop_oneof![
+            proptest::collection::vec(any::<u8>(), 0..64),
+            "(https?:)?(//)?[a-z\\[\\]@:/?#.% ]{0,40}".prop_map(String::into_bytes),
+        ]) {
+            if let Some(l) = resolve(&base(), &req("/a/b?c"), &loc) {
+                prop_assert_eq!(l.path.first(), Some(&b'/'));
+                prop_assert!(l.path.iter().all(u8::is_ascii_graphic));
+                prop_assert!(!l.target.host.bytes().any(|b| b.is_ascii_control() || b == b' '));
+            }
+        }
     }
 }

@@ -4,11 +4,12 @@
 //! by use.
 //!
 //! ```text
-//!   ▶ Cast ^Space      ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual        Group…  Cast Settings  + New
+//!       ▶ Cast          ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual        Group…  Cast Settings  + New
 //! ```
 //!
 //! - **Cast** is the widest control and the only filled one, at the left
-//!   edge; while a cast is in flight the same spot reads `↻ Cancel`.
+//!   edge; while a cast is in flight the same spot reads `↻ Cancel`. It
+//!   carries no key label (PT042-A P3).
 //! - **The attempts** sit right beside it as cells (` 1 200 `, the shown
 //!   one filled) between `‹` and `›` (older, newer): cause and effect are
 //!   neighbours, and the old `3/3` position is said by the cells.
@@ -110,25 +111,20 @@ impl Button {
         }
     }
 
-    /// The wide cast block: `  ▶ Cast ^Space      `.
-    fn wide(mut self, glyph: &str, word: &str, key: Option<&str>) -> Self {
-        let body = match key {
-            Some(k) => format!("{glyph} {word} {k}"),
-            None => format!("{glyph} {word}"),
-        };
-        // Padded to the block's width, the label two cells in.
-        let cells = usize::from(CAST_CELLS);
-        let used = usize::from(crate::ui::width(&body)) + 2;
+    /// The wide cast block: `      ▶ Cast        `, the label in its
+    /// middle and no key (the user, PT042-A P3: the status bar, help and
+    /// the palette name it).
+    fn wide(mut self, glyph: &str, word: &str) -> Self {
+        let body = format!("{glyph} {word}");
+        let pad = usize::from(CAST_CELLS.saturating_sub(crate::ui::width(&body)));
+        let left = (pad / 2).max(2);
         self.text = Some(format!(
-            "  {body}{}",
-            " ".repeat(cells.saturating_sub(used).max(2))
+            "{}{body}{}",
+            " ".repeat(left),
+            " ".repeat(pad.saturating_sub(left).max(2))
         ));
-        // Short of room the block loses its padding, then its key; it
-        // never drops.
-        self.shorter = vec![
-            (rank::CAST_PAD, format!("  {body}  ")),
-            (rank::CAST_KEY, format!("  {glyph} {word}  ")),
-        ];
+        // Short of room the block loses its padding; it never drops.
+        self.shorter = vec![(rank::CAST_PAD, format!("  {body}  "))];
         self.weight = Weight::Wide;
         self
     }
@@ -186,8 +182,6 @@ pub(crate) mod rank {
     pub const CAST_PAD: u8 = 26;
     /// `Tab list` (while the page is not drawn: the way to the list).
     pub const TAB_LIST: u8 = 57;
-    /// The cast block's key label (its last shorter form).
-    pub const CAST_KEY: u8 = 64;
     /// `+ New`.
     pub const NEW: u8 = 40;
     /// `Cast Settings`.
@@ -221,16 +215,9 @@ pub(crate) mod rank {
 
 /// The row's controls for `r`'s state, left to right; `enforced` is
 /// `[scope] manual_enforcement` (off adds the muted `scope not enforced`,
-/// a click opens Settings › Scope); `cast_key` and `cancel_key` are the
-/// live labels the cast block names; `page` is whether the tab list's page
+/// a click opens Settings › Scope); `page` is whether the tab list's page
 /// is drawn (else the row offers the way to it).
-pub(crate) fn buttons(
-    r: &Recast,
-    enforced: bool,
-    cast_key: Option<&str>,
-    cancel_key: Option<&str>,
-    page: bool,
-) -> Vec<Button> {
+pub(crate) fn buttons(r: &Recast, enforced: bool, page: bool) -> Vec<Button> {
     let mut out = Vec::new();
     let shown = r.active_ui().map(|(t, _)| t);
     match shown {
@@ -243,16 +230,15 @@ pub(crate) fn buttons(
                 false,
             )
             .at_spot()
-            .wide("↻", "Cancel", cancel_key),
+            .wide("↻", "Cancel"),
         ),
         Some(_) => out.push(
             Button::new("Cast", Action::CastRequest, Look::Default, None, false)
                 .at_spot()
-                .wide("▶", "Cast", cast_key),
+                .wide("▶", "Cast"),
         ),
         None => out.push(
-            Button::new("Cast", Action::CastRequest, Look::Disabled, None, false)
-                .wide("▶", "Cast", cast_key),
+            Button::new("Cast", Action::CastRequest, Look::Disabled, None, false).wide("▶", "Cast"),
         ),
     }
     if let Some(tab) = shown {

@@ -9,8 +9,8 @@ expression: none
     · 0-120 border
  ← Places                           │ Recast ▾ shop.test
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New
-    · 36-37 border | 38-40 r | 40-55 accent br | 57-87 text | 91-119 text_muted
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New
+    · 36-37 border | 38-40 r | 40-48 accent br | 50-80 text | 91-119 text_muted
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
     · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-61 border_focus | 62-67 text_muted | 69-72 text bu | 74-77 text_muted | 78-79 border_focus | 79-81 border | 82-90 text | 91-120 border
  1 tab · shop.test                  │  1 GET /account?q=1 HTTP/1.1             │

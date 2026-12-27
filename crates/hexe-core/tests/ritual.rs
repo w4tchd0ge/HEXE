@@ -18,6 +18,7 @@ use hexe_core::ritual::{
     AttackProgress, AttackResult, AttackStart, AttackType, GrepExtract, GrepMatch, NumberRange,
     PayloadSet, PayloadSetConfig, ProcessingRule,
 };
+use hexe_core::scope::{Scope, ScopeRule};
 use hexe_core::tools::{AlwaysAllow, Decision, TargetPolicy};
 use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
@@ -121,11 +122,20 @@ async fn spawn_origin(delay: Duration) -> Origin {
 }
 
 /// `q=redirsame` → 302 to `/landed`; `q=redirto<port>` → 302 to
-/// `http://127.0.0.1:<port>/landed`.
+/// `http://127.0.0.1:<port>/landed`; `q=redirlocal<port>` the same on
+/// `localhost`; `q=chain<a>-<b>` → `127.0.0.1:<a>`, which sends on to
+/// `localhost:<b>`; `q=loop` → itself; `q=mail` → a `mailto:` address.
 fn redirect_for(raw: &[u8]) -> Option<Vec<u8>> {
     let line = String::from_utf8_lossy(raw).lines().next()?.to_owned();
     let loc = if line.contains("q=redirsame ") {
         "/landed".to_owned()
+    } else if line.contains("q=loop ") {
+        "/?q=loop".to_owned()
+    } else if line.contains("q=mail ") {
+        "mailto:a@example.test".to_owned()
+    } else if let Some(rest) = line.split("q=chain").nth(1) {
+        let (a, b) = rest.split(' ').next()?.split_once('-')?;
+        format!("http://127.0.0.1:{a}/?q=redirlocal{b}")
     } else if let Some(rest) = line.split("q=redirlocal").nth(1) {
         let port = rest.split(' ').next()?;
         format!("http://localhost:{port}/landed")
@@ -289,6 +299,7 @@ async fn single_attack_sends_every_payload_and_greps() {
     assert_eq!(end, AttackEnd::Finished);
     assert_eq!(progress.done, 20);
     assert_eq!(progress.resume_index, 20);
+    assert_eq!(progress.in_flight, 0, "nothing left out there");
     results.sort_by_key(|r| r.index);
     assert_eq!(results.len(), 20);
     for (i, r) in results.iter().enumerate() {
@@ -341,6 +352,8 @@ async fn pause_stops_new_requests_and_resume_finishes() {
             Some(AttackEvent::Paused {
                 progress,
                 in_flight,
+                reason: None,
+                may_have_arrived: false,
             }) => break (progress, in_flight),
             Some(AttackEvent::Result(_)) => results += 1,
             Some(_) => {}
@@ -715,11 +728,11 @@ async fn a_recipe_rule_with_a_loop_refuses_the_start_naming_the_step() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn network_errors_are_retried_then_reported() {
-    // A port with nothing listening: connect fails every time.
-    let addr = {
-        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        l.local_addr().unwrap()
-    };
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let addr = held.local_addr().unwrap();
     let (msg, points) = template(addr.port());
     let mut cfg = AttackConfig::new(
         Target::new(Scheme::Http, "127.0.0.1", addr.port()),
@@ -748,14 +761,23 @@ async fn a_stalled_consumer_stops_the_attack_instead_of_buffering() {
     cfg.options.concurrency = 2;
     cfg.options.event_capacity = 4;
     let h = run(cfg, None).await;
-    // Never read: workers must block on the full channel.
-    tokio::time::sleep(Duration::from_millis(500)).await;
-    let n1 = origin.count();
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let n2 = origin.count();
-    assert_eq!(n1, n2, "attack kept running with nobody reading");
-    // Capacity 4 (one slot taken by Started) + one held result per worker.
-    assert!(n2 <= 4 + 2, "{n2} requests sent with a 4-slot channel");
+    // Never read: workers must block on the full channel. How long they take
+    // to fill it depends on the machine, so wait until the count has stood
+    // still for a while; an attack that kept running passes the bound.
+    let mut n = origin.count();
+    let mut still_since = std::time::Instant::now();
+    let deadline = still_since + WAIT;
+    while n == 0 || still_since.elapsed() < Duration::from_millis(800) {
+        // Capacity 4 (one slot taken by Started) + one held result per worker.
+        assert!(n <= 4 + 2, "{n} requests sent with a 4-slot channel");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert!(std::time::Instant::now() < deadline, "it never settled");
+        let now = origin.count();
+        if now != n {
+            n = now;
+            still_since = std::time::Instant::now();
+        }
+    }
     drop(h);
 }
 
@@ -858,12 +880,134 @@ async fn redirects_are_off_by_default_and_never_leave_scope() {
     assert_eq!(other.count(), 1);
 }
 
+/// Runs one request per payload with `redirects` under `policy`; the rows
+/// in the order sent.
+async fn follow(
+    origin: &Origin,
+    payloads: &[&str],
+    redirects: hexe_core::recast::RedirectPolicy,
+    policy: Arc<Hosts>,
+) -> Vec<AttackResult> {
+    let mut cfg = config(
+        origin,
+        vec![PayloadSet::list(payloads.iter().copied()).into()],
+    );
+    cfg.options.redirects = redirects;
+    cfg.options.max_redirects = 3;
+    let AttackStart::Running(mut h) = Attack::start(cfg, client(), None, policy).await.unwrap()
+    else {
+        panic!("needed confirmation");
+    };
+    let (mut results, end, _) = drain(&mut h).await;
+    assert_eq!(end, AttackEnd::Finished);
+    results.sort_by_key(|r| r.index);
+    results
+}
+
+/// P-DE-21: a redirect that is not followed says why on its row; `never`
+/// says nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_redirect_not_followed_says_why() {
+    use hexe_core::recast::RedirectPolicy as P;
+    use hexe_core::ritual::HeldReason as R;
+    let origin = spawn_origin(Duration::ZERO).await;
+    let other = spawn_origin(Duration::ZERO).await;
+    let port = other.addr.port();
+    let away = format!("redirlocal{port}");
+    let sent = ["plain", "redirsame", away.as_str(), "loop", "mail"];
+    let hosts = |deny| Hosts::new(&["127.0.0.1"], deny);
+    let why = |rows: &[AttackResult]| -> Vec<Option<R>> {
+        rows.iter()
+            .map(|r| r.held.as_ref().map(|h| h.reason))
+            .collect()
+    };
+
+    let rows = follow(&origin, &sent, P::Never, hosts(Decision::NeedsConfirmation)).await;
+    assert_eq!(why(&rows), [None; 5]);
+    assert!(rows.iter().all(|r| r.redirects == 0));
+
+    let rows = follow(&origin, &sent, P::SameOrigin, hosts(Decision::Denied)).await;
+    assert_eq!(
+        why(&rows),
+        [
+            None,
+            None,
+            Some(R::OtherOrigin),
+            Some(R::HopLimit),
+            Some(R::NoAddress)
+        ]
+    );
+    assert_eq!((rows[1].status, rows[1].redirects), (Some(200), 1));
+    assert_eq!((rows[3].status, rows[3].redirects), (Some(302), 3));
+
+    for (deny, reason) in [
+        (Decision::NeedsConfirmation, R::OutOfScope),
+        (Decision::Denied, R::Excluded),
+    ] {
+        let rows = follow(&origin, &sent, P::Always, hosts(deny)).await;
+        assert_eq!(
+            why(&rows),
+            [
+                None,
+                None,
+                Some(reason),
+                Some(R::HopLimit),
+                Some(R::NoAddress)
+            ]
+        );
+        assert_eq!((rows[2].status, rows[2].redirects), (Some(302), 0));
+        assert_eq!(
+            rows[2].held.as_ref().and_then(|h| h.target.clone()),
+            Some(format!("http://localhost:{port}"))
+        );
+        assert_eq!(rows[2].error, None, "not an error");
+    }
+    assert_eq!(other.conns.load(Ordering::SeqCst), 0);
+}
+
+/// P-DE-21: a chain that starts in scope and leaves it stops at the border;
+/// the host outside gets no connection at all.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_redirect_chain_stops_where_it_leaves_the_scope() {
+    use hexe_core::ritual::HeldReason;
+    let origin = spawn_origin(Duration::ZERO).await;
+    let inside = spawn_origin(Duration::ZERO).await;
+    let outside = spawn_origin(Duration::ZERO).await;
+    let chain = format!("chain{}-{}", inside.addr.port(), outside.addr.port());
+    let rows = follow(
+        &origin,
+        &[&chain],
+        hexe_core::recast::RedirectPolicy::Always,
+        Hosts::new(&["127.0.0.1"], Decision::NeedsConfirmation),
+    )
+    .await;
+    assert_eq!((rows[0].status, rows[0].redirects), (Some(302), 1));
+    let held = rows[0].held.as_ref().unwrap();
+    assert_eq!(held.reason, HeldReason::OutOfScope);
+    assert_eq!((origin.count(), inside.count()), (1, 1));
+    assert_eq!(outside.conns.load(Ordering::SeqCst), 0);
+}
+
+/// P-DE-21 renamed the choice in the view only: stored values still load.
+#[test]
+fn stored_redirect_values_are_unchanged() {
+    use hexe_core::recast::RedirectPolicy as P;
+    for (p, s) in [
+        (P::Never, "\"never\""),
+        (P::SameOrigin, "\"same-origin\""),
+        (P::Always, "\"always\""),
+    ] {
+        assert_eq!(serde_json::to_string(&p).unwrap(), s);
+        assert_eq!(serde_json::from_str::<P>(s).unwrap(), p);
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn fixed_delay_spaces_requests_across_workers() {
     let origin = spawn_origin(Duration::ZERO).await;
     let mut cfg = config(&origin, numbers(5));
     cfg.options.concurrency = 4;
-    cfg.options.delay = hexe_core::ritual::Delay::Fixed(Duration::from_millis(60));
+    cfg.options.throttle = hexe_core::send::Throttle::new(60, 0);
     let t = std::time::Instant::now();
     let mut h = run(cfg, None).await;
     let (results, end, _) = drain(&mut h).await;
@@ -1113,6 +1257,149 @@ async fn redirect_hops_to_hosts_outside_the_policy_are_not_followed() {
         .contains(&"localhost".to_owned()));
 }
 
+/// Runs one payload with `redirects` under a real scope, confirming the
+/// target when the scope asks for it (`confirmed` says whether it must).
+async fn run_scoped(
+    origin: &Origin,
+    payload: &str,
+    redirects: hexe_core::recast::RedirectPolicy,
+    scope: Scope,
+    confirmed: bool,
+) -> AttackResult {
+    let mut cfg = config(origin, vec![PayloadSet::list([payload]).into()]);
+    cfg.options.redirects = redirects;
+    let prepared = Attack::prepare(cfg, client(), None, Arc::new(scope))
+        .await
+        .unwrap();
+    assert_eq!(
+        prepared.decision() == Decision::NeedsConfirmation,
+        confirmed
+    );
+    let mut h = if confirmed {
+        prepared.confirm().unwrap()
+    } else {
+        prepared.start().unwrap()
+    };
+    let (mut results, _, _) = drain(&mut h).await;
+    assert_eq!(results.len(), 1);
+    results.remove(0)
+}
+
+fn landed(origin: &Origin) -> usize {
+    let seen = origin.seen.lock().unwrap();
+    seen.iter()
+        .filter(|r| r.starts_with(b"GET /landed"))
+        .count()
+}
+
+/// RITUALVIEW-1: a path the user excluded is never requested because a
+/// redirect leads there, from the same origin or from another host.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_redirect_never_reaches_an_excluded_path() {
+    use hexe_core::recast::RedirectPolicy::{Always, SameOrigin};
+    let include = || {
+        Scope::new()
+            .include(ScopeRule::host("127.0.0.1").unwrap())
+            .include(ScopeRule::host("localhost").unwrap())
+    };
+    let excluded = |host: &str| {
+        include().exclude(ScopeRule::host(host).unwrap().with_path("/landed").unwrap())
+    };
+    for redirects in [SameOrigin, Always] {
+        let origin = spawn_origin(Duration::ZERO).await;
+        let r = run_scoped(
+            &origin,
+            "redirsame",
+            redirects,
+            excluded("127.0.0.1"),
+            false,
+        )
+        .await;
+        assert_eq!((r.status, r.redirects), (Some(302), 0), "{redirects:?}");
+        assert_eq!(landed(&origin), 0, "{redirects:?}");
+        // Without the exclude the same hop is followed.
+        let r = run_scoped(&origin, "redirsame", redirects, include(), false).await;
+        assert_eq!((r.status, r.redirects), (Some(200), 1), "{redirects:?}");
+        assert_eq!(landed(&origin), 1, "{redirects:?}");
+    }
+
+    let origin = spawn_origin(Duration::ZERO).await;
+    let other = spawn_origin(Duration::ZERO).await;
+    let away = format!("redirlocal{}", other.addr.port());
+    let r = run_scoped(&origin, &away, Always, excluded("localhost"), false).await;
+    assert_eq!((r.status, r.redirects), (Some(302), 0));
+    assert_eq!(r.error, None);
+    assert_eq!(other.conns.load(Ordering::SeqCst), 0);
+}
+
+/// RITUALVIEW-1: an include limited to a port and a path allows only that
+/// port and path to a redirect, not the whole host.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_redirect_respects_the_port_and_path_of_an_include() {
+    use hexe_core::recast::RedirectPolicy::{Always, SameOrigin};
+    let origin = spawn_origin(Duration::ZERO).await;
+    let other = spawn_origin(Duration::ZERO).await;
+    let on = |o: &Origin, path: &str| {
+        ScopeRule::host("127.0.0.1")
+            .unwrap()
+            .with_ports(&o.addr.port().to_string())
+            .unwrap()
+            .with_path(path)
+            .unwrap()
+    };
+    let away = format!("redirto{}", other.addr.port());
+
+    // Another port, and the right port with another path.
+    let port_only = Scope::new().include(on(&origin, "*"));
+    let wrong_path = port_only.clone().include(on(&other, "/api"));
+    for scope in [port_only.clone(), wrong_path] {
+        let r = run_scoped(&origin, &away, Always, scope, false).await;
+        assert_eq!((r.status, r.redirects), (Some(302), 0));
+        assert_eq!(other.conns.load(Ordering::SeqCst), 0);
+    }
+    // The port and path the include names.
+    let named = port_only.include(on(&other, "/landed"));
+    let r = run_scoped(&origin, &away, Always, named, false).await;
+    assert_eq!((r.status, r.redirects), (Some(200), 1));
+    assert_eq!(landed(&other), 1);
+
+    // The attack's own origin, outside the include's path: nobody
+    // confirmed that, so it is not followed.
+    let api = Scope::new().include(on(&origin, "/api"));
+    let r = run_scoped(&origin, "redirsame", SameOrigin, api, false).await;
+    assert_eq!((r.status, r.redirects), (Some(302), 0));
+    assert_eq!(landed(&origin), 0);
+}
+
+/// RITUALVIEW-1: the user's yes to an out-of-scope target covers the hops
+/// on that origin, but not an excluded path and not another origin.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_confirmed_target_follows_its_own_origin_except_excludes() {
+    use hexe_core::recast::RedirectPolicy::Always;
+    let origin = spawn_origin(Duration::ZERO).await;
+    let other = spawn_origin(Duration::ZERO).await;
+    let elsewhere = || Scope::new().include(ScopeRule::host("in-scope.example").unwrap());
+
+    let excluded = elsewhere().exclude(
+        ScopeRule::host("127.0.0.1")
+            .unwrap()
+            .with_path("/landed")
+            .unwrap(),
+    );
+    let r = run_scoped(&origin, "redirsame", Always, excluded, true).await;
+    assert_eq!((r.status, r.redirects), (Some(302), 0));
+    assert_eq!(landed(&origin), 0);
+
+    let away = format!("redirto{}", other.addr.port());
+    let r = run_scoped(&origin, &away, Always, elsewhere(), true).await;
+    assert_eq!((r.status, r.redirects), (Some(302), 0));
+    assert_eq!(other.conns.load(Ordering::SeqCst), 0);
+
+    let r = run_scoped(&origin, "redirsame", Always, elsewhere(), true).await;
+    assert_eq!((r.status, r.redirects), (Some(200), 1));
+    assert_eq!(landed(&origin), 1);
+}
+
 /// Reads one request head per connection, counts it, then closes without
 /// answering (the server may have acted on it).
 async fn spawn_closer() -> (SocketAddr, Arc<AtomicUsize>) {
@@ -1221,7 +1508,10 @@ async fn cancel_leaves_no_tasks_or_connections_behind() {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
     loop {
         let alive = metrics.num_alive_tasks();
-        let open = accepted.load(Ordering::SeqCst) - closed.load(Ordering::SeqCst);
+        // `closed` first: read the other way round, a connection accepted and
+        // closed in between makes the difference negative.
+        let shut = closed.load(Ordering::SeqCst);
+        let open = accepted.load(Ordering::SeqCst) - shut;
         if alive <= baseline && open == 0 {
             break;
         }

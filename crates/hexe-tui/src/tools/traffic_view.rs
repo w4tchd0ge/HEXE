@@ -34,6 +34,7 @@ use hexe_core::tree::{
     NodeSpec, NodeState, Role, TreeText,
 };
 use ratatui::layout::Rect;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
@@ -53,7 +54,7 @@ use crate::tools::proxy::table::{sort_column, HistoryTable};
 use crate::tools::tab::TabId;
 use crate::tools::{border, traffic_layout, Filled, RenderCx};
 use crate::tree::{Node, Tree, TreeBuilder};
-use crate::ui::roles::message::find;
+use crate::ui::roles::message::{find, pair};
 use crate::ui::roles::table::{self, Align, ColumnLook, Tone};
 use crate::ui::roles::{Actions, Paint, PaintItem, Part};
 
@@ -102,6 +103,9 @@ pub(crate) struct Src<'a> {
     pub traffic: &'a TrafficLens,
     /// The focused pane ([`LIST`], [`REQUEST`], [`RESPONSE`]).
     pub focus: usize,
+    /// The message pane focused last ([`REQUEST`], [`RESPONSE`]): the one
+    /// shown where only one fits (P14).
+    pub message: usize,
     /// A field is open on the list: (its label, the filter's text input).
     pub typing: Option<&'static str>,
     /// The exchange shown, if loaded.
@@ -120,8 +124,11 @@ pub(crate) struct Src<'a> {
     /// Proxy: the match-and-replace rules that changed the request, and
     /// whether the client's bytes show.
     pub rewrite: Option<(&'a str, bool)>,
-    /// Proxy: the reverse enrichment's line.
-    pub enrich: Option<String>,
+    /// Proxy: how many facts the reverse enrichment has about the request,
+    /// and its line.
+    pub enrich: Option<(usize, String)>,
+    /// Proxy: nothing is recorded yet, so the list offers HEXE's browser.
+    pub start: bool,
 }
 
 impl Src<'_> {
@@ -184,6 +191,8 @@ pub(crate) struct Laid<'a> {
     pub show_focus: bool,
     /// The frame's width level (the lens's own is last frame's).
     pub level: crate::shell::levels::Level,
+    /// The Traffic page stands on the left bar in this frame.
+    pub page: bool,
 }
 
 /// Ids the draw looks nodes up by.
@@ -202,7 +211,7 @@ fn slot(s: &'static str) -> NodeKey {
 }
 
 /// The tree key of lens column `c`.
-fn col_key(c: Col) -> &'static str {
+pub(crate) fn col_key(c: Col) -> &'static str {
     match c {
         Col::Bar => "bar",
         Col::Hist(h) => match h {
@@ -301,6 +310,11 @@ fn table_cols(src: &Src, plan: Option<&Plan>) -> Vec<(Col, bool)> {
         .collect()
 }
 
+/// What the empty list's button runs.
+fn start_action() -> Action {
+    Action::Browser(crate::action::BrowserCmd::Launch)
+}
+
 /// The list's table node and its resolve entries: the header row (sort on
 /// each sortable heading), the window `first .. first + rows` of rows.
 fn table_spec(
@@ -350,6 +364,21 @@ fn table_spec(
     let mut spec = NodeSpec::new(slot("table"), Role::Table, TreeText::hexe(src.label))
         .context(ContextName::new(Context::List.name()))
         .child(header);
+    if src.start {
+        // Starts a program, so no agent is offered it.
+        let action = start_action();
+        let key = slot("open-browser");
+        resolve.push((
+            table_id.child(&key),
+            ActionName::new(action.id()),
+            action.clone(),
+        ));
+        spec = spec.child(
+            NodeSpec::new(key, Role::Button, TreeText::hexe("Open HEXE's browser")).action(
+                NodeAction::new(action.id(), action.title(), ActionKind::Primary),
+            ),
+        );
+    }
     if let Some(m) = t.matched() {
         spec = spec.count(Count {
             total: m,
@@ -459,6 +488,15 @@ fn switch_items(src: &Src, pane: usize) -> Vec<(&'static str, Action, bool)> {
             .map(|(label, action, on)| match action {
                 // UA2 (EDITOR-03): each chip carries its own pane.
                 Action::View(v) if src.pane_switch => (label, pane_view(false, v), on),
+                // `raw` and `pretty` are the response's views too.
+                Action::View(view @ (ViewCmd::Pretty | ViewCmd::Raw)) => (
+                    label,
+                    Action::MessageView {
+                        response: false,
+                        view,
+                    },
+                    on,
+                ),
                 other => (label, other, on),
             })
             .collect();
@@ -467,14 +505,27 @@ fn switch_items(src: &Src, pane: usize) -> Vec<(&'static str, Action, bool)> {
         return Vec::new();
     }
     let decoded_on = src.traffic.resp_decoded;
+    let pretty = src.traffic.resp_view == MsgView::Pretty;
     if !src.pane_switch {
         // Logger: the bytes as received, or the decoded view of them.
         return vec![
-            ("raw", Action::ResponseDecoded(false), !decoded_on),
+            (
+                "raw",
+                Action::ResponseDecoded(false),
+                !decoded_on && !pretty,
+            ),
             (
                 crate::tools::decoded::SWITCH,
                 Action::ResponseDecoded(true),
                 decoded_on,
+            ),
+            (
+                peek::PRETTY,
+                Action::MessageView {
+                    response: true,
+                    view: ViewCmd::Pretty,
+                },
+                pretty,
             ),
         ];
     }
@@ -485,12 +536,17 @@ fn switch_items(src: &Src, pane: usize) -> Vec<(&'static str, Action, bool)> {
         (
             "raw",
             pane_view(true, ViewCmd::Raw),
-            !rendering && !hex && !decoded,
+            !rendering && !hex && !decoded && !pretty,
         ),
         (
             crate::tools::decoded::SWITCH,
             Action::ResponseDecoded(true),
             !rendering && decoded,
+        ),
+        (
+            peek::PRETTY,
+            pane_view(true, ViewCmd::Pretty),
+            !rendering && pretty,
         ),
         ("hex", pane_view(true, ViewCmd::Hex), !rendering && hex),
     ];
@@ -571,13 +627,18 @@ fn message_spec(
         let mut list = NodeSpec::new(slot("view"), Role::TabList, TreeText::hexe("View"));
         for (label, action, on) in items {
             let tab_key = slot(label);
+            // An item that names its pane is still the view's own action.
+            let named = match action {
+                Action::MessageView { view, .. } => Action::View(view),
+                ref other => other.clone(),
+            };
             resolve.push((
                 list_id.child(&tab_key),
-                ActionName::new(action.id()),
+                ActionName::new(named.id()),
                 action.clone(),
             ));
             let mut tab = NodeSpec::new(tab_key, Role::Tab, TreeText::hexe(label)).action(
-                NodeAction::new(action.id(), action.title(), ActionKind::Primary)
+                NodeAction::new(named.id(), named.title(), ActionKind::Primary)
                     .agent(switch_exposure(&action)),
             );
             if on {
@@ -628,11 +689,20 @@ fn message_spec(
                 ),
             );
         }
-        if let Some(line) = &src.enrich {
-            spec = spec.child(
-                NodeSpec::new(slot("derived"), Role::Status, TreeText::hexe("Derived"))
-                    .value(TreeText::hexe(line.clone())),
-            );
+        if let Some((_, line)) = &src.enrich {
+            let action = Action::History(HistoryAction::Derived);
+            let key = slot("derived");
+            resolve.push((id.child(&key), ActionName::new(action.id()), action.clone()));
+            let mut derived = NodeSpec::new(key, Role::Button, TreeText::hexe("Derived"))
+                .value(TreeText::hexe(line.clone()))
+                .action(
+                    NodeAction::new(action.id(), action.title(), ActionKind::Primary)
+                        .agent(crate::shell::tree::exposure(&action)),
+                );
+            if src.traffic.derived {
+                derived = derived.state(NodeState::EXPANDED);
+            }
+            spec = spec.child(derived);
         }
     }
     spec
@@ -666,6 +736,7 @@ pub(crate) fn build(src: &Src, laid: Option<&Laid>) -> Built {
             list_focused: on(LIST),
             exchange_focused: on(REQUEST) || on(RESPONSE),
             level: laid.map(|l| l.level),
+            page: laid.is_some_and(|l| l.page),
         },
     );
     let table_id = lt.ids.list.child(&slot("table"));
@@ -675,7 +746,10 @@ pub(crate) fn build(src: &Src, laid: Option<&Laid>) -> Built {
         |l| l.rows,
     );
     let table = table_spec(src, &cols, rows, on(LIST), table_id, &mut lt.resolve);
-    let form = laid.map_or_else(|| src.traffic.form(), |l| src.traffic.layout.form(l.level));
+    let form = laid.map_or_else(
+        || src.traffic.form(),
+        |l| src.traffic.layout.form_beside(l.level, l.page),
+    );
     let peek_form =
         !src.traffic.exchange && form == traffic_layout::Form::Peek && src.focus == LIST;
     let shown = src.traffic.exchange
@@ -688,7 +762,16 @@ pub(crate) fn build(src: &Src, laid: Option<&Laid>) -> Built {
             .child(&slot(if p == REQUEST { "request" } else { "response" }))
     });
     let mut kids = Vec::new();
+    // P14: one message at a time, with the switch between them.
+    let one = laid.map_or(src.traffic.one, |l| l.rects.one);
     if shown {
+        if one {
+            kids.push(pair::node(
+                lt.ids.exchange,
+                src.message == RESPONSE,
+                &mut lt.resolve,
+            ));
+        }
         for (pane, id) in [REQUEST, RESPONSE].into_iter().zip(messages) {
             let mut m = message_spec(src, pane, peek_form, on(pane), id, &mut lt.resolve);
             let rect = if pane == REQUEST {
@@ -701,11 +784,14 @@ pub(crate) fn build(src: &Src, laid: Option<&Laid>) -> Built {
             } else {
                 rect.area() > 0
             };
-            if laid.is_some() && !drawn && !on(pane) {
+            if (laid.is_some() && !drawn && !on(pane)) || (one && pane != src.message) {
                 m = m.state(NodeState::HIDDEN);
             }
             kids.push(m);
         }
+    }
+    if shown && src.table.selected_id().is_some() {
+        kids.push(words_spec(lt.ids.exchange, &mut lt.resolve));
     }
     traffic_layout::attach(&mut lt.spec, table, kids);
     Built {
@@ -717,6 +803,27 @@ pub(crate) fn build(src: &Src, laid: Option<&Laid>) -> Built {
             messages,
         },
     }
+}
+
+/// What can be done with the shown exchange, as its header's words say it
+/// (§19): a toolbar of buttons. They send nothing (a send opens a
+/// preloaded tab) but write to the project, so none is an agent's.
+fn words_spec(exchange: NodeId, resolve: &mut Vec<(NodeId, ActionName, Action)>) -> NodeSpec {
+    let key = slot("actions");
+    let id = exchange.child(&key);
+    let mut bar = NodeSpec::new(key, Role::Toolbar, TreeText::hexe("Actions"));
+    for word in peek::exchange_words() {
+        let key = slot(word.label);
+        let name = word.action.id();
+        resolve.push((id.child(&key), ActionName::new(name), word.action.clone()));
+        bar = bar.child(
+            NodeSpec::new(key, Role::Button, TreeText::hexe(word.action.title())).action(
+                NodeAction::new(name, word.action.title(), ActionKind::Primary)
+                    .agent(AgentExposure::Never),
+            ),
+        );
+    }
+    bar
 }
 
 /// The lens subtree for the dispatcher ([`crate::tools::ToolView::tree`]).
@@ -734,17 +841,10 @@ pub(crate) struct ListLook {
     pub empty: Option<Vec<String>>,
     /// The filter note (E9) and the key that completes a field.
     pub filter_note: Option<(Note, Option<String>)>,
-    /// Proxy: what the hide list hides (QA-2901), unfitted.
-    pub hide: Option<String>,
     /// The messages' empty lines when nothing is selected
     /// (`[request, response]`, with `{action}` marks).
     pub pane_empty: [&'static [&'static str]; 2],
 }
-
-/// Columns the frame needs (QA-2901): under it the hide note never shows.
-pub(crate) const HIDE_NOTE_COLS: u16 = 120;
-/// Rows the list keeps above the hide note (below, the rows win).
-const HIDE_NOTE_MIN_ROWS: u16 = 8;
 
 /// One message pane's look.
 pub(crate) struct MsgLook<'a> {
@@ -768,8 +868,8 @@ pub(crate) struct MsgLook<'a> {
     pub comment: Option<&'a str>,
     /// The rewrite note's lead and button (with its key) and its action.
     pub rewrite: Option<(String, String)>,
-    /// The enrichment line.
-    pub enrich: Option<String>,
+    /// The enrichment's word on the rule (`2 derived`) and its line.
+    pub enrich: Option<(String, String)>,
     /// The Render view draws the response.
     pub rendering: bool,
     /// The editor numbers its lines (its gutter takes the padding cell).
@@ -803,8 +903,6 @@ pub(crate) struct Model<'a> {
     pub onboarding: Option<Vec<Filled>>,
     /// The filter note and its row.
     pub filter_note: Option<(Note, Option<String>, Rect)>,
-    /// The hide note's text and row.
-    pub hide: Option<(String, Rect)>,
     /// The table's rect and look.
     pub table: Option<(Rect, table::Look)>,
     /// The message panes.
@@ -838,6 +936,15 @@ fn table_look(src: &Src, plan: &Plan, rows: u16, ids: &Ids, theme: &Theme) -> ta
     let mut look = table::Look {
         lead: lens_list::MARKER,
         columns,
+        edges: plan
+            .cols
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (c, _))| match c {
+                Col::Hist(h) => lens_list::boundary_of(*h).map(|b| (i, b)),
+                Col::Bar => None,
+            })
+            .collect(),
         owner: Some((src.index, LIST)),
         anchors: true,
         ..table::Look::default()
@@ -907,6 +1014,13 @@ fn right(c: Col) -> bool {
     )
 }
 
+/// True if the row's response is only the part that was kept: what arrived
+/// before the exchange failed, or the start of one too large to hold, which
+/// the client got whole (PROXY-1).
+fn cut_short(s: &hexe_core::history::HistorySummary) -> bool {
+    s.response_truncated
+}
+
 /// Message pane `pane`'s look in `rect`.
 fn message_look<'a>(
     src: &Src<'a>,
@@ -914,6 +1028,7 @@ fn message_look<'a>(
     rect: Rect,
     id: NodeId,
     focused: bool,
+    one: bool,
     cx: &RenderCx,
 ) -> MsgLook<'a> {
     let theme = cx.theme;
@@ -939,7 +1054,7 @@ fn message_look<'a>(
         };
         (
             ed.status(),
-            full.and_then(crate::tools::proxy::render::truncation_caveat),
+            full.and_then(|n| crate::tools::proxy::render::truncation_caveat(ed, n)),
         )
     });
     let caveat = !brief
@@ -950,9 +1065,39 @@ fn message_look<'a>(
     let name = match (pane == REQUEST, rewrite) {
         (true, Some((_, true))) => "Request · as the client sent it",
         (true, Some((_, false))) => "Request · as sent",
+        // QA-PX-4: HEXE repeated it by itself; the row says so.
+        (true, None) if shown.is_some_and(|s| s.record.summary.wire.resent) => {
+            "Request · sent twice"
+        }
         (true, None) => "Request",
         (false, _) => "Response",
     };
+    let mut name = name.to_owned();
+    if let Some(s) = shown.map(|s| &s.record.summary).filter(|_| pane != REQUEST) {
+        // QA-PX-5, PROXY-1: only a part of the response was kept.
+        if cut_short(s) {
+            name.push_str(" · incomplete");
+        }
+        // QA-PX-11: accepted, because verification is off, but said.
+        if let Some(why) = &s.wire.cert_error {
+            name.push_str(" · ");
+            name.push_str(why);
+        }
+    }
+    // The upstream proxy it went through (never its user name).
+    if let Some(via) = shown
+        .filter(|_| pane == REQUEST)
+        .and_then(|s| s.record.summary.wire.via.as_deref())
+    {
+        name.push_str(" · via ");
+        name.push_str(&crate::ui::escape::escaped_text(via));
+    }
+    // P-DE-8: the pretty view is marked on the rule, before anything else.
+    let name = peek::pretty_name(&name, editor);
+    let name = name.as_str();
+    // P14: where one is shown at a time both names lead the title.
+    let both = one.then(|| pair::title(name));
+    let name = both.as_deref().unwrap_or(name);
     let resp_editor = shown.and_then(|s| s.response);
     // L18: the status only while line 1 is off screen.
     let status_part = shown
@@ -999,16 +1144,7 @@ fn message_look<'a>(
         None => vec![name.to_owned()],
     };
     // QA-2751: a message shown cut says so on its rule, outlasting the meta.
-    let cut = shown.and_then(|s| {
-        if pane == REQUEST {
-            crate::tools::proxy::render::truncation_note(s.record.request.len())
-        } else {
-            s.record
-                .response
-                .as_ref()
-                .and_then(|m| crate::tools::proxy::render::truncation_note(m.len()))
-        }
-    });
+    let cut = editor.and_then(crate::tools::proxy::render::truncation_note);
     let titles = match cut {
         Some(note) => titles
             .iter()
@@ -1017,11 +1153,26 @@ fn message_look<'a>(
             .collect(),
         None => titles,
     };
+    let enrich = (pane == REQUEST && editor.is_some())
+        .then(|| src.enrich.clone())
+        .flatten()
+        .map(|(n, line)| (format!("{n} derived"), line));
+    // One word on the rule where it has the room; a click shows the line.
+    let titles = match &enrich {
+        Some((word, _)) => titles
+            .iter()
+            .map(|t| format!("{t} · {word}"))
+            .chain(titles.iter().map(|t| format!("{t} · {DERIVED}")))
+            .chain(titles.iter().cloned())
+            .collect(),
+        None => titles,
+    };
     // E6: `decoded` where the rule has the room, the label first.
     let switch = crate::tools::decoded::fit_switch(
         switch_items(src, pane),
         &titles,
-        pane == RESPONSE && src.traffic.resp_decoded && !rendering,
+        editor.is_some_and(Editor::pretty_shown)
+            || (pane == RESPONSE && src.traffic.resp_decoded && !rendering),
         |sw| peek::title_room(sw, focused, caveat, rect, theme),
     );
     // QA-1623, U5: the comment is on the exchange header; E3: the pair at
@@ -1046,9 +1197,6 @@ fn message_look<'a>(
             };
             (crate::ui::escape::escaped_text(rules), button)
         });
-    let enrich = (pane == REQUEST && editor.is_some())
-        .then(|| src.enrich.clone())
-        .flatten();
     let empty: Vec<Filled> = match (src.table.selected_id(), shown) {
         (Some(_), Some(s)) => vec![
             crate::tools::proxy::Proxy::outcome_line(s.record).into(),
@@ -1081,30 +1229,6 @@ fn message_look<'a>(
     }
 }
 
-/// QA-2901: the hide note's text, its row (the list's last) and the rows
-/// left above it; none below [`HIDE_NOTE_COLS`] frame columns, over the
-/// empty lines or in a short list. A narrow list cuts the text.
-pub(crate) fn hide_note(
-    text: Option<String>,
-    empty: bool,
-    frame_cols: u16,
-    list: Rect,
-) -> Option<(String, Rect, Rect)> {
-    let text = text.filter(|_| {
-        !empty && frame_cols >= HIDE_NOTE_COLS && list.height >= HIDE_NOTE_MIN_ROWS + 2
-    })?;
-    let row = Rect {
-        y: list.y + list.height - 1,
-        height: 1,
-        ..list
-    };
-    let rest = Rect {
-        height: list.height - 1,
-        ..list
-    };
-    Some((columns::fit(&text, list.width.saturating_sub(1)), row, rest))
-}
-
 /// The frame model of a Traffic tool: `src` in `area` (its `body` under
 /// the context line's row), laid out as `rects`.
 #[allow(clippy::too_many_arguments)] // one model per frame, all inputs
@@ -1114,7 +1238,6 @@ pub(crate) fn model<'a>(
     area: Rect,
     body: Rect,
     rects: LensRects,
-    frame_cols: u16,
     cx: &RenderCx,
 ) -> Model<'a> {
     let theme = cx.theme;
@@ -1122,7 +1245,6 @@ pub(crate) fn model<'a>(
     let mut inner = rects.list;
     let onboarding = list.onboarding.filter(|_| inner.area() > 0);
     let mut filter_note = None;
-    let mut hide = None;
     if onboarding.is_none() {
         if let Some((note, key)) = list.filter_note {
             if inner.height >= 2 && inner.width >= 4 {
@@ -1134,12 +1256,6 @@ pub(crate) fn model<'a>(
                 };
             }
         }
-        if let Some((text, row, rest)) =
-            hide_note(list.hide, list.empty.is_some(), frame_cols, inner)
-        {
-            hide = Some((text, row));
-            inner = rest;
-        }
     }
     let rows = inner.height.saturating_sub(1);
     let p = lens_list::plan(
@@ -1149,6 +1265,7 @@ pub(crate) fn model<'a>(
         src.table,
         inner.width,
         rows,
+        cx.side_page,
         theme,
     );
     let laid = Laid {
@@ -1157,6 +1274,7 @@ pub(crate) fn model<'a>(
         rows,
         show_focus: cx.show_focus,
         level: cx.level,
+        page: cx.side_page,
     };
     let built = build(src, Some(&laid));
     let mut look = table_look(src, &p, rows, &built.ids, theme);
@@ -1170,7 +1288,7 @@ pub(crate) fn model<'a>(
         if rect.area() == 0 {
             continue;
         }
-        let mut m = message_look(src, pane, rect, id, on(pane), cx);
+        let mut m = message_look(src, pane, rect, id, on(pane), rects.one, cx);
         if m.empty.is_empty() {
             let chain = [Context::Editor, src.context];
             m.empty = list.pane_empty[pane - REQUEST]
@@ -1216,7 +1334,6 @@ pub(crate) fn model<'a>(
         index: src.index,
         onboarding,
         filter_note,
-        hide,
         table,
         messages,
         peek,
@@ -1233,6 +1350,11 @@ const SLOT_ROWS: usize = 0;
 const SLOT_BODY: usize = 31;
 /// The exchange beside or under the list.
 const SLOT_PREVIEW: usize = 32;
+/// Noted while one message is shown at a time (P14).
+pub(crate) const SLOT_ONE: usize = 33;
+/// The first of the notes that give each sizable column's drawn width (by
+/// its place in `HistoryColumn::ALL`).
+pub(crate) const SLOT_COLUMN: usize = 40;
 
 /// Draws a Traffic frame from its model alone.
 pub(crate) fn draw(m: &Model, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
@@ -1240,6 +1362,9 @@ pub(crate) fn draw(m: &Model, frame: &mut Frame, hits: &mut HitMap, cx: &RenderC
     let r = &m.rects;
     let index = m.index;
     hits.note(index, SLOT_BODY, LayoutNote::Area(m.body));
+    if r.one {
+        hits.note(index, SLOT_ONE, LayoutNote::Area(m.body));
+    }
     for (pane, rect) in [(LIST, r.list), (REQUEST, r.request), (RESPONSE, r.response)] {
         if rect.area() > 0 {
             hits.push(rect, HitTarget::Pane { tool: index, pane });
@@ -1263,12 +1388,16 @@ pub(crate) fn draw(m: &Model, frame: &mut Frame, hits: &mut HitMap, cx: &RenderC
         // narrow), focusable like the exchange column.
         hits.note(index, SLOT_PREVIEW, LayoutNote::Area(lower));
         messages(frame, hits);
-        crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, theme);
+        if !r.one {
+            crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, theme);
+        }
         return;
     }
     if m.traffic.exchange {
         messages(frame, hits);
-        crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, theme);
+        if !r.one {
+            crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, theme);
+        }
         return;
     }
     if let Some(col) = r.column {
@@ -1311,6 +1440,36 @@ pub(crate) fn draw(m: &Model, frame: &mut Frame, hits: &mut HitMap, cx: &RenderC
     }
 }
 
+/// The empty list's button, where its line was drawn (it is there only
+/// while the proxy runs and the pane is wide enough for it).
+fn draw_start(rect: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+    let text = crate::tools::proxy::START_BUTTON;
+    let w = crate::ui::width(text);
+    if rect.width < w {
+        return;
+    }
+    // Centred, as the paragraph puts it: each half is rounded on its own.
+    let x = rect.x + (rect.width / 2).saturating_sub(w / 2);
+    let buf = frame.buffer_mut();
+    let area = rect.intersection(buf.area);
+    for y in area.y..area.bottom() {
+        let row: String = (x..x.saturating_add(w))
+            .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol()))
+            .collect();
+        if row == text {
+            let at = Rect::new(x, y, w, 1);
+            buf.set_style(
+                at,
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            );
+            hits.push(at, HitTarget::Button(Box::new(start_action())));
+            return;
+        }
+    }
+}
+
 /// Draws the list region: the onboarding lines, or the notes and the
 /// table (through the `Table` role).
 fn draw_list(m: &Model, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
@@ -1320,6 +1479,7 @@ fn draw_list(m: &Model, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
     frame.render_widget(ratatui::widgets::Block::default().style(theme.base()), rect);
     if let Some(lines) = &m.onboarding {
         crate::tools::proxy::render::empty_state(lines, rect, frame, theme);
+        draw_start(rect, frame, hits, theme);
         return;
     }
     if let Some((note, key, row)) = &m.filter_note {
@@ -1333,12 +1493,6 @@ fn draw_list(m: &Model, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
             hits,
             theme,
             key.as_deref(),
-        );
-    }
-    if let Some((text, row)) = &m.hide {
-        frame.render_widget(
-            Paragraph::new(Line::styled(text.clone(), theme.muted())),
-            *row,
         );
     }
     let Some((rect, look)) = &m.table else { return };
@@ -1356,6 +1510,12 @@ fn draw_list(m: &Model, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
         theme,
     ) {
         hits.note(m.index, SLOT_ROWS, LayoutNote::Area(body));
+        for (i, boundary) in &look.edges {
+            if let Some(c) = look.columns.get(*i) {
+                let slot = SLOT_COLUMN + (boundary - crate::tools::COLUMN_BOUNDARY);
+                hits.note(m.index, slot, LayoutNote::Area(Rect::new(0, 0, c.width, 1)));
+            }
+        }
     }
 }
 
@@ -1377,6 +1537,25 @@ fn tree_switch(
                 .map(|(_, a, on)| (*label, a.clone(), *on))
         })
         .collect()
+}
+
+/// The enrichment's word on a rule with no room for its number.
+const DERIVED: &str = "derived";
+
+/// Where `word` (ASCII, HEXE's own) stands on the rule of `rect`, if the
+/// title form that carries it was drawn.
+fn on_rule(word: &str, rect: Rect, buf: &ratatui::buffer::Buffer) -> Option<Rect> {
+    let want: Vec<String> = word.chars().map(String::from).collect();
+    let n = u16::try_from(want.len()).ok()?;
+    let last = rect.right().checked_sub(n)?;
+    (rect.x..=last)
+        .find(|x| {
+            (*x..).zip(&want).all(|(x, c)| {
+                buf.cell((x, rect.y))
+                    .is_some_and(|cell| cell.symbol() == c.as_str())
+            })
+        })
+        .map(|x| Rect::new(x, rect.y, n, 1))
 }
 
 /// Draws one message pane from its node and look.
@@ -1420,6 +1599,10 @@ fn draw_message(
         hits,
         theme,
     );
+    if m.rects.one {
+        let list = m.ids.layout.exchange.child(&pair::key());
+        pair::draw(&m.tree, list, actions, focused, rect, frame, hits, theme);
+    }
     peek::paint_status(msg.code, rect, frame.buffer_mut(), theme);
     let editor = crate::ui::roles::message::editor(node, &m.paint);
     // L5: content starts one cell in; numbered lines (U5) put their gutter
@@ -1475,8 +1658,22 @@ fn draw_message(
             ..content
         };
     }
-    // QA-2748 (QA-1246): one muted `derived ·` line above the request.
-    if let (Some(line), true) = (&msg.enrich, content.height > 2) {
+    // The enrichment's word on the rule: a press shows or hides its line.
+    let derived = msg.id.child(&slot("derived"));
+    if let (Some((word, _)), Some(n)) = (&msg.enrich, m.tree.get(derived)) {
+        let buf = frame.buffer_mut();
+        if let Some(spot) = on_rule(word, rect, buf).or_else(|| on_rule(DERIVED, rect, buf)) {
+            hits.place_node(
+                spot,
+                derived,
+                Part::Body,
+                crate::dispatch::gesture(n, *actions, false),
+            );
+        }
+    }
+    // QA-2748 (QA-1246): one muted `derived ·` line above the request,
+    // while it is asked for.
+    if let (Some((_, line)), true) = (&msg.enrich, m.traffic.derived && content.height > 2) {
         let row = Rect {
             height: 1,
             ..content
@@ -1485,7 +1682,7 @@ fn draw_message(
             Paragraph::new(Span::styled(columns::fit(line, row.width), theme.muted())),
             row,
         );
-        hits.place(row, msg.id.child(&slot("derived")), Part::Body);
+        hits.place(row, derived, Part::Body);
         content = Rect {
             y: content.y.saturating_add(1),
             height: content.height.saturating_sub(1),
@@ -1537,7 +1734,7 @@ fn draw_message(
                 let look = find::Look {
                     meta,
                     editable: false,
-                    response: pane == RESPONSE,
+                    side: (pane == RESPONSE).into(),
                     focused: crate::ui::roles::message::bar_focused(&m.tree, node),
                     past_view,
                 };

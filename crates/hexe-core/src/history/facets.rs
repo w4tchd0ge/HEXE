@@ -13,11 +13,18 @@
 //! [`FacetBuilder`] is the pure accumulator the store feeds; views and
 //! tests can feed it [`HistorySummary`] rows directly.
 //!
+//! The same answer carries [`FacetCounts`]: rows per host and status class,
+//! marked and commented rows, and what each hide switch leaves out, for a
+//! view that shows its filters with counts. A group is counted under the
+//! filter **without that group's own terms**, so its numbers say what
+//! picking another entry would show (`host:a` still counts host `b`).
+//!
 //! A pass can be stopped by its [`FacetCancel`] (a newer filter superseded
 //! it, QA-1666): the store checks the flag between row batches and from
 //! SQLite's progress handler, so even a body-text scan that yields no row
 //! for seconds ends within a few thousand VM steps.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -58,6 +65,171 @@ impl FacetCancel {
     /// True if `other` is a clone of this flag.
     pub fn same(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+/// Most hosts [`FacetCounts::hosts`] keeps (the biggest ones).
+pub const FACET_HOSTS: usize = 200;
+
+/// Most different hosts one pass counts; rows of any further host are left
+/// out and [`FacetCounts::hosts_more`] says so (a crawl over generated
+/// names must not grow the map without bound).
+pub const FACET_HOST_NAMES: usize = 20_000;
+
+/// Rows of one host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HostCount {
+    /// The host, lower-cased (hosts are compared without case). Text a
+    /// target wrote.
+    pub host: String,
+    /// Its rows.
+    pub count: u64,
+}
+
+/// A count that may be a lower bound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RowCount {
+    /// Rows counted.
+    pub n: u64,
+    /// The pass stopped at its cap: there may be more (`n+`).
+    pub more: bool,
+}
+
+/// Rows per filter choice. See the [module docs](self).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FacetCounts {
+    /// The biggest hosts, most rows first, then by name (at most
+    /// [`FACET_HOSTS`]).
+    pub hosts: Vec<HostCount>,
+    /// How many different hosts there are, listed or not.
+    pub host_total: u64,
+    /// The host counts are lower bounds (the row cap, or more than
+    /// [`FACET_HOST_NAMES`] names).
+    pub hosts_more: bool,
+    /// Rows per status class (`1xx` … `5xx`).
+    pub status: [u64; 5],
+    /// The status counts are lower bounds.
+    pub status_more: bool,
+    /// Rows with a mark (a highlight).
+    pub marked: u64,
+    /// Rows with a note (a comment).
+    pub noted: u64,
+    /// The mark and note counts are lower bounds.
+    pub marks_more: bool,
+    /// Rows the view's hide list leaves out ([`super::HistoryQuery::hide`]); `None` while it hides nothing or the
+    /// number is not known.
+    pub hidden_assets: Option<RowCount>,
+    /// Rows the MIME exclusion leaves out (`static:yes`), as above.
+    pub hidden_static: Option<RowCount>,
+    /// Rows the scope filter leaves out (`scope:yes`), as above.
+    pub hidden_scope: Option<RowCount>,
+}
+
+impl FacetCounts {
+    /// Rows of status class `class` (1 to 5; 0 for any other).
+    pub fn status_class(&self, class: u8) -> u64 {
+        usize::from(class)
+            .checked_sub(1)
+            .and_then(|i| self.status.get(i).copied())
+            .unwrap_or(0)
+    }
+
+    /// Rows of `host` (any case), if it is one of the listed hosts.
+    pub fn host(&self, host: &str) -> Option<u64> {
+        self.hosts
+            .iter()
+            .find(|h| h.host.eq_ignore_ascii_case(host))
+            .map(|h| h.count)
+    }
+}
+
+/// Counts rows for [`FacetCounts`], in any order.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Tally {
+    rows: u64,
+    hosts: HashMap<String, u64>,
+    hosts_cut: bool,
+    status: [u64; 5],
+    marked: u64,
+    noted: u64,
+}
+
+/// What a [`Tally`] reads of a row.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TallyRow<'a> {
+    pub host: &'a str,
+    pub status: Option<u16>,
+    pub marked: bool,
+    pub noted: bool,
+}
+
+impl Tally {
+    pub(crate) fn push(&mut self, r: TallyRow<'_>) {
+        self.rows += 1;
+        // Looked up as stored, merged by case at the end: no allocation
+        // for a host already seen.
+        if let Some(n) = self.hosts.get_mut(r.host) {
+            *n += 1;
+        } else if self.hosts.len() < FACET_HOST_NAMES {
+            self.hosts.insert(r.host.to_owned(), 1);
+        } else {
+            self.hosts_cut = true;
+        }
+        if let Some(slot) = r
+            .status
+            .and_then(|s| usize::from(s / 100).checked_sub(1))
+            .and_then(|i| self.status.get_mut(i))
+        {
+            *slot += 1;
+        }
+        self.marked += u64::from(r.marked);
+        self.noted += u64::from(r.noted);
+    }
+
+    pub(crate) fn rows(&self) -> u64 {
+        self.rows
+    }
+
+    /// Writes the host group into `out` (`more`: the pass hit its cap).
+    pub(crate) fn write_hosts(self, more: bool, out: &mut FacetCounts) {
+        let mut merged: HashMap<String, u64> = HashMap::with_capacity(self.hosts.len());
+        for (h, n) in self.hosts {
+            *merged.entry(h.to_ascii_lowercase()).or_default() += n;
+        }
+        out.host_total = merged.len() as u64;
+        out.hosts_more = more || self.hosts_cut;
+        let mut hosts: Vec<HostCount> = merged
+            .into_iter()
+            .map(|(host, count)| HostCount { host, count })
+            .collect();
+        hosts.sort_unstable_by(|a, b| b.count.cmp(&a.count).then_with(|| a.host.cmp(&b.host)));
+        hosts.truncate(FACET_HOSTS);
+        out.hosts = hosts;
+    }
+
+    /// Writes the status group.
+    pub(crate) fn write_status(&self, more: bool, out: &mut FacetCounts) {
+        out.status = self.status;
+        out.status_more = more;
+    }
+
+    /// Writes the mark and note group.
+    pub(crate) fn write_marks(&self, more: bool, out: &mut FacetCounts) {
+        out.marked = self.marked;
+        out.noted = self.noted;
+        out.marks_more = more;
+    }
+
+    /// Writes the marks alone (a pass without the mark term).
+    pub(crate) fn write_marked(&self, more: bool, out: &mut FacetCounts) {
+        out.marked = self.marked;
+        out.marks_more |= more;
+    }
+
+    /// Writes the notes alone (a pass without the note term).
+    pub(crate) fn write_noted(&self, more: bool, out: &mut FacetCounts) {
+        out.noted = self.noted;
+        out.marks_more |= more;
     }
 }
 
@@ -167,6 +339,8 @@ pub struct HistoryFacets {
     pub response_len: Facet<Option<u64>>,
     /// The largest response length read (0 with none).
     pub max_response_len: u64,
+    /// Rows per filter choice.
+    pub counts: FacetCounts,
     /// The worst status per bucket of rows, in the query's sort.
     marks: Vec<StatusMark>,
 }
@@ -206,6 +380,8 @@ pub struct FacetBuilder {
     facets: HistoryFacets,
     /// One mark per row read, bucketed at [`Self::finish`].
     rows: Vec<StatusMark>,
+    /// The rows counted per filter choice.
+    tally: Tally,
 }
 
 /// One row's facet columns, borrowed from wherever they are read.
@@ -229,6 +405,10 @@ pub struct FacetRow<'a> {
     pub tls: bool,
     /// Response length, if any.
     pub response_len: Option<u64>,
+    /// Whether it has a mark (a highlight).
+    pub marked: bool,
+    /// Whether it has a note (a comment).
+    pub noted: bool,
 }
 
 impl FacetBuilder {
@@ -260,6 +440,12 @@ impl FacetBuilder {
         f.response_len.push(r.response_len);
         f.max_response_len = f.max_response_len.max(r.response_len.unwrap_or(0));
         self.rows.push(StatusMark::of(r.status));
+        self.tally.push(TallyRow {
+            host: r.host,
+            status: r.status,
+            marked: r.marked,
+            noted: r.noted,
+        });
     }
 
     /// Adds one row from its summary.
@@ -275,6 +461,8 @@ impl FacetBuilder {
             source: &source,
             tls: s.tls,
             response_len: s.response_len,
+            marked: s.highlight.is_some(),
+            noted: s.comment.as_deref().is_some_and(|c| !c.is_empty()),
         });
     }
 
@@ -312,7 +500,14 @@ impl FacetBuilder {
     /// incomplete set proves no constant, so every facet becomes
     /// [`Facet::Many`] (the size maximum and the marks keep what was read).
     pub fn finish(self, complete: bool, last_id: Option<HistoryId>) -> HistoryFacets {
-        let Self { mut facets, rows } = self;
+        let Self {
+            mut facets,
+            rows,
+            tally,
+        } = self;
+        tally.write_status(!complete, &mut facets.counts);
+        tally.write_marks(!complete, &mut facets.counts);
+        tally.write_hosts(!complete, &mut facets.counts);
         facets.scanned = rows.len() as u64;
         facets.complete = complete;
         facets.last_id = last_id;
@@ -357,7 +552,52 @@ mod tests {
             source: "proxy",
             tls: false,
             response_len: Some(len),
+            marked: false,
+            noted: false,
         }
+    }
+
+    #[test]
+    fn counts_merge_host_case_and_sort_by_size() {
+        let mut b = FacetBuilder::new();
+        for (h, s, marked) in [
+            ("b.test", Some(200), false),
+            ("Shop.test", Some(404), true),
+            ("shop.test", Some(500), false),
+            ("a.test", None, false),
+        ] {
+            b.push(FacetRow {
+                marked,
+                noted: s.is_none(),
+                ..row(h, "GET", s, 1)
+            });
+        }
+        let c = b.clone().finish(true, None).counts;
+        let hosts: Vec<_> = c.hosts.iter().map(|h| (h.host.as_str(), h.count)).collect();
+        assert_eq!(hosts, [("shop.test", 2), ("a.test", 1), ("b.test", 1)]);
+        assert_eq!(c.host("SHOP.test"), Some(2));
+        assert_eq!((c.host_total, c.hosts_more), (3, false));
+        assert_eq!(c.status, [0, 1, 0, 1, 1]);
+        assert_eq!(
+            (c.status_class(4), c.status_class(0), c.status_class(9)),
+            (1, 0, 0)
+        );
+        assert_eq!((c.marked, c.noted), (1, 1));
+        let cut = b.finish(false, None).counts;
+        assert!(cut.hosts_more && cut.status_more && cut.marks_more);
+    }
+
+    #[test]
+    fn hosts_are_bounded() {
+        let mut b = FacetBuilder::new();
+        for i in 0..FACET_HOST_NAMES + 50 {
+            b.push(row(&format!("h{i}.test"), "GET", Some(200), 1));
+        }
+        let c = b.finish(true, None).counts;
+        assert_eq!(c.hosts.len(), FACET_HOSTS);
+        assert_eq!(c.host_total, FACET_HOST_NAMES as u64);
+        assert!(c.hosts_more);
+        assert_eq!(c.status_class(2), (FACET_HOST_NAMES + 50) as u64);
     }
 
     #[test]

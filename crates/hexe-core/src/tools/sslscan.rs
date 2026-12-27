@@ -23,6 +23,7 @@ use quick_xml::Reader;
 use super::command::CommandSpec;
 use super::discovery::Discovery;
 use super::error::ToolError;
+use super::nmap::MAX_ATTRIBUTES;
 use super::target::ToolTarget;
 use super::{HostOs, Tool, ToolOptions, ToolResult};
 use crate::assets::{CipherStrength, TlsCert, TlsCipher, TlsProtocol, TlsResult};
@@ -74,8 +75,12 @@ pub struct SslscanReport {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Sslscan;
 
+/// A parse error. quick-xml quotes the document's tag names in its own, so
+/// control characters are escaped and the text is capped.
 fn parse_err(m: impl Into<String>) -> ToolError {
-    ToolError::parse("sslscan", m)
+    let m = m.into();
+    let clean = crate::assets::validate::preview(&m, 300).to_string();
+    ToolError::parse("sslscan", clean)
 }
 
 /// The longest prefix of `s` within `max` bytes, on a char boundary.
@@ -159,6 +164,18 @@ impl Parser<'_> {
             return Err(parse_err(format!(
                 "nested deeper than {} elements",
                 self.limits.max_depth
+            )));
+        }
+        // quick-xml compares every attribute with all earlier ones: cap
+        // them, as the nmap reader does.
+        if e.attributes()
+            .with_checks(false)
+            .take(MAX_ATTRIBUTES + 1)
+            .count()
+            > MAX_ATTRIBUTES
+        {
+            return Err(parse_err(format!(
+                "an element has more than {MAX_ATTRIBUTES} attributes"
             )));
         }
         self.elements += 1;
@@ -707,6 +724,32 @@ trailing junk <<<"#;
         #[test]
         fn never_panics_on_bytes(bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512)) {
             let _ = parse_sslscan_xml(&bytes);
+        }
+    }
+
+    /// CRASHTOOLS-2: quick-xml checks each attribute against every earlier
+    /// one, so an 8 MiB tag is quadratic. The nmap reader refuses more than
+    /// 64 on one element; this one reads them all.
+    #[test]
+    fn an_element_with_too_many_attributes_is_refused() {
+        let attrs: String = (0..1000).map(|i| format!(" a{i}=\"\"")).collect();
+        let doc = format!("<document{attrs}></document>");
+        assert!(parse_sslscan_xml(doc.as_bytes()).is_err());
+    }
+
+    /// CRASHTOOLS-3: the message ends up in the job's row and the store,
+    /// and quick-xml quotes the document's own tag names in it.
+    #[test]
+    fn error_messages_are_escaped_and_short() {
+        let long = "b".repeat(10_000);
+        for doc in [
+            "<document></document\u{1b}]52;c;eA==\u{7}>".to_owned(),
+            format!("<document><a></{long}></document>"),
+            "<document><ssltest host=\"&\u{1b}[2J;\"/></document>".to_owned(),
+        ] {
+            let err = parse_sslscan_xml(doc.as_bytes()).unwrap_err().to_string();
+            assert!(!err.chars().any(char::is_control), "{err:?}");
+            assert!(err.chars().count() < 400, "{}", err.len());
         }
     }
 }

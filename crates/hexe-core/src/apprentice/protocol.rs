@@ -689,6 +689,9 @@ mod tests {
         assert_eq!(t.gone.load(Ordering::SeqCst), 1, "told exactly once");
     }
 
+    /// Ends a hang and measures nothing.
+    const HANG: std::time::Duration = std::time::Duration::from_secs(60);
+
     /// CQ-10: watching the reader during a call must lose no request. Lines
     /// that arrive while a call waits (here in odd-sized pieces, so a line
     /// is half-read when the call ends) are answered after it, in order.
@@ -727,23 +730,27 @@ mod tests {
             client_write
         });
         // Let the lines pile up behind the parked call, then let it go.
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        assert_eq!(t.gone.load(std::sync::atomic::Ordering::SeqCst), 0);
         // QA-CQ3-1: past the read-ahead the facade is told, once, that the
-        // connection can no longer be watched.
-        assert_eq!(t.unwatched.load(std::sync::atomic::Ordering::SeqCst), 1);
+        // connection can no longer be watched. Waited for, since a busy
+        // machine needs longer than any fixed pause.
+        let told = async {
+            while t.unwatched.load(std::sync::atomic::Ordering::SeqCst) == 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+            }
+        };
+        tokio::time::timeout(HANG, told)
+            .await
+            .expect("the facade is told");
+        assert_eq!(t.gone.load(std::sync::atomic::Ordering::SeqCst), 0);
         park.notify_one();
         let mut reader = BufReader::new(client_read);
         let mut ids = Vec::new();
         for _ in 0..=pings {
             let mut line = String::new();
-            tokio::time::timeout(
-                std::time::Duration::from_secs(5),
-                reader.read_line(&mut line),
-            )
-            .await
-            .expect("every request is answered")
-            .unwrap();
+            tokio::time::timeout(HANG, reader.read_line(&mut line))
+                .await
+                .expect("every request is answered")
+                .unwrap();
             let v: Value = serde_json::from_str(&line).unwrap();
             ids.push(v["id"].as_u64().unwrap());
         }
@@ -752,9 +759,14 @@ mod tests {
         assert_eq!(ids, want);
         drop(writer.await.unwrap());
         drop(reader);
-        let _ = tokio::time::timeout(std::time::Duration::from_secs(5), serving)
+        let _ = tokio::time::timeout(HANG, serving)
             .await
             .expect("EOF ends the connection");
+        assert_eq!(
+            t.unwatched.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "told exactly once"
+        );
     }
 
     /// Records every `poll_write` so a test can count how many writes each

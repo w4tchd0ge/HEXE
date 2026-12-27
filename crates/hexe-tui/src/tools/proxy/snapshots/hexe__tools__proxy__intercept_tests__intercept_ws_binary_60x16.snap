@@ -3,18 +3,18 @@ source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
 expression: screen
 ---
  intercept on │ held 2    0.0 Mb/s               findings 0 
- Held ▾ proxy 127.0.0.1:8080                      2 pending 
- [ Forward ] [ Drop ] [ Forward all ]   [ Intercept is on ] 
-━ ▸ Intercept · WebSocket message to server 1 of 2 ━━━━━━━━━
- → ws:binary message to wss://chat.… · from 127.0.0.1:5000… 
+ Held ▾ https://chat.example.com                            
+   ▶ Forward    a socket message       [ Drop ]  Let pass   
+━ ▸ Socket message to the server ━━━━━━━━━━━━━━━━━━━━━━━━━━━
   1 \x00\x01ping\xff                                        
                                                             
                                                             
                                                             
                                                             
- 7 B │ / find                                               
-─ Pending · 2 ──────────────────────────────────────────────
- ▸  1 → ws:binary wss://chat.example.com/socket     22:13:21
-    2 → GET       http://example.com/next           22:13:22
                                                             
+                                                            
+ 7 B │ / find                                               
+▸ ws:binary /socket                                  1m 30s 
+  GET  /next                                            45s 
+                                  Passes  [ Forward all 2 ] 
  Held │ Intercept on · 2 pending  1:1  ^Space fwd · ^D drop

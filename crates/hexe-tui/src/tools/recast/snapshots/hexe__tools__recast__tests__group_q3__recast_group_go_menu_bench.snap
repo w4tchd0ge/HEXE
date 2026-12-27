@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 422
 expression: menu
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  http 127.0.0.1:9000                                                
-                 │   ▶ Cast ^Space       [ Cast group ]  group login flow · 3 of 3 ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New  Tab list 
-  Traffic      – │─ Request ─────────────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
+                 │        ▶ Cast         [ Cast group ]  group login flow · 3 of 3 ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New  Tab list 
+  Traffic      – │─ Request ─────────────────────────────────── brief  raw  pretty  hex ─│─ Response ───────────────────────────────────────────────────────────
   Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │                                                                      
   Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
   Findings     – │  3                                                                    │                                                                      
@@ -21,7 +22,7 @@ expression: menu
                  │                                  ┃  Map                  0     Transmuter              ┃                                                     
                  │                                  ┃  Findings             –     Scry                    ┃                                                     
                  │                                  ┃  Signals              0     v HEXE's browser        ┃                                                     
-                 │                                  ┃  Jobs                 0     Dashboard               ┃                                                     
+                 │                                  ┃  Jobs                 0     d Messages              ┃                                                     
                  │                                  ┃  Apprentice           0     Settings                ┃                                                     
                  │                                  ┃                             Extensions              ┃                                                     
                  │                                  ┃  Learn                                              ┃                                                     

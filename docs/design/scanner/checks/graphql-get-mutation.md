@@ -16,6 +16,37 @@ engine_requirements: []
 implementation: null
 ---
 
+> **Coded 2026-12-26 (build-free session, user instruction; worktree `/mnt/junk/scanner-next`)**:
+> implemented build-free — NOT COMPILED, UNTESTED; red-first procedure in the commit
+> message. How the record maps to the engine: the re-shape ("request-level re-shaping",
+> engine requirements: none) is step rewrites on the check's one insertion step
+> (compile() allows exactly one) — method → GET, `param.append` →
+> `query={{params.mutation_document}}` (the value contains `=`, so the AppendPair
+> encoding writes a new form-encoded pair; `distinct_names` yields an append point even
+> on a query-less URL), `body.json.raw` → "" (body emptied, Content-Length re-fixed).
+> Deviations vs this record: (1) class INTRUSIVE per Elli's payload decision 2026-12-22
+> (task checks-2.md groups this check with negative-value-accepted: "can change data on
+> the target: intrusive, off by default, never in a default profile"), overriding this
+> record's `intrusiveness: standard`; (2) the mutation document is USER-SUPPLIED ONLY as
+> a required scan-time param `mutation_document` (a built-in cannot use `payloads =
+> "@file"` — NoFileResolver), with a second required param `canary_operation` naming
+> what the answer must echo — without them the run is refused pre-send
+> (MissingParams/ParamRefused, zero sends), which also realizes "inconclusive: no
+> mutation document is known" as a pre-send refusal; (3) the query-only control leg (a
+> GET carrying a query-only document) is NOT sent — detect members judge one step's
+> answer only (MatcherSpec has no per-member `on`), so its answer could not be judged
+> in-engine and an unjudged request is traffic without signal on an intrusive check;
+> the comparator note in REPORT.md describes the manual confirmation (coordinator
+> 2026-12-23: "describe the comparator in the report, no engine change"); (4) "the
+> endpoint answers everything alike" reads not-matched, not inconclusive — the
+> canary-name signature member is what keeps a uniform page quiet (`twin_uniform`
+> pins it); (5) detection mode "all": diff negated [status, body_similarity] (answered
+> like the POST baseline) AND canary-name signature AND negated `"errors"\s*:` member —
+> the errors member is load-bearing because GraphQL validation errors echo field names
+> (`trap_validation_error` pins it); all members capped 0.8 (firm); severity high (the
+> record names none; CSRF-shaped state change); (6) no [check.hints] table (QA-2821).
+> status/implementation left for the coordinator until green.
+
 ## Summary
 
 Detect that a GraphQL endpoint honours a state-changing operation (mutation) sent as

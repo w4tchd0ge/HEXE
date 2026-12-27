@@ -41,6 +41,7 @@ fn colours_up(app: &App) -> bool {
 /// terminal" skipped.
 fn first_start(w: u16, h: u16) -> (App, tempfile::TempDir) {
     let (mut app, dir) = app_with(w, h, TRUECOLOR);
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     app.keys("enter");
@@ -80,6 +81,7 @@ fn snapshots_at_80x24_and_120x40_in_colour_16_and_none() {
 #[test]
 fn the_card_follows_your_terminal_and_precedes_the_question() {
     let (mut app, _dir) = app_with(80, 24, "");
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     app.keys("enter");
@@ -256,6 +258,7 @@ fn depth_notes_say_what_colour_can_show() {
 fn not_shown_without_a_config_dir_for_temp_runs_or_once_set() {
     // No config directory (a run that cannot remember the answer).
     let mut app = App::sized(80, 24);
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     app.keys("enter");
@@ -270,6 +273,7 @@ fn not_shown_without_a_config_dir_for_temp_runs_or_once_set() {
     assert!(app.state.overlay.is_none());
     // The example project restarts with the walkthrough seen.
     let (mut app, _dir) = app_with(80, 24, "[startup]\nwalkthrough_seen = true\n");
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     assert!(app.state.overlay.is_none());
     // A theme already chosen: not asked.
@@ -279,6 +283,7 @@ fn not_shown_without_a_config_dir_for_temp_runs_or_once_set() {
     ] {
         let (mut app, _dir) = app_with(80, 24, text);
         assert!(!app.state.colours_step_due(), "{text}");
+        app.state.chain_before_setup = true;
         app.state.start_walkthrough(true);
         app.settle();
         app.keys("enter");
@@ -371,6 +376,7 @@ async fn use_writes_both_keys_and_skip_writes_nothing() {
 
     // Skip: nothing but the walkthrough's own key is written.
     let mut app = App::with_state(AppState::from_config(&config), 80, 24);
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     app.keys("enter");

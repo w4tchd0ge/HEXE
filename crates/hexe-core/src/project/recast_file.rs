@@ -288,9 +288,9 @@ mod tests {
         set.open(tab);
         let bytes = encode(&set).unwrap();
         assert!(bytes.len() < 16 * 1024, "{} bytes", bytes.len());
-        let start = std::time::Instant::now();
+        let start = crate::test_clock::Work::start();
         let back = decode(&bytes).unwrap();
-        assert!(start.elapsed() < std::time::Duration::from_secs(1));
+        assert!(start.cpu() < std::time::Duration::from_secs(1));
         let item = &back.tabs()[0].history()[0];
         let marker = item.response_not_kept.unwrap();
         assert_eq!(marker.row, Some(4242));
@@ -568,5 +568,24 @@ mod tests {
         assert!(matches!(load(&p), Err(RecastFileError::TooLarge(_))));
         assert!(p.exists());
         Ok(())
+    }
+
+    proptest::proptest! {
+        /// A saved file with a piece replaced: tabs or an error, never a
+        /// panic, and the tabs can be saved again.
+        #[test]
+        fn a_damaged_file_is_read_without_a_panic(
+            at in 0usize..4096,
+            len in 0usize..64,
+            with in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..16),
+        ) {
+            let mut bytes = encode(&sample()).unwrap();
+            let at = at % (bytes.len() + 1);
+            let end = (at + len).min(bytes.len());
+            bytes.splice(at..end, with);
+            if let Ok(set) = decode(&bytes) {
+                proptest::prop_assert!(encode(&set).is_ok());
+            }
+        }
     }
 }

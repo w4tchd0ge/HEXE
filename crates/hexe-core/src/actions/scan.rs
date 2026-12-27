@@ -5,7 +5,7 @@
 //! (`Quick (top 1000)` = `-sV -T4 --top-ports 1000`). Unlike a
 //! service action it is not matched to a service: it scans whole targets
 //! (hosts, addresses, CIDR blocks), so it runs through the nmap adapter
-//! ([`crate::tools::Nmap`], `nmap <args> -oX - <hosts…>`) as the Tools
+//! ([`crate::tools::Nmap`], `nmap <args> … -oX {output_file} <hosts…>`) as the Tools
 //! form's nmap does, and its job's parser is the adapter, so the job
 //! manager imports the report into the assets when it ends (L1).
 //!
@@ -55,7 +55,7 @@ pub struct ScanProfile {
     pub id: &'static str,
     /// What the menu calls it.
     pub name: &'static str,
-    /// The nmap arguments before `-oX - <targets>`.
+    /// The nmap arguments before the adapter's own and the targets.
     pub args: &'static [&'static str],
     /// The same arguments as shown next to the name (one space apart).
     pub shown: &'static str,
@@ -482,6 +482,7 @@ pub fn prepare_scan_with(
     let opts = ToolOptions {
         binary_path: program,
         args: Some(args.unwrap_or_else(|| profile.args_vec())),
+        output_file: Some(crate::jobs::OUTPUT_FILE.into()),
         ..ToolOptions::default()
     };
     let prepared = ToolRunner::default()
@@ -575,7 +576,7 @@ mod tests {
     }
 
     #[test]
-    fn profile_argv_is_args_then_xml_to_stdout_then_targets() {
+    fn profile_argv_is_args_then_xml_to_the_file_then_targets() {
         let scan = prepare_scan(
             profile("nmap.scan.all_tcp"),
             &s(&["10.0.0.0/24", "app.test"]),
@@ -587,7 +588,17 @@ mod tests {
         assert_eq!(spec.program, PathBuf::from("/usr/bin/nmap"));
         assert_eq!(
             spec.args,
-            s(&["-p-", "-sV", "-T4", "-oX", "-", "10.0.0.0/24", "app.test"])
+            s(&[
+                "-p-",
+                "-sV",
+                "-T4",
+                "--stats-every",
+                "2s",
+                "-oX",
+                "{output_file}",
+                "10.0.0.0/24",
+                "app.test"
+            ])
         );
         assert_eq!(scan.decision, Decision::Allowed);
         assert_eq!(scan.request.meta.action_id, "nmap.scan.all_tcp");
@@ -599,7 +610,14 @@ mod tests {
             let scan =
                 prepare_scan(p, &s(&["192.0.2.1"]), None, &crate::tools::AlwaysAllow).unwrap();
             let mut want = p.args_vec();
-            want.extend(s(&["-oX", "-", "192.0.2.1"]));
+            want.extend(s(&[
+                "-v",
+                "--stats-every",
+                "2s",
+                "-oX",
+                "{output_file}",
+                "192.0.2.1",
+            ]));
             assert_eq!(scan.request.spec.args, want, "{}", p.name);
             assert_eq!(scan.request.spec.program, PathBuf::from("nmap"));
         }
@@ -803,7 +821,17 @@ mod tests {
         .unwrap();
         assert_eq!(
             s.request.spec.args,
-            ["-sV", "-O", "-T4", "-oX", "-", "192.0.2.1"]
+            [
+                "-sV",
+                "-O",
+                "-T4",
+                "-v",
+                "--stats-every",
+                "2s",
+                "-oX",
+                "{output_file}",
+                "192.0.2.1"
+            ]
         );
         assert!(size_warning_for("x", true, &["10.0.0.0/8".to_owned()])
             .is_some_and(|l| l.contains("x probes many ports")));

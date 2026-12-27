@@ -664,7 +664,7 @@ mod tests {
         );
         for chain in [
             &[Context::Oracle][..],
-            &[Context::List, Context::Interactions, Context::Oracle][..],
+            &[Context::Editor, Context::Canary, Context::Oracle][..],
         ] {
             for key in ["f9", "alt+f5"] {
                 assert_eq!(

@@ -78,6 +78,8 @@ async fn build_legacy_findings(dir: &Path) -> Vec<u8> {
     let c = Connection::open(&findings_path).unwrap();
     c.execute_batch(
         "ALTER TABLE findings_blobs RENAME TO blobs;
+         DROP TABLE findings_note_fts;
+         ALTER TABLE findings DROP COLUMN note;
          DROP INDEX IF EXISTS findings_host;
          PRAGMA user_version = 2;",
     )

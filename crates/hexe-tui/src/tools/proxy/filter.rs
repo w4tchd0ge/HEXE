@@ -254,6 +254,39 @@ impl HistoryFilter {
         });
     }
 
+    /// The exact hosts the filter keeps (`host:` terms without a `*`).
+    pub fn hosts(&self) -> Vec<String> {
+        self.query().hosts
+    }
+
+    /// Keeps only `host`'s rows, in place of any other plain `host:` term;
+    /// every host's again when it is the only one kept. A negated host
+    /// (`-host:cdn.test`) stays.
+    pub fn pick_host(&mut self, host: &str) {
+        let q = self.query();
+        let only = q.host_globs.is_empty()
+            && matches!(q.hosts.as_slice(), [one] if one.eq_ignore_ascii_case(host));
+        self.edit(|t| {
+            let rest = lang::remove_values(t, Field::Host, |_| true)?;
+            if only {
+                Some(rest)
+            } else {
+                lang::add_value(&rest, Field::Host, host)
+            }
+        });
+    }
+
+    /// Takes the plain `host:` terms out.
+    pub fn clear_hosts(&mut self) {
+        self.edit(|t| lang::remove_values(t, Field::Host, |_| true));
+    }
+
+    /// True while a plain `host:` term (a name or a glob) narrows the rows.
+    pub fn narrows_hosts(&self) -> bool {
+        let q = self.query();
+        !q.hosts.is_empty() || !q.host_globs.is_empty()
+    }
+
     /// The MIME preset the text names (`All` without a `mime:` term;
     /// `None`: a term with another value).
     pub fn mime(&self) -> Option<MimePreset> {
@@ -307,6 +340,10 @@ impl HistoryFilter {
             FilterToggle::HideStatic => self.set_flag(Field::Static, (!on).then_some(true)),
             FilterToggle::HasParams => self.set_flag(Field::Params, (!on).then_some(true)),
             FilterToggle::InScope => self.set_flag(Field::Scope, (!on).then_some(true)),
+            FilterToggle::Marked => {
+                self.set_single(Field::Mark, (!on).then_some("yes"));
+            }
+            FilterToggle::Noted => self.set_flag(Field::Note, (!on).then_some(true)),
             FilterToggle::HideList => {
                 // The default (`hide_on`) needs no term; the other answer
                 // is written (`assets:no` lifts a list on by default).
@@ -357,6 +394,8 @@ impl HistoryFilter {
             FilterToggle::MimeNext => !q.mime.is_empty(),
             FilterToggle::Since => q.since.is_some(),
             FilterToggle::Last => q.last.is_some(),
+            FilterToggle::Marked => q.marked == Some(true),
+            FilterToggle::Noted => q.noted == Some(true),
             FilterToggle::Clear | FilterToggle::Reset => false,
         }
     }

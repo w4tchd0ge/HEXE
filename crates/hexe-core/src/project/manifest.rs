@@ -41,8 +41,12 @@ pub const COVEN_KEY: &str = "coven";
 pub const LEGACY_COVEN_KEY: &str = "coop";
 /// The manifest schema this build writes.
 pub const SCHEMA_VERSION: u32 = 1;
-/// Largest manifest read (bytes); it is a few lines.
+/// Largest manifest written (bytes); it is a few lines.
 pub const MAX_MANIFEST: u64 = 64 * 1024;
+/// Largest manifest read (bytes): earlier builds wrote one over
+/// [`MAX_MANIFEST`], and it must still open (CRASHFILES-7). A larger one
+/// refuses the project and is left as it is.
+pub const MAX_MANIFEST_READ: u64 = 1024 * 1024;
 /// Longest project name kept (chars).
 pub const MAX_NAME_CHARS: usize = 64;
 
@@ -184,6 +188,9 @@ pub enum ManifestError {
         /// What went wrong.
         reason: String,
     },
+    /// Over [`MAX_MANIFEST_READ`] (this many bytes): never touched, so its
+    /// id and settings are not lost.
+    TooLarge(u64),
 }
 
 impl fmt::Display for ManifestError {
@@ -198,6 +205,12 @@ impl fmt::Display for ManifestError {
             Self::Migration { from, reason } => {
                 write!(f, "project schema {from} could not be migrated: {reason}")
             }
+            Self::TooLarge(n) => write!(
+                f,
+                "{MANIFEST_FILE} is too large ({} KiB, at most {} KiB); it was left as it is, shorten it to open the project",
+                n.div_ceil(1024),
+                MAX_MANIFEST_READ / 1024
+            ),
         }
     }
 }
@@ -658,5 +671,31 @@ pin = \"sha256/abc\"
     fn names_are_cleaned() {
         assert_eq!(clean_name(" a\u{1b}[31mb "), "a [31mb");
         assert_eq!(clean_name(&"x".repeat(100)).len(), MAX_NAME_CHARS);
+    }
+
+    proptest::proptest! {
+        /// Any text, and a real manifest with a piece replaced: a manifest
+        /// or an error, never a panic; what parses is written and read back.
+        #[test]
+        fn any_manifest_is_read_without_a_panic(
+            junk in "\\PC{0,200}",
+            at in 0usize..200,
+            len in 0usize..40,
+            with in "[ -~\n]{0,20}",
+        ) {
+            let _ = Manifest::parse(&junk);
+            let _ = salvage_id(&junk);
+            let mut text = "format = \"hexe.project\"\nschema = 1\n\
+                id = \"0b5f3c3e-6f0e-4d7a-9d35-2a0c4f7e1b42\"\nname = \"acme\"\n\
+                created = \"2026-10-31T09:12:44Z\"\n[settings]\nx = 3\n[coven]\ny = 1\n"
+                .to_owned();
+            let at = at.min(text.len());
+            text.replace_range(at..(at + len).min(text.len()), &with);
+            let _ = salvage_id(&text);
+            if let Ok(p) = Manifest::parse(&text) {
+                let out = p.manifest.to_toml();
+                proptest::prop_assert!(out.is_ok_and(|t| Manifest::parse(&t).is_ok()));
+            }
+        }
     }
 }

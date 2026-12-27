@@ -926,7 +926,13 @@ impl RunRows {
             .file_name()
             .map(|n| escaped_text(&n.to_string_lossy()))
             .unwrap_or_default();
-        cx.request(queued_toast(&label, &tool));
+        let queued = queued_toast(&label, &tool);
+        // A trusted action runs without a dialog: this is where it says so.
+        cx.request(if p.bypasses_upstream() {
+            not_proxied(queued)
+        } else {
+            queued
+        });
         self.submitted.push((req, label));
     }
 
@@ -1018,6 +1024,34 @@ pub fn queued_toast(label: &str, tool: &str) -> AppRequest {
         verb: "shows it",
         quiet_on: None,
         background: false,
+    }
+}
+
+/// [`queued_toast`] of a tool that connects directly while HEXE's own
+/// requests go through the upstream proxy.
+fn not_proxied(toast: AppRequest) -> AppRequest {
+    match toast {
+        AppRequest::ToastFit {
+            mut texts,
+            action,
+            verb,
+            quiet_on,
+            background,
+            ..
+        } => {
+            for t in &mut texts {
+                t.push_str(" · not proxied");
+            }
+            AppRequest::ToastFit {
+                texts,
+                level: ToastLevel::Warn,
+                action,
+                verb,
+                quiet_on,
+                background,
+            }
+        }
+        other => other,
     }
 }
 
@@ -1715,6 +1749,8 @@ pub const JOB_DIR_SHOWN: &str = "hexe-job-XXXXXX";
 
 /// The note under a command whose inline secrets are masked (QA-201).
 pub const SECRETS_NOTE: &str = "secrets shown as «redacted» · they still go to the tool";
+/// While an upstream proxy is set: the tool is a program of its own.
+pub const UPSTREAM_NOTE: &str = "Does not use the upstream proxy · connects directly";
 
 /// The note under a command that writes `{output_file}` (QA-192).
 pub const OUTPUT_NOTE: &str = "hexe-job-XXXXXX: the job's private folder, made when it starts";
@@ -1886,6 +1922,9 @@ impl RunConfirm {
         let optional = after.len();
         if p.masks_secrets() {
             after.push(SECRETS_NOTE.to_owned());
+        }
+        if p.bypasses_upstream() {
+            after.push(UPSTREAM_NOTE.to_owned());
         }
         let mut d = match self.question {
             Question::ScopeOverride => {
@@ -2694,6 +2733,28 @@ args = [\"smb\", \"{ip}\"]
             .contains(&SECRETS_NOTE.to_owned()));
         assert!(!p.redacted_command().contains("CANARY"));
         assert!(p.redacted_command().contains("Authorization: «redacted»"));
+    }
+
+    /// UPSTREAM-PROXY: a tool is a program of its own; while HEXE's own
+    /// requests go through a proxy the confirm says the tool's do not.
+    #[test]
+    fn the_confirm_says_that_the_tool_goes_direct() {
+        for bypasses in [false, true] {
+            let p =
+                prepared("http.ffuf.common", &AlwaysAllow, false).with_upstream_bypass(bypasses);
+            let (_, d) = ask(p, ToolId::Target);
+            let after = &d.code.as_ref().unwrap().after;
+            assert_eq!(after.contains(&UPSTREAM_NOTE.to_owned()), bypasses);
+        }
+        // A trusted one asks nothing: its toast says it.
+        match not_proxied(queued_toast("ffuf: common paths", "ffuf")) {
+            AppRequest::ToastFit { texts, level, .. } => {
+                assert_eq!(level, ToastLevel::Warn);
+                let t = crate::toast::first_fit(&texts, level, None, "shows it");
+                assert_eq!(t, "Queued ffuf: common paths · not proxied");
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

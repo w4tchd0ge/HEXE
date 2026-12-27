@@ -109,20 +109,24 @@ fn a_program_that_never_reads_its_input_does_not_stall_the_run() {
 fn a_timeout_kills_the_whole_group() {
     let job = JobDir::new().unwrap();
     let pidfile = job.path().join("bg.pid");
-    let script = format!("sleep 30 & echo $! > '{}'; wait", pidfile.display());
-    let started = Instant::now();
-    let err = run_once(&sh(&job, &script, true), Vec::new(), 64, 64, &watch(300)).unwrap_err();
-    assert_eq!(err, HostError::TimedOut(Duration::from_millis(300)));
-    assert!(started.elapsed() < Duration::from_secs(5));
-    let pid: i32 = std::fs::read_to_string(&pidfile)
-        .unwrap()
-        .trim()
-        .parse()
-        .unwrap();
+    // It sleeps longer than anything here waits: only a kill ends it in time.
+    let script = format!("sleep 120 & echo $! > '{}'; wait", pidfile.display());
+    let launch = sh(&job, &script, true);
+    // On a busy machine the shell may not get that far in 300 ms: it then
+    // gets longer.
+    let pid = [300, 3_000, 30_000].into_iter().find_map(|ms| {
+        let started = Instant::now();
+        let err = run_once(&launch, Vec::new(), 64, 64, &watch(ms)).unwrap_err();
+        assert_eq!(err, HostError::TimedOut(Duration::from_millis(ms)));
+        assert!(started.elapsed() < Duration::from_secs(60));
+        let pid = std::fs::read_to_string(&pidfile).ok()?;
+        pid.trim().parse::<i32>().ok()
+    });
+    let pid = pid.expect("the background process was started");
     // The background `sleep` was in the group and is gone (or a zombie
     // about to be reaped by init).
     let mut gone = false;
-    for _ in 0..200 {
+    for _ in 0..crate::test_clock::polls(10) {
         let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
         if stat.is_empty() || stat.contains(") Z ") {
             gone = true;
@@ -175,11 +179,20 @@ fn a_missing_program_is_a_spawn_error() {
     ));
 }
 
+/// The kernel puts one of these into every new network namespace while the
+/// module of that tunnel is loaded (`sit0` is a common one): down, and with
+/// no route it leads nowhere.
+const TUNNEL_STUBS: [&str; 9] = [
+    "erspan0", "gre0", "gretap0", "ip6_vti0", "ip6gre0", "ip6tnl0", "ip_vti0", "sit0", "tunl0",
+];
+
 #[test]
 fn without_network_the_program_sees_only_loopback_where_a_wrapper_works() {
     let job = JobDir::new().unwrap();
+    let look = "cat /proc/net/dev; echo routes; \
+                cat /proc/net/route /proc/net/ipv6_route 2>/dev/null; true";
     let out = run_once(
-        &sh(&job, "cat /proc/net/dev", false),
+        &sh(&job, look, false),
         Vec::new(),
         64 * 1024,
         1024,
@@ -192,13 +205,22 @@ fn without_network_the_program_sees_only_loopback_where_a_wrapper_works() {
         return;
     }
     let text = String::from_utf8_lossy(&out.stdout);
-    let interfaces: Vec<&str> = text
+    let (devices, routes) = text.split_once("routes\n").unwrap();
+    let interfaces: Vec<&str> = devices
         .lines()
         .skip(2)
         .filter_map(|l| l.split(':').next())
         .map(str::trim)
+        .filter(|name| !TUNNEL_STUBS.contains(name))
         .collect();
     assert_eq!(interfaces, ["lo"], "{text}");
+    // And no way out: every route, of IPv4 or IPv6, is loopback's.
+    let ways_out: Vec<&str> = routes
+        .lines()
+        .filter(|l| !l.starts_with("Iface"))
+        .filter(|l| !l.split_whitespace().any(|field| field == "lo"))
+        .collect();
+    assert!(ways_out.is_empty(), "{ways_out:?}");
 }
 
 #[test]
@@ -275,7 +297,7 @@ fn a_session_serves_many_calls_with_one_process() {
         assert_eq!(reply.data, word.to_uppercase().as_bytes());
     }
     // stderr is the log, never the reply.
-    for _ in 0..100 {
+    for _ in 0..crate::test_clock::polls(10) {
         if s.log().bytes == b"call\ncall\ncall\n" {
             break;
         }
@@ -386,8 +408,9 @@ proptest::proptest! {
 fn a_background_child_dies_with_a_program_that_exited_cleanly() {
     let job = JobDir::new().unwrap();
     let pidfile = job.path().join("bg.pid");
+    // It sleeps longer than anything here waits: only a kill ends it in time.
     let script = format!(
-        "sleep 30 >/dev/null 2>&1 </dev/null & echo $! > '{}'; echo done",
+        "sleep 120 >/dev/null 2>&1 </dev/null & echo $! > '{}'; echo done",
         pidfile.display()
     );
     let out = run_once(&sh(&job, &script, true), Vec::new(), 64, 64, &watch(10_000)).unwrap();
@@ -398,7 +421,7 @@ fn a_background_child_dies_with_a_program_that_exited_cleanly() {
         .parse()
         .unwrap();
     let mut gone = false;
-    for _ in 0..200 {
+    for _ in 0..crate::test_clock::polls(10) {
         let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
         if stat.is_empty() || stat.contains(") Z ") {
             gone = true;

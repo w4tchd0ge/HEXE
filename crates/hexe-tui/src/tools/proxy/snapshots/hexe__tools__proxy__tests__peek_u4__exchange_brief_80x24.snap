@@ -3,15 +3,15 @@ source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
 expression: screen
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response · 201 ─── raw  hex  render ─
+ Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note… 
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response · 201 ─── raw  hex  render ─
  POST /api/v1/cart HTTP/1.1             │  8 {"ok": true, "items": 3}          │
- Cookie: sid=c0ffee1234                 │  9 line 0                            │
- Content-Type: application/json         │ 10 line 1                            │
- +5 Host · User-Agent · Accept · Proxy-…│ 11 line 2                            │
- {"sku":"A-1001","qty":3,"coupon":"WELCO│ 12 line 3                            │
- ME10"}                                 │ 13 line 4                            █
-                                        │ 14 line 5                            █
+ Host: 127.0.0.1:9000                   │  9 line 0                            │
+ Cookie: sid=c0ffee1234                 │ 10 line 1                            │
+ Content-Type: application/json         │ 11 line 2                            │
+ +4 User-Agent · Accept · Proxy-Connect…│ 12 line 3                            │
+ {"sku":"A-1001","qty":3,"coupon":"WELCO│ 13 line 4                            █
+ ↪ ME10"}                               │ 14 line 5                            █
                                         │ 15 line 6                            █
                                         │ 16 line 7                            █
                                         │ 17 line 8                            │

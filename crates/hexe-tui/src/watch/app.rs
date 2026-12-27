@@ -10,6 +10,8 @@ use crate::toast::ToastLevel;
 impl AppState {
     /// Applies `[ui] tree_watch` (at start and on a reload).
     pub(crate) fn watch_configure(&mut self, on: bool) {
+        // `--fully-controlled` holds for the run, whatever the setting says.
+        let on = on || self.watch.controlled();
         if let Some(why) = self.watch.configure(on) {
             tracing::warn!(%why, "tree watch not started");
             self.toast(format!("Tree watch not started · {why}"), ToastLevel::Warn);
@@ -118,6 +120,7 @@ impl AppState {
                 id: action.id(),
                 source,
                 target,
+                agent: self.watch.agent,
             });
         }
     }
@@ -134,6 +137,7 @@ pub(crate) fn overlay_name(o: &Overlay) -> &'static str {
         Overlay::Walkthrough(_) => "walkthrough",
         Overlay::Terminal(_) => "terminal",
         Overlay::Colours(_) => "colours",
+        Overlay::Setup(_) => "setup",
         Overlay::Apprentice(_) => "apprentice",
         Overlay::Quick(_) => "quick-menu",
         Overlay::GoToId(_) => "go-to-id",
@@ -143,7 +147,9 @@ pub(crate) fn overlay_name(o: &Overlay) -> &'static str {
         Overlay::ScanParams(_) => "scan-params",
         Overlay::PortInUse(_) => "port-in-use",
         Overlay::Findings(_) => "findings-menu",
+        Overlay::Messages(_) => "messages",
         Overlay::Consent(_) => "consent",
+        Overlay::Field(_) => "text-field",
     }
 }
 

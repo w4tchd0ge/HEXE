@@ -11,11 +11,14 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::SystemTime;
 
+use serde_json::Value;
+
+use super::responses::{LinkResponse, LinkRules, RuleList, RulesError, Support};
 use super::{
     BackendStatus, BoxFuture, ClientState, DnsDetails, DnsQueryType, HttpDetails, HttpProtocol,
     IdGenerator, Interaction, InteractionBuffer, InteractionFilter, InteractionId, InteractionKind,
-    OastBackend, OastClient, OastError, Payload, PayloadOptions, SecretKey, ServerLocation,
-    SmtpDetails, SmtpProtocol,
+    OastBackend, OastClient, OastError, Payload, PayloadId, PayloadOptions, SecretKey,
+    ServerLocation, SmtpDetails, SmtpProtocol,
 };
 use crate::http::HttpMessage;
 
@@ -33,11 +36,15 @@ struct ServerState {
     /// Correlation ids whose client deregistered; hits on them are dropped,
     /// as a real server would.
     deregistered: HashSet<String>,
+    /// What links answer (K10), per correlation id.
+    rules: HashMap<String, RuleList>,
 }
 
 #[derive(Debug)]
 struct Shared {
     server: Option<ServerLocation>,
+    /// Links can have a response of their own.
+    responses: bool,
     state: Mutex<ServerState>,
 }
 
@@ -64,12 +71,29 @@ impl Default for MemoryBackend {
 impl MemoryBackend {
     /// A backend whose clients report `server` as their location.
     pub fn new(server: Option<ServerLocation>) -> Self {
+        Self::build(server, false)
+    }
+
+    /// As [`new`](Self::new), and what a link answers can be edited (K10).
+    pub fn with_responses(server: Option<ServerLocation>) -> Self {
+        Self::build(server, true)
+    }
+
+    fn build(server: Option<ServerLocation>, responses: bool) -> Self {
         Self {
             shared: Arc::new(Shared {
                 server,
+                responses,
                 state: Mutex::new(ServerState::default()),
             }),
         }
+    }
+
+    /// What payload `id`'s link answers instead of the default response.
+    pub fn response(&self, id: &PayloadId) -> Option<LinkResponse> {
+        let state = self.shared.lock();
+        let list = state.rules.get(id.correlation())?;
+        list.get(id.nonce()).ok().flatten()
     }
 
     /// The configured server location.
@@ -118,6 +142,7 @@ impl MemoryBackend {
             _ => payload.label(),
         };
         let mut interaction = Interaction {
+            no_server_time: false,
             id: id.clone(),
             kind,
             at: SystemTime::now(),
@@ -326,8 +351,60 @@ impl OastClient for MemoryClient {
             }
             let correlation = self.ids.correlation().as_str().to_owned();
             state.pending.remove(&correlation);
+            state.rules.remove(&correlation);
             state.deregistered.insert(correlation);
             Ok(())
+        })
+    }
+
+    fn link_rules(&self) -> Option<&dyn LinkRules> {
+        self.backend.shared.responses.then_some(self)
+    }
+}
+
+impl MemoryClient {
+    fn with_rules<T>(
+        &self,
+        f: impl FnOnce(&mut RuleList) -> Result<T, RulesError>,
+    ) -> Result<T, RulesError> {
+        let mut state = self.backend.shared.lock();
+        if let Some(error) = &state.outage {
+            return Err(RulesError::Passing(error.clone()));
+        }
+        let correlation = self.ids.correlation().as_str().to_owned();
+        f(state.rules.entry(correlation).or_default())
+    }
+}
+
+impl LinkRules for MemoryClient {
+    fn run(&self) -> String {
+        String::new()
+    }
+
+    fn support(&self) -> BoxFuture<'_, Result<Support, RulesError>> {
+        Box::pin(async { Ok(Support::Yes) })
+    }
+
+    fn read(&self) -> BoxFuture<'_, Result<RuleList, RulesError>> {
+        Box::pin(async move { self.with_rules(|list| Ok(list.clone())) })
+    }
+
+    fn replace<'a>(
+        &'a self,
+        version: u64,
+        rules: &'a [Value],
+    ) -> BoxFuture<'a, Result<RuleList, RulesError>> {
+        Box::pin(async move {
+            self.with_rules(|list| {
+                if list.version != version {
+                    return Err(RulesError::Changed);
+                }
+                *list = RuleList {
+                    version: version + 1,
+                    rules: rules.to_vec(),
+                };
+                Ok(list.clone())
+            })
         })
     }
 }
@@ -389,6 +466,36 @@ mod tests {
             client.generate_payload(Some(&"a".repeat(17)), opts()),
             Err(OastError::InvalidCustomData(_))
         ));
+    }
+
+    #[tokio::test]
+    async fn a_links_response_is_kept_per_client() {
+        let backend = MemoryBackend::with_responses(None);
+        let clients = [
+            backend.create_client().await.unwrap(),
+            backend.create_client().await.unwrap(),
+        ];
+        let [a, b] = clients
+            .each_ref()
+            .map(|c| c.generate_payload(None, opts()).unwrap().id().clone());
+        let rule = serde_json::json!({
+            "id": a.nonce(),
+            "match": { "payload_id": a.nonce() },
+            "response": LinkResponse::default(),
+        });
+        let rules = clients[0].link_rules().unwrap();
+        let list = rules.replace(0, &[rule]).await.unwrap();
+        assert_eq!(list.version, 1);
+        assert_eq!(rules.replace(0, &[]).await, Err(RulesError::Changed));
+        assert_eq!(backend.response(&a), Some(LinkResponse::default()));
+        assert_eq!(backend.response(&b), None);
+        let other = clients[1].link_rules().unwrap();
+        assert_eq!(other.read().await, Ok(RuleList::default()));
+        clients[0].deregister().await.unwrap();
+        assert_eq!(backend.response(&a), None);
+
+        let without = MemoryBackend::default().create_client().await.unwrap();
+        assert!(without.link_rules().is_none());
     }
 
     #[tokio::test]

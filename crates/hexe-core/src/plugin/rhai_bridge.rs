@@ -80,7 +80,7 @@
 //! the plugin and records a [`PluginFault`](super::PluginFault), so a runaway
 //! script never hangs the engine.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -443,12 +443,23 @@ impl Script {
         let mut scope = Scope::new();
         let out = engine
             .call_fn::<Dynamic>(&mut scope, &self.ast, name, args)
-            .map_err(|e| short_err(&e));
+            .map_err(|e| self.error_text(&e));
         let wrote = self.wrote.swap(false, Ordering::AcqRel);
         if self.store.take_dirty() || wrote {
             self.views_changed();
         }
         out
+    }
+
+    /// [`short_err`] without the plugin's secrets: a script's own `throw`
+    /// text ends up on tabs and in the log. Replaced before the text is cut
+    /// to its first line, so half of a secret is not left over.
+    fn error_text(&self, e: &rhai::EvalAltResult) -> String {
+        let settings = self.links().settings.clone();
+        match (e.unwrap_inner(), settings) {
+            (rhai::EvalAltResult::ErrorTerminated(..), _) | (_, None) => short_err(e),
+            (_, Some(held)) => first_line(&held.redact(e.to_string())),
+        }
     }
 
     /// Tells hexe every view of the script changed.
@@ -515,10 +526,43 @@ impl Default for Budget {
     }
 }
 
+/// What [`Budget::max_time`] is counted in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BudgetClock {
+    /// Time on the wall: for a call something waits for.
+    Wall,
+    /// Processor time of the calling thread (QA-2625): for a call on a
+    /// worker nothing waits for, where a busy machine must not turn a cheap
+    /// script into a fault. Wall time where there is no such clock.
+    ThreadCpu,
+}
+
+/// Processor time the calling thread has used, if the system counts it.
+fn thread_cpu() -> Option<Duration> {
+    #[cfg(unix)]
+    {
+        let t = rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
+        Some(Duration::new(
+            u64::try_from(t.tv_sec).ok()?,
+            u32::try_from(t.tv_nsec).ok()?,
+        ))
+    }
+    #[cfg(not(unix))]
+    None
+}
+
 /// Builds a fresh sandboxed engine for one hook call, with the time budget
-/// armed from `now`. Plugin scripts and hook scripts (P0.5) share it, and
-/// with it the helper functions of the script API ([`register_api`]).
+/// armed from `now`, on the wall clock. Plugin scripts and hook scripts
+/// (P0.5) share it, and with it the helper functions of the script API
+/// ([`register_api`]).
 pub(crate) fn sandboxed_engine(budget: Budget) -> Engine {
+    sandboxed_engine_on(budget, BudgetClock::Wall)
+}
+
+/// [`sandboxed_engine`] with the time budget counted on `clock`. With
+/// [`BudgetClock::ThreadCpu`] the call must run on the thread that built
+/// the engine.
+pub(crate) fn sandboxed_engine_on(budget: Budget, clock: BudgetClock) -> Engine {
     let mut engine = Engine::new();
     // Deny module loading (no `import` reaching the filesystem) and `eval`.
     engine.set_module_resolver(DummyModuleResolver::new());
@@ -540,14 +584,34 @@ pub(crate) fn sandboxed_engine(budget: Budget) -> Engine {
     // crossed. Returning Some(_) terminates the script (an Err to us).
     let start = Instant::now();
     let max_time = budget.max_time;
+    let cpu_start = match clock {
+        BudgetClock::Wall => None,
+        BudgetClock::ThreadCpu => thread_cpu(),
+    };
+    // Reading the thread's clock is a system call, too dear for every
+    // operation. A thread never uses more processor time than wall time
+    // passes, so the next look can wait until the rest could be used up.
+    let next_look = AtomicU64::new(as_nanos(max_time));
     engine.on_progress(move |_ops| {
-        if start.elapsed() > max_time {
-            Some(Dynamic::from("time budget exceeded"))
-        } else {
-            None
+        let wall = start.elapsed();
+        if as_nanos(wall) <= next_look.load(Ordering::Relaxed) {
+            return None;
         }
+        if let (Some(from), Some(now)) = (cpu_start, thread_cpu()) {
+            let left = max_time.saturating_sub(now.saturating_sub(from));
+            if !left.is_zero() {
+                next_look.store(as_nanos(wall.saturating_add(left)), Ordering::Relaxed);
+                return None;
+            }
+        }
+        Some(Dynamic::from("time budget exceeded"))
     });
     engine
+}
+
+/// `d` in whole nanoseconds, at most `u64::MAX`.
+fn as_nanos(d: Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
 }
 
 /// Calls a tool function with no script links or callbacks. The engine has
@@ -1056,8 +1120,13 @@ impl InsertionDetector for RhaiInsertionDetector {
 pub(crate) fn short_err(e: &rhai::EvalAltResult) -> String {
     match e.unwrap_inner() {
         rhai::EvalAltResult::ErrorTerminated(..) => "time budget exceeded".to_owned(),
-        _ => e.to_string().lines().next().unwrap_or("error").to_owned(),
+        _ => first_line(&e.to_string()),
     }
+}
+
+/// The first line of an error text.
+fn first_line(text: &str) -> String {
+    text.lines().next().unwrap_or("error").to_owned()
 }
 
 /// Lossy, size-capped UTF-8 view of raw bytes for the script.

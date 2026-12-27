@@ -127,6 +127,7 @@ impl AppState {
         if first_start && run.is_none() {
             self.question_after_statement();
         }
+        let ran = run.is_some();
         if let Some(run) = run {
             if let Some(Overlay::Walkthrough(_)) = &self.overlay {
                 // The palette / quit go over the app, not the walkthrough.
@@ -134,6 +135,8 @@ impl AppState {
             }
             self.apply(run);
         }
+        // Opened from "Your setup": that card comes back.
+        self.setup_child_closed(ran);
     }
 
     /// Re-themes the whole app to the card's preview (no write).

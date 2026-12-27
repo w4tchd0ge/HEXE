@@ -35,9 +35,10 @@ use tokio_util::sync::CancellationToken;
 
 use crate::apprentice::driver::run::{ModelBody, ModelTransport, TransportError};
 use crate::apprentice::driver::sse::{SseItem, SseParser};
-use crate::apprentice::driver::wire::{self, Assembler, CallArgs, CallName, Message};
+use crate::apprentice::driver::wire::{
+    self, Assembler, CallArgs, CallName, Message, SystemText, ToolText, UserText,
+};
 use crate::apprentice::role::Role;
-use crate::apprentice::tier::Tier;
 use crate::apprentice::tools::{
     self, AddTestScopeArgs, ApprenticeTools, ConstraintInput, ConstraintsReceipt, GoalInput,
     GoalsReceipt, SetConstraintsArgs, SetGoalsArgs, TestScopeReceipt, ToolError,
@@ -157,6 +158,8 @@ impl SeedStore {
     }
 
     /// Records goals into the exploration store, returning their assigned ids.
+    /// A model worded them, so they are proposals until the operator confirms
+    /// them ([`ExplorationStore::confirm_goal`]).
     /// A missing/unrecognised kind reads as qualitative (no quantitative target
     /// to meet); `target_count` defaults to 0 (the store floors it to 1).
     pub fn record_goals(&self, goals: &[GoalInput]) -> Vec<u64> {
@@ -173,7 +176,7 @@ impl SeedStore {
                     _ => GoalKind::Qualitative,
                 };
                 self.store
-                    .add_goal(g.text.trim(), kind, g.target_count.unwrap_or(0))
+                    .propose_goal(g.text.trim(), kind, g.target_count.unwrap_or(0))
                     .id
             })
             .collect()
@@ -259,11 +262,10 @@ impl SeedStore {
 /// read tools refuse (they are never advertised), so this facade can neither
 /// read nor send.
 ///
-/// It reports [`Role::Planner`] purely so the shared [`tools::call_tool`]
-/// dispatch admits the three planning tools (they are in
-/// [`tools::PLANNER_PLAN_TOOLS`]); the *only-three* confinement is enforced by
-/// [`run_decompose`], which advertises nothing else and refuses any other call
-/// before dispatch.
+/// The *only-three* confinement is enforced by [`run_decompose`], which
+/// advertises nothing else and refuses any other call before dispatch, and
+/// again by [`tools::call_setup_tool`]. The role it reports offers less
+/// (QA-3078) and is not consulted.
 #[derive(Debug)]
 pub struct DecomposeFacade {
     seed: Arc<SeedStore>,
@@ -411,7 +413,7 @@ pub struct DecomposeReport {
 /// decompose system prompt, **only** the three decompose tools advertised, and
 /// a hard [`DECOMPOSE_MAX_ROUNDS`] turn bound. Each round streams through the
 /// shared [`wire::Assembler`] and dispatches the model's tool calls through the
-/// shared [`tools::call_tool`]; a call to anything but the three decompose tools
+/// shared [`tools::call_setup_tool`]; a call to anything but the three decompose tools
 /// is refused before dispatch. Never panics on model output.
 pub async fn run_decompose<M: ModelTransport>(
     facade: &DecomposeFacade,
@@ -421,8 +423,8 @@ pub async fn run_decompose<M: ModelTransport>(
     max_rounds: u32,
     cancel: &CancellationToken,
 ) -> DecomposeReport {
-    let system = Message::System(decompose_system_prompt().to_string());
-    let user = Message::User(user_message(goal));
+    let system = Message::System(SystemText::fixed(decompose_system_prompt()));
+    let user = Message::User(UserText::operator(user_message(goal)));
     // The assistant tool-call echoes and tool results accumulated so far.
     let mut current: Vec<Message> = Vec::new();
     let max_rounds = max_rounds.max(1);
@@ -448,13 +450,14 @@ pub async fn run_decompose<M: ModelTransport>(
                 break;
             }
         };
-        let round_out = match read_round(transport, body, round, cancel).await {
+        let mut round_out = match read_round(transport, body, round, cancel).await {
             Ok(r) => r,
             Err(s) => {
                 stop = Some(s);
                 break;
             }
         };
+        round_out.make_ids_fresh(round, &messages);
         if round_out.calls.is_empty() {
             finished_clean = true;
             break;
@@ -469,7 +472,8 @@ pub async fn run_decompose<M: ModelTransport>(
                 cancelled = true;
                 break;
             }
-            let content = dispatch_call(facade, call).await;
+            let result = dispatch_call(facade, call).await;
+            let content = ToolText::framed(call.shown_name(), &result);
             current.push(Message::Tool {
                 call_id: call.id.clone(),
                 content,
@@ -571,10 +575,9 @@ async fn dispatch_call(facade: &DecomposeFacade, call: &wire::ToolCall) -> Strin
         }
         CallArgs::TooLarge => return refusal(&format!("{name}: arguments were too large")),
     };
-    // Dispatched through the shared path (the same one the MCP server uses).
-    match tools::call_tool(facade, Tier::ReadOnly, name, args).await {
+    match tools::call_setup_tool(facade, name, args).await {
         Ok(out) => bounded(&out),
-        // Unreachable: the name is one of the three the facade's role offers.
+        // Unreachable: the name was checked above.
         Err(tools::Unknown) => refusal(&format!("{name} is not available")),
     }
 }

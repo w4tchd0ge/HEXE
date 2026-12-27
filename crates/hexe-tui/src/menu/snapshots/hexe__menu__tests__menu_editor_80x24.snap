@@ -1,10 +1,11 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
+assertion_line: 928
 expression: app.screen()
 ---
  int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Rec┃  ↻   Cast request              Ctrl+Space █                               
-   ▶┃      Change method                 GET  ▸ █l      Cast Settings  Tab list 
+   ▶┃      Change method                 GET  ▸ █Cast Settings  + New  Tab list 
 ─ Re┃───────────────────────────────────────────█se ────────────────────────────
   1 ┃  ↦   Send to Recast                Ctrl+R █                               
   2 ┃  ↦   Send to Ritual                 Alt+I █                               
@@ -16,13 +17,13 @@ expression: app.screen()
     ┃      Add as evidence to…                  █                               
     ┃───────────────────────────────────────────█    No response yet            
     ┃  −   Cut                 nothing selected █s after you send the request   
-    ┃  □   Copy                nothing selected █                               
+    ┃  □   Copy                nothing selected │                               
     ┃  ▣   Paste                         Ctrl+V │                               
     ┃      Select all                    Ctrl+A │                               
     ┃      Expand selection        Ctrl+Shift+↑ │                               
     ┃  −   Delete line                          │                               
     ┃      Convert selection   nothing selected │                               
     ┃      Insert Oracle payload              ▸ │                               
-    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛                               
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 11 more ┛                               
  54 B │ / find                          │                                       
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

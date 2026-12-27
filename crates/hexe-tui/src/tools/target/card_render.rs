@@ -1069,12 +1069,13 @@ fn draw_preview(
     // One switch for both messages: the role's views, `brief` the glance.
     let glance = peek.view == peek::PeekView::Brief;
     let live = subject.and_then(|id| t.card.loaded_for(id));
-    let raw = |p: &Pane| !p.brief() && !p.decoded() && p.view() != peek::MsgView::Hex;
+    let raw = |p: &Pane| p.view() == peek::MsgView::Raw && !p.decoded();
     let request = live.map(|l| &l.request);
     let response = live.and_then(|l| l.response.as_ref());
     if live.is_some() {
         let hex = request.is_some_and(|p| p.view() == peek::MsgView::Hex);
         let decoded = response.is_some_and(Pane::decoded);
+        let pretty = request.is_some_and(Pane::pretty);
         peek.switch = vec![
             (ViewCmd::Brief, glance || request.is_some_and(Pane::brief)),
             (ViewCmd::Raw, !glance && request.is_none_or(raw) && !decoded),
@@ -1082,10 +1083,11 @@ fn draw_preview(
         // A narrow card keeps the response's size and time on the rule:
         // the further views are listed once one of them shows (their keys
         // and the role's nodes work all the same).
-        if rect.width >= PREVIEW_SWITCH_MIN || (!glance && (hex || decoded)) {
+        if rect.width >= PREVIEW_SWITCH_MIN || (!glance && (hex || decoded || pretty)) {
             if response.is_some() {
                 peek.switch.push((ViewCmd::Decoded, !glance && decoded));
             }
+            peek.switch.push((ViewCmd::Pretty, !glance && pretty));
             peek.switch.push((ViewCmd::Hex, !glance && hex));
         }
     }

@@ -558,7 +558,7 @@ async fn plan_into(inner: &Arc<Inner>) -> BrowserNotice {
 fn project_name(dir: &ProjectDir) -> String {
     let from_manifest = hexe_core::project::fsutil::read_bounded(
         &dir.manifest(),
-        hexe_core::project::manifest::MAX_MANIFEST,
+        hexe_core::project::manifest::MAX_MANIFEST_READ,
     )
     .ok()
     .and_then(|b| String::from_utf8(b).ok())
@@ -1081,7 +1081,7 @@ mod tests {
 
     /// Up to 3 s for `port` to stop listening.
     async fn closes(port: u16) -> bool {
-        for _ in 0..60 {
+        for _ in 0..crate::testkit::engine::polls(50) {
             if !listening(port).await {
                 return true;
             }

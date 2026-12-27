@@ -118,6 +118,7 @@ use crate::tools::{parse_nmap_xml_with, NmapLimits, NmapRun};
 
 mod ffuf;
 mod filed;
+mod fresh;
 mod jobs;
 mod remove;
 mod results;
@@ -2005,13 +2006,12 @@ fn absorb_assets(conn: &mut Connection) -> AssetsResult<LegacyAbsorb> {
 /// Creates `path` empty with mode 0600 if missing and tightens an existing
 /// file to 0600. A symlink or other non-file is refused.
 fn ensure_private_file(path: &Path) -> io::Result<()> {
-    if let Ok(m) = std::fs::symlink_metadata(path) {
-        if !m.file_type().is_file() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "not a regular file",
-            ));
-        }
+    // Its `-wal` and `-shm` too: SQLite writes through a link there.
+    if crate::project::fsutil::irregular_database_file(path).is_some() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
     }
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create(true).truncate(false);

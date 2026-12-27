@@ -2896,7 +2896,7 @@ arguments; `↑`/`↓` or a click picks one. `Quick (top 1000, versions)`
 `-sV -T4 --top-ports 1000` (the Tools form's nmap default; since §15.26 the names are `Quick (top 1000)`, `All TCP ports`, `Scripts + versions`, `UDP top 100 (root)`), `All TCP
 ports` `-p- -sV -T4`, `Default scripts` `-sC -sV`, `UDP top 100 (needs
 root)` `-sU --top-ports 100`. All are `active`. The command is `<nmap>
-<args> -oX - <targets>` (`-6` first for IPv6), `<nmap>` being the binary
+<args> -v --stats-every 2s -oX <file> <targets>` (`-6` first for IPv6), `<nmap>` being the binary
 found (`[tools.nmap] binary`, else PATH).
 
 **Run.** `Enter` (or `[ Review ]`) checks the targets and the scope

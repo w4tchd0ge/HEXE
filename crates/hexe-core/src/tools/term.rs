@@ -216,4 +216,45 @@ mod tests {
         assert_eq!(l.split_head(1), b"x");
         assert_eq!(l.finish(), b"yz");
     }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_text_never_panics_and_never_grows(
+            s in "([\\x00-\\x1f\\x1b\\[;0-9mKé]|\\PC){0,60}",
+        ) {
+            let out = strip_csi(&s);
+            proptest::prop_assert!(out.len() <= s.len());
+            if !s.contains('\u{1b}') {
+                proptest::prop_assert_eq!(&*out, s.as_str());
+            }
+            let _ = has_visible(s.as_bytes());
+        }
+
+        #[test]
+        fn a_line_never_holds_more_than_was_written(
+            ops in proptest::collection::vec(
+                (0u8..3, proptest::collection::vec(proptest::prelude::any::<u8>(), 0..16)),
+                0..40,
+            ),
+        ) {
+            let mut l = LineBuf::default();
+            let mut written = 0;
+            for (op, bytes) in ops {
+                match op {
+                    0 => l.carriage_return(),
+                    1 => {
+                        let _ = l.split_head(bytes.len());
+                    }
+                    _ => {
+                        written += bytes.len();
+                        l.extend(&bytes);
+                    }
+                }
+                proptest::prop_assert!(l.cur_len() <= written);
+                proptest::prop_assert!(l.visible().len() <= written);
+            }
+            let _ = l.finish();
+            proptest::prop_assert!(l.is_empty());
+        }
+    }
 }

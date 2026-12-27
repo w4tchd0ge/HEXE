@@ -151,6 +151,15 @@ pub struct Raw {
     pub rules_waiting: usize,
     /// User extensions loaded in HEXE's browser (BX-E).
     pub ext: usize,
+    /// An upstream proxy can be used; `true`: the last try failed.
+    pub upstream: Option<bool>,
+}
+
+/// The chip's action: Settings › Upstream proxy.
+pub(crate) fn open_upstream() -> Action {
+    Action::Settings(crate::action::SettingsCmd::GoSection(
+        crate::config::schema::SectionId::UpstreamProxy,
+    ))
 }
 
 /// What the bar draws, derived from the rings at the last sample.
@@ -181,6 +190,9 @@ pub struct Shown {
     /// User extensions loaded in HEXE's running browser (BX-E): the
     /// `ext n` chip.
     pub ext: usize,
+    /// The `via proxy` chip: an upstream proxy can be used; `true`: the
+    /// last try failed.
+    pub upstream: Option<bool>,
 }
 
 /// A fake reading source for tests (the bar under `cfg(test)` never reads
@@ -240,6 +252,7 @@ impl StatsBar {
             rules: raw.rules,
             rules_waiting: raw.rules_waiting,
             ext: raw.ext,
+            upstream: raw.upstream,
         };
         let changed = shown != self.shown;
         self.shown = shown;
@@ -308,11 +321,17 @@ pub fn set_local_offset(offset: Option<i32>) {
     let _ = LOCAL_OFFSET.set(offset);
 }
 
+#[cfg(test)]
+thread_local! {
+    /// What [`local_offset`] answers on this test thread (UTC unless pinned).
+    pub static TEST_OFFSET: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(Some(0)) };
+}
+
 /// The local UTC offset in seconds east, when known. Tests run on UTC.
 pub fn local_offset() -> Option<i32> {
     #[cfg(test)]
     {
-        Some(0)
+        TEST_OFFSET.get()
     }
     #[cfg(not(test))]
     {
@@ -437,6 +456,23 @@ fn entries(bar: &Bar, rows: u16, theme: &Theme) -> Vec<(&'static str, Vec<Form<'
             vec![F::line(
                 vec![Span::styled(words, Style::default().fg(theme.warn))],
                 Some(Action::Rules(crate::action::RulesCmd::Open)),
+                0,
+            )],
+        ));
+    }
+    // Requests leave through another machine: in `warn`, and in `danger`
+    // while that fails (nothing goes direct instead).
+    if let Some(failed) = s.upstream {
+        let (words, fg) = if failed {
+            ("proxy failed", theme.danger)
+        } else {
+            ("via proxy", theme.warn)
+        };
+        out.push((
+            "upstream",
+            vec![F::line(
+                vec![Span::styled(words, Style::default().fg(fg))],
+                Some(open_upstream()),
                 0,
             )],
         ));

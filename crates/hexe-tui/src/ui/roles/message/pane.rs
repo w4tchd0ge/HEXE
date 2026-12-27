@@ -2,7 +2,7 @@
 //! view shows (`docs/design/roles/message.md`). A tool hands it the stored
 //! message and, for the exchange verbs, an [`Exchange`]; the pane owns
 //! everything a viewer does with it: the 256 KiB view cut, the view
-//! (`brief`, `raw`, `decoded`, `hex`), the evidence marks, the caret, the
+//! (`brief`, `raw`, `decoded`, `pretty`, `hex`), the evidence marks, the caret, the
 //! selection and the mouse.
 //!
 //! Rule 2: the pane shows the stored bytes through an [`Editor`]; a view
@@ -24,7 +24,7 @@ use crate::editor::{
 use crate::engine::{EngineHandle, EngineNotice};
 use crate::toast::ToastLevel;
 use crate::tools::decoded::{self, DecodedPane};
-use crate::tools::peek::MsgView;
+use crate::tools::peek::{self, MsgView};
 use crate::tools::{AppRequest, ToolCx};
 
 use super::find::{Find, Meta, Subject};
@@ -32,6 +32,9 @@ use super::find::{Find, Meta, Subject};
 /// Message bytes over this are shown cut (a verb still takes the whole
 /// stored message).
 pub const VIEW_CAP: usize = 256 * 1024;
+
+/// The toast for `view.pretty` over bytes that are no HTTP message.
+const PRETTY_BYTES_TOAST: &str = "Pretty is for HTTP messages · raw or hex here";
 
 /// What a pane holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,6 +123,10 @@ impl Exchange {
             request: self.request.clone(),
             response: self.response.clone(),
             url,
+            https: self
+                .target
+                .as_ref()
+                .is_some_and(|t| t.scheme == hexe_core::net::Scheme::Https),
         })
     }
 
@@ -229,6 +236,15 @@ impl Pane {
         &self.find
     }
 
+    /// The field of the bottom bar with the keys, for the larger editor.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        if self.typing() {
+            self.find.text_field()
+        } else {
+            None
+        }
+    }
+
     /// True while a field of the bottom bar has the keys: the host's key
     /// context is a text field's ([`crate::keymap::Context::TextInput`]).
     pub fn typing(&self) -> bool {
@@ -255,7 +271,13 @@ impl Pane {
     /// shows (the decoded view's text, an edited message).
     fn hay(&self) -> bytes::Bytes {
         match &self.wire {
-            Some(wire) if self.cut().is_some() && !self.decoded() => wire.raw().clone(),
+            Some(wire)
+                if self.cut().is_some()
+                    && !self.decoded()
+                    && !self.editor.message().body_is_decoded() =>
+            {
+                wire.raw().clone()
+            }
             _ => self.editor.message().raw().clone(),
         }
     }
@@ -301,6 +323,7 @@ impl Pane {
         let brief_ok = self.kind == Kind::Http && !self.response();
         let view = match other.view {
             MsgView::Brief if !brief_ok => MsgView::Raw,
+            MsgView::Pretty if self.kind != Kind::Http => MsgView::Raw,
             v => v,
         };
         self.decoded_on = other.decoded_on && self.kind == Kind::Http && self.response();
@@ -390,7 +413,13 @@ impl Pane {
 
     /// True while the decoded view is on.
     pub fn decoded(&self) -> bool {
-        self.decoded_on && self.view != MsgView::Hex && self.kind == Kind::Http && self.response()
+        self.decoded_on && self.view == MsgView::Raw && self.kind == Kind::Http && self.response()
+    }
+
+    /// True while the pretty view is on (P-DE-8; a body that is no JSON or
+    /// XML document is drawn raw in it).
+    pub fn pretty(&self) -> bool {
+        self.view == MsgView::Pretty
     }
 
     /// The stored message's length when the viewer shows only its first
@@ -411,9 +440,14 @@ impl Pane {
                 crate::tools::proxy::columns::bytes(n as u64)
             ));
         }
+        let mark = if self.editor.pretty_shown() {
+            " · pretty view"
+        } else {
+            ""
+        };
         self.decoded
             .label(self.wire.as_ref())
-            .map(|l| format!("{l} · ≠ wire"))
+            .map(|l| format!("{l} · ≠ wire{mark}"))
     }
 
     /// Where the first mark starts when it lies past the bytes shown.
@@ -447,6 +481,14 @@ impl Pane {
                 "view.decoded",
                 item(ViewCmd::Decoded),
                 self.decoded(),
+            ));
+        }
+        if self.kind == Kind::Http {
+            v.push((
+                peek::PRETTY,
+                "view.pretty",
+                item(ViewCmd::Pretty),
+                self.pretty(),
             ));
         }
         v.push(("hex", "view.hex", item(ViewCmd::Hex), hex));
@@ -599,6 +641,15 @@ impl Pane {
                 self.decoded_on = false;
                 self.set_view(MsgView::Raw);
             }
+            ViewCmd::Pretty if self.kind != Kind::Http => {
+                cx.toast(PRETTY_BYTES_TOAST, ToastLevel::Info);
+            }
+            ViewCmd::Pretty => {
+                self.decoded_on = false;
+                self.set_view(self.view.ask(MsgView::Pretty));
+                let ed = self.loaded().then_some(&self.editor);
+                cx.toast(peek::pretty_toast(ed), ToastLevel::Info);
+            }
             ViewCmd::Hex => self.set_view(MsgView::Hex),
         }
     }
@@ -613,8 +664,10 @@ impl Pane {
             self.base
         };
         let mut opts = self.editor.options();
-        if opts.mode != mode {
+        let pretty = self.pretty();
+        if opts.mode != mode || opts.pretty != pretty {
             opts.mode = mode;
+            opts.pretty = pretty;
             self.editor.set_options(opts);
         }
         self.sync_decoded();
@@ -644,7 +697,9 @@ impl Pane {
     /// Brings the viewer in line with the decoded switch (hex shows the
     /// wire's bytes).
     fn sync_decoded(&mut self) {
-        self.decoded.set(self.decoded());
+        // The pretty view reads the document: its codings are undone too.
+        let document = self.pretty() && self.kind == Kind::Http && self.response();
+        self.decoded.set(self.decoded() || document);
         self.decoded.sync(
             self.wire.as_ref(),
             Some(&mut self.editor),
@@ -714,9 +769,6 @@ impl Pane {
 /// Caps a message to [`VIEW_CAP`] bytes for the viewer (sharing the
 /// stored buffer).
 fn cut(msg: &HttpMessage) -> HttpMessage {
-    if msg.len() <= VIEW_CAP {
-        return msg.clone();
-    }
     // A slice of the stored buffer: no copy of the shown 256 KiB.
-    HttpMessage::new(msg.kind(), msg.raw().slice(..VIEW_CAP))
+    msg.first_bytes(VIEW_CAP)
 }

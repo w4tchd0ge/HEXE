@@ -11,9 +11,13 @@ use hexe_core::history::MimeKind;
 
 use super::*;
 use crate::config::watch::ConfigEvent;
+use crate::hit::HitTarget;
 use crate::shell::glyphs::Glyphs;
+use crate::shell::quick_menu::{ShellCmd, ShellMode};
 use crate::theme::Depth;
-use crate::tools::proxy::lens_list::{self, Col};
+use crate::tools::proxy::lens_list::{
+    self, boundary_of, layout, Col, LensColumns, MARKER, PROXY_SET, WIDTH_MAX,
+};
 
 /// The brief's twenty requests (mocks 1–4), all to `127.0.0.1:9000`.
 pub(crate) fn mock_rows() -> Vec<HistorySummary> {
@@ -87,7 +91,7 @@ pub(crate) fn mock_rows() -> Vec<HistorySummary> {
         .collect()
 }
 
-fn facets_of(rows: &[HistorySummary]) -> hexe_core::history::HistoryFacets {
+pub(super) fn facets_of(rows: &[HistorySummary]) -> hexe_core::history::HistoryFacets {
     let mut b = FacetBuilder::new();
     for r in rows {
         b.push_summary(r);
@@ -120,6 +124,9 @@ fn mock_app(w: u16, h: u16) -> App {
     if w < crate::shell::levels::TWO_COLUMNS {
         app.keys("v").settle();
     }
+    // These cases are about the list and its line; the page beside them
+    // (§19) is `page_tests.rs`'s.
+    app.act(Action::History(HistoryAction::Places)).settle();
     app
 }
 
@@ -130,7 +137,7 @@ fn path_cells(app: &App) -> usize {
     // (Under the stats bar's row in the lens shell.)
     let header = screen
         .lines()
-        .find(|l| l.contains(" Path ") && l.contains("Status"))
+        .find(|l| l.contains("Path ") && l.contains("Status"))
         .unwrap_or_default()
         .to_owned();
     let chars: Vec<char> = header.chars().collect();
@@ -153,6 +160,12 @@ fn path_cells(app: &App) -> usize {
 #[test]
 fn path_gets_38_cells_clipped_and_40_whole_at_80_columns() {
     let mut app = mock_app(80, 24);
+    // Layout A: the size bar is off until it is asked for, and Path has
+    // its five cells and the gap; UTC stays away at 80.
+    let screen = app.screen();
+    assert!(!screen.contains("UTC"), "{screen}");
+    assert!(path_cells(&app) > 38, "{screen}");
+    app.act(Action::History(HistoryAction::SizeBar)).settle();
     let screen = app.screen();
     assert_eq!(path_cells(&app), 38, "{screen}");
     assert!(screen.contains('▀'), "minimap on a clipped list:\n{screen}");
@@ -219,7 +232,10 @@ fn the_closed_list_holds_20_rows_at_80x24() {
 fn at_160_columns_no_drawn_column_is_constant() {
     let app = mock_app(160, 45);
     let screen = app.screen();
-    assert!(path_cells(&app) >= 32, "{screen}");
+    assert!(
+        path_cells(&app) >= usize::from(lens_list::PATH_MIN),
+        "{screen}"
+    );
     // The host is never a column (UX-02-04: its crumb may give way).
     assert!(screen.matches("127.0.0.1:9000").count() <= 1, "{screen}");
     let all = mock_rows();
@@ -232,6 +248,7 @@ fn at_160_columns_no_drawn_column_is_constant() {
         // U5: at 160 the list is the three-column form's 62 cells.
         crate::shell::levels::LIST_THREE,
         20,
+        true,
         &app.state.theme,
     );
     for (c, _) in &plan.cols {
@@ -267,6 +284,7 @@ fn lens_traffic_snapshots() {
 #[test]
 fn plain_glyphs_draw_hashes_and_no_minimap() {
     let mut app = mock_app(80, 24);
+    app.act(Action::History(HistoryAction::SizeBar)).settle();
     app.plain_glyphs();
     let screen = app.screen();
     assert!(!screen.contains('▀') && !screen.contains('█'), "{screen}");
@@ -427,7 +445,8 @@ fn a_second_host_unfolds_at_once_without_a_filter() {
 /// opens the crumb menu, whose Show row draws the column again.
 #[test]
 fn mouse_on_rows_headers_and_crumbs() {
-    let mut app = mock_app(80, 24);
+    // At 80 the crumb gives way to the chips' counts (§19).
+    let mut app = mock_app(99, 24);
     let (x, y) = app.find_text("/api/v1/export");
     app.click(x, y).settle();
     let row = app
@@ -492,16 +511,16 @@ fn the_column_toggle_shows_extras() {
         .screen()
         .lines()
         .nth(app.below_bar(2))
-        .is_some_and(|l| l.contains("UTC")));
+        .is_some_and(|l| l.contains("TLS")));
     app.act(Action::History(HistoryAction::ToggleColumn(
-        HistoryColumn::Time,
+        HistoryColumn::Tls,
     )))
     .settle();
     assert!(
         app.screen()
             .lines()
             .nth(app.below_bar(2))
-            .is_some_and(|l| l.contains("UTC")),
+            .is_some_and(|l| l.contains("TLS")),
         "{}",
         app.screen()
     );
@@ -512,6 +531,104 @@ fn the_column_toggle_shows_extras() {
         screen.contains("Size") || screen.contains("Type"),
         "{screen}"
     );
+}
+
+/// P-DE-15: the list says when each request was sent, so a burst reads as
+/// one; the column goes first when room is short.
+#[test]
+fn the_list_shows_the_time_of_each_request() {
+    let head = |w: u16| {
+        let app = mock_app(w, 45);
+        app.screen()
+            .lines()
+            .nth(app.below_bar(2))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert!(head(99).contains("UTC"), "{}", head(99));
+    assert!(!head(60).contains("UTC"), "{}", head(60));
+}
+
+/// P-DE-14: a set width is kept as text, read back, and gives way only
+/// when Path would have no room; broken parts are left out.
+#[test]
+fn column_widths_are_set_kept_and_give_way() {
+    let host = Col::Hist(HistoryColumn::Host);
+    let path = Col::Hist(HistoryColumn::Url);
+    let core = PROXY_SET.core;
+    let mut lc = LensColumns::default();
+    assert_eq!(lc.to_text(), None);
+    lc.resize(HistoryColumn::Host, 24);
+    assert_eq!(lc.to_text().as_deref(), Some("host 40"));
+    let of = |lc: &LensColumns, w: u16, c: Col| {
+        layout(lc, w, 3, core, &[])
+            .into_iter()
+            .find(|(x, _)| *x == c)
+            .map(|(_, w)| w)
+            .unwrap_or_default()
+    };
+    assert_eq!(of(&lc, 120, host), 40);
+    // Narrow: the set width gives way, the row still fits.
+    for w in [20u16, 40, 50, 60, 80] {
+        let cols = layout(&lc, w, 3, core, &[]);
+        let gaps = u16::try_from(cols.len()).unwrap() - 1;
+        let sum: u16 = cols.iter().map(|(_, w)| *w).sum();
+        if w >= 40 {
+            assert_eq!(MARKER + gaps + sum, w, "{cols:?}");
+            assert!(of(&lc, w, path) >= 8, "{cols:?}");
+        }
+    }
+    let mut back = LensColumns::default();
+    back.apply_text("host 40, path 9, nope 3, title x, status 9999, , host");
+    assert_eq!(back.widths.get(&HistoryColumn::Host), Some(&40));
+    assert_eq!(back.widths.get(&HistoryColumn::Status), Some(&WIDTH_MAX));
+    assert_eq!(back.widths.len(), 2);
+    let mut other = LensColumns::default();
+    other.restore(&back.snapshot());
+    assert_eq!(other.widths, back.widths);
+    // Back at the default: nothing to keep.
+    lc.resize(HistoryColumn::Host, -24);
+    assert_eq!(lc.to_text(), None);
+    // `#` and Path have no width of their own.
+    assert_eq!(boundary_of(HistoryColumn::Url), None);
+    lc.resize(HistoryColumn::Id, 5);
+    assert!(lc.widths.is_empty());
+}
+
+/// P-DE-14 in the app: dragging a heading's edge sizes the column and
+/// queues it for the config; Resize panes does the same by keyboard.
+#[test]
+fn a_heading_edge_drags_and_the_width_is_saved() {
+    let mut app = mock_app(99, 45);
+    let method = boundary_of(HistoryColumn::Method).unwrap();
+    let edge = |app: &App| {
+        app.find(|t| matches!(t, HitTarget::PaneGutter { boundary, .. } if *boundary == method))
+    };
+    let from = edge(&app);
+    assert_eq!(app.buffer()[from].symbol(), "│");
+    app.press(from.0, from.1);
+    app.drag(from, (from.0 + 5, from.1));
+    app.release(from.0 + 5, from.1);
+    app.settle();
+    assert_eq!(edge(&app), (from.0 + 5, from.1));
+    let saved = |app: &App| {
+        let tool = app.state.active_tool().expect("Traffic");
+        tool.resizable().saved_columns().flatten()
+    };
+    assert_eq!(saved(&app).as_deref(), Some("method 11"));
+    let edits = app.state.tool_layout_edits(app.state.active);
+    assert!(format!("{edits:?}").contains("columns"), "{edits:?}");
+    app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+    for _ in 0..20 {
+        if matches!(app.state.mode, Some(ShellMode::Resize { boundary, .. }) if boundary == method)
+        {
+            break;
+        }
+        app.act(Action::Shell(ShellCmd::ResizeNext)).settle();
+    }
+    app.act(Action::Shell(ShellCmd::ResizeReset)).settle();
+    assert_eq!(edge(&app), from);
+    assert_eq!(saved(&app), None);
 }
 
 // ---- performance and hostile content ---------------------------------------
@@ -581,11 +698,12 @@ fn the_80_column_line_keeps_static_scope() {
         .trim_end()
         .to_owned();
     // UX-02-04: the crumb gives way before any chip; the status chips are
-    // kept beside `static scope`.
-    assert_eq!(
-        first, " Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows",
-        "{screen}"
-    );
+    // kept beside `static scope` (§19: with their counts where they fit).
+    assert!(first.starts_with(" Traffic ▾ proxy ▾"), "{screen}");
+    assert!(!first.contains("127.0.0.1:9000"), "{screen}");
+    let at = |w: &str| first.rfind(w).unwrap_or_else(|| panic!("{w}: {first}"));
+    let places = ["2xx", "3xx", "4xx", "5xx", "static", "scope", "20"].map(at);
+    assert!(places.is_sorted(), "{first}");
 }
 
 /// U5 review, mock 1: over the 62-cell list (160×45, the rail beside it)
@@ -598,7 +716,7 @@ fn the_62_cell_list_keeps_static_scope_and_flows() {
     let first = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
     let list: String = first.split('│').nth(1).unwrap_or_default().to_owned();
     assert_eq!(columns::cells(&list), 62, "{first}");
-    assert!(list.contains("static scope"), "{list}");
+    assert!(list.contains("static") && list.contains("scope"), "{list}");
     assert!(list.trim_end().ends_with("20 flows"), "{list}");
     // UX-02-04: the status chips are controls; the crumb goes first.
     for chip in ["2xx", "3xx", "4xx", "5xx"] {
@@ -621,7 +739,7 @@ fn only_set_filters_beyond_static_scope_are_chips() {
             .to_owned()
     };
     let line = first(&app);
-    assert!(line.contains("5xx  static scope"), "{line}");
+    assert!(line.contains("5xx") && line.contains("static"), "{line}");
     assert!(
         !line.contains("mime:") && !line.contains("params"),
         "{line}"
@@ -631,7 +749,7 @@ fn only_set_filters_beyond_static_scope_are_chips() {
     )))
     .settle();
     // An active chip is named by a glyph in every colour mode (UX-02-04).
-    assert!(first(&app).contains("scope ● params"), "{}", first(&app));
+    assert!(first(&app).contains("● params"), "{}", first(&app));
     app.act(Action::History(HistoryAction::Filter(
         FilterToggle::MimeNext,
     )))
@@ -829,4 +947,65 @@ fn every_sortable_header_sorts_on_a_click_including_type() {
         }
         let _ = &mut app;
     }
+}
+
+/// TRAFFICVIEW-10: a column Path squeezed below its set width narrows at
+/// the first cell, by drag and by key.
+#[test]
+fn a_squeezed_column_narrows_from_what_is_drawn() {
+    let host = HistoryColumn::Host;
+    let mut lc = LensColumns::default();
+    lc.resize(host, 24);
+    lc.note_drawn(host, 20);
+    // A drag starts from its snapshot.
+    let start = lc.snapshot();
+    lc.restore(&start);
+    lc.resize(host, -1);
+    assert_eq!(lc.widths.get(&host), Some(&19));
+    lc.note_drawn(host, 19);
+    lc.resize(host, -1);
+    assert_eq!(lc.widths.get(&host), Some(&18));
+    // Set wide, squeezed to just the default width.
+    lc.widths.insert(host, 24);
+    lc.note_drawn(host, 16);
+    let start = lc.snapshot();
+    lc.restore(&start);
+    lc.resize(host, -1);
+    assert_eq!(lc.widths.get(&host), Some(&15));
+}
+
+/// TRAFFICR2-1: the same for a column that was never sized; restoring its
+/// snapshot sets no width.
+#[test]
+fn a_squeezed_column_of_default_width_narrows_at_the_first_cell() {
+    let host = HistoryColumn::Host;
+    let mut lc = LensColumns::default();
+    lc.note_drawn(host, 10);
+    let start = lc.snapshot();
+    lc.restore(&start);
+    assert_eq!(lc.to_text(), None);
+    lc.resize(host, -1);
+    assert_eq!(lc.widths.get(&host), Some(&9));
+}
+
+/// TRAFFICVIEW-8: "turn" on a column's edge leaves the panes as they are.
+#[test]
+fn turning_a_column_edge_changes_no_pane() {
+    let mut app = mock_app(80, 24);
+    app.keys("v").settle();
+    let split = |app: &App| {
+        app.state
+            .active_tool()
+            .map(|t| t.resizable().split_persist())
+    };
+    let before = split(&app);
+    app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+    assert!(
+        matches!(app.state.mode, Some(ShellMode::Resize { boundary, .. })
+            if boundary >= crate::tools::COLUMN_BOUNDARY),
+        "{:?}",
+        app.state.mode
+    );
+    app.act(Action::Shell(ShellCmd::ResizeTurn)).settle();
+    assert_eq!(split(&app), before);
 }

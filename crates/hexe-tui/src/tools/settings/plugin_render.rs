@@ -308,7 +308,7 @@ pub fn row_spans(
             let fill = usize::from(cells).saturating_sub(n + 1);
             spans.push(Span::styled("[", base.fg(theme.accent)));
             spans.push(Span::styled("•".repeat(caret), base.fg(theme.text)));
-            spans.push(Span::styled("▏", base.fg(theme.accent)));
+            spans.push(Span::styled(super::render::CARET, base.fg(theme.accent)));
             spans.push(Span::styled(
                 format!("{}{}", "•".repeat(n - caret), " ".repeat(fill)),
                 base.fg(theme.text),

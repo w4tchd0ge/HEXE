@@ -137,7 +137,12 @@ pub fn pane(
             break;
         }
         let pieces = layout_row(row, content.width, label_w);
-        let lines = pieces.iter().map(|p| p.line).max().unwrap_or(0) + 1;
+        let field = row
+            .input
+            .as_ref()
+            .map(|_| field_at(&pieces, content.width, label_w));
+        let last = pieces.iter().map(|p| p.line).max().unwrap_or(0);
+        let lines = last.max(field.map_or(0, |(l, _)| l)) + 1;
         let lines = lines.min(content.bottom() - y);
         let r = Rect::new(content.x, y, content.width, lines);
         draw_row(
@@ -151,7 +156,34 @@ pub fn pane(
             hits,
             theme,
         );
+        if let (Some(input), Some((line, x))) = (&row.input, field) {
+            if line < r.height {
+                let at = Rect::new(r.x + x, r.y + line, r.width.saturating_sub(x), 1);
+                let base = Style::default()
+                    .fg(theme.text)
+                    .add_modifier(Modifier::UNDERLINED);
+                let lead = Span::raw("");
+                crate::line_input::render_row(input, lead, "", at, base, cx.focused, theme, frame);
+            }
+        }
         y = y.saturating_add(lines);
+    }
+}
+
+/// Fewest cells a value's field gets beside its name.
+const FIELD_MIN: u16 = 16;
+
+/// Where the field of a value edited in its row goes: after the row's
+/// pieces, on the next line when too little room is left there.
+fn field_at(pieces: &[Piece], w: u16, label_w: u16) -> (u16, u16) {
+    let x0 = (2 + label_w + 1).min(w.saturating_sub(1));
+    let (line, x) = pieces
+        .last()
+        .map_or((0, x0), |p| (p.line, p.x.saturating_add(width(&p.text))));
+    if x.saturating_add(FIELD_MIN) <= w {
+        (line, x)
+    } else {
+        (line + 1, x0)
     }
 }
 
@@ -178,7 +210,8 @@ fn layout_row(row: &Row, w: u16, label_w: u16) -> Vec<Piece> {
     let mut out = Vec::new();
     let (mut x, mut line) = (x0, 0u16);
     'cells: for (ci, c) in row.cells.iter().enumerate() {
-        if c.action.is_some() {
+        // A button is one word: it goes to the next line whole.
+        if c.action.is_some() || c.tone == Tone::Button {
             let cw = width(&c.text);
             if x + cw > w && x > x0 {
                 line += 1;
@@ -313,7 +346,7 @@ fn draw_row(
             }
         }
     }
-    if under_cursor {
+    if under_cursor && row.input.is_none() {
         // The cursor row reads as a selected row (one cue: the pane rule
         // already says the pane has focus).
         buf.set_style(r, theme.on_selection(Style::default()));

@@ -11,7 +11,7 @@ use hexe_core::cert::CertAuthority;
 use hexe_core::http::HttpMessage;
 use hexe_core::intercept::{
     Field, InterceptAction, InterceptConfig, InterceptController, InterceptHandle, InterceptId,
-    InterceptKind, InterceptRule, InterceptRules, InterceptSummary, MatchOp,
+    InterceptKind, InterceptRule, InterceptRules, InterceptSummary, MatchOp, PassRule,
 };
 use hexe_core::net::h1::{self, BodyReader};
 use hexe_core::net::io::{BoxIo, BufConn};
@@ -1059,5 +1059,267 @@ async fn pipelined_bytes_past_the_head_limit_while_parked_do_not_hang() {
     );
     assert_eq!(r.resolved().await, (item.id, InterceptAction::Forwarded));
     writer.abort();
+    r.proxy.shutdown().await;
+}
+
+// ---- kinds and pass rules (Held, layout C) -----------------------------------------------
+
+#[tokio::test]
+async fn a_pass_rule_lets_its_kind_through_and_releases_nothing() {
+    let mut r = rig(on(), false).await;
+    let p = r.port();
+    let mut held = send(r.addr(), &get(p, "/api/orders/7")).await;
+    let first = r.queued().await;
+    assert_eq!(first.request_kind.path, "/api/orders/*");
+    assert_eq!(first.request_kind.origin, format!("http://127.0.0.1:{p}"));
+
+    let id = r
+        .handle
+        .add_pass(PassRule::Kind(first.request_kind.clone()))
+        .unwrap();
+    // The same rule again is the same rule.
+    let again = PassRule::Kind(first.request_kind.clone());
+    assert_eq!(r.handle.add_pass(again).unwrap(), id);
+    // What waits still waits; the next of its kind does not stop.
+    assert!(r.handle.get(first.id).is_some());
+    let mut c = send(r.addr(), &get(p, "/api/orders/8")).await;
+    let body = read_response(&mut c, b"GET").await;
+    assert_eq!(body.body(), origin_get(p, "/api/orders/8"));
+    assert_eq!(r.origin.seen(), [origin_get(p, "/api/orders/8")]);
+    let passes = r.handle.passes();
+    assert_eq!((passes.len(), passes[0].passed), (1, 1));
+
+    // Another kind stops, and so does this one once the rule is taken back.
+    let _other = send(r.addr(), &get(p, "/api/cart")).await;
+    assert_eq!(r.queued().await.request_kind.path, "/api/cart");
+    assert!(r.handle.remove_pass(id));
+    assert!(!r.handle.remove_pass(id));
+    let _back = send(r.addr(), &get(p, "/api/orders/9")).await;
+    assert_eq!(r.queued().await.request_kind, first.request_kind);
+
+    r.handle.forward(first.id, None).unwrap();
+    assert!(read_response(&mut held, b"GET").await.is_ok_status());
+    r.proxy.shutdown().await;
+}
+
+/// `HttpMessage` helper of these tests.
+trait IsOk {
+    fn is_ok_status(&self) -> bool;
+}
+
+impl IsOk for HttpMessage {
+    fn is_ok_status(&self) -> bool {
+        self.status_code() == Some(200)
+    }
+}
+
+#[tokio::test]
+async fn a_passing_kind_does_not_stop_on_its_way_back_either() {
+    let config = InterceptConfig {
+        responses: true,
+        ..on()
+    };
+    let mut r = rig(config, false).await;
+    let mut c = send(r.addr(), &get(r.port(), "/a")).await;
+    let item = r.queued().await;
+    let rule = PassRule::Kind(item.request_kind.clone());
+    r.handle.add_pass(rule).unwrap();
+    r.handle.forward(item.id, None).unwrap();
+    assert!(read_response(&mut c, b"GET").await.is_ok_status());
+    assert!(r.handle.pending().is_empty());
+    r.proxy.shutdown().await;
+}
+
+#[tokio::test]
+async fn only_known_kinds_stop_when_new_ones_pass() {
+    let mut r = rig(on(), false).await;
+    let p = r.port();
+    let mut c = send(r.addr(), &get(p, "/known")).await;
+    let item = r.queued().await;
+    r.handle.forward(item.id, None).unwrap();
+    read_response(&mut c, b"GET").await;
+
+    assert!(r.handle.stops_new());
+    r.handle.set_stops_new(false);
+    let mut c = send(r.addr(), &get(p, "/new")).await;
+    assert!(read_response(&mut c, b"GET").await.is_ok_status());
+    assert_eq!(r.handle.passed_new(), 1);
+    let _held = send(r.addr(), &get(p, "/known")).await;
+    assert_eq!(r.queued().await.request_kind.path, "/known");
+    // The chooser's tick on the new kind.
+    let new = r.handle.seen_kinds();
+    let new = new.iter().find(|s| s.kind.path == "/new").unwrap();
+    assert!(!new.stops);
+    r.handle.stop_kind(new.kind.clone());
+    let _held = send(r.addr(), &get(p, "/new")).await;
+    assert_eq!(r.queued().await.request_kind.path, "/new");
+    r.proxy.shutdown().await;
+}
+
+/// A kind whose message still waits is one the user knows, also when a
+/// flood of others pushed it out of the kinds seen lately.
+#[tokio::test]
+async fn a_queued_kind_keeps_stopping_when_new_ones_pass() {
+    let mut r = rig(on(), false).await;
+    let p = r.port();
+    let _held = send(r.addr(), &get(p, "/waits")).await;
+    let waits = r.queued().await;
+    let all = PassRule::Origin(waits.request_kind.origin.clone());
+    let all = r.handle.add_pass(all).unwrap();
+    for i in 0..210 {
+        let mut c = send(r.addr(), &get(p, &format!("/k{i}x"))).await;
+        read_response(&mut c, b"GET").await;
+    }
+    let seen = r.handle.seen_kinds();
+    assert!(seen.iter().all(|s| s.kind != waits.request_kind));
+    assert!(r.handle.remove_pass(all));
+    r.handle.set_stops_new(false);
+    let _again = send(r.addr(), &get(p, "/waits")).await;
+    assert_eq!(r.queued().await.request_kind, waits.request_kind);
+    r.proxy.shutdown().await;
+}
+
+#[tokio::test]
+async fn kinds_are_counted_with_intercept_off_and_static_files_apart() {
+    let mut r = rig(InterceptConfig::default(), false).await;
+    let p = r.port();
+    for path in ["/a/1", "/a/2", "/app.js", "/b"] {
+        let mut c = send(r.addr(), &get(p, path)).await;
+        read_response(&mut c, b"GET").await;
+    }
+    let seen: Vec<(String, u64)> = r
+        .handle
+        .seen_kinds()
+        .into_iter()
+        .map(|s| (s.kind.path, s.count))
+        .collect();
+    assert_eq!(seen, [("/b".to_owned(), 1), ("/a/*".to_owned(), 2)]);
+    assert_eq!(r.handle.passed_by_rules(), 1);
+
+    // Static files stop when the user says so.
+    assert!(r.handle.static_files_pass());
+    r.handle.set_static_files_pass(false).unwrap();
+    assert!(!r.handle.static_files_pass());
+    r.handle.set_enabled(true);
+    let _held = send(r.addr(), &get(p, "/app.js")).await;
+    assert_eq!(r.queued().await.request_kind.path, "/app.js");
+    r.handle.set_static_files_pass(true).unwrap();
+    assert_eq!(r.handle.rules(), InterceptRules::default());
+    r.proxy.shutdown().await;
+}
+
+// ---- the response to one request ---------------------------------------------------------
+
+#[tokio::test]
+async fn one_requests_response_stops_with_its_request_beside_it() {
+    let mut r = rig(on(), false).await;
+    let p = r.port();
+    let mut c = send(r.addr(), &get(p, "/price/1")).await;
+    let req = r.queued().await;
+    assert_eq!(
+        r.handle.request_of(req.id),
+        None,
+        "a request answers nothing"
+    );
+    let edited = format!("GET /price/2 HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nX: 1\r\n\r\n");
+    let edit = HttpMessage::request(edited.clone().into_bytes());
+    r.handle.forward_with(req.id, Some(edit), true).unwrap();
+    // Responses do not stop in general; this one does.
+    assert!(!r.handle.intercepts_responses());
+    let resp = r.queued().await;
+    assert_eq!(resp.kind, InterceptKind::Response);
+    assert_eq!(resp.exchange_id, req.exchange_id);
+    // It takes the request's place: its kind as held, its wait.
+    assert_eq!(resp.request_kind, req.request_kind);
+    assert_eq!(resp.since, req.since);
+    assert!(resp.queued_at >= req.queued_at);
+    let sent = r.handle.request_of(resp.id).unwrap();
+    assert_eq!(sent.as_bytes(), edited.as_bytes(), "as it was sent");
+    let parked = r.handle.get(resp.id).unwrap();
+    r.handle.forward(resp.id, None).unwrap();
+    let got = read_response(&mut c, b"GET").await;
+    assert_eq!(got.as_bytes(), parked.as_bytes());
+
+    // Only that one: the next on the same connection goes through.
+    c.write_all(get(p, "/price/3").as_bytes()).await.unwrap();
+    let next = r.queued().await;
+    r.handle.forward(next.id, None).unwrap();
+    assert!(read_response(&mut c, b"GET").await.is_ok_status());
+    r.proxy.shutdown().await;
+}
+
+/// The user asked for this response, so a rule added meanwhile does not
+/// swallow it.
+#[tokio::test]
+async fn a_marked_response_stops_although_its_kind_passes_now() {
+    let mut r = rig(on(), false).await;
+    let _c = send(r.addr(), &get(r.port(), "/a")).await;
+    let req = r.queued().await;
+    let rule = PassRule::Origin(req.request_kind.origin.clone());
+    r.handle.add_pass(rule).unwrap();
+    r.handle.forward_with(req.id, None, true).unwrap();
+    assert_eq!(r.queued().await.kind, InterceptKind::Response);
+    r.proxy.shutdown().await;
+}
+
+/// Marked, but intercept went off before it came: nothing holds the client.
+#[tokio::test]
+async fn intercept_off_takes_the_mark_on_a_response_back() {
+    let mut r = rig(on(), false).await;
+    let mut c = send(r.addr(), &get(r.port(), "/a")).await;
+    let req = r.queued().await;
+    r.handle.forward_with(req.id, None, true).unwrap();
+    r.handle.set_enabled(false);
+    // It either was not there yet (and passes) or was parked and released.
+    assert!(read_response(&mut c, b"GET").await.is_ok_status());
+    assert!(r.handle.pending().is_empty());
+    // On again: the old mark is gone.
+    r.handle.set_enabled(true);
+    let mut c = send(r.addr(), &get(r.port(), "/b")).await;
+    let req = r.queued().await;
+    r.handle.forward(req.id, None).unwrap();
+    assert!(read_response(&mut c, b"GET").await.is_ok_status());
+    r.proxy.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_client_that_leaves_a_marked_response_leaves_no_row() {
+    let mut r = rig(on(), false).await;
+    let c = send(r.addr(), &get(r.port(), "/a")).await;
+    let req = r.queued().await;
+    r.handle.forward_with(req.id, None, true).unwrap();
+    let resp = r.queued().await;
+    drop(c);
+    loop {
+        let (id, action) = r.resolved().await;
+        if id == resp.id {
+            assert_eq!(action, InterceptAction::ClientGone);
+            break;
+        }
+    }
+    assert!(r.handle.pending().is_empty());
+    assert_eq!(r.handle.request_of(resp.id), None);
+    r.proxy.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_marked_response_times_out_like_any_other() {
+    let config = InterceptConfig {
+        timeout: Some(Duration::from_millis(200)),
+        ..on()
+    };
+    let mut r = rig(config, false).await;
+    let mut c = send(r.addr(), &get(r.port(), "/a")).await;
+    let req = r.queued().await;
+    r.handle.forward_with(req.id, None, true).unwrap();
+    let resp = r.queued().await;
+    assert!(read_response(&mut c, b"GET").await.is_ok_status());
+    loop {
+        let (id, action) = r.resolved().await;
+        if id == resp.id {
+            assert_eq!(action, InterceptAction::TimedOut);
+            break;
+        }
+    }
     r.proxy.shutdown().await;
 }

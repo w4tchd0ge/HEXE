@@ -183,7 +183,8 @@ pub enum WsDecision {
 /// Callbacks the proxy invokes on every exchange. All defaults pass through.
 ///
 /// Hooks are skipped for bodies that exceed the in-memory limit (they are
-/// streamed, not buffered); the emitted exchange is flagged truncated.
+/// streamed, not buffered); the emitted exchange is flagged truncated. For a
+/// response [`Self::on_response_streamed`] is called instead.
 ///
 /// A pending `on_request`/`on_response` future is dropped (cancelled) if the
 /// client disconnects or resets the stream, or the proxy shuts down, before
@@ -207,6 +208,17 @@ pub trait ProxyHooks: Send + Sync + 'static {
         response: HttpMessage,
     ) -> BoxFuture<'a, ResponseDecision> {
         Box::pin(async move { ResponseDecision::Forward(response) })
+    }
+
+    /// Called in place of [`Self::on_response`] for a response too large to
+    /// hold, before it is streamed to the client: nothing can change it any
+    /// more. `response` is the head and the part of the body received so far.
+    fn on_response_streamed(
+        &self,
+        _ctx: &ExchangeContext,
+        _request: &HttpMessage,
+        _response: &HttpMessage,
+    ) {
     }
 
     /// Called for each `CONNECT` before anything is decrypted.

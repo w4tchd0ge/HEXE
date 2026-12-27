@@ -74,5 +74,5 @@ Window "HEXE" #root
         TabList "View" #view
           Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
           Tab "hex" {view.hex "View: hex" primary agent=read} #hex
-        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read, field.expand "Open larger" secondary} ctx=text_input #find
         Status "Size" = "33 B" #size

@@ -323,4 +323,32 @@ Host: 2001:db8::1 ()\tStatus: Down\n\
             2000
         );
     }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_lines_never_panic_and_stay_capped(
+            lines in proptest::collection::vec(
+                proptest::prop_oneof![
+                    "Host: 192\\.0\\.2\\.[0-9] \\([a-z]{0,3}\\)\tPorts: ([0-9]{1,6}/open/tcp//ssl\\|http//x/,? ?){0,5}",
+                    "Host: [\\x20-\\x7eé]{0,20}(\t(Ports|Status|OS): [0-9/,| é]{0,30}){0,3}",
+                    "# Nmap \\PC{0,30}",
+                ],
+                0..12,
+            ),
+            tail in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..64),
+        ) {
+            let limits = NmapLimits {
+                max_hosts: 3,
+                max_ports_per_host: 4,
+                ..NmapLimits::default()
+            };
+            let mut doc = lines.join("\n").into_bytes();
+            if let Ok(run) = parse_gnmap_with(&doc, &limits) {
+                proptest::prop_assert!(run.hosts.len() <= 3);
+                proptest::prop_assert!(run.hosts.iter().all(|h| h.ports.len() <= 4));
+            }
+            doc.extend(tail);
+            let _ = parse_gnmap_with(&doc, &limits);
+        }
+    }
 }

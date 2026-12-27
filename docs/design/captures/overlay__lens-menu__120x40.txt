@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
-   #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ame&page=2  200  2844 │  1 POST /api/v1/cart HTTP/1.1
-┃▸ ✓ Go to Traffic                ┃            200   441 │  2 Host: 127.0.0.1:9000
-┃    Go to Held                   ┃            200  2299 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-┃    Go to Map                    ┃            404   182 │  4 Accept: */*
-┃    Go to Findings   Alt+Shift+F ┃            200   266 │  5 Cookie: sid=c0ffee1234
-┃    Go to Signals                ┃            200   266 │  6 Content-Type: application/json
-┃    Go to Jobs                   ┃&sort=price 200  2852 │  7 Content-Length: 45
-┃    Go to Apprentice             ┃            401   216 │  8
-┃─────────────────────────────────┃&from=2026… 500   264 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
-┃    Go to Recast     Alt+Shift+R ┃            201   193 │
-┃    Go to Ritual                 ┃            200  2299 │
-┃    Go to Transmuter             ┃            404   196 │
-┃    Go to Scry                   ┃            403   219 │
-┃    Go to Dashboard              ┃            200   266 │
-┃    Go to Extensions             ┃me&page=1   200  2844 │
-┃    Go to Settings               ┃            200   441 │ 245 B │ / find
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            302   217 │─ Response ─────────────────────── raw  decoded  hex  render ─
-    2 GET    /static/app.js                    200  3784 │  1 HTTP/1.1 201 Created
-    1 GET    /                                 200   481 │  2 Server: shopd/2.4
-                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                                                         │  4 Content-Type: application/json
-                                                         │  5 Content-Length: 24
-                                                         │  6
-                                                         │  7 {"ok": true, "items": 3}
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
- assets hides 1: images, media, CSS, fonts, source maps  │ 156 B · 56 ms │ / find
+ ← Places     Traffic │ / filter…                                → Recast → Ritual ● mark coupon appl…   19 of 20 flows
+ all  proxy  sockets  │   #▼ Method│Path                                             Status│ Size│Type│ Took│UTC     │
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ /api/v1/orders                                      200  2299 json 57 ms 13:42:06  ▀
+┃▸ ✓ Go to Traffic                ┃ /favicon.ico                                        404   182 html 44 ms 13:41:59  ▀
+┃    Go to Held                   ┃ /api/v1/users/42                                    200   266 json 31 ms 13:41:52  ▀
+┃    Go to Map                    ┃ /api/v1/users/42                                    200   266 json 18 ms 13:41:45  ▀
+┃    Go to Findings   Alt+Shift+F ┃ /search?q=%3Cscript%3E&sort=price                   200  2852 html  5 ms 13:41:38  ▀
+┃    Go to Signals                ┃ /admin                                              401   216 html 82 ms 13:41:31  ▀
+┃    Go to Jobs                   ┃ /api/v1/export?fmt=csv&from=2026-01-01              500   264 text 69 ms 13:41:24  ▀
+┃    Go to Apprentice             ┃ /api/v1/cart                                        201   193 json 56 ms 13:41:17  ▀
+┃─────────────────────────────────┃ /api/v1/orders                                      200  2299 json 43 ms 13:41:10  ▀
+┃    Go to Recast     Alt+Shift+R ┃ /api/v1/users/9001                                  404   196 json 30 ms 13:41:03  ▀
+┃    Go to Ritual                 ┃ /api/v1/users/1                                     403   219 json 17 ms 13:40:56  ▀
+┃    Go to Transmuter             ┃ /api/v1/users/42                                    200   266 json  4 ms 13:40:49  ▀
+┃    Go to Scry                   ┃ /search?q=hexe&sort=name&page=1                     200  2844 html 81 ms 13:40:42  ▀
+┃    Go to Extensions             ┃ /account                                            200   441 html 68 ms 13:40:35  ▀
+┃    Go to Settings               ┃ /login                                              302   217 -    55 ms 13:40:28  ▀
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ /static/app.js                                      200  3784 js   29 ms 13:40:14  ▀
+ [x] assets           │    1 GET    /                                                   200   481 html 16 ms 13:40:07  ▀
+ [ ] static           │─ Request ─ coupon … ─ brief  raw  pretty  hex ─│─ Response ─ raw  decoded  pretty  hex  render ─
+ [ ] out of scope     │  1 POST /api/v1/cart HTTP/1.1                  │  1 HTTP/1.1 201 Created
+                      │  2 Host: 127.0.0.1:9000                        │  2 Server: shopd/2.4
+                      │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                      │    Firefox/131.0                               │  4 Content-Type: application/json
+                      │  4 Accept: */*                                 │  5 Content-Length: 24
+                      │  5 Cookie: sid=c0ffee1234                      │  6
+                      │  6 Content-Type: application/json              │  7 {"ok": true, "items": 3}
+                      │  7 Content-Length: 45                          │
+                      │  8                                             │
+                      │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"│
+                      │    }                                           │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │ 245 B │ / find                                 │ 156 B · 56 ms │ / find
  Traffic › Menu │ Intercept off                                                      Enter run · Esc close · ^P palette

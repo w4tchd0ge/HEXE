@@ -14,54 +14,54 @@ expression: app.styled_at(depth)
     · 17-19 border | 20-28 text_muted | 29-45 border | 45-46 border_focus | 47-57 accent b | 58-70 text_muted | 71-200 border_focus
   Traffic      – │   Proxy                  │ ▸ Help         • full  [tips]  off                          2 of 3   How much help appears by itself
     · 2-9 text | 15-16 text_disabled | 17-18 border | 21-26 text_muted | 44-45 border | 45-46 @selection | 46-48 accent@selection b | 48-63 text@selection | 63-69 text_muted@selection | 69-77 selection_fg@selection b | 77-200 text_muted@selection
-  Held         0 │   Scope                  │
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-26 text_muted | 44-45 border
-  Map          0 │   Browser                │   Live tips ────────────────────────────────────────
-    · 2-5 text | 15-16 text_disabled | 17-18 border | 21-28 text_muted | 44-45 border | 48-57 text b | 58-98 border
-  Findings     – │   Display                │   [ ] All tips
+  Held         0 │   Upstream proxy         │
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-35 text_muted | 44-45 border
+  Map          0 │   Scope                  │   Live tips ────────────────────────────────────────
+    · 2-5 text | 15-16 text_disabled | 17-18 border | 21-26 text_muted | 44-45 border | 48-57 text b | 58-98 border
+  Findings     – │   Browser                │   [ ] All tips
     · 2-10 text | 15-16 text_disabled | 17-18 border | 21-28 text_muted | 44-45 border | 48-51 text | 52-60 text b
-  Signals      0 │   Mouse                  │   [x] Select bytes: Cast Settings decodes them.                                                                                              shown 2 of 3
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-26 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
-  Jobs         0 │   Clipboard              │   [x] Scan done · Ctrl+G, then the bench.                                                                                                    shown 0 of 3
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-30 text_muted | 44-45 border | 48-87 text | 187-199 text_muted
-                 │   Render                 │   [x] HEXE asks before an out-of-scope send.                                                                                                 shown 0 of 3
-    · 17-18 border | 21-27 text_muted | 44-45 border | 48-90 text | 187-199 text_muted
-  Bench          │   Oracle                 │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3
-    · 2-7 text_muted | 17-18 border | 21-27 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
-  Recast       0 │   Apprentice             │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-31 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
-  Ritual       0 │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-28 text_muted | 44-45 border | 48-97 text | 187-199 text_muted
-  Scanner      0 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-25 text_muted | 44-45 border | 48-85 text | 193-199 text_muted
-                 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3
-    · 17-18 border | 21-29 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
-                 │   Target                 │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3
-    · 17-18 border | 21-27 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
-                 │   Wordlists              │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3
+  Signals      0 │   Display                │   [x] Select bytes: Cast Settings decodes them.                                                                                              shown 2 of 3
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-28 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
+  Jobs         0 │   Mouse                  │   [x] Scan done · Ctrl+G, then the bench.                                                                                                    shown 0 of 3
+    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-26 text_muted | 44-45 border | 48-87 text | 187-199 text_muted
+                 │   Clipboard              │   [x] HEXE asks before an out-of-scope send.                                                                                                 shown 0 of 3
     · 17-18 border | 21-30 text_muted | 44-45 border | 48-90 text | 187-199 text_muted
-                 │   Startup                │   [x] Flags are leads · Extensions: palette › Go to Extensions                                                                               shown 0 of 3
+  Bench          │   Render                 │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3
+    · 2-7 text_muted | 17-18 border | 21-27 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
+  Recast       0 │   Oracle                 │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-27 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
+  Ritual       0 │   Apprentice             │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-31 text_muted | 44-45 border | 48-97 text | 187-199 text_muted
+  Scanner      0 │   Scanner                │   [ ] Paste a curl command into Recast.                                                                                                            hidden
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-28 text_muted | 44-45 border | 48-85 text | 193-199 text_muted
+                 │   Jobs                   │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3
+    · 17-18 border | 21-25 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
+                 │   Findings               │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3
+    · 17-18 border | 21-29 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
+                 │   Target                 │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3
+    · 17-18 border | 21-27 text_muted | 44-45 border | 48-90 text | 187-199 text_muted
+                 │   Wordlists              │   [x] Flags are leads · Extensions: palette › Go to Extensions                                                                               shown 0 of 3
+    · 17-18 border | 21-30 text_muted | 44-45 border | 48-108 text | 187-199 text_muted
+                 │   Startup                │   [x] Variables fill in-scope hosts only, or a [target] table.                                                                               shown 0 of 3
     · 17-18 border | 21-28 text_muted | 44-45 border | 48-108 text | 187-199 text_muted
-                 │ ▸   Tutorial          •1 │   [x] Variables fill in-scope hosts only, or a [target] table.                                                                               shown 0 of 3
-    · 17-18 border | 19-20 accent b | 23-43 text_muted | 44-45 border | 48-108 text | 187-199 text_muted
-                 │   Logging                │   [x] palette › Reload this plugin reloads the plugin                                                                                        shown 0 of 3
-    · 17-18 border | 21-28 text_muted | 44-45 border | 48-99 text | 187-199 text_muted
-                 │   Keymap                 │   [x] Plugin key taken · palette › Go to Extensions lists it                                                                                 shown 0 of 3
-    · 17-18 border | 21-27 text_muted | 44-45 border | 48-106 text | 187-199 text_muted
-                 │ ── read-only ──          │   [x] Click Tag…, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3
+                 │ ▸   Tutorial          •1 │   [x] palette › Reload this plugin reloads the plugin                                                                                        shown 0 of 3
+    · 17-18 border | 19-20 accent b | 23-43 text_muted | 44-45 border | 48-99 text | 187-199 text_muted
+                 │   Logging                │   [x] Plugin key taken · palette › Go to Extensions lists it                                                                                 shown 0 of 3
+    · 17-18 border | 21-28 text_muted | 44-45 border | 48-106 text | 187-199 text_muted
+                 │   Keymap                 │   [x] Click Tag…, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3
+    · 17-18 border | 21-27 text_muted | 44-45 border | 48-99 text | 187-199 text_muted
+                 │ ── read-only ──          │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3
     · 17-45 border | 48-99 text | 187-199 text_muted
-                 │   Editors                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3
-    · 17-18 border | 21-28 text_muted | 44-45 border | 48-99 text | 187-199 text_muted
-                 │     Tools                │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3
-    · 17-18 border | 23-28 text_muted | 44-45 border | 48-103 text | 187-199 text_muted
-                 │     Actions              │   [x] Passive issue · palette › Issues: passive only                                                                                         shown 0 of 3
-    · 17-18 border | 23-30 text_muted | 44-45 border | 48-98 text | 187-199 text_muted
-                 │     Project              │   [x] b against a: palette › Diff b against a                                                                                                shown 0 of 3
+                 │   Editors                │   [x] Guess the layers: palette › Suggest recipe (Magic)…                                                                                    shown 0 of 3
+    · 17-18 border | 21-28 text_muted | 44-45 border | 48-103 text | 187-199 text_muted
+                 │     Tools                │   [x] Passive issue · palette › Issues: passive only                                                                                         shown 0 of 3
+    · 17-18 border | 23-28 text_muted | 44-45 border | 48-98 text | 187-199 text_muted
+                 │     Actions              │   [x] b against a: palette › Diff b against a                                                                                                shown 0 of 3
     · 17-18 border | 23-30 text_muted | 44-45 border | 48-91 text | 187-199 text_muted
-                 │   Files                  │   [x] Late: palette › Open the newest late out-of-band issue                                                                                 shown 0 of 3
-    · 17-18 border | 21-26 text_muted | 44-45 border | 48-106 text | 187-199 text_muted
-                 │                          │   [x] Inside row · palette › Jump to the Inside row                                                                                          shown 0 of 3
-    · 17-45 border | 48-97 text | 187-199 text_muted
+                 │     Project              │   [x] Late: palette › Open the newest late out-of-band issue                                                                                 shown 0 of 3
+    · 17-18 border | 23-30 text_muted | 44-45 border | 48-106 text | 187-199 text_muted
+                 │   Files                  │   [x] Inside row · palette › Jump to the Inside row                                                                                          shown 0 of 3
+    · 17-18 border | 21-26 text_muted | 44-45 border | 48-97 text | 187-199 text_muted
                  │                          │   [x] assets hides page assets · click it to show them                                                                                       shown 0 of 3
     · 17-45 border | 48-100 text | 187-199 text_muted
                  │                          │   [x] Try status:4xx or since:5m in the filter                                                                                               shown 0 of 3
@@ -78,6 +78,10 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-79 text | 187-199 text_muted
                  │                          │   [x] Extensions' traffic goes through HEXE                                                                                                  shown 0 of 3
     · 17-45 border | 48-89 text | 187-199 text_muted
+                 │                          │   [x] The top line says what waits. Click a word.                                                                                            shown 0 of 3
+    · 17-45 border | 48-95 text | 187-199 text_muted
+                 │                          │   [x] Errors are kept: palette › Show messages                                                                                               shown 0 of 3
+    · 17-45 border | 48-92 text | 187-199 text_muted
                  │                          │
     · 17-45 border
                  │                          │   [ Start the tutorial ]
@@ -88,10 +92,6 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-66 accent
                  │                          │   [ Reset tutorial progress ]
     · 17-45 border | 48-75 accent
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
                  │                          │
     · 17-45 border
                  │                          │

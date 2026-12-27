@@ -867,3 +867,32 @@ proptest! {
         prop_assert!(m3.body().ends_with(b"z"));
     }
 }
+
+/// Bodies are parsed eagerly on proxied traffic, so what is modelled of a
+/// url-encoded one is bounded (review 2026-12-22, QA-PX-3).
+#[test]
+fn form_body_parameters_are_capped() {
+    use super::parse::MAX_BODY_PARAMS;
+    let head = b"HTTP/1.1 200 OK\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\n";
+    for piece in [&b"a&"[..], b"&"] {
+        let mut raw = head.to_vec();
+        raw.extend_from_slice(&piece.repeat(200_000));
+        let msg = HttpMessage::response(raw);
+        let p = msg.parsed();
+        assert!(p.body_params_truncated);
+        assert!(p.body_params.len() <= MAX_BODY_PARAMS);
+        assert!(p.body_param_separators.len() <= MAX_BODY_PARAMS);
+        assert_eq!(
+            msg.body().len(),
+            piece.len() * 200_000,
+            "every byte is kept"
+        );
+    }
+    // Exactly the cap is not cut.
+    let mut raw = head.to_vec();
+    raw.extend_from_slice(&b"a&".repeat(MAX_BODY_PARAMS - 1));
+    raw.extend_from_slice(b"last=1");
+    let msg = HttpMessage::response(raw);
+    assert!(!msg.parsed().body_params_truncated);
+    assert_eq!(msg.body_params().len(), MAX_BODY_PARAMS);
+}

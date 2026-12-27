@@ -1,0 +1,60 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled                                                                                                                open save share
+                              │━ ▸ Recipe · 0 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Input ──────────────────────────────────────────────────────────────────────────────────────────
+  Operations · 146            │                                                                      │
+ › search                     │                                                                      │
+                              │                                                                      │
+ Favourites                12 │                                                                      │
+▸ URL decode                ★ │                                                                      │
+  Base64 decode             ★ │                                                                      │
+  Hex decode                ★ │                                                                      │
+  HTML decode               ★ │                                                                      │
+  JWT decode                ★ │                                                                      │                                           No input yet
+  JSON beautify             ★ │                                                                      │                                        Type or paste here
+  Gzip decompress           ★ │                                                                      │                          Alt+Shift+D sends a selection from any message
+  URL encode                ★ │                                                                      │
+  Base64 encode             ★ │                                                                      │
+  Hex encode                ★ │                                                                      │
+  Find & replace            ★ │                                                                      │
+  SHA-256                   ★ │                                                                      │
+ Text                      15 │                                                                      │
+  Find & replace            ★ │                                                                      │
+  Upper case                  │                                                                      │
+  Lower case                  │                                                                      │
+  Filter                      │                                                                      │─ Output · no steps · 0 B ──────────────────────────────────────────────────────────── text  hex ─
+  Sort                        │                                                                      │
+  Unique                      │                                                                      │
+  Reverse                     │                                                                      │
+  Head                        │                                                                      │
+  Tail                        │                             No steps yet                             │
+  Split                       │                   Drag or double-click an operation                  │
+  Remove whitespace           │          Ctrl+P › Open recipe from library loads a saved one         │
+  Remove null bytes           │                                                                      │
+  Pad lines                   │                                                                      │
+  Count occurrences           │                                                                      │
+  Diff                        │                                                                      │
+ Encoding                  35 │                                                                      │
+  Base64 encode             ★ │                                                                      │
+  Base64 decode             ★ │                                                                      │
+  Base32 encode               │                                                                      │
+  Base32 decode               │                                                                      │                                           No output yet
+  Base58 encode               │                                                                      │                                   It bakes as you type in Input
+  Base58 decode               │                                                                      │
+  Base85 encode               │                                                                      │
+  Base85 decode               │                                                                      │
+  URL encode                ★ │                                                                      │
+  URL decode                ★ │                                                                      │
+  Hex encode                ★ │                                                                      │
+  Hex decode                ★ │                                                                      │
+  Charcode encode             │                                                                      │
+  Charcode decode             │                                                                      │
+ ──────────────────────────── │                                                                      │
+ URL decode                   │                                                                      │
+ Decode percent-encoding      │                                                                      │
+                              │                                                                      │
+                              │                                                                      │
+  Apprentice                0 │                                                                      │
+  ○ off                       │                                                                      │
+ Transmuter › Recipe │ Intercept off                                                                                            Enter add step · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

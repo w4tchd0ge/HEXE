@@ -328,6 +328,29 @@ fn rhai_script_over_operation_budget_is_stopped_and_disables_the_plugin() {
     assert_eq!(faults[0].plugin_id, "runaway");
 }
 
+/// QA-2625: on the thread's processor clock a call that only waited (as on
+/// a machine busy with other work) keeps its budget, and one that used it
+/// up is stopped; on the wall clock waiting counts.
+#[cfg(unix)]
+#[test]
+fn a_processor_time_budget_counts_work_not_waiting() {
+    use super::rhai_bridge::{sandboxed_engine_on, BudgetClock};
+    let budget = Budget {
+        max_operations: 1_000_000_000,
+        max_time: Duration::from_millis(100),
+        ..Budget::default()
+    };
+    let eval = |clock, script: &str| {
+        let mut engine = sandboxed_engine_on(budget, clock);
+        engine.register_fn("nap", || std::thread::sleep(Duration::from_millis(150)));
+        engine.eval::<i64>(script).map_err(|e| e.to_string())
+    };
+    let waits = "nap(); let i = 0; while i < 100 { i += 1; } i";
+    assert_eq!(eval(BudgetClock::ThreadCpu, waits), Ok(100));
+    assert!(eval(BudgetClock::Wall, waits).is_err(), "wall time ran out");
+    assert!(eval(BudgetClock::ThreadCpu, "nap(); loop { }").is_err());
+}
+
 #[test]
 fn rhai_script_over_time_budget_is_stopped() {
     let registry = PluginRegistry::new();
@@ -660,7 +683,16 @@ fn builtin_detector_runs_through_the_boundary() {
 
 // ---- Rhai context-menu + insertion-detector surfaces ------------------------
 
-/// Loads a Rhai plugin from `src` under the default budget.
+/// The limits of a user's script with time to spare, for a test that is about
+/// something else: wall time is the one limit a busy machine can trip.
+pub(super) fn unhurried() -> Budget {
+    Budget {
+        max_time: Duration::from_secs(20),
+        ..Budget::default()
+    }
+}
+
+/// Loads a Rhai plugin from `src`.
 fn rhai_plugin(id: &str, src: &str) -> Arc<dyn Plugin> {
     load_rhai(
         PluginMeta {
@@ -671,7 +703,7 @@ fn rhai_plugin(id: &str, src: &str) -> Arc<dyn Plugin> {
             description: String::new(),
         },
         src,
-        Budget::default(),
+        unhurried(),
     )
     .expect("rhai plugin compiles")
 }

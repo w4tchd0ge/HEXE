@@ -1,0 +1,24 @@
+ intercept on │ held 4   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤               findings 0
+ Held ▾ http://example.com
+   → Recast    [ Discard the edit ]  the browser gave up waiting
+━ ▸ Request · edit kept ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+  1▎XGET /api/poll?t=1 HTTP/1.1
+  2 Host: example.com
+  3 User-Agent: hexe-test
+  4
+  5
+
+
+
+
+
+
+ 73 B │ / find
+ 1 change · line 1  (nothing) → X                             Show before  Undo
+ •GET  /api/poll                                                      2     30s
+▸•  GET  /api/poll?t=1                                                  gave up
+    GET  /api/poll?t=3                                                      30s
+    GET  /api/poll?t=4                                                      22s
+  GET  /api/cart                                                            45s
+ [ Forward these 2 ]  Let this kind pass  [ Drop 2 ]  Passes  [ Forward all 3 ]
+ Message │ Intercept on · 4 pending  1:2    ^Space forward · ^D drop · ^G go to

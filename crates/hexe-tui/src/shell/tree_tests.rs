@@ -59,11 +59,43 @@ fn tree_snapshots_per_scenario() {
     let mut app = traffic(120);
     app.act(Action::Shell(ShellCmd::SpaceMenu));
     insta::assert_snapshot!("tree__shell__space-menu", snapshot(window(&app).tree()));
+    let own = |app: &App, key: &str| {
+        let tree = snapshot(window(app).tree());
+        let depth = |l: &str| l.len() - l.trim_start().len();
+        let mut lines = tree.lines().skip_while(|l| !l.ends_with(key));
+        let first = lines.next().unwrap_or_default();
+        let below = lines.take_while(|l| depth(l) > depth(first));
+        std::iter::once(first)
+            .chain(below)
+            .fold(String::new(), |s, l| s + l + "\n")
+    };
+    let app = waiting();
+    insta::assert_snapshot!("tree__shell__waiting", own(&app, "#waiting"));
+    let app = messages();
+    insta::assert_snapshot!("tree__shell__messages", own(&app, "#messages-panel"));
+}
+
+/// Traffic with the waiting line (`docs/ux/no-dashboard.md`).
+fn waiting() -> App {
+    let mut app = traffic(120);
+    app.state.waiting.counts = crate::shell::waiting::sample();
+    app
+}
+
+/// Traffic with the Messages panel open on one error.
+fn messages() -> App {
+    let mut app = traffic(120);
+    app.state.toast(
+        "Cannot save the project: disk full",
+        crate::toast::ToastLevel::Error,
+    );
+    app.act(Action::Messages(crate::messages::MessagesCmd::Show));
+    app
 }
 
 #[test]
 fn the_tree_builds_without_problems() {
-    for app in [traffic(120), recast(160)] {
+    for app in [traffic(120), recast(160), waiting(), messages()] {
         let v = window(&app);
         assert!(v.tree().problems().is_empty(), "{:?}", v.tree().problems());
     }
@@ -251,9 +283,19 @@ fn an_open_quick_menu_is_expanded() {
 
 #[test]
 fn the_rail_hides_when_it_is_not_drawn() {
-    let narrow = window(&traffic(120));
+    // The places page; a view's page shows the rail from 100 columns.
+    assert!(!node(&window(&traffic(120)), &["rail"])
+        .state
+        .contains(NodeState::HIDDEN));
+    let places = |w: u16| {
+        let mut app = traffic(w);
+        app.act(Action::History(crate::action::HistoryAction::Places))
+            .settle();
+        window(&app)
+    };
+    let narrow = places(120);
     assert!(node(&narrow, &["rail"]).state.contains(NodeState::HIDDEN));
-    let wide = window(&traffic(160));
+    let wide = places(160);
     assert!(!node(&wide, &["rail"]).state.contains(NodeState::HIDDEN));
     assert!(node(&wide, &["rail", "lenses", "traffic"])
         .state

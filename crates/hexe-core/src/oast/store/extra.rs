@@ -1,9 +1,10 @@
-//! Store additions for the Oracle tab (K5/K7): payload notes, hit
-//! counts per payload and the privacy consent record.
+//! Store additions for the Oracle tab (K5): payload notes and hit counts
+//! per payload.
 //!
-//! The consent lives in a small `settings` table created on first use
-//! (`CREATE TABLE IF NOT EXISTS`), not in a migration: older builds open
-//! the database unchanged and ignore it.
+//! Older builds kept the answers to the privacy notice here, in a
+//! `settings` table. Nothing reads it any more: a project folder can come
+//! from somebody else, so the answers live on the user's machine
+//! ([`ConsentStore`](crate::project::consent::ConsentStore), QA-3105).
 
 use rusqlite::params;
 
@@ -12,9 +13,6 @@ use super::{
     DEFAULT_PAGE, MAX_NOTE_CHARS, MAX_PAGE,
 };
 use crate::oast::PayloadId;
-
-/// Key of the privacy consent in the `settings` table.
-const CONSENT_KEY: &str = "consent.server";
 
 /// A recorded payload with the number of interactions stored for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,70 +117,6 @@ impl OastStore {
         })
         .await
     }
-
-    /// Every server the user agreed to register with (the privacy notice,
-    /// K7), as recorded. Rows that are not text (a damaged or foreign
-    /// database) are skipped, never read as a consent.
-    pub async fn consents(&self) -> StoreResult<Vec<String>> {
-        let inner = std::sync::Arc::clone(&self.inner);
-        run_blocking(move || {
-            let conn = lock(&inner.conn);
-            ensure_settings(&conn)?;
-            let mut stmt = conn.prepare(
-                "SELECT key, value FROM settings WHERE key = ?1 OR substr(key, 1, ?2) = ?3",
-            )?;
-            let prefix = format!("{CONSENT_KEY}:");
-            let rows = stmt.query_map(params![CONSENT_KEY, prefix.len() as i64, prefix], |r| {
-                Ok((
-                    r.get::<_, rusqlite::types::Value>(0)?,
-                    r.get::<_, rusqlite::types::Value>(1)?,
-                ))
-            })?;
-            let mut out = Vec::new();
-            for row in rows {
-                use rusqlite::types::Value::Text;
-                match row? {
-                    (Text(k), Text(v)) if k == CONSENT_KEY || k == format!("{prefix}{v}") => {
-                        out.push(v);
-                    }
-                    _ => {}
-                }
-            }
-            Ok(out)
-        })
-        .await
-    }
-
-    /// Whether `server` (compared exactly: callers normalise) was agreed to.
-    pub async fn has_consent(&self, server: &str) -> StoreResult<bool> {
-        Ok(self.consents().await?.iter().any(|c| c == server))
-    }
-
-    /// Records that the user agreed to register with `server` (one record
-    /// per server: agreeing to another keeps this one).
-    pub async fn save_consent(&self, server: &str) -> StoreResult<()> {
-        let inner = std::sync::Arc::clone(&self.inner);
-        let server = server.to_owned();
-        run_blocking(move || {
-            let conn = lock(&inner.conn);
-            ensure_settings(&conn)?;
-            conn.execute(
-                "INSERT INTO settings (key, value) VALUES (?, ?) \
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                params![format!("{CONSENT_KEY}:{server}"), server],
-            )?;
-            Ok(())
-        })
-        .await
-    }
-}
-
-/// Creates the `settings` table if this database has none yet.
-fn ensure_settings(conn: &rusqlite::Connection) -> StoreResult<()> {
-    conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
-    )?;
-    Ok(())
 }
 
 #[cfg(test)]
@@ -209,6 +143,7 @@ mod tests {
     fn hit(id: &str, p: &Payload) -> (Interaction, SystemTime) {
         let at = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
         let i = Interaction {
+            no_server_time: false,
             id: InteractionId::new(id),
             kind: InteractionKind::Dns,
             at,
@@ -332,69 +267,5 @@ mod tests {
             .await
             .unwrap());
         assert!(store.payload(other.id().clone()).await.unwrap().is_none());
-    }
-
-    #[tokio::test]
-    async fn consent_round_trips_and_survives_a_reopen() {
-        let dir = tempfile::tempdir().unwrap();
-        let store = OastStore::open(dir.path()).await.unwrap();
-        assert!(store.consents().await.unwrap().is_empty());
-        assert!(!store.has_consent("https://oast.fun").await.unwrap());
-        store.save_consent("https://oast.fun").await.unwrap();
-        store.save_consent("https://oast.pro").await.unwrap();
-        store.save_consent("https://oast.pro").await.unwrap();
-        // Per server: agreeing to a second keeps the first (QA K7).
-        let mut all = store.consents().await.unwrap();
-        all.sort();
-        assert_eq!(all, ["https://oast.fun", "https://oast.pro"]);
-        drop(store);
-        let again = OastStore::open(dir.path()).await.unwrap();
-        assert!(again.has_consent("https://oast.fun").await.unwrap());
-        assert!(again.has_consent("https://oast.pro").await.unwrap());
-        assert!(!again.has_consent("https://oast.live").await.unwrap());
-        // In memory too.
-        let mem = OastStore::open_in_memory().await.unwrap();
-        mem.save_consent("custom").await.unwrap();
-        assert!(mem.has_consent("custom").await.unwrap());
-    }
-
-    /// QA K7: a damaged or foreign `settings` table never reads as a
-    /// consent: non-text rows, keys that do not match their value, other
-    /// keys. A table of another shape fails closed (an error: asked again).
-    #[tokio::test]
-    async fn malformed_settings_rows_are_not_consents() {
-        let store = OastStore::open_in_memory().await.unwrap();
-        assert!(store.consents().await.unwrap().is_empty());
-        {
-            let conn = lock(&store.inner.conn);
-            conn.execute_batch(
-                "INSERT INTO settings VALUES ('consent.server:https://a', 'https://b');
-                 INSERT INTO settings VALUES ('consent.server:https://c', x'68747470733a2f2f63');
-                 INSERT INTO settings VALUES ('consent.serverx', 'https://d');
-                 INSERT INTO settings VALUES ('consent.server:', 7);
-                 INSERT INTO settings VALUES (x'636f6e73656e742e736572766572', 'https://e');
-                 INSERT INTO settings VALUES ('other', 'https://f');
-                 INSERT INTO settings VALUES ('consent.server:https://ok', 'https://ok');",
-            )
-            .unwrap();
-        }
-        assert_eq!(store.consents().await.unwrap(), ["https://ok"]);
-        for s in [
-            "https://a",
-            "https://b",
-            "https://c",
-            "https://d",
-            "https://e",
-        ] {
-            assert!(!store.has_consent(s).await.unwrap(), "{s}");
-        }
-        let other = OastStore::open_in_memory().await.unwrap();
-        {
-            let conn = lock(&other.inner.conn);
-            conn.execute_batch("CREATE TABLE settings (k TEXT, v TEXT);")
-                .unwrap();
-        }
-        assert!(other.has_consent("https://ok").await.is_err());
-        assert!(other.save_consent("https://ok").await.is_err());
     }
 }

@@ -56,5 +56,5 @@
                  │
                  │
   Apprentice   0 │
-  ○ off          │
+  ○ off          │  124 B │ / find
  Transmuter │ Intercept off                                                                                                Looks like a JWT · showing the JWT view · ^G go to · ^P palette · M-; menu

@@ -20,6 +20,7 @@ use hexe_core::tree::{AgentExposure, NodeId, NodeState};
 
 use crate::action::{Action, CastSettingsCmd, FindCmd};
 use crate::dispatch::View;
+use crate::tree::Node;
 
 /// `Act` actions an agent may run, one by one (reviewed; empty today).
 pub const ACT_TABLE: &[&str] = &[];
@@ -68,6 +69,15 @@ pub fn agent_may_run(action: &Action) -> bool {
         // shown, the places put back, a step between the marked search
         // hits. The mouse's row presses are not offered.
         || matches!(action, Action::RecastList(c) if !c.is_mouse())
+        // Signals (signals.md §9): its list or filter shown, a step between
+        // returns; a message press is what it is anywhere else.
+        || match action {
+            Action::Signals(crate::action::SignalsCmd::InPane { action, .. }) => {
+                agent_may_run(action)
+            }
+            Action::Signals(c) => !c.is_mouse(),
+            _ => false,
+        }
 }
 
 /// Why a tree action was not run (worded for the agent).
@@ -90,9 +100,8 @@ pub enum Refusal {
     NotAllowed(String),
 }
 
-/// The [`Action`] node `id` runs as `name` for an agent, or why not. The
-/// node and its ancestors must be shown and enabled now.
-pub fn resolve(view: &View, id: NodeId, name: &str) -> Result<Action, Refusal> {
+/// Node `id` when it and its ancestors are shown and enabled now.
+fn shown(view: &View, id: NodeId) -> Result<&Node, Refusal> {
     let tree = view.tree();
     let node = tree
         .get(id)
@@ -104,6 +113,23 @@ pub fn resolve(view: &View, id: NodeId, name: &str) -> Result<Action, Refusal> {
         }
         at = tree.parent(n);
     }
+    Ok(node)
+}
+
+/// The [`Action`] node `id` runs as `name`, with no allowlist: only for the
+/// full-control socket ([`crate::watch::control`]). Everyone else goes
+/// through [`resolve`].
+pub fn resolve_any(view: &View, id: NodeId, name: &str) -> Result<Action, Refusal> {
+    shown(view, id)?;
+    view.resolve(id, name)
+        .cloned()
+        .ok_or_else(|| Refusal::NotOffered(name.to_owned()))
+}
+
+/// The [`Action`] node `id` runs as `name` for an agent, or why not. The
+/// node and its ancestors must be shown and enabled now.
+pub fn resolve(view: &View, id: NodeId, name: &str) -> Result<Action, Refusal> {
+    let node = shown(view, id)?;
     let offered = node
         .actions
         .iter()

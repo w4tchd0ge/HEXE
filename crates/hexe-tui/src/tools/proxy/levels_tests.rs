@@ -106,9 +106,14 @@ fn mock_1_three_columns_at_160x45() {
     assert!(list_line.starts_with(" proxy ▾ "), "{list_line}");
     assert!(list_line.contains("2xx 3xx 4xx 5xx"), "{list_line}");
     assert!(!list_line.contains("Traffic"), "{list_line}");
-    // The exchange header: `#id · source · time`, nothing from the panes.
+    // The exchange header: `#id · host · time` and the row's words (§19),
+    // nothing from the panes.
     let ex = cells(&app, 81, app.below_bar(1), 79);
-    assert_eq!(ex.trim_end(), " #11 · proxy · 13:46:10 UTC");
+    assert!(
+        ex.starts_with(" #11 · 127.0.0.1:9000 · 13:46:10 UTC "),
+        "{ex}"
+    );
+    assert!(ex.contains("→ Recast") && ex.contains("note…"), "{ex}");
     // Size and time are the bottom bars' (F5).
     assert!(cells(&app, 81, app.below_bar(2), 79).starts_with("─ Request ─"));
     assert!(
@@ -157,9 +162,10 @@ fn mock_2_two_columns_at_120x40() {
         line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"),
         "{screen}"
     );
+    // In 62 cells the time gives way to the words.
     assert_eq!(
         cells(&app, 58, app.below_bar(1), 62).trim_end(),
-        " #11 · proxy · 13:46:10 UTC"
+        " #11 · 127.0.0.1:9000    → Recast   → Ritual   ● mark   note…"
     );
     // 35 body rows under the top bar: 17 and 18.
     assert!(
@@ -183,7 +189,8 @@ fn mock_3_one_column_at_80x24_is_unchanged() {
     assert!(line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"));
     app.keys("v").settle();
     assert!(
-        line(&app, app.below_bar(12)).starts_with("─ #11 · proxy · 13:46:10 UTC"),
+        line(&app, app.below_bar(11)).starts_with("─ #11 · 127.0.0.1:9000 ─")
+            && line(&app, app.below_bar(11)).contains("→ Recast"),
         "{}",
         app.screen()
     );
@@ -199,7 +206,7 @@ fn opened_exchange_takes_the_two_widest_columns() {
     assert_eq!(separators(&app).len(), 0, "the header row has no `│`");
     assert_eq!(
         line(&app, app.below_bar(1)).trim_end(),
-        " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
+        " Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note…",
         "{screen}"
     );
     let eds: Vec<(u16, u16)> = app
@@ -226,8 +233,8 @@ fn opened_exchange_takes_the_two_widest_columns() {
     );
     assert_eq!(separators(&app), [17], "{screen}");
     assert_eq!(
-        cells(&app, 18, app.below_bar(1), 142).trim_end(),
-        " ‹ back │ #11 · proxy · 13:46:10 UTC"
+        cells(&app, 18, app.below_bar(1), 142).split("  ").next(),
+        Some(" ‹ back │ #11 · 127.0.0.1:9000 · 13:46:10 UTC")
     );
     // W − 18 = 142: request 71, `│`, response 70.
     assert_eq!(app.buffer()[(89, 5)].symbol(), "│", "{screen}");
@@ -411,7 +418,11 @@ fn rail_arrows_open_at_once() {
     assert!(app.state.rail.focused);
     app.keys("down").settle();
     assert_eq!(app.state.active, ToolId::Proxy.tab());
-    assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
+    assert!(
+        app.screen().contains("Intercept is off"),
+        "Held:\n{}",
+        app.screen()
+    );
     assert!(
         cells(&app, 0, app.below_bar(4), 17).starts_with("▸ Held"),
         "{}",
@@ -489,7 +500,7 @@ fn crossing_100_and_150_keeps_selection_and_focus_kind() {
     assert_eq!(focus(&app), 2, "{}", app.screen());
     assert_eq!(
         line(&app, app.below_bar(1)).trim_end(),
-        " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
+        " Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note…",
         "{}",
         app.screen()
     );
@@ -542,7 +553,14 @@ fn resize_by_key_and_hide_the_rail() {
 async fn rail_rows_are_clickable() {
     let mut app = u5(160, 45);
     app.click(4, app.below_bar(4)).settle();
-    assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
+    assert!(
+        app.screen().contains("Intercept is off"),
+        "Held:\n{}",
+        app.screen()
+    );
+    // Held's kinds stand where the places were.
+    app.act(Action::Intercept(crate::action::InterceptCmd::HeldPlaces))
+        .settle();
     app.click(4, app.below_bar(3)).settle();
     assert!(app.screen().contains("/api/v1/cart"), "{}", app.screen());
     let intercept = app.state.proxy.intercept;
@@ -557,6 +575,9 @@ async fn rail_rows_are_clickable() {
         "{}",
         app.screen()
     );
+    // Traffic's page took the rail when Traffic was shown again.
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     app.click(4, app.below_bar(11)).settle();
     assert_eq!(app.state.active, ToolId::Recast.tab());
     // Recast lists its tabs where the places were; `← Places` puts them
@@ -612,6 +633,8 @@ fn separator_drag_wheel_and_clicks_per_column() {
     p.show_record_for_test(rec);
     let mut app = App::with_state(state_with(p), 120, 40);
     app.lens();
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let before = line(&app, 21);
     app.wheel(80, 25, 2).settle();
     assert_eq!(focus(&app), 0, "focus stays");
@@ -748,12 +771,12 @@ fn insertion_mode_in_the_exchange_column_shows_raw() {
     assert_eq!(focus(&app), 1);
     app.act(Action::View(crate::action::ViewCmd::Brief))
         .settle();
-    assert!(app.screen().contains("+5 Host"), "{}", app.screen());
+    assert!(app.screen().contains("+4 User-Agent"), "{}", app.screen());
     app.keys("f9").settle();
     assert!(app.state.insertion.is_some());
     let screen = app.screen();
     assert!(
-        screen.contains("Host: 127.0.0.1:9000") && !screen.contains("+5 Host"),
+        screen.contains("Host: 127.0.0.1:9000") && !screen.contains("+4 User-Agent"),
         "{screen}"
     );
 }
@@ -827,7 +850,7 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     app.keys("enter").settle();
     assert_eq!(
         line(&app, app.below_bar(1)).trim_end(),
-        " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC"
+        " Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note…"
     );
     assert_eq!(
         app.hits().hit(3, 1),
@@ -836,8 +859,8 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     let mut app = u5(160, 45);
     app.keys("enter").settle();
     assert_eq!(
-        cells(&app, 18, app.below_bar(1), 142).trim_end(),
-        " ‹ back │ #11 · proxy · 13:46:10 UTC"
+        cells(&app, 18, app.below_bar(1), 142).split("  ").next(),
+        Some(" ‹ back │ #11 · 127.0.0.1:9000 · 13:46:10 UTC")
     );
 }
 

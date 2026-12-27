@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 1904
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
@@ -7,7 +8,7 @@ expression: screen
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ shop.test                                                                
                                     │   ↻ Cancel    ‹   ↻   ›  POST ▾  redirects off  → Ritual     Cast Settings  + New 
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─── ↻ Sending · Esc cancels ─
+ / search tabs                      │━ ▸ Request ━━━━ brief  raw  pretty  hex ━│─ Response ─── ↻ Sending · Esc cancels ─
  1 tab · shop.test                  │  1 POST /api/login HTTP/1.1              │                                        
 ▸ 1 POST   /api/login             ↻ │  2 Host: shop.test                       │                                        
                                     │  3 Content-Type: application/json        │                                        

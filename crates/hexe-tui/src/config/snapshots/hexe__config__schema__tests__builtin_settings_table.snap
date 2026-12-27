@@ -9,6 +9,11 @@ Proxy · [proxy] · proxy · editable
   [proxy] upstream_tls_verify | Verify upstream TLS | Bool | Restart | Some(StopVerifying) | None | None
   [proxy] intercept_update_content_length | Update length on forward | Bool | Now | None | None | None
   [proxy] history_hide | History hides | Str { hint: "comma-separated" } | Now | None | None | None
+Upstream proxy · [upstream_proxy] · upstream_proxy · editable
+  [upstream_proxy] http | HTTP targets | Str { hint: "http:// or socks5://" } | Now | None | Some("direct") | None
+  [upstream_proxy] https | HTTPS targets | Str { hint: "http:// or socks5://" } | Now | None | Some("direct") | None
+  [upstream_proxy] allow_unchecked_names | Allow unchecked names | Bool | Now | Some(UncheckedNames) | None | None
+  [upstream_proxy] rules | Upstream rules | Str { hint: "comma-separated" } | Now | None | None | None
 Scope · [scope] · scope · editable
   [scope] manual_enforcement | Manual request scope enforcement | Bool | Now | None | None | None
 Browser · [browser] · browser · editable
@@ -25,13 +30,14 @@ Display · [ui] · ui · editable
   [ui] multiplexer | Inside | Enum([Choice { value: "auto", doc: "Detected: TMUX, ZELLIJ, STY, TERM", unavailable: None }, Choice { value: "none", doc: "Not inside a multiplexer", unavailable: None }, Choice { value: "tmux", doc: "tmux: may hide some keys and pictures", unavailable: None }, Choice { value: "zellij", doc: "zellij: takes some Ctrl keys", unavailable: None }, Choice { value: "screen", doc: "screen: may hide some keys and pictures", unavailable: None }]) | Now | None | None | None
   [ui] brief_fold_headers | Brief folds | Str { hint: "names, * prefix" } | Now | None | None | None
   [ui] traffic_layout | Traffic layout | Enum([Choice { value: "auto", doc: "Side by side from 100 columns, else a peek", unavailable: None }, Choice { value: "side", doc: "List and exchange side by side at any width", unavailable: None }, Choice { value: "bottom", doc: "List on top, request │ response under it", unavailable: None }]) | Now | None | None | None
-  [ui] recast_layout | Recast layout | Enum([Choice { value: "auto", doc: "Side by side from 80 columns, else stacked", unavailable: None }, Choice { value: "side", doc: "Request │ response at any width", unavailable: None }, Choice { value: "stacked", doc: "Request above response at any width", unavailable: None }]) | Now | None | None | None
+  [ui] recast_layout | Recast layout | Enum([Choice { value: "auto", doc: "By size: side by side, stacked or one", unavailable: None }, Choice { value: "side", doc: "Request │ response at any width", unavailable: None }, Choice { value: "stacked", doc: "Request above response at any width", unavailable: None }, Choice { value: "single", doc: "One at a time, switch in the header", unavailable: None }]) | Now | None | None | None
   [ui] set_title | Window title | Bool | Now | None | None | None
   [ui] eyecandy | Eye candy | Bool | Now | None | None | None
   [ui] reduced_motion | Reduced motion | Bool | Now | None | None | None
   [ui] dim_unfocused | Dim unfocused panes | Bool | Now | None | None | None
   [ui] menu_icons | Menu icons | Bool | Now | None | None | None
   [ui] tree_watch | Tree watch (local) | Bool | Now | None | None | None
+  [transmutations] favourites | Recipe favourites | Str { hint: "comma-separated" } | Now | None | None | None
 Mouse · [mouse] · mouse · editable
   [mouse] double_click_ms | Double-click | Int { min: 50, max: 2000, step: 50, unit: "ms", special: None } | Now | None | None | None
   [mouse] scroll_lines | Scroll lines | Int { min: 1, max: 100, step: 1, unit: "lines", special: None } | Now | None | None | None
@@ -93,7 +99,8 @@ Apprentice · [apprentice] · apprentice · editable
   [apprentice] observe_remote | Observe remotely | Bool | Now | Some(RemoteObserve) | None | None
   [apprentice] name_recast_tabs | Name Recast tabs | Bool | Now | None | None | None
 Scanner · [scanner] · scanner · editable
-  [scanner] intrusive_checks | Intrusive checks | Bool | Restart | None | None | None
+  [scanner] active_checks | Active checks | Bool | Now | None | None | None
+  [scanner] intrusive_checks | Intrusive checks | Bool | Now | None | None | None
   [scanner] passive | Passive checks | Bool | Now | None | None | None
   [scanner] trusted_origins | Trusted origins | Str { hint: "comma-separated" } | Now | None | Some("none") | None
 Jobs · [jobs] · jobs · editable · restart
@@ -113,6 +120,7 @@ Startup · [startup] · startup · editable · restart
   [startup] mode | Start in | Enum([Choice { value: "prompt", doc: "Ask: recent, a path, new or temporary", unavailable: None }, Choice { value: "temporary", doc: "A temporary project (like --temp)", unavailable: None }, Choice { value: "last", doc: "The project opened last", unavailable: None }]) | Restart | None | None | None
   [startup] walkthrough_seen | Walkthrough seen | Bool | Restart | None | None | None
   [startup] terminal_seen | Terminal step seen | Bool | Restart | None | None | None
+  [startup] setup_seen | Setup card seen | Bool | Restart | None | None | None
 Tutorial · [tutorial] · tutorial · editable
   [tutorial] mode | Help | Enum([Choice { value: "full", doc: "The tutorial was offered; tips and tours on", unavailable: None }, Choice { value: "tips", doc: "Live tips and first-visit tours", unavailable: None }, Choice { value: "off", doc: "No tips, no tours; the tutorial on request", unavailable: None }]) | Now | None | Some("not asked yet · tips") | None
 Logging · [logging] · logging · editable · restart

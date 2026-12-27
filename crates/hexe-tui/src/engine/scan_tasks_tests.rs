@@ -794,3 +794,49 @@ async fn an_over_cap_request_reruns_from_its_history_row() {
     assert!(seen.lock().expect("lock").is_empty(), "nothing was sent");
     rig.shutdown(Duration::from_secs(3)).await;
 }
+
+/// NODASHBOARD-5: what waits is counted only once the stored scans are
+/// read, so a scan the last end stopped is never missed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_waits_is_counted_after_the_stored_scans_are_read() {
+    use hexe_core::scanner::ScanSpec;
+    use hexe_core::waiting::LastSession;
+
+    let mut rig = RealEngine::start().await;
+    let check = reflected(&rig);
+    let handle = rig.engine.handle();
+    let slot = handle.inner.scan_tasks.clone();
+    slot.wait_loaded().await;
+    slot.set_loaded(false);
+    let request = handle.waiting(super::waiting::WaitingQuery {
+        last: LastSession {
+            opened_ms: 500,
+            closed_ms: 0,
+            now_ms: 2_000,
+        },
+        ..Default::default()
+    });
+    let reply = |n: &EngineNotice| matches!(n, EngineNotice::Waiting { .. });
+    let early = tokio::time::timeout(Duration::from_millis(300), rig.wait_for("early", reply));
+    assert!(early.await.is_err(), "answered before the scans were read");
+
+    let msg = HttpMessage::request(b"GET /x?q=abc HTTP/1.1\r\nHost: t.test\r\n\r\n".to_vec());
+    let point = InsertionPoint::from_selection(&msg, Span::new(9, 12)).expect("point");
+    let target = Target::new(Scheme::Http, "127.0.0.1", 9);
+    slot.change(|book| {
+        book.create(ScanSpec::new(target, msg, point, check), None, 1_000);
+        book.interrupt_running(1_500);
+    });
+    slot.set_loaded(true);
+    let got = rig.wait_for("what waits", reply).await;
+    let EngineNotice::Waiting {
+        request: id,
+        result,
+    } = got
+    else {
+        unreachable!()
+    };
+    assert_eq!(id, request);
+    assert_eq!((result.jobs.count, result.stopped.scans.count), (1, 1));
+    rig.shutdown(Duration::from_secs(10)).await;
+}

@@ -25,6 +25,8 @@ pub enum Region {
     ContextLine,
     /// The status line (the last row).
     StatusLine,
+    /// The waiting line under the top bar (`docs/ux/no-dashboard.md`).
+    Waiting,
     /// The brief view's `+N` fold line.
     FoldLine,
     /// The help overlay.
@@ -114,6 +116,7 @@ const NAMES: &[(&str, Region)] = &[
     ("selected row", Region::SelectedRow),
     ("context line", Region::ContextLine),
     ("status line", Region::StatusLine),
+    ("waiting line", Region::Waiting),
     ("fold line", Region::FoldLine),
     ("help overlay", Region::Help),
     ("space menu", Region::SpaceMenu),
@@ -206,6 +209,13 @@ impl Anchor {
             _ => None,
         }
     }
+
+    /// True if this anchor lights the menu row that runs `action` and reads
+    /// `label` (`button:<action>[ <label>]`).
+    pub fn lights_row(&self, action: &Action, label: &str) -> bool {
+        matches!(self, Anchor::Button(m, want)
+            if m.matches(action) && want.as_ref().is_none_or(|w| label_matches(label, w)))
+    }
 }
 
 /// What [`resolve`] looks into besides the hit map: the open context
@@ -283,12 +293,22 @@ pub fn resolve(anchor: &Anchor, hits: &HitMap, scene: &Scene) -> Option<Rect> {
         }
         Anchor::Context(m) => {
             let row = scene.screen.y + scene.context_row;
-            last(&|r, t| r.y == row && action_of(t).is_some_and(|a| m.matches(&a)))
+            // A view's page on the left bar takes its chips off the line
+            // (Traffic's filters): the control stands there then.
+            last(&|r, t| r.y == row && action_of(t).is_some_and(|a| m.matches(&a))).or_else(|| {
+                last(&|r, t| {
+                    r.y > row
+                        && r.y != status_row
+                        && r.right() <= scene.screen.x + scene.screen.width / 3
+                        && action_of(t).is_some_and(|a| m.matches(&a))
+                })
+            })
         }
         Anchor::Button(m, label) => {
-            let menu = scene.menu_rows.iter().find(|(_, _, a, l)| {
-                m.matches(a) && label.as_ref().is_none_or(|want| label_matches(l, want))
-            });
+            let menu = scene
+                .menu_rows
+                .iter()
+                .find(|(_, _, a, l)| anchor.lights_row(a, l));
             if let Some((level, row, _, _)) = menu {
                 return last(&|_, t| {
                     *t == HitTarget::MenuRow {
@@ -338,6 +358,23 @@ mod tests {
             "Quick scan for Reflected header",
             "reflected input$"
         ));
+    }
+
+    /// Which row of an open list a step lights: by its action, and by its
+    /// label when the step names one.
+    #[test]
+    fn a_button_anchor_lights_the_menu_row_it_names() {
+        let lights = |anchor: &str, label: &str| {
+            Anchor::parse(anchor)
+                .unwrap_or_else(|e| panic!("{e}"))
+                .lights_row(&Action::InsertionScan { check: 3 }, label)
+        };
+        let named = "button:insertion.scan reflected input$";
+        assert!(lights(named, "Quick scan for Reflected input"));
+        assert!(!lights(named, "Quick scan for Reflected header"));
+        assert!(lights("button:insertion.scan", "Quick scan for LDAP"));
+        assert!(!lights("button:recast.cast", "Cast"));
+        assert!(!lights("hint:insertion.scan", "Quick scan for LDAP"));
     }
 
     /// QA-1861's budget: a named region is `Copy` and at most two words, so

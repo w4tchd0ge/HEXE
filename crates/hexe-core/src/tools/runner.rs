@@ -1064,4 +1064,20 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(dir);
     }
+
+    proptest::proptest! {
+        #[test]
+        fn a_line_split_always_advances(
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 1..64),
+            max in 0usize..80,
+        ) {
+            let cut = utf8_cut(&bytes, max);
+            proptest::prop_assert!(cut >= 1 && cut <= max.max(1).min(bytes.len()));
+        }
+
+        #[test]
+        fn a_line_split_keeps_characters_whole(s in "\\PC{1,40}", max in 4usize..80) {
+            proptest::prop_assert!(s.is_char_boundary(utf8_cut(s.as_bytes(), max)));
+        }
+    }
 }

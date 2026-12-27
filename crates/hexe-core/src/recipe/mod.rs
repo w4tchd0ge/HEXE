@@ -75,7 +75,8 @@ pub use process::{
 pub use profile::{Budgets, Profile, OPTED_IN_PLUGIN_TIME};
 pub use run::{
     BlockRun, BranchStats, BuiltRecipe, RunFailure, RunLimits, RunOutput, RunStatus, StepReport,
-    StepState, INLINE_MAX_INPUT, INLINE_MAX_OUTPUT, INLINE_RUNS, INLINE_WORK, MAX_BLOCK_RUNS,
+    StepState, StepValue, INLINE_MAX_INPUT, INLINE_MAX_OUTPUT, INLINE_RUNS, INLINE_WORK,
+    MAX_BLOCK_RUNS, MAX_VALUE,
 };
 pub use secrets::Secrets;
 

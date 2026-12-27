@@ -176,6 +176,7 @@ mod tests {
 
     fn mk(id: &str, kind: InteractionKind, payload: &PayloadId, secs: u64) -> Interaction {
         Interaction {
+            no_server_time: false,
             id: InteractionId::new(id),
             kind,
             at: at(secs),

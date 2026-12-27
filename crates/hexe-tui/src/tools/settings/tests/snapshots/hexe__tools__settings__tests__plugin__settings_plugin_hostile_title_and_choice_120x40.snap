@@ -9,15 +9,16 @@ expression: app.screen()
 ─ Sections ───────────────│━ ▸ ◇ Proxy ·· a very long ti… · [plugins.evil-one] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  !   Problems           1 │ ◇ evil.one · a plugin's settings, checked by HEXE                                           
    Proxy                  │                                                                                             
-   Scope                  │   Server URL      unset · https://…                                                  max 64 
-   Browser                │   Token           unset                                                                     
-   Display                │   Timeout         10 s                                                                1–120 
-   Mouse                  │ ▸ Mode          ✗ "nope"                                                             1 of 2 
-   Clipboard              │                expected one of "fast", "sl\u{202e}ow"                                       
-   Render                 │   Allowed hosts   empty                                                               edit… 
-   Oracle                 │   Labels          empty                                                               edit… 
-   Apprentice             │   Verbose log     [ ] off                                                                   
-   Scanner                │   Ratio           0.35                                                            0.00–1.00 
+   Upstream proxy         │   Server URL      unset · https://…                                                  max 64 
+   Scope                  │   Token           unset                                                                     
+   Browser                │   Timeout         10 s                                                                1–120 
+   Display                │ ▸ Mode          ✗ "nope"                                                             1 of 2 
+   Mouse                  │                expected one of "fast", "sl\u{202e}ow"                                       
+   Clipboard              │   Allowed hosts   empty                                                               edit… 
+   Render                 │   Labels          empty                                                               edit… 
+   Oracle                 │   Verbose log     [ ] off                                                                   
+   Apprentice             │   Ratio           0.35                                                            0.00–1.00 
+   Scanner                │                                                                                             
    Jobs                   │                                                                                             
    Findings               │                                                                                             
    Target                 │                                                                                             
@@ -34,7 +35,6 @@ expression: app.screen()
    Files                  │                                                                                             
  ── Plugins ──            │                                                                                             
  ▸ ◇ Proxy ·· a very … !1 │                                                                                             
-                          │                                                                                             
                           │                                                                                             
                           │                                                                                             
                           │                                                                                             

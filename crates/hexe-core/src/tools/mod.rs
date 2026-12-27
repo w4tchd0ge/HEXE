@@ -36,7 +36,7 @@ mod target;
 pub mod term;
 
 pub use command::{shell_quote, CommandSpec, OutputSource};
-pub use discovery::{Discovery, DropReason};
+pub use discovery::{Discovery, DropReason, MAX_LINE_RESULTS};
 pub use error::ToolError;
 pub(crate) use ffuf::ffuf_flag;
 pub use ffuf::{
@@ -51,7 +51,9 @@ pub use nmap::{
     MAX_NMAP_HOSTS, MAX_NMAP_PORTS_PER_HOST, MAX_SCRIPT_OUTPUT, NMAP_DEFAULT_ARGS, NMAP_PORT_ARGS,
 };
 pub use nxc::{parse_nxc_smb, parse_nxc_smb_with, Nxc, NxcLimits, NxcReport};
-pub use nxc_dir::{nxc_get_failure, parse_nxc_dir, NxcDir, NxcDirLimits, NXC_DIR_TOOL};
+pub use nxc_dir::{
+    nxc_get_failure, nxc_transfer_failure, parse_nxc_dir, NxcDir, NxcDirLimits, NXC_DIR_TOOL,
+};
 pub use nxc_ftp_ls::{parse_nxc_ftp_ls, NxcFtpLs, NXC_FTP_LS_TOOL};
 pub use nxc_nfs_ls::{parse_nxc_nfs_ls, NxcNfsLs, NXC_NFS_LS_TOOL};
 pub use policy::{AlwaysAllow, AlwaysConfirm, Decision, TargetPolicy};
@@ -153,6 +155,11 @@ pub trait Tool: Send + Sync + fmt::Debug {
     fn command(&self, target: &ToolTarget, opts: &ToolOptions) -> Result<CommandSpec, ToolError>;
     /// Parses the tool's machine-readable output (see [`CommandSpec::output`]).
     fn parse(&self, output: &[u8]) -> Result<ToolResult, ToolError>;
+    /// Whether the output is one result per line, so that a last line
+    /// without its line end is half a result when the run was cut off.
+    fn line_based(&self) -> bool {
+        false
+    }
     /// Converts a parsed result into findings; foreign result kinds yield none.
     #[allow(clippy::wrong_self_convention)] // name fixed by the spec (§11)
     fn into_discoveries(&self, result: &ToolResult) -> Vec<Discovery>;

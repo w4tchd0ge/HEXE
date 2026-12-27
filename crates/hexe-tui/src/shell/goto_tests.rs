@@ -16,7 +16,7 @@ use crate::tools::ritual::actions::RitualView;
 use crate::tools::ritual::Ritual;
 use crate::tools::ToolId;
 
-fn recast(app: &App) -> &Recast {
+pub(crate) fn recast(app: &App) -> &Recast {
     match app
         .state
         .tools
@@ -238,26 +238,27 @@ fn no_go_menu_row_changes_recast_or_ritual_tabs() {
     }
 }
 
-/// QA-2767: the navigation menu draws a Dashboard row (its `d`, the
-/// letter the keymap declares for it) and the Space menu names it; the
+/// The navigation menu draws a Messages row (its `d`, the letter the
+/// keymap declares for it) and the Space menu names it; QA-2767: the
 /// help lists no navigation-menu letter of a row the menu does not draw,
 /// and no title keeps the old `(tool N)`.
 #[test]
-fn the_dashboard_has_menu_rows_and_help_lists_only_drawn_letters() {
+fn the_messages_have_menu_rows_and_help_lists_only_drawn_letters() {
     let mut app = app_on("");
     app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
     app.keys("ctrl+g").settle();
     let screen = app.screen();
-    assert!(screen.contains("Dashboard"), "{screen}");
+    assert!(screen.contains("Messages"), "{screen}");
     app.keys("d").settle();
-    assert_eq!(app.active(), ToolId::Dashboard);
     assert!(
-        app.state.overlay.is_none(),
-        "the row ran and closed the menu"
+        matches!(app.state.overlay, Some(crate::app::Overlay::Messages(_))),
+        "the row opened the panel in place of the menu"
     );
+    app.keys("esc").settle();
+    assert_eq!(app.active(), ToolId::Proxy, "over the view, not instead");
     app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
     app.keys("space").settle();
-    assert!(app.screen().contains("dashboard"), "{}", app.screen());
+    assert!(app.screen().contains("messages"), "{}", app.screen());
     app.keys("esc").settle();
     // The help, as the app builds it: under `Go to menu`, every listed
     // action is a row the menu draws.
@@ -302,7 +303,7 @@ fn the_dashboard_has_menu_rows_and_help_lists_only_drawn_letters() {
         .find(|g| g.title == crate::keymap::Context::GoMenu.title())
         .map(|g| g.rows.iter().map(|r| r.title.clone()).collect::<Vec<_>>())
         .unwrap_or_default();
-    assert!(go.iter().any(|t| t == "Go to Dashboard"), "{go:?}");
+    assert!(go.iter().any(|t| t == "Show messages"), "{go:?}");
     assert!(
         !go.iter().any(|t| t == "Go to Proxy" || t == "Go to Logger"),
         "{go:?}"

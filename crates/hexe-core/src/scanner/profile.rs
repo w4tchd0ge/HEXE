@@ -483,10 +483,20 @@ impl Profile {
         // `request_budget` caps only the requests this run adds.
         let spent_before = account.spent();
 
-        let mut out = Vec::new();
+        let mut out: Vec<ProfileRunOutcome> = Vec::new();
         for check in self.selected_checks(registry) {
             if cancel.is_cancelled() {
                 break;
+            }
+            // The upstream proxy refused the login: every later member would
+            // only repeat it.
+            if let Some(Err(ScanError::ProxyLogin(why))) = out.last().map(|o| &o.result) {
+                let why = why.clone();
+                out.push(ProfileRunOutcome {
+                    check_id: check.id().to_owned(),
+                    result: Err(ScanError::ProxyLogin(why)),
+                });
+                continue;
             }
             // Defence in depth (SC6): a profile run never runs an intrusive
             // member, whichever profile bundles it and whatever offered it.

@@ -255,6 +255,131 @@ async fn the_scan_step_takes_only_the_check_it_names_and_finds_one_issue() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+/// A busy disk: the Scan chapter's request is read later than its `wait`
+/// lasts. The points open once it is there, not on the exchange shown before
+/// (its point then stood in the wrong request, and the engine refused the
+/// check), and not at all in another chapter.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_points_wait_for_the_chapters_own_request() {
+    let (mut app, mut rig) = fixture_with(80, 24, None).await;
+    let request = |app: &App| {
+        let bytes = app.state.tutorial_probe().tool.request;
+        bytes.map(|b| String::from_utf8_lossy(&b).into_owned())
+    };
+    let ci = chapter("scan");
+    let start = |app: &mut App, ci: usize| {
+        app.act(Action::Tutorial(TutorialCmd::Chapter(ci)));
+        // Nothing the engine answers is taken in here, only time passes.
+        for _ in 0..8 {
+            app.tick(400);
+            app.settle();
+        }
+    };
+    app.act(Action::Tutorial(TutorialCmd::Chapter(chapter(
+        "getting-around",
+    ))));
+    settle(&mut app, &mut rig).await;
+    let before = request(&app).unwrap_or_default();
+    assert!(!before.is_empty() && !before.contains("/search?q=hexe"));
+
+    start(&mut app, ci);
+    let screen = app.screen();
+    assert_eq!(request(&app), None, "read already\n{screen}");
+    assert!(app.state.insertion.is_none(), "{screen}");
+    settle(&mut app, &mut rig).await;
+    let screen = app.screen();
+    let point = app.state.tutorial_probe().point;
+    assert_eq!(point.as_deref(), Some("param.value q"), "{screen}");
+    let view = app.state.insertion.as_ref();
+    let in_request = view.map(|v| v.request().as_bytes().to_vec());
+    assert_eq!(in_request, app.state.tutorial_probe().tool.request);
+
+    // Left before it came: the other chapter starts without the points.
+    app.act(Action::Tutorial(TutorialCmd::Chapter(chapter(
+        "getting-around",
+    ))));
+    settle(&mut app, &mut rig).await;
+    start(&mut app, ci);
+    let other = chapter("traffic");
+    start(&mut app, other);
+    settle(&mut app, &mut rig).await;
+    let screen = app.screen();
+    assert_eq!(at(&app), Some((other, 0)), "{screen}");
+    assert!(app.state.insertion.is_none(), "{screen}");
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// The Scan steps are about q: their list of checks opens there whatever
+/// point `Tab` made hot. At a header it lit no row, and at `sort` the named
+/// check found nothing, so the later steps spoke of an issue that was not
+/// there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_scan_steps_list_opens_at_q_whatever_point_is_hot() {
+    let (mut app, mut rig) = fixture_with(80, 24, None).await;
+    let ci = chapter("scan");
+    app.act(Action::Tutorial(TutorialCmd::Chapter(ci)));
+    settle(&mut app, &mut rig).await;
+    settle(&mut app, &mut rig).await;
+    // Step 1 from a header, then step 2, its list closed, from `sort`.
+    for (step, keys) in [(0, "tab tab tab tab"), (1, "esc tab")] {
+        assert_eq!(at(&app), Some((ci, step)), "{}", app.screen());
+        app.keys(keys);
+        let hot = app.state.tutorial_probe().point;
+        assert!(
+            hot.as_deref().is_some_and(|p| p != "param.value q"),
+            "{keys}: {hot:?}\n{}",
+            app.screen()
+        );
+        app.keys("enter");
+        settle(&mut app, &mut rig).await;
+        assert_eq!(at(&app), Some((ci, 1)), "{keys}\n{}", app.screen());
+        assert_eq!(
+            app.state.tutorial_probe().point.as_deref(),
+            Some("param.value q"),
+            "{keys}\n{}",
+            app.screen()
+        );
+        let row = match &app.state.overlay {
+            Some(Overlay::Menu(m)) => m
+                .levels()
+                .last()
+                .and_then(|l| l.entries.get(l.selected?))
+                .map(|e| e.label().to_owned()),
+            _ => None,
+        };
+        assert!(
+            row.as_deref()
+                .is_some_and(|l| l.ends_with("Reflected input")),
+            "{keys}: {row:?} is highlighted\n{}",
+            app.screen()
+        );
+    }
+    // That row scans q, and the issue the steps go on about is there.
+    app.keys("enter");
+    settle(&mut app, &mut rig).await;
+    until_moved(&mut app, &mut rig, (ci, 1), 40).await;
+    assert_eq!(at(&app), Some((ci, 2)), "{}", app.screen());
+    let scanned: Vec<String> = rig
+        .engine
+        .handle()
+        .scan_tasks()
+        .iter()
+        .map(|t| crate::app::tutorial_app::point_label(&t.spec.point))
+        .collect();
+    assert_eq!(scanned, ["param.value q"]);
+    for step in 2..4 {
+        app.act(Action::Tutorial(TutorialCmd::ShowMe));
+        settle(&mut app, &mut rig).await;
+        until_moved(&mut app, &mut rig, (ci, step), 40).await;
+    }
+    assert_eq!(at(&app), Some((ci, 4)), "{}", app.screen());
+    until(&mut app, &mut rig, 40, |a| a.screen().contains("Issues (")).await;
+    let screen = app.screen();
+    assert!(screen.contains("One issue. Open it."), "{screen}");
+    assert!(screen.contains("Issues (1)"), "{screen}");
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
 /// QA-2084: the chapter 1 closing line names the keys its steps named
 /// (`?`, `Esc`), never `F1` or a palette route.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

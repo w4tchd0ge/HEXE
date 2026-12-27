@@ -1,15 +1,16 @@
 ---
 source: crates/hexe-tui/src/ui/dim_tests.rs
+assertion_line: 107
 expression: app.styled()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Recast ▾ 1 GET /a  a.test
     · 0-1 @accent | 1-8 accent_fg@accent b | 8-9 text_muted@surface | 9-10 @selection | 10-19 selection_fg@selection b | 19-20 @surface | 20-80 text@surface
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list
-    · 1-3 @accent | 3-18 accent_fg@accent b | 20-50 text | 56-79 text_muted
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
-    · 0-1 border_focus | 2-11 accent b | 12-22 border_focus | 23-28 text_muted | 29-30 @selection | 30-34 selection_fg@selection b | 35-38 text_muted | 39-40 border_focus | 40-42 border | 43-51 text_muted | 52-80 border
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list
+    · 1-3 @accent | 3-11 accent_fg@accent b | 13-43 text | 49-79 text_muted
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────
+    · 0-1 border_focus | 2-11 accent b | 12-14 border_focus | 15-20 text_muted | 21-22 @selection | 22-26 selection_fg@selection b | 27-38 text_muted | 39-40 border_focus | 40-42 border | 43-51 text_muted | 52-80 border
   1 GET /a HTTP/1.1                     │
     · 2-3 text | 4-7 http.method b | 8-9 plain | 9-10 http.path | 11-19 http.version | 40-41 border
   2 Host: a.test                        │

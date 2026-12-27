@@ -38,6 +38,7 @@ fn choice(app: &App) -> &TerminalChoice {
 /// The first start: the statement acknowledged, the step up.
 fn first_start(w: u16, h: u16, vars: &[(&str, &str)]) -> App {
     let mut app = app_in(w, h, vars);
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     app.keys("enter");
@@ -560,6 +561,7 @@ fn resizing_to_tiny_and_back_keeps_the_step() {
 fn an_existing_user_is_not_interrupted() {
     let mut app = app_in(80, 24, KITTY_TMUX);
     app.state.walkthrough_seen = true;
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     assert!(app.state.overlay.is_none());
     // A walkthrough reopened by an existing user does not ask either (no
@@ -570,6 +572,7 @@ fn an_existing_user_is_not_interrupted() {
     // `[ui] terminal` already set: no step at a first start.
     let mut app = app_in(80, 24, KITTY_TMUX);
     app.state.terminal.terminal = TerminalSetting::Fixed(TerminalId::Kitty);
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.keys("enter");
     assert!(matches!(app.state.overlay, Some(Overlay::Walkthrough(_))));
@@ -634,6 +637,7 @@ async fn the_choice_is_written_to_config_toml() {
     };
     let mut app = App::with_state(AppState::from_config(&config), 80, 24);
     app.state.terminal.env = env(KITTY_TMUX);
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     app.keys("enter");

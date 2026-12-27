@@ -25,4 +25,4 @@ expression: app.screen()
  skipped  3 lines of handoffs.jsonl when the project opened · unreadable, overs…
           13:29:02  line 7 · unreadable                                         
                                                                                 
- T1 · local │ Intercept off   M-Right view · ^G go to · ^P palette · Space menu
+ T1 · local │ ! 1 · Intercept off        M-Right view · ^P palette · Space menu

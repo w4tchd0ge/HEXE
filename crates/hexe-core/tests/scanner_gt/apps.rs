@@ -27,7 +27,7 @@ pub fn map(factory: AppFactory, wrap: impl Fn(App) -> App + Send + Sync + 'stati
 /// A page with a fresh timestamp, nonce and CSRF token on every response,
 /// of varying length, plus `extra`.
 pub fn dynamic_page(ctx: &Ctx, extra: &str) -> String {
-    let n = ctx.seq.load(std::sync::atomic::Ordering::SeqCst);
+    let n = ctx.next_page();
     let pad = ".".repeat(16 + (ctx.token().len() * n) % 40);
     format!(
         "<html><head><meta name=\"csrf-token\" content=\"{}\"></head><body>\

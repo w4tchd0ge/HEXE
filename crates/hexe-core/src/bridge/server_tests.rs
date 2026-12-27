@@ -325,7 +325,7 @@ async fn a_dropped_client_frees_the_slot() {
     let b = bridge().await;
     let c = Client::authed(b.local_addr().port()).await;
     drop(c);
-    for _ in 0..50 {
+    for _ in 0..crate::test_clock::polls(20) {
         if !b.connected() {
             return;
         }

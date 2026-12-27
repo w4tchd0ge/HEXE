@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 458
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Recast ▾ 1 GET /search  http 127.0.0.1:9000                                                                            
-   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                            Group…  Cast Settings  + New  Tab list 
-━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
+        ▶ Cast         GET ▾  redirects off  → Ritual                            Group…  Cast Settings  + New  Tab list 
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
   2 Host: 127.0.0.1:9000                                    │                                                           
   3 User-Agent: Mozilla/5.0                                 │                                                           

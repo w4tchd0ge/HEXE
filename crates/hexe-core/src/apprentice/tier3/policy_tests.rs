@@ -299,7 +299,7 @@ fn tool(action: &str, host: &str, port: u16) -> RunToolArgs {
 /// Polls until `n` sends are parked, or fails after a generous bound (so a logic
 /// bug fails fast instead of hanging the suite).
 async fn wait_for_pending(policy: &AutonomyPolicy, n: usize) {
-    for _ in 0..2000 {
+    for _ in 0..crate::test_clock::polls(1) {
         if policy.pending_count() == n {
             return;
         }
@@ -768,7 +768,7 @@ async fn cancelling_a_work_item_withdraws_its_waiting_send() {
         out.dropped
             .as_deref()
             .unwrap_or_default()
-            .contains("cancelled the work item"),
+            .contains("the work item was cancelled"),
         "{out:?}"
     );
     assert_eq!(policy.pending_count(), 0, "the row is gone");
@@ -863,7 +863,7 @@ async fn an_approve_racing_a_cancel_never_sends_after_the_cancel() {
         out.dropped
             .as_deref()
             .unwrap_or_default()
-            .contains("cancelled the work item"),
+            .contains("the work item was cancelled"),
         "{out:?}"
     );
     assert_eq!(inner.reached(), 0, "the send path was never reached");
@@ -885,6 +885,56 @@ async fn a_dropped_wait_never_leaves_a_row_behind() {
     let _ = task.await;
     assert_eq!(policy.pending_count(), 0);
     assert_eq!(inner.reached(), 0);
+}
+
+/// QA-3082: stopping the run also cancels every worker's token. What was
+/// waiting then names the stop, not a cancelled work item.
+#[tokio::test]
+async fn a_stopped_run_is_not_called_a_cancelled_work_item() {
+    let inner = CountingTools::uncaged();
+    let policy = Arc::new(AutonomyPolicy::new(AutonomyPosture::default()));
+    let token = tokio_util::sync::CancellationToken::new();
+    let facade = PolicyFacade::new(inner.clone(), policy.clone()).with_cancel(token.clone());
+    let send = facade.send_request(post("http://a.test/cart"));
+    let stop = async {
+        wait_for_pending(&policy, 1).await;
+        // What the engine's stop does, in its order.
+        policy.shutdown();
+        token.cancel();
+    };
+    let (out, ()) = tokio::join!(send, stop);
+    let why = out.unwrap().dropped.unwrap();
+    assert!(why.contains("run stopped"), "{why}");
+    assert!(!why.contains("work item"), "{why}");
+    assert_eq!(inner.reached(), 0);
+}
+
+/// QA-3082: a hidden window and a full queue are not "the operator denied".
+#[tokio::test]
+async fn a_deny_nobody_gave_names_its_own_reason() {
+    for (reason, want) in [
+        (
+            DenyReason::WindowHidden,
+            "the send was not approved: the run window was hidden",
+        ),
+        (
+            DenyReason::AppClosed,
+            "the send was not approved: HEXE was closed",
+        ),
+    ] {
+        let inner = CountingTools::uncaged();
+        let policy = Arc::new(AutonomyPolicy::new(AutonomyPosture::default()));
+        let facade = PolicyFacade::new(inner.clone(), policy.clone());
+        let send = facade.send_request(post("http://a.test/cart"));
+        let hide = async {
+            wait_for_pending(&policy, 1).await;
+            let ids = vec![policy.requests()[0].id];
+            policy.apply(ApprovalOp::DenyFor { ids, reason });
+        };
+        let (out, ()) = tokio::join!(send, hide);
+        assert_eq!(out.unwrap().dropped.as_deref(), Some(want));
+        assert_eq!(inner.reached(), 0, "nothing was sent");
+    }
 }
 
 #[tokio::test]
@@ -1230,10 +1280,10 @@ async fn a_full_approval_queue_evicts_the_oldest_as_a_deny() {
     let overflow = policy.park(&ProbeDescriptor::from_send(&post("http://a.test/overflow")));
     assert_eq!(policy.pending_count(), MAX_PENDING_APPROVALS, "capped");
 
-    // The oldest receiver now reads a deny (its sender was dropped).
+    // The oldest receiver now reads a deny that names the queue.
     let oldest = rxs.remove(0);
     assert!(
-        matches!(oldest.await, Err(_) | Ok(false)),
+        matches!(oldest.await, Ok(Answer::Denied(r)) if r.label() == "denied · queue full"),
         "evicted = denied"
     );
     // The overflow one is still parked and resolvable.
@@ -1416,7 +1466,7 @@ mod end_to_end {
         // through — proving (a) the policy is on the worker send path and (b) a
         // rule auto-approves without parking.
         let store = Arc::new(ExplorationStore::new());
-        store.add_goal("probe the cart", GoalKind::Qualitative, 0);
+        store.add_operator_goal("probe the cart", GoalKind::Qualitative, 0);
 
         let sent = Arc::new(AtomicUsize::new(0));
         let reached = Arc::new(AtomicUsize::new(0));
@@ -1480,7 +1530,7 @@ mod end_to_end {
         // is refused by the policy (never reaches the wire), the worker finishes
         // and the run ends cleanly — no hang waiting on an approval.
         let store = Arc::new(ExplorationStore::new());
-        store.add_goal("probe the cart", GoalKind::Qualitative, 0);
+        store.add_operator_goal("probe the cart", GoalKind::Qualitative, 0);
 
         let sent = Arc::new(AtomicUsize::new(0));
         let reached = Arc::new(AtomicUsize::new(0));
@@ -1544,7 +1594,7 @@ mod end_to_end {
         use crate::apprentice::tier3::store::ActivityKind;
 
         let store = Arc::new(ExplorationStore::new());
-        store.add_goal("probe the cart", GoalKind::Qualitative, 0);
+        store.add_operator_goal("probe the cart", GoalKind::Qualitative, 0);
 
         let sent = Arc::new(AtomicUsize::new(0));
         let reached = Arc::new(AtomicUsize::new(0));
@@ -1597,7 +1647,7 @@ mod end_to_end {
         });
 
         // The worker's POST waits for the operator.
-        for _ in 0..4000 {
+        for _ in 0..crate::test_clock::polls(1) {
             if policy.pending_count() == 1 {
                 break;
             }
@@ -1621,9 +1671,9 @@ mod end_to_end {
         // And the activity log says the request was not sent, and why.
         let log = store.activity();
         assert!(
-            log.iter().any(|a| a.kind == ActivityKind::Operator
+            log.iter().any(|a| a.kind == ActivityKind::Note
                 && a.summary.contains("not sent POST shop.example:80 /cart")
-                && a.summary.contains("cancelled the work item")),
+                && a.summary.contains("the work item was cancelled")),
             "{log:?}"
         );
     }
@@ -1643,7 +1693,7 @@ mod end_to_end {
             }
         }
         let store = Arc::new(ExplorationStore::new());
-        store.add_goal("g", GoalKind::Qualitative, 0);
+        store.add_operator_goal("g", GoalKind::Qualitative, 0);
         let factory = Arc::new(CountingTools::uncaged);
         let wake = Arc::new(Notify::new());
         let control = Arc::new(RunControl::new(wake.clone()));

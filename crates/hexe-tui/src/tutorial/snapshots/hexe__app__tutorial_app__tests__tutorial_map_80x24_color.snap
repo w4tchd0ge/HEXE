@@ -4,12 +4,12 @@ expression: styled
 ---
  intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000
     · 0-1 @surface_raised | 1-43 border@surface_raised u | 43-62 border@surface_raised bu | 62-80 border@surface_raised u
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
-    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-24 border@surface b | 24-54 border@surface | 54-62 border@surface br | 62-65 @surface | 65-74 border@surface b | 74-80 border@surface
-   #▼ Method Path                                  Status  Size      Type  Time
-    · 3-79 border b
-▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
-    · 0-6 border@selection | 6-13 border@selection b | 13-54 border@selection | 54-60 border@selection b | 60-79 border@selection
+ Traffic ▾ proxy ▾   /     2xx  3xx  4xx  5xx   static  scope● assets  19 of 20
+    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-27 border@surface b | 27-61 border@surface | 61-69 border@surface br | 69-71 @surface | 71-80 border@surface b
+   #▼ Method│Path                                       Status│ Size│Type│ Took│
+    · 3-80 border b
+▸  20 GET    /search?q=shoes&sort=name&page=2              200   891 html  0 ms
+    · 0-6 border@selection | 6-13 border@selection b | 13-59 border@selection | 59-65 border@selection b | 65-79 border@selection
    19┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓0 ms
     · 3-5 border | 5-7 border_focus@surface | 7-16 accent@surface b | 16-54 border_focus@surface | 54-73 text_muted@surface | 73-75 border_focus@surface | 75-79 border
    18┃                                                                    ┃0 ms
@@ -40,12 +40,12 @@ expression: styled
     · 4-5 border | 5-75 border_focus@surface | 75-79 border
     5┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms
     · 4-5 border | 5-75 border_focus@surface | 75-79 border
-    4 POST   /login                                   302   462 ▉    -     0 ms
-    · 4-5 border | 6-10 border b | 13-19 border | 54-57 border b | 60-79 border
-    2 GET    /static/app.js                           200  2031 ████ js    0 ms
-    · 4-5 border | 6-9 border b | 13-27 border | 54-57 border b | 59-79 border
-    1 GET    /                                        200   914 █▊   html  0 ms
-    · 4-5 border | 6-9 border b | 13-14 border | 54-57 border b | 60-79 border
+    4 POST   /login                                        302   462 -     0 ms
+    · 4-5 border | 6-10 border b | 13-19 border | 59-62 border b | 65-79 border
+    2 GET    /static/app.js                                200  2031 js    0 ms
+    · 4-5 border | 6-9 border b | 13-27 border | 59-62 border b | 64-79 border
+    1 GET    /                                             200   914 html  0 ms
+    · 4-5 border | 6-9 border b | 13-14 border | 59-62 border b | 65-79 border
 
  Tutorial │ example project · nothing leaves this m… Enter continue · Esc close
     · 0-1 @surface | 1-10 accent@surface b | 10-80 text@surface

@@ -512,3 +512,41 @@ fn the_question_waits_for_an_open_overlay() {
         app.screen()
     );
 }
+
+/// `semantic-tree.md` §12: a rule that sets a credential header, and the
+/// request it is tested on, are in the form's tree without the values.
+#[test]
+fn the_form_tree_holds_no_credential() {
+    use crate::tools::settings::rules::{Does, RuleForm, TestOutcome};
+    let mut form = RuleForm::new(HookOrigin::Project);
+    form.does = Does::SetHeader;
+    form.header = crate::line_input::LineInput::with_text("Authorization");
+    form.value = crate::line_input::LineInput::with_text("Bearer NEWSECRET");
+    form.test = Some((
+        TestOutcome::Changed {
+            before: vec![
+                "Authorization: Bearer OLDSECRET".to_owned(),
+                "Cookie: theme=COOKIEVALUE".to_owned(),
+                "X-Plain: visible1".to_owned(),
+            ],
+            after: vec!["Authorization: Bearer NEWSECRET".to_owned()],
+            more: false,
+            sizes: (90, 90),
+        },
+        "#12 GET /login".to_owned(),
+    ));
+    let (tree, _, _) = super::super::rules_form::built(&form);
+    let text = crate::tree::snapshot(&tree);
+    for s in ["NEWSECRET", "OLDSECRET", "COOKIEVALUE"] {
+        assert!(!text.contains(s), "{s} is in the tree\n{text}");
+    }
+    assert!(
+        text.contains("Authorization") && text.contains("visible1") && text.contains("••• (16 B)"),
+        "{text}"
+    );
+    // A harmless header stays readable.
+    form.header = crate::line_input::LineInput::with_text("X-Trace");
+    form.test = None;
+    let (tree, _, _) = super::super::rules_form::built(&form);
+    assert!(crate::tree::snapshot(&tree).contains("NEWSECRET"));
+}

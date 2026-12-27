@@ -17,6 +17,7 @@
 mod example;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use hexe_core::findings::{Asset, FindingDraft, FindingsStore, StoreOptions};
 use hexe_core::graph::feed;
@@ -203,7 +204,11 @@ async fn the_rhai_example_does_the_same() {
             description: String::new(),
         },
         &source,
-        Budget::default(),
+        // Time to spare: a busy machine must not stop a call here.
+        Budget {
+            max_time: Duration::from_secs(20),
+            ..Budget::default()
+        },
     )
     .unwrap();
     let mut rig = Rig::new().await;

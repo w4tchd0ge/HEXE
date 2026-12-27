@@ -12,11 +12,13 @@ use tokio_util::sync::CancellationToken;
 
 use crate::http::HttpMessage;
 use crate::net::{Client, Connection, Exchange, NetError, SendOptions, Target};
+use crate::proxy::WireFacts;
 
 use super::cookies::CookieJar;
 use super::plan::{PlanError, SendMode, SendPlan};
 use super::race;
 use super::step::{Step, StepError, StepSource};
+use super::throttle::Pace;
 use super::vars::Vars;
 
 /// Why a send plan could not be run.
@@ -69,6 +71,15 @@ impl SendError {
             _ => false,
         }
     }
+
+    /// What a history row of the failure says about the wire.
+    pub fn wire_facts(&self) -> WireFacts {
+        let mut facts = WireFacts::default();
+        if let Self::Net(e) = self {
+            facts.note_failure(e);
+        }
+        facts
+    }
 }
 
 impl From<NetError> for SendError {
@@ -107,6 +118,9 @@ pub struct StepRun {
     pub withheld: Vec<String>,
     /// Why they were left as typed.
     pub withheld_why: Option<crate::vars::WithheldWhy>,
+    /// Why optional captures of this step were not read (the value is there,
+    /// the response is too large); the plan went on without them.
+    pub unread: Vec<String>,
 }
 
 impl StepRun {
@@ -139,6 +153,15 @@ impl SendReport {
         };
         let [run] = &it.runs[..] else { return None };
         run.exchange()
+    }
+
+    /// Why an upstream proxy refused the login of one of the requests.
+    pub(crate) fn login_refused(&self) -> Option<String> {
+        let mut runs = self.iterations.iter().flat_map(|it| &it.runs);
+        runs.find_map(|run| match &run.result {
+            Err(SendError::Net(e)) if e.is_login_refused() => Some(e.to_string()),
+            _ => None,
+        })
     }
 
     /// Total exchanges attempted across every iteration.
@@ -227,6 +250,11 @@ pub struct SendEngine {
     /// The pre-send hooks (P0.3) and the tool they run as. `None`: no hooks
     /// (the Apprentice's engine, as it gets no variables).
     hooks: Option<(crate::hooks::SharedHooks, crate::history::ToolSource)>,
+    /// Run-level send pacing (RT1), ticked before every request start and
+    /// shared across every run on this engine (the scanner sets it so a whole
+    /// scan paces as one; Recast leaves it `None`). The same [`Pace`] type
+    /// Ritual's workers share.
+    throttle: Option<std::sync::Arc<Pace>>,
 }
 
 impl SendEngine {
@@ -236,6 +264,7 @@ impl SendEngine {
             client,
             vars: None,
             hooks: None,
+            throttle: None,
         }
     }
 
@@ -260,6 +289,26 @@ impl SendEngine {
     ) -> Self {
         self.hooks = Some((hooks, tool));
         self
+    }
+
+    /// Paces every request this engine sends through `pace` (RT1), shared so a
+    /// whole scan spaces its probes as one. Ticked before each send and
+    /// cancel-aware (an abort interrupts a pending delay). Left unset, the
+    /// engine does not pace at all (Recast's casts).
+    #[must_use]
+    pub fn with_throttle(mut self, pace: std::sync::Arc<Pace>) -> Self {
+        self.throttle = Some(pace);
+        self
+    }
+
+    /// Waits out the run-level [`Throttle`] (RT1) before a send. `false` if the
+    /// run was cancelled while it waited; `true` at once when no throttle is
+    /// set (the cancel check then rides the per-plan `Pacer`).
+    async fn paced(&self, cancel: &CancellationToken) -> bool {
+        match &self.throttle {
+            Some(pace) => pace.wait(cancel).await,
+            None => true,
+        }
     }
 
     /// `request` after the pre-send hooks for `target` (as it was when the
@@ -442,6 +491,10 @@ impl SendEngine {
                 }
             };
             report.iterations.push(iteration);
+            // Each repeat would be one more wrong login at the proxy.
+            if report.login_refused().is_some() {
+                break;
+            }
         }
         Ok(report)
     }
@@ -482,7 +535,7 @@ impl SendEngine {
         let Some(first) = steps.first() else {
             return Iteration::default();
         };
-        if !pacer.tick(cancel).await {
+        if !pacer.tick(cancel).await || !self.paced(cancel).await {
             return Iteration {
                 runs: vec![cancelled_run(0, first)],
             };
@@ -516,6 +569,7 @@ impl SendEngine {
                             unhooked: None,
                             withheld: Vec::new(),
                             withheld_why: None,
+                            unread: Vec::new(),
                         }],
                     }
                 }
@@ -549,6 +603,7 @@ impl SendEngine {
                         unhooked,
                         withheld,
                         withheld_why,
+                        unread: Vec::new(),
                     },
                 )
                 .collect(),
@@ -668,7 +723,10 @@ impl SendEngine {
             *conn = None;
         }
         let work = async {
-            if let Some((_, c)) = conn.as_mut().filter(|(_, c)| c.is_reusable()) {
+            if let Some((_, c)) = conn
+                .as_mut()
+                .filter(|(_, c)| c.is_reusable() && c.carries(request))
+            {
                 match c.send(request, &opts).await {
                     Ok(x) => return Ok(x),
                     // The server closed the idle connection: retry fresh once.
@@ -676,7 +734,7 @@ impl SendEngine {
                     Err(e) => return Err(e),
                 }
             }
-            let mut fresh = self.client.connect(target, false).await?;
+            let mut fresh = self.client.connect_for(target, request, false).await?;
             let x = fresh.send(request, &opts).await?;
             *conn = Some((target.clone(), fresh));
             Ok(x)
@@ -719,6 +777,7 @@ fn cancelled_run(index: usize, step: &Step) -> StepRun {
         unhooked: None,
         withheld: Vec::new(),
         withheld_why: None,
+        unread: Vec::new(),
     }
 }
 
@@ -761,7 +820,7 @@ impl Sequence<'_> {
             iteration.runs.push(run);
         };
         for (index, step) in self.steps.iter().enumerate() {
-            if !pacer.tick(self.cancel).await {
+            if !pacer.tick(self.cancel).await || !engine.paced(self.cancel).await {
                 push(&mut iteration, cancelled_run(index, step));
                 break;
             }
@@ -789,6 +848,7 @@ impl Sequence<'_> {
                         unhooked: None,
                         withheld: Vec::new(),
                         withheld_why: None,
+                        unread: Vec::new(),
                     };
                     push(&mut iteration, run);
                     break;
@@ -805,30 +865,36 @@ impl Sequence<'_> {
                     .await
             };
             let failed = result.is_err();
+            let mut unread = Vec::new();
             if let Ok(exchange) = &result {
                 if step.use_cookie_jar {
                     ctx.jar_mut(step_target).absorb(&exchange.response);
                 }
-                if let Err(e) = step.capture_into(&exchange.response, &mut ctx.vars) {
-                    let got = StepRun {
-                        index,
-                        source: step.source,
-                        result: Ok(exchange.clone()),
-                        unhooked: unhooked.clone(),
-                        withheld: withheld.clone(),
-                        withheld_why,
-                    };
-                    push(&mut iteration, got);
-                    let missing = StepRun {
-                        index,
-                        source: step.source,
-                        result: Err(SendError::Step(e)),
-                        unhooked: None,
-                        withheld: Vec::new(),
-                        withheld_why: None,
-                    };
-                    push(&mut iteration, missing);
-                    break;
+                match step.capture_into(&exchange.response, &mut ctx.vars) {
+                    Ok(notes) => unread = notes,
+                    Err(e) => {
+                        let got = StepRun {
+                            index,
+                            source: step.source,
+                            result: Ok(exchange.clone()),
+                            unhooked: unhooked.clone(),
+                            withheld: withheld.clone(),
+                            withheld_why,
+                            unread: Vec::new(),
+                        };
+                        push(&mut iteration, got);
+                        let missing = StepRun {
+                            index,
+                            source: step.source,
+                            result: Err(SendError::Step(e)),
+                            unhooked: None,
+                            withheld: Vec::new(),
+                            withheld_why: None,
+                            unread: Vec::new(),
+                        };
+                        push(&mut iteration, missing);
+                        break;
+                    }
                 }
             }
             let run = StepRun {
@@ -838,6 +904,7 @@ impl Sequence<'_> {
                 unhooked,
                 withheld,
                 withheld_why,
+                unread,
             };
             push(&mut iteration, run);
             if failed {
@@ -845,5 +912,29 @@ impl Sequence<'_> {
             }
         }
         iteration
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A plan's `rate`, start by start: none leaves before its slot, and a
+    /// slot opens at least one interval after the one before. A late wake-up
+    /// makes a start late, never early, so both hold on a busy machine. (Not
+    /// promised: two *starts* an interval apart. The one after a late start
+    /// is on time again.)
+    #[tokio::test]
+    async fn a_start_waits_for_its_slot_and_slots_are_an_interval_apart() {
+        let interval = Duration::from_millis(20);
+        let cancel = CancellationToken::new();
+        let mut pacer = Pacer::new(Some(interval));
+        assert!(pacer.tick(&cancel).await);
+        for _ in 0..5 {
+            let slot = pacer.next.unwrap();
+            assert!(pacer.tick(&cancel).await);
+            assert!(Instant::now() >= slot, "left before its slot");
+            assert!(pacer.next.unwrap() >= slot + interval, "slots too close");
+        }
     }
 }

@@ -640,4 +640,28 @@ high = "danger"
         assert!(o.colors.is_empty());
         assert!(w[0].contains("needs inherits = \"ansi\""), "{w:?}");
     }
+
+    proptest::proptest! {
+        /// Any text, and a real theme with a piece replaced: a theme or a
+        /// located error, never a panic, and a theme resolves.
+        #[test]
+        fn any_theme_file_is_read_without_a_panic(
+            junk in "\\PC{0,200}",
+            at in 0usize..200,
+            len in 0usize..40,
+            with in "[ -~\n]{0,20}",
+        ) {
+            let path = Path::new("/cfg/theme.toml");
+            let _ = parse(path, &junk);
+            let mut text = "inherits = \"light\"\n[palette]\nmine = \"#010203\"\n\
+                [ui]\naccent = \"mine\"\n[syntax]\nkeyword = { color = \"accent\", bold = true }\n\
+                [severity]\ncritical = { hex = \"#a1a2a3\", c256 = 9, c16 = \"red\" }\n"
+                .to_owned();
+            let at = at.min(text.len());
+            text.replace_range(at..(at + len).min(text.len()), &with);
+            if let Ok((o, _)) = parse(path, &text) {
+                let _ = super::super::Resolved::new(super::super::palette::PaletteId::Nightshade, &o);
+            }
+        }
+    }
 }

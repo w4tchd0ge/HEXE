@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/field_editor_tests.rs
+assertion_line: 54
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                           │ Recast ▾ target not set · Ctrl+L or click to set it                               
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
+ 1 tab                              │  1 GET /a?id=1 HTTP/1.1                  │                                        
+▸ 1•GET    /a?id=1                  │  2 Host: a.test                          │                                        
+                                    │  3                                       │                                        
+                                    │  4                                       │                                        
+                                    │                                          │                                        
+          ┏ Find ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+          ┃ id=\d                                                                                            ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+          ┃ Regex: . any  \d digit  \w word  [ab] one of  * + ? repeat  ( ) group  \. a dot                  ┃          
+          ┃                                                                                                  ┃          
+          ┃ [ Accept ]  [ Cancel ]                                                              5 characters ┃          
+          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          
+                                    │                                          │             No response yet            
+                                    │                                          │   Appears after you send the request   
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+  Apprentice                      0 │  Regex  ▾  / id       1/1 ‹ ›  Aa  sel   │                                        
+  ○ off                             │            → replace…  Replace  All      │                                        
+ Recast › Find │ Intercept off                                                                Enter accept · Esc cancel

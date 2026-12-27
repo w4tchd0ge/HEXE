@@ -88,7 +88,7 @@ fn stored_kinds(rig: &RealEngine) -> Vec<String> {
 
 /// Pumps until the form has closed.
 async fn form_closed(app: &mut App, rig: &mut RealEngine) {
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         app.pump(rig, Duration::from_millis(25)).await;
         if !app.screen().contains("[ Save ]") {
             return;

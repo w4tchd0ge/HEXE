@@ -30,6 +30,7 @@ use super::handoff::{self, Asked, HandoffDraft, HandoffLog, Payload};
 use super::role::{MemoryMode, Offer, Role};
 use super::tier::Tier;
 use super::tier3::prompts::setup_tools;
+use crate::findings::Severity;
 use crate::graph::NodeId;
 use crate::history::HistoryId;
 use crate::recipe::{self, share, Recipe, RecipeOp};
@@ -468,12 +469,43 @@ pub struct ReportFindingArgs {
     /// Optional longer detail.
     #[serde(default)]
     pub detail: Option<String>,
-    /// Optional severity label (recorded as given; the engine validates it).
+    /// Optional severity: one of [`FINDING_SEVERITIES`] (another word is
+    /// refused); kept with the finding.
     #[serde(default)]
     pub severity: Option<String>,
     /// Transactions that evidence it, by history row id.
     #[serde(default)]
     pub evidence: Vec<i64>,
+}
+
+/// The severities `report_finding` takes, least severe first (no `none`: what
+/// harms nobody is a fact, not a finding).
+pub const FINDING_SEVERITIES: [Severity; 5] = [
+    Severity::Info,
+    Severity::Low,
+    Severity::Medium,
+    Severity::High,
+    Severity::Critical,
+];
+
+/// The words of [`FINDING_SEVERITIES`].
+fn finding_severity_tags() -> [&'static str; 5] {
+    FINDING_SEVERITIES.map(Severity::tag)
+}
+
+/// Reads a reported severity (any letter case). Absent or blank is `None`; an
+/// unknown word is refused with the words that exist.
+pub fn parse_finding_severity(word: Option<&str>) -> Result<Option<Severity>, ToolError> {
+    let Some(word) = word.map(str::trim).filter(|w| !w.is_empty()) else {
+        return Ok(None);
+    };
+    match Severity::from_tag(word).filter(|s| FINDING_SEVERITIES.contains(s)) {
+        Some(s) => Ok(Some(s)),
+        None => Err(ToolError::BadArgs(format!(
+            "severity must be one of {}",
+            finding_severity_tags().join(", ")
+        ))),
+    }
 }
 
 /// The `report_finding` receipt.
@@ -486,6 +518,9 @@ pub struct FindingReceipt {
     pub status: String,
     /// `verified` | `unverified`, server-attached like a fact's.
     pub provenance: String,
+    /// The severity kept with it, when one was given.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub severity: Option<Severity>,
 }
 
 /// Longest task title, in characters (§16.1: shown in a tab).
@@ -1839,8 +1874,8 @@ pub static MAIN_TOOLS: &[ToolDef] = &[ToolDef {
 /// constraints and the explicit test scope, and **cannot** read history, send,
 /// or touch the world. None touches the target. They are advertised to the model only
 /// by the decompose stage runner ([`super::tier3::decompose`]) and dispatched
-/// through [`call_tool`] like every other tool; the planner role also carries
-/// them (they are in [`PLANNER_PLAN_TOOLS`]).
+/// through [`call_setup_tool`]. During a run the planner has only
+/// `set_constraints` of them: goals and scope are the operator's (QA-3078).
 pub static DECOMPOSE_TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "set_goals",
@@ -1962,19 +1997,12 @@ pub const OBSERVER_READ_TOOLS: &[&str] = &["query_history", "get_entity", "list_
 pub const TIER3_READ_TOOLS: &[&str] = &["query_history", "get_entity", "list_insertion_points"];
 
 /// The **planner**'s planning/judgment tools: it emits
-/// goals, operation constraints, test scope, intents and `prove_goal`
-/// verdicts. `set_goals`/`set_constraints`/
-/// `add_test_scope` (AT4) and `record_intent` (AT3, [`TIER3_TOOLS`]) are real
-/// ToolDefs now; `prove_goal` stays inert until its gate-backed facade lands
+/// operation constraints, intents and `prove_goal` verdicts, never
+/// goals or scope (QA-3078). `set_constraints` (AT4) and `record_intent` (AT3,
+/// [`TIER3_TOOLS`]) are real ToolDefs now; `prove_goal` stays inert until its gate-backed facade lands
 /// (an undefined name is simply never listed). The planner is offered **no send
 /// tool** at either tier.
-pub const PLANNER_PLAN_TOOLS: &[&str] = &[
-    "set_goals",
-    "set_constraints",
-    "add_test_scope",
-    "record_intent",
-    "prove_goal",
-];
+pub const PLANNER_PLAN_TOOLS: &[&str] = &["set_constraints", "record_intent", "prove_goal"];
 
 /// The **worker**'s write-back tools: it records observed
 /// facts (`write_fact`) and reports findings (`report_finding`) and new assets.
@@ -2240,6 +2268,28 @@ pub async fn call_tool<T: ApprenticeTools>(
         });
         return Err(Unknown);
     }
+    dispatch(tools, name, arguments).await
+}
+
+/// [`call_tool`] for the setup stage ([`super::tier3::decompose`]), which has
+/// [`DECOMPOSE_TOOLS`] and nothing else, whatever its facade's role offers.
+pub(crate) async fn call_setup_tool<T: ApprenticeTools>(
+    tools: &T,
+    name: &str,
+    arguments: Value,
+) -> Result<CallOutput, Unknown> {
+    if !DECOMPOSE_TOOLS.iter().any(|t| t.name == name) {
+        return Err(Unknown);
+    }
+    dispatch(tools, name, arguments).await
+}
+
+/// Runs `name` on the facade. The callers above decided that it may be called.
+async fn dispatch<T: ApprenticeTools>(
+    tools: &T,
+    name: &str,
+    arguments: Value,
+) -> Result<CallOutput, Unknown> {
     let out = match name {
         "query_history" => match parse(arguments) {
             Ok(a) => run(tools, name, tools.query_history(a).await, |d| {
@@ -2553,7 +2603,7 @@ pub async fn call_tool<T: ApprenticeTools>(
             }),
             Err(e) => refused(tools, name, &e),
         },
-        // Unreachable: `tool_offered(name, offer)` already matched one of the above.
+        // Unreachable: the callers already matched one of the above.
         _ => return Err(Unknown),
     };
     Ok(out)
@@ -3055,7 +3105,7 @@ fn schema_record_intent() -> Value {
     json!({
         "type": "object",
         "properties": {
-            "goal_id": { "type": "integer", "minimum": 0, "description": "the goal this intent serves (an id from set_goals)" },
+            "goal_id": { "type": "integer", "minimum": 0, "description": "the goal this intent serves: its number in the list of goals" },
             "text": { "type": "string", "description": "one concrete next step for a worker to carry out" },
         },
         "required": ["text"],
@@ -3089,7 +3139,7 @@ fn schema_report_finding() -> Value {
             "intent_id": { "type": "integer", "minimum": 0, "description": "the intent that produced it (default: your current intent)" },
             "title": { "type": "string", "description": "a short finding title" },
             "detail": { "type": "string", "description": "optional longer detail" },
-            "severity": { "type": "string", "description": "optional severity label" },
+            "severity": { "type": "string", "enum": finding_severity_tags(), "description": "optional: how severe the shown effect is" },
             "evidence": {
                 "type": "array",
                 "description": "the transactions that evidence it, by history row id",
@@ -3371,16 +3421,19 @@ mod tests {
                     "planner must not send: {t} {tier:?}"
                 );
             }
-            // The decompose tools (AT4) are real ToolDefs now: the planner is
-            // offered them (they are in PLANNER_PLAN_TOOLS), and the worker
-            // never is. `record_intent` (AT3) is likewise planner-only;
+            // Of the setup tools (AT4) a run's planner has only
+            // `set_constraints` (QA-3078), and the worker has none. `record_intent` (AT3) is likewise planner-only;
             // `prove_goal` stays inert (no ToolDef).
             let worker = Offer {
                 role: Role::Worker,
                 ..planner
             };
             for t in &DECOMPOSE_TOOLS.iter().map(|d| d.name).collect::<Vec<_>>() {
-                assert!(tool_offered(t, planner).is_some(), "planner {t} {tier:?}");
+                assert_eq!(
+                    tool_offered(t, planner).is_some(),
+                    *t == "set_constraints",
+                    "planner {t} {tier:?}"
+                );
                 assert!(
                     tool_offered(t, worker).is_none(),
                     "worker must not decompose: {t} {tier:?}"

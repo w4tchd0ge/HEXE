@@ -1,0 +1,86 @@
+# OS command injection — intrusive variants (SR3, roadmap §5 M3, WSTG-INPV-12,
+# CWE-78). The aggressive, metacharacter-heavy sibling of
+# `command-injection-signal`: the same three detection legs (time / OOB /
+# error-lead), but noisier shapes that break out of quoting contexts, chain and
+# comment, and cover Windows-style waits. These trip more WAFs and touch more
+# parser states, so they are `class = "intrusive"`: gated by
+# `[scanner] intrusive_checks` (default off) and always refused to the
+# Apprentice (the class carries both rails; nothing check-specific is needed).
+#
+# STILL NON-DESTRUCTIVE (SR3 payload policy, 2026-12-26). Every shape only makes
+# the target WAIT (`sleep`, `ping -c`, `timeout`) or LOOK UP / FETCH the operator's
+# own Oracle host (`curl`/`wget`/`nslookup` of `{{oast.host}}`/`{{oast.url}}`).
+# No resource-exhaustion, file-destruction or reverse shells. The wait shapes are
+# bounded on BOTH families: `ping -c 6 127.0.0.1` sends a fixed six loopback pings
+# on Unix (and errors out at once on Windows, which spells the count `-n`);
+# `timeout 6` waits on Windows (and errors out at once on Unix). Neither hangs;
+# the loopback ping target is inert. Users may add their own shapes via an `@file`.
+#
+# TIME-BASED + OAST, STARTED DELIBERATELY, and intrusive on top: never in a
+# default-on profile. The OOB leg needs an `[oracle]` backend; without one that
+# leg sends nothing and the run is inconclusive, never "safe".
+[check]
+id = "command-injection-intrusive"
+name = "OS command interpreted from input (intrusive)"
+kind = "single"
+severity = "high"
+class = "intrusive"
+tags = ["injection", "command", "time", "oast", "out-of-band", "intrusive"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "' ; sleep 5 ; '",
+  "\") ; sleep 5 ; (\"",
+  "| ping -c 6 127.0.0.1",
+  "& timeout 6",
+  "' ; curl {{oast.url}} ; '",
+  "& nslookup {{oast.host}}",
+  "\") ; wget {{oast.url}} ; (\"",
+]
+description = "An aggressive command-injection shape — one that breaks out of a quoting context, chains commands or uses a Windows wait — made the server wait, or made it look up or fetch a host planted at the operator's own Oracle, or leaked shell parser error text the original page did not show: the input reaches a command the server runs."
+verify = "A delay must follow the time you ask for; an out-of-band hit must come from the target's own resolver or address (open it in Oracle). Error text alone is a lead. These shapes are noisier than the active check's; a WAF block is not a result."
+remediation = "Do not build operating-system commands from input; pass arguments as an argv list to an exec API (never a shell string), avoid the shell entirely where you can, and validate the value against what the field expects."
+references = ["CWE-78"]
+
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:cmd|command|exec|run|ping|host|hostname|ip|addr|target|domain|url|file|path|dir|name|arg|args|option|opt)(?:[_\-.\]]|$))|[a-z0-9](?:Cmd|Command|Exec|Run|Ping|Host|Ip|Addr|Target|Domain|File|Path|Dir|Arg)(?:[A-Z]|$)'
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "time"
+  threshold_ms = 5000
+  samples = 3
+  max_confidence = 0.85      # time leg is firm here (no scale corroboration in an OAST check); the callback carries certainty
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true
+  max_confidence = 0.5
+  weight = 0.6
+  case_insensitive = true
+  patterns = [
+    "sh: 1:",
+    "/bin/sh:",
+    "syntax error near unexpected token",
+    "command not found",
+    "Unterminated quoted string",
+    { pattern = "(?:shell|command).{0,40}(?:failed|error|unexpected|not found)", weight = 0.3 },
+  ]
+
+# No `[check.scale]`: an OAST-using check defers every payload, so the inline
+# x2 scale corroboration never runs (see `command-injection-signal.toml`). The
+# time leg is firm; the out-of-band callback is the path to certain.
+
+[[check.raise]]
+confidence = 0.95
+  [check.raise.if]
+  type = "callback"
+  channels = ["dns", "http"]
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 30
+oast_wait_secs = 10

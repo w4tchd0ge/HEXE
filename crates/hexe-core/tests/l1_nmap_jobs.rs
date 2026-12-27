@@ -123,6 +123,12 @@ async fn a_finished_nmap_job_is_imported() {
         d,
         Discovery::OpenPort { port: 443, tunnel: Some(t), .. } if t == "ssl"
     )));
+    // Nothing had seen these ports before: each is new (E3).
+    assert_eq!(rec.fresh.len(), rec.parsed.len());
+    for (d, fresh) in rec.parsed.iter().zip(&rec.fresh) {
+        let want = matches!(d, Discovery::OpenPort { .. }).then_some(true);
+        assert_eq!(*fresh, want, "{d:?}");
+    }
     // Same bytes: a no-op naming the first import.
     let again = m.submit(nmap_job(&fixture(SCAN1))).await.unwrap();
     let (import, _) = import_then_done(&mut events, again).await;
@@ -193,6 +199,14 @@ async fn nse_jobs_merge_into_the_service_and_bad_output_explains() {
         matches!(import, Ok(ImportOutcome::Imported(_))),
         "{import:?}"
     );
+    // The first import had this port already.
+    let rec = m.record(id).await.unwrap();
+    let port = rec
+        .parsed
+        .iter()
+        .position(|d| matches!(d, Discovery::OpenPort { port: 443, .. }))
+        .unwrap();
+    assert_eq!(rec.fresh.get(port), Some(&Some(false)));
     let after = store
         .services(Some(svc.host_id))
         .await

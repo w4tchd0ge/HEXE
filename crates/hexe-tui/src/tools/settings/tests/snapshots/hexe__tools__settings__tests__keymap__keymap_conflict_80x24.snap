@@ -6,23 +6,23 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy           █│   Context               ‹ Global ›   [global] · 47 bound… 
-   Scope           █│   Search                "app.help" · 2 matches · Esc cle… 
-   Browser         █│   keymap.toml · 1 override · 0 warnings                   
-   Display         █│                                                           
-   Mouse           █│   Bound here ────────────────────────────────────────     
-   Clipboard       █│ ▸ Show keyboard shor…   [?] F1  + add                     
-   Render          █│                                                           
-   Oracle          █│   In other contexts ───────────────────────────────────── 
-   Apprentice      █│   Show keyboard shor…    ?  + add           in Space menu 
-   Scanner         █│                                                           
-   Jobs            █│   [ Show keyboard shortcuts ]                             
+   Upstream proxy  █│   Search                "app.help" · 2 matches · Esc cle… 
+   Scope           █│   keymap.toml · 1 override · 0 warnings                   
+   Browser         █│                                                           
+   Display         █│   Bound here ────────────────────────────────────────     
+   Mouse           █│ ▸ Show keyboard shor…   [?] F1  + add                     
+   Clipboard       █│                                                           
+   Render          █│   In other contexts ───────────────────────────────────── 
+   Oracle          █│   Show keyboard shor…    ?  + add           in Space menu 
+   Apprentice      █│                                                           
+   Scanner         █│   [ Show keyboard shortcuts ]                             
+   Jobs            █│                                                           
    Findings        █│                                                           
-   Target          █│                                                           
-   Wordlists       █│ Show keyboard shortcuts · [global] · change ? ────────────
-   Startup         █│ Got Ctrl+Q · the terminal sent 'q' + Ctrl                 
-     Tutorial      █│ ✗ Ctrl+Q is Quit hexe here: only one can have it          
-   Logging         █│ ! Without the kitty protocol Ctrl+Shift+Q arrives as      
- ▸ Keymap        •1 │   Ctrl+Q too                                              
- ── read-only ──    │ ✗ needs any key · Quit hexe                               
-   Editors          │ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]            
+   Target          █│ Show keyboard shortcuts · [global] · change ? ────────────
+   Wordlists       █│ Got Ctrl+Q · the terminal sent 'q' + Ctrl                 
+   Startup         █│ ✗ Ctrl+Q is Quit hexe here: only one can have it          
+     Tutorial       │ ! Without the kitty protocol Ctrl+Shift+Q arrives as      
+   Logging          │   Ctrl+Q too                                              
+ ▸ Keymap        •1 │ ✗ needs any key · Quit hexe                               
+ ── read-only ──    │ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]            
  Settings │ Intercept off   Enter choose · Right next · ^P palette · M-; menu

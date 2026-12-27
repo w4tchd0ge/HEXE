@@ -26,6 +26,100 @@ fn ritual(app: &App) -> &Ritual {
     }
 }
 
+/// A point's name is the target's text: no node says it as HEXE's own.
+#[test]
+fn a_points_name_is_never_hexes_text() {
+    use hexe_core::http::HttpMessage;
+    use hexe_core::tree::Origin;
+    let raw = b"GET /?a=1&obeyme=2 HTTP/1.1\r\nHost: a.test\r\n\r\n";
+    let mut r = Ritual::default();
+    assert!(crate::tools::ToolView::receive(
+        &mut r,
+        &crate::tools::AppRequest::SendToRitual {
+            request: HttpMessage::request(raw.to_vec()),
+            target: hexe_core::net::Target::new(hexe_core::net::Scheme::Http, "a.test", 80),
+            positions: vec![8..9, 17..18],
+        },
+        &mut crate::tools::ToolCx::new(None),
+    ));
+    let t = r.tab_mut().unwrap_or_else(|| panic!("no tab"));
+    t.setup.attack_type = hexe_core::ritual::AttackType::Combinations;
+    t.section = super::actions::Section::Attack;
+    t.sync_overlays();
+    let rows = t.rows();
+    assert!(
+        rows.iter().any(|r| r.value.starts_with("Point 2: ")),
+        "{rows:?}"
+    );
+    let root = hexe_core::tree::NodeSpec::new(
+        crate::dispatch::root_key(),
+        hexe_core::tree::Role::Window,
+        hexe_core::tree::TreeText::hexe("HEXE"),
+    )
+    .child(r.tree().spec);
+    let tree = TreeBuilder::new().build(root);
+    for n in tree.nodes() {
+        for text in std::iter::once(&n.label).chain(n.value.as_ref()) {
+            let own = text.origin == Origin::Hexe;
+            assert!(!(own && text.text.contains("obeyme")), "{:?}", n.label);
+        }
+    }
+}
+
+/// BX5 regression: the Template pane's title is HEXE's own words
+/// (`Template · N ¤`), never the target's, while a form pane's title embeds
+/// the point name and stays the target's (schema §17: Template `<title>`,
+/// forms `«title»`). The shared `region` helper must be told the origin,
+/// not infer it, or it marks HEXE's Template title `Origin::Target`.
+#[test]
+fn the_template_title_is_hexes_but_a_form_title_is_the_targets() {
+    use hexe_core::http::HttpMessage;
+    use hexe_core::tree::{Origin, Role};
+    let raw = b"GET /?a=1&b=2 HTTP/1.1\r\nHost: a.test\r\n\r\n";
+    let mut r = Ritual::default();
+    assert!(crate::tools::ToolView::receive(
+        &mut r,
+        &crate::tools::AppRequest::SendToRitual {
+            request: HttpMessage::request(raw.to_vec()),
+            target: hexe_core::net::Target::new(hexe_core::net::Scheme::Http, "a.test", 80),
+            positions: vec![8..9, 12..13],
+        },
+        &mut crate::tools::ToolCx::new(None),
+    ));
+    let t = r.tab_mut().unwrap_or_else(|| panic!("no tab"));
+    t.view = RitualView::Positions;
+    t.section = super::actions::Section::Point(0);
+    t.sync_overlays();
+    let root = hexe_core::tree::NodeSpec::new(
+        crate::dispatch::root_key(),
+        Role::Window,
+        hexe_core::tree::TreeText::hexe("HEXE"),
+    )
+    .child(r.tree().spec);
+    let tree = TreeBuilder::new().build(root);
+    let title_of = |label: &str| {
+        tree.nodes()
+            .iter()
+            .find(|n| n.role == Role::Region && n.label.text == label)
+            .and_then(|n| n.value.clone())
+    };
+    // The Template region's title is HEXE's own composed words.
+    let template = title_of("Template").unwrap_or_else(|| panic!("no Template title"));
+    assert_eq!(
+        template.origin,
+        Origin::Hexe,
+        "Template title: {template:?}"
+    );
+    assert!(
+        template.text.starts_with("Template · 2 ¤"),
+        "{:?}",
+        template.text
+    );
+    // The form region's title embeds the request-derived point name.
+    let form = title_of("Payloads").unwrap_or_else(|| panic!("no Payloads title"));
+    assert_eq!(form.origin, Origin::Target, "form title: {form:?}");
+}
+
 /// An app showing Ritual (lens shell) with [`preloaded`] in view `v`.
 fn app_in(v: RitualView) -> App {
     let mut app = App::sized(120, 40);
@@ -228,15 +322,16 @@ fn no_attack_control_is_agent_runnable() {
 #[test]
 fn start_is_a_node_with_its_press() {
     let app = app_in(RitualView::Positions);
-    let start = super::tree::Ids::bar_button(RitualCmd::Start);
-    let placed = app.hits().layout().iter().any(|(_, id, _)| *id == start);
-    let running = app
-        .hits()
-        .layout()
-        .iter()
-        .any(|(_, id, _)| *id == super::tree::Ids::bar_button(RitualCmd::Cancel));
+    let press = |cmd: RitualCmd| {
+        app.hits()
+            .lowered()
+            .any(|(_, t)| matches!(t, HitTarget::Button(a) if **a == Action::Ritual(cmd)))
+    };
     // The preloaded tab runs an attack (Pause / Cancel), else Start.
-    assert!(placed || running, "the attack bar's buttons are nodes");
+    assert!(
+        press(RitualCmd::Start) || press(RitualCmd::Cancel),
+        "the outline's buttons are nodes"
+    );
 }
 
 /// Every verb the results viewers' nodes offer is one Ritual takes.

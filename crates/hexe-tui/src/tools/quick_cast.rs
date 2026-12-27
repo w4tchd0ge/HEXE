@@ -277,13 +277,38 @@ pub fn intrusive_hidden_row(n: usize) -> Entry {
     )
 }
 
+/// The label of the dropdown's row when no check matches the point.
+const NO_CHECKS_LABEL: &str = "No checks match";
+
+/// The label of the row that stands in for the checks while `[scanner]
+/// active_checks` is off (FIRSTRUN).
+pub const ACTIVE_OFF_LABEL: &str = "Active checks are off";
+
+/// The row a checks menu shows while active checks are off: it says so and
+/// where to turn them on; activating it opens "Your setup".
+pub fn active_off_row() -> Entry {
+    Entry::Item(
+        Item::new(Action::Setup(crate::setup::SetupCmd::Open))
+            .label(ACTIVE_OFF_LABEL)
+            .disabled_explained("Your setup turns them on"),
+    )
+}
+
+/// Puts [`active_off_row`] into `menu` in place of its "No checks match"
+/// row (wrong while every check is held back), or at its end.
+pub fn mark_active_off(menu: &mut Menu) {
+    if !menu.replace_row(NO_CHECKS_LABEL, active_off_row()) {
+        menu.append(vec![Entry::Separator, active_off_row()]);
+    }
+}
+
 /// The dropdown's row when no check matches the point. The reason is the
 /// right-column explanation; the label stays short so neither is truncated
 /// at a narrow menu width (QA-1155). The context is named in the title.
 fn no_checks() -> Entry {
     Entry::Item(
         Item::new(Action::Insertion(InsertionCmd::Open))
-            .label("No checks match")
+            .label(NO_CHECKS_LABEL)
             .disabled_explained("no check's contexts match this point"),
     )
 }
@@ -341,7 +366,9 @@ fn check_rows(
                         "! intrusive"
                     } else {
                         severity_tag(check.severity())
-                    }),
+                    })
+                    // As a Cast's row: a typed letter only highlights it.
+                    .starts_tool(),
             )
         })
         .collect()
@@ -583,6 +610,11 @@ mod tests {
                 .entries
                 .iter()
                 .all(|r| !r.label().starts_with("Quick scan for ")));
+            // QA-MENU-3: a letter lights a check, it never starts one.
+            assert!(sub
+                .entries
+                .iter()
+                .all(|r| matches!(r, Entry::Item(i) if i.starts_tool)));
             assert_eq!(m.footer.as_deref(), Some(FOOTER));
             assert_eq!(m.max_rows, Some(MAX_ROWS));
         }

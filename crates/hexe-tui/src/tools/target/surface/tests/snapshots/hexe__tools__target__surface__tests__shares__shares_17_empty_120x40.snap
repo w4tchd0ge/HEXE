@@ -41,4 +41,4 @@ expression: app.screen()
                         │                                                                  │                            
   Apprentice          0 │                                                                  │                            
   ○ off                 │                    listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no request 
- Map › \\fs01.corp.acme.test\Finance$\Archive │ Intercept off           Enter open · ^G go to · ^P palette · Space menu
+ \\fs01.corp.acme.test\Finance$\Archive │ Intercept off       Enter open · Left up · ^G go to · ^P palette · Space menu

@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/shell/quick_tests.rs
+expression: a.styled()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
+ Traffic ▾ proxy ▾   / filter…    2xx  3xx  4xx  5xx   static  scope   20 flows
+    · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-23 border@surface b | 23-71 border@surface | 71-74 border@surface b | 74-80 border@surface
+   #▼ Method│Host            │Path                            Status│ Size│Type│
+    · 3-80 border b
+   20 GET    www.example.com  /                                  200  1740 html
+    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-79 border
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html
+    · 0-6 border@selection | 6-13 border@selection b | 13-65 border@selection | 65-70 border@selection b | 70-79 border@selection
+   18 GET    api.example.com  /static/app.js                     500  1666 js
+    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-77 border
+   17 POST ┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 1629 html
+    · 3-5 border | 6-10 border b | 11-13 border_focus@surface | 13-18 accent@surface b | 18-69 border_focus@surface | 70-79 border
+   16 GET  ┃                                                        ┃ 1592 html
+    · 3-5 border | 6-9 border b | 11-69 border_focus@surface | 70-79 border
+   15 GET  ┃▸ Insertion points   show where a payload can go     F9 ┃ 1555 html
+    · 3-5 border | 6-9 border b | 11-12 border_focus@surface | 12-14 text@selection b | 14-15 accent@selection bu | 15-33 selection_fg@selection b | 33-68 text_muted@selection b | 68-69 border_focus@surface | 70-79 border
+   14 GET  ┃  Mark rows          pick several, act on all           ┃ 1518 html
+    · 3-5 border | 6-9 border b | 11-14 border_focus@surface | 14-15 accent@surface bu | 15-33 text@surface | 33-68 text_muted@surface | 68-69 border_focus@surface | 70-79 border
+   13 POST ┃  Resize panes       arrows move the split              ┃ 1481 js
+    · 3-5 border | 6-10 border b | 11-14 border_focus@surface | 14-15 accent@surface bu | 15-33 text@surface | 33-68 text_muted@surface | 68-69 border_focus@surface | 70-77 border
+   12 GET  ┃  Intercept          hold requests · now off         ^T ┃ 1444 html
+    · 3-5 border | 6-9 border b | 11-14 border_focus@surface | 14-16 text@surface | 16-17 accent@surface bu | 17-33 text@surface | 33-68 text_muted@surface | 68-69 border_focus@surface | 70-79 border
+   11 GET  ┃                                                        ┃ 1407 html
+    · 3-5 border | 6-9 border b | 11-69 border_focus@surface | 70-79 border
+   10 GET  ┃  Esc leaves any mode                                   ┃ 1370 html
+    · 3-5 border | 6-9 border b | 11-14 border_focus@surface | 14-68 text_muted@surface | 68-69 border_focus@surface | 70-79 border
+    9 POST ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 1333 html
+    · 4-5 border | 6-10 border b | 11-69 border_focus@surface | 70-79 border
+    8 GET    www.example.com  /static/app.js                     500  1296 js
+    · 4-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-77 border
+    7 GET    www.example.com  /api/v1/users/42                   ERR
+    · 4-5 border | 6-9 border b | 13-46 border | 65-68 border b
+    6 GET    api.example.com  /login?next=/account               302  1222 html
+    · 4-5 border | 6-9 border b | 13-50 border | 65-68 border b | 70-79 border
+    5 POST   www.example.com  /                                  200  1185 html
+    · 4-5 border | 6-10 border b | 13-31 border | 65-68 border b | 70-79 border
+ *  4 GET    www.example.com  /search?q=hexe                     200  1148 html
+    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-79 border
+ ●  3 GET    api.example.com  /static/app.js                     500  1111 js
+    · 1-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-77 border
+    2 GET    www.example.com  /api/v1/users/42                   404  1074 html
+    · 4-5 border | 6-9 border b | 13-46 border | 65-68 border b | 70-79 border
+    1 POST   www.example.com  /login?next=/account               302  1037 html
+    · 4-5 border | 6-10 border b | 13-50 border | 65-68 border b | 70-79 border
+ Traffic › Mode │ Intercept off                        letter enter · Esc close
+    · 0-1 @surface | 1-9 accent@surface b | 9-55 text_muted@surface | 55-62 key@surface b | 62-68 text@surface | 68-70 border@surface | 70-74 key@surface b | 74-80 text@surface

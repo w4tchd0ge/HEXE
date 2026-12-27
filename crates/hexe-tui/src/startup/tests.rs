@@ -232,9 +232,10 @@ fn enter_or_a_click_on_the_empty_new_project_row_creates_the_date_named_project(
     let (screen, _) = draw(&p, 80, 24);
     assert!(screen.contains("Checking…"), "{screen}");
 
-    // Mouse: a click selects the row, and the release on it (a list row's
-    // `ActivateRow`, also the second press of a double click) creates the
-    // same project.
+    // Mouse: a press leaves the highlight where it is (QA-MENU-1: moving it
+    // scrolled a long list under the pointer), and the release on the row (a
+    // list row's `ActivateRow`, also the second press of a double click)
+    // creates the same project.
     let mut p = Prompt::new(&config(), info());
     let (screen, hits) = draw(&p, 80, 24);
     let (x, y, target) = row_cell(&screen, &hits, "Create project");
@@ -247,10 +248,7 @@ fn enter_or_a_click_on_the_empty_new_project_row_creates_the_date_named_project(
     };
     assert_eq!(p.handle(&Action::Click(at.clone())), Step::Stay);
     let (screen, _) = draw(&p, 80, 24);
-    assert!(
-        screen.contains(&format!("▸ Create project {today}")),
-        "{screen}"
-    );
+    assert!(screen.contains("▸ Temporary project"), "{screen}");
     let step = p.handle(&Action::ActivateRow(3));
     assert!(is_dated(&step, today), "{step:?}");
     let mut p = Prompt::new(&config(), info());
@@ -534,9 +532,10 @@ fn no_motion_draws_the_still_sign_and_the_picker_at_once() {
     assert!(!motion(&reduced, &Prompt::new(&reduced, info()).state));
     let mono = cfg("[ui]\ncolor = \"none\"\n");
     assert!(!motion(&mono, &Prompt::new(&mono, info()).state));
-    // The sign does not depend on eye candy.
+    // FIRSTRUN D3: eye candy off keeps the sign still too (one switch for
+    // everything that moves), and the still sign is what is drawn.
     let off = cfg("[ui]\neyecandy = false\n");
-    assert!(motion(&off, &Prompt::new(&off, info()).state));
+    assert!(!motion(&off, &Prompt::new(&off, info()).state));
     // Too small for the sign and the list: nothing moves.
     let mut p = Prompt::new(&plain, info());
     p.animate(Rect::new(0, 0, 59, 30), sign::Under::Mirror, 1);

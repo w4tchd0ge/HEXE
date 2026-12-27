@@ -10,9 +10,12 @@ Prereqs, status after the title: ✅ DONE / 🔶 IN PROGRESS / none), and the it
 ` `/`~`/`x`/`!`). Section 9 is the block to paste into `PROJECT_CHECKLIST.md` as
 **Phase SC**. Each check has a spec block (section 4–8) with the fields the brief asks for.
 
-Rule kept from the ideas doc: **no working attack strings** in the repo. Payloads are
-benign `hexe…` markers and *shapes*; real payload lists stay user-supplied `@file`s. The
-fixtures respond to the benign markers, so tests prove the detection logic, not a payload.
+Rule kept from the ideas doc: **no working exploit strings** in the repo. In-box checks
+carry benign `hexe…` markers and non-destructive probe *shapes* — minimal syntax-breakers
+(e.g. an unbalanced parenthesis, a bare separator) included, since they cannot widen, alter
+or damage a query or command; strings that actually execute, write, exfiltrate or damage stay
+user-supplied `@file`s. The fixtures respond to the benign shapes, so tests prove the
+detection logic, not a working payload.
 
 ---
 

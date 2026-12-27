@@ -5,6 +5,13 @@ Findings (the Findings tab, `docs/ux/findings.md`) can be exported as
 **JSON** document in the `hexe.findings/v1` schema, and a JSON export can
 be imported into another project. Design: `docs/design/findings.md` §4.
 
+## Copy as Markdown
+
+The button on a finding's page copies that one finding: title, facts,
+description, your note, and each place with its request and response. The
+rules below for hostile content and masked credentials apply. Very long
+messages are cut in the copy; the toast says so.
+
 ## Exporting
 
 **Export findings…** (palette, the Findings list's right-click menu, the
@@ -14,7 +21,7 @@ Detail menu) opens a dialog:
 |---|---|---|
 | Format | `Markdown` (one file), `Markdown folder` (`index.md` + one file per finding), `JSON` | Markdown |
 | Findings | `All n`, `Filtered n` (what the list's filters show now), `Selected F-n` (the open finding) | Filtered while a filter is set, else All |
-| Status | one chip per status; only findings with a chosen status are exported | every status but **False positive** |
+| Status | one chip per status; only findings with a chosen status are exported | every status but **Not real** (false positive) |
 | Evidence | include the evidence bytes (requests, responses, attachments) | on |
 | Redact | mask credential header values in the evidence (below) | **on** for Markdown and Markdown folder, **off** for JSON (follows the format until you toggle it) |
 | Path | a file (a folder for Markdown folder); `~` is your home, a relative path starts in the directory hexe was launched from (the help names it), `~name/` is refused | `~/hexe-findings.md` (`.json`, or no extension for a folder, follows the format until you type a path) |
@@ -213,6 +220,7 @@ read, so later minor versions stay readable):
         "assets": [ { "host": "app.example", "port": 443, "scheme": "https",
                       "url": "https://app.example/profile", "parameter": "bio" } ],
         "description": "# Summary …",
+        "note": "",
         "risk": "",
         "remediation": "",
         "references": [ { "kind": "cwe", "id": 79 }, { "kind": "owasp", "id": "A03:2021" },

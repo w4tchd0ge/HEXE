@@ -24,6 +24,8 @@ pub struct EngineRecorderFactory {
     paths: Option<DataPaths>,
     history: Option<HistoryStore>,
     scope: SharedScope,
+    /// The recorder forwards the hits as every client does.
+    upstream: hexe_core::net::Upstream,
     /// The CA, loaded on the first live run and cached.
     ca: Arc<Mutex<Option<Arc<CertAuthority>>>>,
 }
@@ -35,11 +37,13 @@ impl EngineRecorderFactory {
         paths: Option<DataPaths>,
         history: Option<HistoryStore>,
         scope: SharedScope,
+        upstream: hexe_core::net::Upstream,
     ) -> Self {
         Self {
             paths,
             history,
             scope,
+            upstream,
             ca: Arc::new(Mutex::new(None)),
         }
     }
@@ -54,6 +58,7 @@ impl RecorderFactory for EngineRecorderFactory {
         let paths = self.paths.clone();
         let history = self.history.clone();
         let scope = self.scope.clone();
+        let upstream = self.upstream.clone();
         let ca_slot = Arc::clone(&self.ca);
         let origin = RecorderOrigin::new(recorder.scheme, recorder.host.clone(), recorder.port);
         let job_id = job.0;
@@ -74,7 +79,7 @@ impl RecorderFactory for EngineRecorderFactory {
                 }
             };
             let policy: Arc<dyn TargetPolicy> = Arc::new(scope);
-            let rec = Recorder::start(ca, history, policy, origin, job_id)
+            let rec = Recorder::start(ca, history, policy, origin, job_id, upstream)
                 .await
                 .map_err(|e| format!("could not start the ffuf recorder: {e}"))?;
             Ok(Box::new(rec) as Box<dyn LiveRecorder>)

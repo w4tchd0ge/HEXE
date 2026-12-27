@@ -1,13 +1,17 @@
 //! The Recast layout choice (playtest E3, `docs/ux/recast.md` §2.1): how
 //! the request and response panes share the Recast area.
 //!
-//! `[ui] recast_layout` picks one of three layouts:
+//! `[ui] recast_layout` picks one of four layouts:
 //!
 //! | layout | under 80 cells | from 80 cells |
 //! |---|---|---|
-//! | `auto` (default) | request above response | request │ response |
+//! | `auto` (default) | request above response; under 24 rows one at a time | request │ response |
 //! | `side` | request │ response | request │ response |
 //! | `stacked` | request above response | request above response |
+//! | `single` | one at a time | one at a time |
+//!
+//! One at a time (PT042-A P14) the rule switches between them
+//! ([`crate::ui::roles::message::pair`]); a cast shows the response.
 //!
 //! Request │ response stays the default (a recorded user decision); `auto`
 //! is the behaviour before E3. The one request/response divider (the `│`
@@ -19,9 +23,12 @@
 //! choice lives in one key and `[layout.recast] orientation` is no longer
 //! read or written.
 
+use ratatui::layout::Rect;
+
 use crate::action::Action;
 use crate::shell::quick_menu::ShellCmd;
 use crate::tools::STACK_BELOW;
+use crate::ui::roles::message::pair;
 
 /// `[ui] recast_layout`: how the request and response panes share Recast.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
@@ -33,14 +40,16 @@ pub enum RecastLayout {
     Side,
     /// Request above response at every width.
     Stacked,
+    /// One of them at a time, at every size.
+    Single,
 }
 
 /// The accepted `[ui] recast_layout` spellings, for messages.
-pub const LAYOUT_VALUES: &str = r#""auto", "side" or "stacked""#;
+pub const LAYOUT_VALUES: &str = r#""auto", "side", "stacked" or "single""#;
 
 impl RecastLayout {
     /// Every layout, in the order [`Self::next`] walks them.
-    pub const ALL: [Self; 3] = [Self::Auto, Self::Side, Self::Stacked];
+    pub const ALL: [Self; 4] = [Self::Auto, Self::Side, Self::Stacked, Self::Single];
 
     /// Parses a `[ui] recast_layout` value; `None` for anything else.
     pub fn parse(s: &str) -> Option<Self> {
@@ -48,6 +57,7 @@ impl RecastLayout {
             "auto" => Some(Self::Auto),
             "side" => Some(Self::Side),
             "stacked" => Some(Self::Stacked),
+            "single" => Some(Self::Single),
             _ => None,
         }
     }
@@ -58,24 +68,28 @@ impl RecastLayout {
             Self::Auto => "auto",
             Self::Side => "side",
             Self::Stacked => "stacked",
+            Self::Single => "single",
         }
     }
 
     /// The words a toast and the tree use.
     pub fn label(self) -> &'static str {
         match self {
-            Self::Auto => "auto (by width)",
+            Self::Auto => "auto (by size)",
             Self::Side => "side by side",
             Self::Stacked => "stacked",
+            Self::Single => "one at a time",
         }
     }
 
-    /// The layout after this one (auto → side → stacked → auto).
+    /// The layout after this one (auto → side → stacked → single →
+    /// auto).
     pub fn next(self) -> Self {
         match self {
             Self::Auto => Self::Side,
             Self::Side => Self::Stacked,
-            Self::Stacked => Self::Auto,
+            Self::Stacked => Self::Single,
+            Self::Single => Self::Auto,
         }
     }
 
@@ -84,7 +98,16 @@ impl RecastLayout {
         match self {
             Self::Auto => width < STACK_BELOW,
             Self::Side => false,
-            Self::Stacked => true,
+            Self::Stacked | Self::Single => true,
+        }
+    }
+
+    /// True when only one of the two is shown in `area`.
+    pub fn one_in(self, area: Rect) -> bool {
+        match self {
+            Self::Auto => pair::one_fits(area.width >= STACK_BELOW, area.height),
+            Self::Side | Self::Stacked => false,
+            Self::Single => true,
         }
     }
 
@@ -123,7 +146,8 @@ mod tests {
         assert_eq!(RecastLayout::parse(""), None);
         assert_eq!(RecastLayout::Auto.next(), RecastLayout::Side);
         assert_eq!(RecastLayout::Side.next(), RecastLayout::Stacked);
-        assert_eq!(RecastLayout::Stacked.next(), RecastLayout::Auto);
+        assert_eq!(RecastLayout::Stacked.next(), RecastLayout::Single);
+        assert_eq!(RecastLayout::Single.next(), RecastLayout::Auto);
         assert_eq!(RecastLayout::default(), RecastLayout::Auto);
     }
 
@@ -135,6 +159,19 @@ mod tests {
             assert!(!RecastLayout::Side.stacks_at(w), "{w}");
             assert!(RecastLayout::Stacked.stacks_at(w), "{w}");
         }
+    }
+
+    #[test]
+    fn auto_shows_one_only_where_both_would_not_fit() {
+        let one = |l: RecastLayout, w, h| l.one_in(Rect::new(0, 0, w, h));
+        let (narrow, wide) = (STACK_BELOW - 1, STACK_BELOW);
+        assert!(one(RecastLayout::Auto, narrow, pair::BOTH_MIN_ROWS - 1));
+        assert!(!one(RecastLayout::Auto, narrow, pair::BOTH_MIN_ROWS));
+        assert!(!one(RecastLayout::Auto, wide, 5), "side by side");
+        for l in [RecastLayout::Side, RecastLayout::Stacked] {
+            assert!(!one(l, narrow, 5), "{l:?} is the user's choice");
+        }
+        assert!(one(RecastLayout::Single, 200, 60));
     }
 
     #[test]

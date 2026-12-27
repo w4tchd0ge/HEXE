@@ -40,6 +40,8 @@ struct Canned {
     gone: AtomicUsize,
     /// When set, `query_history` waits here like a held send.
     park: Option<Arc<Notify>>,
+    /// Calls that reached `query_history`.
+    queries: AtomicUsize,
 }
 
 impl Canned {
@@ -53,6 +55,7 @@ impl Canned {
             canaries: AtomicUsize::new(0),
             gone: AtomicUsize::new(0),
             park: None,
+            queries: AtomicUsize::new(0),
         })
     }
 
@@ -72,6 +75,7 @@ impl ApprenticeTools for Canned {
     }
 
     async fn query_history(&self, _args: QueryHistoryArgs) -> Result<HistoryDigest, ToolError> {
+        self.queries.fetch_add(1, Ordering::SeqCst);
         if let Some(park) = &self.park {
             park.notified().await;
         }
@@ -613,14 +617,21 @@ async fn a_hang_up_during_a_held_call_tells_the_facade() {
         canaries: AtomicUsize::new(0),
         gone: AtomicUsize::new(0),
         park: Some(park),
+        queries: AtomicUsize::new(0),
     });
     let (peer, served) = memory(&tools, Tier::Send, HISTORY_AND_SEND).await;
     peer.send_raw(
         b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"query_history\"}}\n",
     )
     .await;
-    // Give the call time to park, then hang up without reading the answer.
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    // Once the call is in (it parks), hang up without reading the answer.
+    tokio::time::timeout(T, async {
+        while tools.queries.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the call never reached the facade");
     drop(peer);
     // `client_gone` releases the parked call, so the service ends.
     let _ = tokio::time::timeout(T, served).await.unwrap().unwrap();

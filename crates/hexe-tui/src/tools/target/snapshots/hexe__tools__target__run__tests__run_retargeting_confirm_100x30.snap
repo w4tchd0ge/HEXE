@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   ┏ Run qa: retargeting ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
-                     ┃                                                        ┃─────────────────────
+ ← Places     Traffic┏ Run qa: retargeting ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
+ all  proxy  sockets ┃                                                        ┃                     
                      ┃  Active action on 192.0.2.10:8443/tcp.                 ┃                     
-                     ┃  Also points the run elsewhere: -x http://127.0.0.1:8  ┃                     
-                     ┃  080 · -H Host: evil.test                              ┃                     
+ Hosts               ┃  Also points the run elsewhere: -x http://127.0.0.1:8  ┃                     
+▸all                 ┃  080 · -H Host: evil.test                              ┃                     
                      ┃  In scope: 192.0.2.10 · hexe cannot check where those  ┃                     
-                     ┃  arguments go · runs only if you confirm (recorded)    ┃ selected            
-                     ┃  This exact command runs:                              ┃in Traffic           
-                     ┃  $ /usr/bin/ffuf -u https://192.0.2.10:8443/FUZZ -x    ┃ Alt+I Ritual        
-                     ┃    http://127.0.0.1:8080 -H 'Host: evil.test'          ┃                     
-                     ┃                                                        ┃                     
+ Status              ┃  arguments go · runs only if you confirm (recorded)    ┃                     
+ [ ] 2xx             ┃  This exact command runs:                              ┃                     
+ [ ] 3xx             ┃  $ /usr/bin/ffuf -u https://192.0.2.10:8443/FUZZ -x    ┃rt                   
+ [ ] 4xx             ┃    http://127.0.0.1:8080 -H 'Host: evil.test'          ┃                     
+ [ ] 5xx             ┃                                                        ┃                     
                      ┃  [ ] Record hits live through a private recorder · L   ┃                     
-          Point your ┃ Tab, then Enter runs anyway · E edits · L records live ┃                     
-  Get the CA certific┃                                                        ┃                     
-                Ctrl+┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃─────────────────────
-      Select a row · ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
-                                                        │                                           
-                                                        │                                           
-                                                        │                                           
-                                                        │                                           
-                                                        │           No response selected            
-                                                        │           Select one in Traffic           
-                                                        │                                           
-                                                        │                                           
-                                                        │                                           
-                                                        │                                           
-                                                        │                                           
+ Marks               ┃ Tab, then Enter runs anyway · E edits · L records live ┃                     
+ [ ] ● marked        ┃                                                        ┃                     
+ [ ] with a note     ┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃─────────────────────
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
+ Hide                 │                                      │                                      
+ [ ] static           │                                      │                                      
+ [ ] out of scope     │                                      │                                      
+                      │          No request selected         │                                      
+                      │         Select one in Traffic        │         No response selected         
+                      │     Ctrl+R Recast · Alt+I Ritual     │         Select one in Traffic        
+                      │                                      │                                      
+                      │                                      │                                      
+                      │                                      │                                      
+  Apprentice        0 │                                      │                                      
+  ○ off               │                                      │                                      
  Traffic › Run qa: retargeting ffuf? │ Intercept off

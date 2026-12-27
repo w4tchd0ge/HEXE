@@ -31,7 +31,8 @@ use serde::{Deserialize, Serialize};
 use crate::http::{HttpError, HttpMessage, Span, TokenKind};
 
 pub use discover::{
-    discover, discover_with, BodySkip, DiscoverOptions, Discovery, MAX_STRUCTURAL_PER_FAMILY,
+    discover, discover_with, BodySkip, DiscoverOptions, Discovery, JsonOmitted, MAX_JSON_PATH,
+    MAX_JSON_PATH_BYTES, MAX_JSON_POINTS, MAX_STRUCTURAL_PER_FAMILY,
 };
 pub(crate) use encoding::json_unescape;
 pub(crate) use encoding::names_framing_header;

@@ -2,10 +2,11 @@
 //! [`Action::Jobs`](crate::action::Action) so the palette lists each one
 //! with its live binding (`docs/ux/jobs.md` §6).
 
+use hexe_core::jobs::JobId;
+
 use crate::action::Category;
 
-/// A column of the jobs table, in display order (tree.rs maps each to its
-/// slot and heading). Sortable like every table (roles-tables).
+/// What the jobs of a host can be sorted by (`docs/ux/jobs.md` §12.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum JobColumn {
     /// The job's state word.
@@ -25,7 +26,7 @@ pub enum JobColumn {
 }
 
 impl JobColumn {
-    /// Every column, in display order.
+    /// Every order, in palette order.
     pub const ALL: [JobColumn; 7] = [
         Self::Status,
         Self::Id,
@@ -81,9 +82,27 @@ pub enum JobsCmd {
     /// Tick or clear the Run a tool form's checkbox (subfinder's `All
     /// sources`; click; not bindable, Space ticks it from the keyboard).
     FormCheck,
-    /// Sort the table by this column; again on the same column reverses
-    /// (a header click; roles-tables — click and palette only, no chord).
+    /// Sort the jobs by this; again the same reverses (palette only: the
+    /// sections have no headings to click).
     SortBy(JobColumn),
+    /// Show the next host's jobs.
+    HostNext,
+    /// Show the previous host's jobs.
+    HostPrev,
+    /// Go to the next running job or scan, whichever host it is on.
+    NextRunning,
+    /// Put the places back on the left bar (`← Places`).
+    Places,
+    /// Show the jobs of host row `n` (click; not bindable).
+    Host(u32),
+    /// Scroll the host list, down or up (wheel; not bindable).
+    HostsScroll(bool),
+    /// Go to this job (its entry on *Running now*; not bindable).
+    GoJob(JobId),
+    /// Go to the scan of this number (as [`Self::GoJob`]; not bindable).
+    GoScan(u32),
+    /// Open result `n` of this job in the Results (click; not bindable).
+    GoResult(JobId, u32),
 }
 
 impl JobsCmd {
@@ -103,6 +122,10 @@ impl JobsCmd {
             Self::FindNext,
             Self::FindPrev,
             Self::FindClose,
+            Self::HostNext,
+            Self::HostPrev,
+            Self::NextRunning,
+            Self::Places,
         ];
         v.extend(JobColumn::ALL.into_iter().map(Self::SortBy));
         v
@@ -133,6 +156,24 @@ impl JobsCmd {
                 JobColumn::Duration => ("jobs.sort.duration", "Sort jobs by Duration"),
                 JobColumn::Exit => ("jobs.sort.exit", "Sort jobs by Exit"),
             },
+            Self::HostNext => ("jobs.host_next", "Next host's jobs"),
+            Self::HostPrev => ("jobs.host_prev", "Previous host's jobs"),
+            Self::NextRunning => ("jobs.next_running", "Go to the next running job"),
+            Self::Places => ("jobs.places", "Show the places (beside the jobs)"),
+            Self::Host(_) => return ("mouse.jobs_host", "Show host's jobs", Category::Mouse),
+            Self::HostsScroll(true) => {
+                return (
+                    "mouse.jobs_hosts_down",
+                    "Scroll hosts down",
+                    Category::Mouse,
+                )
+            }
+            Self::HostsScroll(false) => {
+                return ("mouse.jobs_hosts_up", "Scroll hosts up", Category::Mouse)
+            }
+            Self::GoJob(_) => return ("mouse.jobs_go_job", "Go to job", Category::Mouse),
+            Self::GoScan(_) => return ("mouse.jobs_go_scan", "Go to scan", Category::Mouse),
+            Self::GoResult(..) => return ("mouse.jobs_go_result", "Open result", Category::Mouse),
             Self::FormField(_) => return ("mouse.jobs_field", "Focus field", Category::Mouse),
             Self::FormTool(_) => return ("mouse.jobs_tool", "Pick tool", Category::Mouse),
             Self::FormCheck => return ("mouse.jobs_check", "Tick checkbox", Category::Mouse),

@@ -1,10 +1,11 @@
 //! Findings' semantic tree (ST5, `docs/arch/semantic-tree.md` §16 WP-T5,
 //! schema in `docs/ux/findings.md` "Tree schema"): a pure function of the
 //! Findings tool's state. Under the window root sits `Lens(findings)`;
-//! under it the list pane (filter field, filter chips, column headers and
-//! the loaded window of finding rows keyed by [`NodeKey::Finding`]), the
-//! Detail pane (one node per detail row, its chips and links as buttons),
-//! the Viewer and, while open, the export / import `Dialog`.
+//! under it the list region (unless the list is the left bar's page,
+//! `side.rs`), then what the view shows: the finding as a page
+//! (`page.rs`), or its rare fields (one node per detail row, its chips and
+//! links as buttons) with the Viewer, or the Viewer alone; and, while open,
+//! the export / import `Dialog`.
 //!
 //! Beside the [`NodeSpec`] the builder returns the lens's resolve table
 //! (§7: node id + action name → [`Action`]), which the dispatcher reads
@@ -15,27 +16,28 @@
 //! Text a finding holds (titles, hosts, assets, references, tags, Markdown
 //! fields, evidence lines) may come from a target or an import and is
 //! `Origin::Target`; HEXE's own labels are `Origin::Hexe`. Agents get
-//! `Read` only for what moves the view (sort, filter chips, open a
-//! finding, switch an exchange's side, list duplicates); nothing that
-//! writes a finding, a file or sends anything is exposed (§12).
+//! `Read` only for what moves the view (filter, open a finding or a place,
+//! switch an exchange's side, list duplicates); nothing that writes a
+//! finding, a file or sends anything is exposed (§12). The user's note is
+//! private: its node says how long it is and whether it is saved.
 
 use std::borrow::Cow;
 
 use hexe_core::findings::export::ExportFormat;
-use hexe_core::findings::{EvidenceKind, Severity, Side, SortDir, Status};
+use hexe_core::findings::{EvidenceKind, Severity, Side, Status};
 use hexe_core::tree::{
     ActionKind, ActionName, AgentExposure, ContextName, Count, NodeAction, NodeId, NodeKey,
     NodeSpec, NodeState, Role, TreeText,
 };
 
-use super::actions::{self, FindingColumn, FindingsCmd};
+use super::actions::{self, status_word, FindingsCmd};
 use super::detail::{self, Row};
 use super::transfer::{Field, Scope, TransferForm, TransferKind};
-use super::{evidence_line, Findings, Input, Open, Shown, DETAIL, LIST, VIEWER};
+use super::{evidence_line, Content, Findings, Input, Open, Shown, DETAIL, LIST, PAGE, VIEWER};
 use crate::action::Action;
 use crate::keymap::Context;
 use crate::tools::proxy::columns;
-use crate::ui::roles::field::with_toggle;
+use crate::ui::roles::field::{with_complete, with_note, with_toggle, PATH};
 use crate::ui::roles::message;
 
 /// Longest text kept as a node value (the builder caps every text at
@@ -62,7 +64,7 @@ impl FindingsTree {
     }
 }
 
-fn slot(s: &'static str) -> NodeKey {
+pub(super) fn slot(s: &'static str) -> NodeKey {
     NodeKey::slot(s)
 }
 
@@ -70,31 +72,18 @@ fn owned(s: String) -> NodeKey {
     NodeKey::Slot(Cow::Owned(s))
 }
 
-fn node(key: NodeKey, role: Role, label: &'static str) -> NodeSpec {
+pub(super) fn node(key: NodeKey, role: Role, label: &'static str) -> NodeSpec {
     NodeSpec::new(key, role, TreeText::hexe(label))
 }
 
-fn ctx(c: Context) -> ContextName {
+pub(super) fn ctx(c: Context) -> ContextName {
     ContextName::new(c.name())
 }
 
 /// `text` cleaned (no escapes, no hidden characters) and cut, as a
 /// target's (or an import's) text.
-fn untrusted(text: &str) -> TreeText {
+pub(super) fn untrusted(text: &str) -> TreeText {
     TreeText::target(columns::fit(&columns::clean(text), SUMMARY_CHARS))
-}
-
-/// A column's slot name.
-fn column_slot(c: FindingColumn) -> &'static str {
-    match c {
-        FindingColumn::Seq => "seq",
-        FindingColumn::Severity => "severity",
-        FindingColumn::Status => "status",
-        FindingColumn::Title => "title",
-        FindingColumn::Host => "host",
-        FindingColumn::Cvss => "cvss",
-        FindingColumn::Updated => "updated",
-    }
 }
 
 /// A transfer row's slot name.
@@ -119,46 +108,9 @@ impl Ids {
         NodeId::root(&crate::dispatch::root_key()).child(&slot("findings"))
     }
 
-    /// The list pane.
-    pub fn list_pane() -> NodeId {
-        Self::lens().child(&slot("list"))
-    }
-
-    /// The finding rows.
-    pub fn rows() -> NodeId {
-        Self::list_pane().child(&slot("rows"))
-    }
-
-    /// The filter field (under the rows it narrows).
-    pub fn filter() -> NodeId {
-        Self::rows().child(&slot("filter"))
-    }
-
-    /// The finding row of `id`.
-    pub fn row(id: hexe_core::findings::FindingId) -> NodeId {
-        Self::rows().child(&NodeKey::Finding(id))
-    }
-
-    /// A filter chip (`clear` included) by its command.
-    pub fn chip(cmd: FindingsCmd) -> Option<NodeId> {
-        let filters = Self::list_pane().child(&slot("filters"));
-        Some(match cmd {
-            FindingsCmd::FilterSeverity(s) => filters
-                .child(&slot("severity"))
-                .child(&slot(actions::severity_chip(s))),
-            FindingsCmd::FilterStatus(s) => filters
-                .child(&slot("status"))
-                .child(&slot(actions::status_chip(s))),
-            FindingsCmd::ClearFilters => filters.child(&slot("clear")),
-            _ => return None,
-        })
-    }
-
-    /// The header of column `c` (in the table's header row).
-    pub fn header(c: FindingColumn) -> NodeId {
-        Self::rows()
-            .child(&crate::ui::roles::table::header_key())
-            .child(&slot(column_slot(c)))
+    /// The finding as a page.
+    pub fn page() -> NodeId {
+        Self::lens().child(&slot("page"))
     }
 
     /// The Detail pane.
@@ -293,13 +245,13 @@ fn ordinal(i: usize) -> NodeKey {
 }
 
 /// The builder's working state: the resolve table as it grows.
-struct B {
-    resolve: Vec<(NodeId, ActionName, Action)>,
+pub(super) struct B {
+    pub resolve: Vec<(NodeId, ActionName, Action)>,
 }
 
 impl B {
     /// `action` on node `id` under its keymap id and title.
-    fn act(
+    pub fn act(
         &mut self,
         id: NodeId,
         action: Action,
@@ -313,7 +265,7 @@ impl B {
     }
 
     /// A Findings command on `id`.
-    fn cmd(
+    pub fn cmd(
         &mut self,
         id: NodeId,
         cmd: FindingsCmd,
@@ -324,8 +276,8 @@ impl B {
     }
 }
 
-const READ: AgentExposure = AgentExposure::Read;
-const NEVER: AgentExposure = AgentExposure::Never;
+pub(super) const READ: AgentExposure = AgentExposure::Read;
+pub(super) const NEVER: AgentExposure = AgentExposure::Never;
 
 /// Findings' tree for this frame. `show_focus`: mark the focused pane's
 /// node `FOCUSED` (the dispatcher always does; focus is logic, §8).
@@ -345,9 +297,26 @@ pub(crate) fn build(f: &Findings, show_focus: bool) -> FindingsTree {
     }
     // A dialog holds the keys; the panes keep their state but not focus.
     let pane_focus = (show_focus && f.transfer.is_none()).then(|| f.panes.focus());
-    lens = lens.child(list_pane(f, pane_focus == Some(LIST), &mut b));
-    lens = lens.child(detail_pane(f, pane_focus == Some(DETAIL), &mut b));
-    lens = lens.child(viewer(f, pane_focus == Some(VIEWER), &mut b));
+    // On the left bar the list is the bar's (`side::entry`), not the lens's.
+    if !f.on_bar {
+        let at = super::side::region_id(false);
+        let mut list = super::side::region(f, slot("list"), at, pane_focus == Some(LIST), &mut b);
+        if f.rejected() > 0 {
+            let id = at.child(&slot("rest"));
+            list = list.child(super::side::rest(f, slot("rest"), id, &mut b));
+        }
+        lens = lens.child(list);
+    }
+    // One content at a time: the page, the rare fields, a whole message.
+    if f.content == Content::Page {
+        lens = lens.child(super::page::spec(f, pane_focus == Some(PAGE), &mut b));
+    }
+    if f.content == Content::Details {
+        lens = lens.child(detail_pane(f, pane_focus == Some(DETAIL), &mut b));
+    }
+    if f.content != Content::Page {
+        lens = lens.child(viewer(f, pane_focus == Some(VIEWER), &mut b));
+    }
     if let Some(t) = &f.transfer {
         lens = lens.child(transfer(t, show_focus, &mut b));
     }
@@ -361,209 +330,6 @@ pub(crate) fn build(f: &Findings, show_focus: bool) -> FindingsTree {
         spec: root,
         resolve: b.resolve,
     }
-}
-
-/// The list pane: filter field, chips, headers, rows.
-fn list_pane(f: &Findings, focused: bool, b: &mut B) -> NodeSpec {
-    let mut pane = node(slot("list"), Role::Region, "List").context(ctx(Context::FindingList));
-
-    // The filter chips: severities, statuses, `clear` while filtered.
-    let mut filters = node(slot("filters"), Role::Toolbar, "Filters");
-    let mut sev = node(slot("severity"), Role::Group, "Severity");
-    for s in actions::SEVERITY_CHIPS {
-        sev = sev.child(chip(
-            b,
-            FindingsCmd::FilterSeverity(s),
-            actions::severity_chip(s),
-            f.filter.severities.contains(&s),
-        ));
-    }
-    let mut st = node(slot("status"), Role::Group, "Status");
-    for s in Status::ALL {
-        st = st.child(chip(
-            b,
-            FindingsCmd::FilterStatus(s),
-            actions::status_chip(s),
-            f.filter.statuses.contains(&s),
-        ));
-    }
-    filters = filters.child(sev).child(st);
-    if f.filter.is_active() {
-        if let Some(id) = Ids::chip(FindingsCmd::ClearFilters) {
-            filters = filters.child(
-                node(slot("clear"), Role::Button, "Clear filters").action(b.cmd(
-                    id,
-                    FindingsCmd::ClearFilters,
-                    ActionKind::Primary,
-                    READ,
-                )),
-            );
-        }
-    }
-    pane = pane.child(filters);
-
-    // The table: a header row (a click sorts, again: reverses), the filter
-    // field, then the rows from the first one on screen.
-    let mut header = NodeSpec::new(
-        crate::ui::roles::table::header_key(),
-        Role::Row,
-        TreeText::hexe("Columns"),
-    );
-    for c in FindingColumn::ALL {
-        let id = Ids::header(c);
-        let mut h = NodeSpec::new(
-            slot(column_slot(c)),
-            Role::ColumnHeader,
-            TreeText::hexe(c.header()),
-        )
-        .action(b.cmd(id, FindingsCmd::SortBy(c), ActionKind::Primary, READ));
-        if f.sort == c {
-            let dir = if f.dir == SortDir::Asc {
-                crate::ui::roles::table::SORT_ASC
-            } else {
-                crate::ui::roles::table::SORT_DESC
-            };
-            h = h.value(TreeText::hexe(dir)).state(NodeState::SELECTED);
-        }
-        header = header.child(h);
-    }
-
-    let total = f.total.unwrap_or(0).max(f.rows.len() as u64);
-    let mut rows = node(slot("rows"), Role::Table, "Findings")
-        .context(ctx(Context::List))
-        .count(Count {
-            total,
-            first_shown: f.top as u64,
-        })
-        .child(header);
-    let editing = matches!(f.input, Some(Input::Filter(_)));
-    let filter_text = match &f.input {
-        Some(Input::Filter(l)) => l.text(),
-        _ => f.filter.text.as_str(),
-    };
-    let mut filter = node(
-        slot("filter"),
-        if editing {
-            Role::TextInput
-        } else {
-            Role::Button
-        },
-        "Filter",
-    )
-    .action(b.act(Ids::filter(), Action::Search, ActionKind::Primary, READ));
-    if !filter_text.is_empty() {
-        // The user's text, which may quote a target's.
-        filter = filter.value(untrusted(filter_text));
-    }
-    if editing {
-        filter = filter.context(ctx(Context::TextInput));
-        if focused {
-            filter = filter.state(NodeState::FOCUSED);
-        }
-    }
-    rows = rows.child(filter);
-    if focused && !editing {
-        rows = rows.state(NodeState::FOCUSABLE | NodeState::FOCUSED);
-    } else {
-        rows = rows.state(NodeState::FOCUSABLE);
-    }
-    // Rows scrolled above the loaded window are not loaded yet.
-    let loaded_end = f.start + f.rows.len();
-    for i in f.top..f.start.min(f.top + WINDOW) {
-        rows = rows.child(
-            NodeSpec::new(
-                NodeKey::Ordinal(u32::try_from(i).unwrap_or(u32::MAX)),
-                Role::Row,
-                TreeText::hexe("Loading"),
-            )
-            .state(NodeState::FOCUSABLE),
-        );
-    }
-    for i in f.top.max(f.start)..loaded_end {
-        let Some(r) = f.row_at(i) else { continue };
-        let id = Ids::row(r.id);
-        let mut parts = vec![r.severity.label().to_owned(), r.status.label().to_owned()];
-        if let Some(h) = &r.host {
-            parts.push(h.clone());
-        }
-        if let Some(s) = r.cvss_score() {
-            parts.push(format!("CVSS {s:.1}"));
-        }
-        let mut item = NodeSpec::new(NodeKey::Finding(r.id), Role::Row, TreeText::hexe(r.label()))
-            .value(untrusted(&r.title))
-            .state(NodeState::FOCUSABLE)
-            .action(b.cmd(id, FindingsCmd::Open(r.seq), ActionKind::Primary, READ));
-        item.description = Some(untrusted(&parts.join(" · ")));
-        if f.selected == Some(i) {
-            item = item.state(NodeState::FOCUSABLE | NodeState::SELECTED);
-        }
-        for c in FindingColumn::ALL {
-            item = item.child(
-                NodeSpec::new(slot(column_slot(c)), Role::Cell, TreeText::hexe(c.header()))
-                    .value(cell(c, r)),
-            );
-        }
-        rows = rows.child(item);
-    }
-    if f.total.unwrap_or(0) == 0 && f.rows.is_empty() {
-        let text = if f.filter.is_active() {
-            "No matching findings"
-        } else if f.list_req.is_some() {
-            "Loading findings…"
-        } else {
-            "No findings yet"
-        };
-        rows =
-            rows.child(node(slot("empty"), Role::Paragraph, "Empty").value(TreeText::hexe(text)));
-    }
-    pane.child(rows)
-}
-
-/// Marks the column headers not in `kept` `HIDDEN` in a built Findings
-/// tree (the layout's choice for the list's width; the tree keeps them).
-pub(super) fn hide_columns(root: &mut NodeSpec, kept: &[FindingColumn]) {
-    let path = [slot("findings"), slot("list"), slot("rows")];
-    crate::tools::lens_tree::hide_columns(root, &path, |i| {
-        FindingColumn::ALL.get(i).is_some_and(|c| kept.contains(c))
-    });
-}
-
-/// Most not-loaded rows described above the loaded window.
-const WINDOW: usize = 256;
-
-/// The text of column `c` for row `r`: a finding's title and host are a
-/// target's (or an import's) text, cleaned; the rest is HEXE's.
-fn cell(c: FindingColumn, r: &hexe_core::findings::FindingSummary) -> TreeText {
-    match c {
-        FindingColumn::Seq => TreeText::hexe(r.label()),
-        FindingColumn::Severity => TreeText::hexe(r.severity.label()),
-        FindingColumn::Status => TreeText::hexe(r.status.label()),
-        FindingColumn::Title => TreeText::target(columns::clean(&r.title)),
-        FindingColumn::Host => TreeText::target(columns::clean(r.host.as_deref().unwrap_or(""))),
-        FindingColumn::Cvss => TreeText::hexe(
-            r.cvss_score()
-                .map(|s| format!("{s:.1}"))
-                .unwrap_or_default(),
-        ),
-        FindingColumn::Updated => TreeText::hexe(super::render::date(r.updated_at)),
-    }
-}
-
-/// A filter chip as a `CheckBox` (`SELECTED` while on).
-fn chip(b: &mut B, cmd: FindingsCmd, label: &'static str, on: bool) -> NodeSpec {
-    let Some(id) = Ids::chip(cmd) else {
-        return node(slot(label), Role::CheckBox, label);
-    };
-    let mut n = NodeSpec::new(slot(label), Role::CheckBox, TreeText::hexe(label)).action(b.cmd(
-        id,
-        cmd,
-        ActionKind::Primary,
-        READ,
-    ));
-    if on {
-        n = n.state(NodeState::SELECTED);
-    }
-    n
 }
 
 /// The Detail pane: the open finding's rows.
@@ -722,10 +488,10 @@ fn detail_row(f: &Findings, o: &Open, row: Row, id: NodeId, b: &mut B) -> NodeSp
         }
         Row::Title => item("Title").value(untrusted(&d.title)),
         Row::Status => {
-            let mut n = item("Status").value(TreeText::hexe(d.status.label()));
+            let mut n = item("Status").value(TreeText::hexe(status_word(d.status)));
             for s in Status::ALL {
                 let k = slot(actions::status_chip(s));
-                let mut c = NodeSpec::new(k.clone(), Role::Button, TreeText::hexe(s.label()))
+                let mut c = NodeSpec::new(k.clone(), Role::Button, TreeText::hexe(status_word(s)))
                     .action(b.cmd(
                         id.child(&k),
                         FindingsCmd::SetStatus(s),
@@ -1012,15 +778,10 @@ fn transfer(t: &TransferForm, show_focus: bool, b: &mut B) -> NodeSpec {
                     "Redact"
                 },
             ),
-            Field::Path => node(
-                slot("path"),
-                Role::Field(hexe_core::field::FieldKind::Text {
-                    max: 4096,
-                    default: String::new(),
-                    hint: String::new(),
-                }),
-                "Path",
-            ),
+            // Rule 12: a path input is a `Field(Path)` that completes on
+            // Tab, like every other path field (its completion is wired
+            // below, next to the row's own click action).
+            Field::Path => node(slot("path"), PATH, "Path"),
         };
         if focused {
             row = row.state(NodeState::FOCUSABLE | NodeState::SELECTED);
@@ -1082,13 +843,14 @@ fn transfer(t: &TransferForm, show_focus: bool, b: &mut B) -> NodeSpec {
             Field::Statuses => {
                 for (v, (s, on)) in Status::ALL.iter().zip(t.statuses).enumerate() {
                     let k = owned(pick_slot(t, *field, v));
-                    let mut c = NodeSpec::new(k.clone(), Role::CheckBox, TreeText::hexe(s.label()))
-                        .action(b.act(
-                            row_id.child(&k),
-                            pick(*field, v),
-                            ActionKind::Primary,
-                            NEVER,
-                        ));
+                    let mut c =
+                        NodeSpec::new(k.clone(), Role::CheckBox, TreeText::hexe(status_word(*s)))
+                            .action(b.act(
+                                row_id.child(&k),
+                                pick(*field, v),
+                                ActionKind::Primary,
+                                NEVER,
+                            ));
                     if on {
                         c = c.state(NodeState::SELECTED);
                     }
@@ -1116,6 +878,10 @@ fn transfer(t: &TransferForm, show_focus: bool, b: &mut B) -> NodeSpec {
                     ActionKind::Primary,
                     NEVER,
                 ));
+                // Rule 12: Tab completes the path (the one place a path
+                // field gets it); the last completion's names are its note.
+                row = with_complete(row, row_id, &mut b.resolve);
+                row = with_note(row, t.path_complete.note(t.path.text()));
             }
         }
         d = d.child(row);

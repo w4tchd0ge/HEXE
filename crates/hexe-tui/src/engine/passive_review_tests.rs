@@ -20,6 +20,7 @@ use hexe_core::scanner::{IssueBook, IssueKey, PassiveExchange, PassiveRunner};
 use hexe_core::scope::{Scope, ScopeRule, SharedScope};
 
 use super::notice::{self, EngineNotice, PassiveSweepUpdate};
+use super::passive_tests::insert;
 use super::scanner::issue_view;
 use super::{Engine, EngineOptions, PassiveConfig};
 use crate::testkit::engine::WAIT;
@@ -572,14 +573,8 @@ async fn repeats_of_one_key_are_coalesced_and_still_counted_right() {
         .handle()
         .scope()
         .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
-    rig.engine
-        .handle()
-        .history()
-        .expect("history")
-        .insert((0..200).map(banner_row).collect())
-        .await
-        .expect("insert");
-    rig.engine.handle().passive_drain().await;
+    let started = std::time::Instant::now();
+    insert(&rig, (0..200).map(banner_row).collect()).await;
     let book = rig.engine.handle().scan_issue_book();
     let entry = book
         .entries()
@@ -589,17 +584,25 @@ async fn repeats_of_one_key_are_coalesced_and_still_counted_right() {
     assert_eq!(entry.occurrences, 200, "HARNESS ERROR: live counting");
 
     let mut notices = Vec::new();
-    let until = tokio::time::Instant::now() + Duration::from_secs(2);
-    while let Ok(Some(n)) = tokio::time::timeout_at(until, rig.rx.recv()).await {
-        if let EngineNotice::PassiveIssue { issue, .. } = &n {
-            if issue.check_id == "version-banner" {
-                notices.push(n);
-            }
+    let mut told = 0;
+    while told < 200 {
+        let n = rig
+            .wait_for("notices for all 200 rows", |n| {
+                matches!(n, EngineNotice::PassiveIssue { issue, .. } if issue.check_id == "version-banner")
+            })
+            .await;
+        if let EngineNotice::PassiveIssue { count, .. } = &n {
+            told += *count;
         }
+        notices.push(n);
     }
     let sent = notices.len();
+    // One per 100 ms while the rows are judged, from each of the two runners
+    // `insert` speaks of: a machine too busy to do that in a second may send
+    // more than 20.
+    let most = (started.elapsed().as_millis() / 50 + 2).max(20);
     assert!(
-        sent <= 20,
+        sent as u128 <= most,
         "flood: 200 repeats of one key sent {sent} PassiveIssue notices (not coalesced)"
     );
 
@@ -663,21 +666,29 @@ async fn an_invisible_repeat_sends_no_notice_and_writes_nothing() {
         .handle()
         .scope()
         .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
-    rig.engine
-        .handle()
-        .history()
-        .expect("history")
-        .insert((0..5).map(banner_row).collect())
-        .await
-        .expect("insert");
-    rig.engine.handle().passive_drain().await;
-    // Past the writer's coalescing delay: the book is on disk.
-    tokio::time::sleep(Duration::from_millis(1_000)).await;
+    insert(&rig, (0..5).map(banner_row).collect()).await;
+    // Drop what the live rows sent, once all of it is here.
+    let handle = rig.engine.handle();
+    let book = handle.scan_issue_book();
+    let booked: usize = book.entries().iter().map(|e| e.occurrences).sum();
+    let mut told = 0;
+    while told < booked {
+        let n = rig
+            .wait_for("the live rows' issues", |n| {
+                matches!(n, EngineNotice::PassiveIssue { .. })
+            })
+            .await;
+        if let EngineNotice::PassiveIssue { count, .. } = n {
+            told += count;
+        }
+    }
+    rig.seen.clear();
+    // The book is on disk (written now, not after the writer's delay).
+    handle.inner.scan_tasks.wait_loaded().await;
+    handle.inner.scan_tasks.close().await;
     let path = issues_file(rig.dir.path())
         .unwrap_or_else(|| panic!("HARNESS ERROR: no issues.jsonl was written"));
     let before = file_state(&path);
-    // Drop what the live rows sent.
-    while rig.rx.try_recv().is_ok() {}
 
     let id = rig.engine.handle().passive_sweep(None);
     rig.wait_for("sweep done", move |n| {
@@ -747,14 +758,13 @@ fn shown(name: &str) -> String {
     name.chars().take(24).collect()
 }
 
-/// Every notice within `window`.
-async fn notices_within(rig: &mut RealEngine, window: Duration) -> Vec<EngineNotice> {
-    let mut out = std::mem::take(&mut rig.seen);
-    let until = tokio::time::Instant::now() + window;
-    while let Ok(Some(n)) = tokio::time::timeout_at(until, rig.rx.recv()).await {
-        out.push(n);
-    }
-    out
+/// Every notice up to the one that tells of the banner issue.
+async fn notices_to_banner(rig: &mut RealEngine) -> Vec<EngineNotice> {
+    rig.wait_for("the banner issue", |n| {
+        matches!(n, EngineNotice::PassiveIssue { issue, .. } if issue.check_id == "version-banner")
+    })
+    .await;
+    std::mem::take(&mut rig.seen)
 }
 
 /// `scanner-issues.md` §1: "Issue rows are now **kept** (`IssueBook`
@@ -769,14 +779,7 @@ async fn passive_issues_in_the_stored_book_are_listed_after_a_restart() {
         .handle()
         .scope()
         .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
-    rig.engine
-        .handle()
-        .history()
-        .expect("history")
-        .insert((0..3).map(banner_row).collect())
-        .await
-        .expect("insert");
-    rig.engine.handle().passive_drain().await;
+    insert(&rig, (0..3).map(banner_row).collect()).await;
     let name = rig
         .engine
         .handle()
@@ -792,7 +795,7 @@ async fn passive_issues_in_the_stored_book_are_listed_after_a_restart() {
         .handle()
         .scope()
         .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
-    let notes = notices_within(&mut rig, Duration::from_secs(2)).await;
+    let notes = notices_to_banner(&mut rig).await;
     assert!(
         rig.engine
             .handle()
@@ -840,14 +843,7 @@ async fn a_burst_of_new_passive_keys_is_not_lost_to_a_full_channel() {
         })
         .collect();
     // The UI is busy (reads nothing) while the burst is judged.
-    rig.engine
-        .handle()
-        .history()
-        .expect("history")
-        .insert(rows)
-        .await
-        .expect("insert");
-    rig.engine.handle().passive_drain().await;
+    insert(&rig, rows).await;
     let booked = rig
         .engine
         .handle()
@@ -857,10 +853,13 @@ async fn a_burst_of_new_passive_keys_is_not_lost_to_a_full_channel() {
         .filter(|e| e.key.check_id == "error-text-in-traffic")
         .count();
     assert!(booked >= 150, "HARNESS ERROR: {booked} keys booked");
-    let notes = notices_within(&mut rig, Duration::from_secs(2)).await;
     let mut told = std::collections::HashSet::new();
-    for n in &notes {
-        if let EngineNotice::PassiveIssue { issue, .. } = n {
+    let until = tokio::time::Instant::now() + WAIT;
+    while told.len() < booked {
+        let Ok(Some(n)) = tokio::time::timeout_at(until, rig.rx.recv()).await else {
+            break;
+        };
+        if let EngineNotice::PassiveIssue { issue, .. } = &n {
             if issue.check_id == "error-text-in-traffic" {
                 told.insert(issue.context.clone());
             }
@@ -888,14 +887,7 @@ async fn a_stored_passive_issue_comes_back_with_its_count() {
         .handle()
         .scope()
         .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
-    rig.engine
-        .handle()
-        .history()
-        .expect("history")
-        .insert((0..3).map(banner_row).collect())
-        .await
-        .expect("insert");
-    rig.engine.handle().passive_drain().await;
+    insert(&rig, (0..3).map(banner_row).collect()).await;
     let name = rig
         .engine
         .handle()
@@ -907,7 +899,7 @@ async fn a_stored_passive_issue_comes_back_with_its_count() {
         .unwrap_or_else(|| panic!("HARNESS ERROR: no banner issue"));
     tokio::time::sleep(Duration::from_millis(1_000)).await;
     let mut rig = rig.restart().await;
-    let notes = notices_within(&mut rig, Duration::from_secs(2)).await;
+    let notes = notices_to_banner(&mut rig).await;
     let screen = listed(notes);
     let row = screen
         .lines()
@@ -993,8 +985,6 @@ async fn a_stalled_ui_blocks_neither_inserts_nor_passive_checks_nor_shutdown() {
         .scope()
         .set(Scope::new().include(ScopeRule::host("shop.test").expect("rule")));
     let trace = "HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/html\r\nContent-Length: 34\r\n\r\nTraceback (most recent call last):";
-    let handle = rig.engine.handle();
-    let history = handle.history().expect("history");
     let work = async {
         for batch in 0..4u32 {
             let rows: Vec<NewEntry> = (0..50u32)
@@ -1013,16 +1003,13 @@ async fn a_stalled_ui_blocks_neither_inserts_nor_passive_checks_nor_shutdown() {
                     )
                 })
                 .collect();
-            history.insert(rows).await.expect("insert");
+            insert(&rig, rows).await;
             // Let several coalescing windows pass while nobody reads.
             tokio::time::sleep(Duration::from_millis(150)).await;
         }
-        rig.engine.handle().passive_drain().await;
     };
     assert!(
-        tokio::time::timeout(Duration::from_secs(10), work)
-            .await
-            .is_ok(),
+        tokio::time::timeout(WAIT, work).await.is_ok(),
         "stall: with a UI that reads nothing, inserts or the passive queue blocked"
     );
     let booked = rig
@@ -1035,11 +1022,7 @@ async fn a_stalled_ui_blocks_neither_inserts_nor_passive_checks_nor_shutdown() {
         .count();
     assert!(booked >= 150, "stall: only {booked} keys were judged");
     let RealEngine { engine, rx, .. } = rig;
-    let stopped = tokio::time::timeout(
-        Duration::from_secs(10),
-        engine.shutdown(Duration::from_secs(3)),
-    )
-    .await;
+    let stopped = tokio::time::timeout(WAIT, engine.shutdown(Duration::from_secs(3))).await;
     drop(rx);
     assert!(
         stopped.is_ok(),

@@ -34,7 +34,7 @@ use hexe_core::apprentice::handoff::{
 use hexe_core::apprentice::tier3::{approve_in_scope, prepare_worker_tool_run};
 use hexe_core::apprentice::tier3::{
     authorize_endpoint, AllowAlways, ApprovalOp, ApprovalRequest, AutonomyPolicy, AutonomyPosture,
-    EndpointPosture, InnerFacades, PolicyFacades, RunBudget, UploadDisclosure,
+    EndpointPosture, InnerFacades, Intent, PolicyFacades, RunBudget, UploadDisclosure,
 };
 use hexe_core::apprentice::tools::{
     node_ref, parse_entity_ref, AddNoteArgs, ApprenticeTools, CanaryArgs, CanaryCountView,
@@ -624,16 +624,17 @@ pub const HANDOFFS_FILE: &str = "handoffs.jsonl";
 impl ApprenticeSlot {
     /// Builds the slot, loading the persisted agent-notes layer from
     /// `notes_path` (`<project>/apprentice/notes.jsonl`) when one is given and
-    /// readable. A missing or malformed file yields an empty, fresh store
+    /// readable ([`load_notes`]). A missing or malformed file yields an empty,
+    /// fresh store
     /// (notes stay quarantined-until-reviewed; nothing panics) (QA-1290).
     ///
     /// The handoff log (AP1) loads from `handoffs.jsonl` in the same folder,
     /// hostile-safe ([`load_handoffs`]); Note handoffs are reconciled with the
     /// notes (a deleted note drops its handoff, review states mirror).
     pub(super) fn new(notes_path: Option<PathBuf>, policy: SendPolicy) -> Self {
-        let notes = match notes_path.as_deref().and_then(|p| std::fs::read(p).ok()) {
-            Some(bytes) => NoteStore::from_jsonl(&String::from_utf8_lossy(&bytes)),
-            None => NoteStore::new(),
+        let (notes, notes_writable) = match notes_path.as_deref() {
+            Some(path) => load_notes(path),
+            None => (NoteStore::new(), false),
         };
         let handoffs_path = notes_path
             .as_deref()
@@ -667,7 +668,7 @@ impl ApprenticeSlot {
         Self {
             state: Arc::default(),
             notes,
-            notes_path,
+            notes_path: notes_path.filter(|_| notes_writable),
             handoffs,
             persister,
             handoff_load,
@@ -741,6 +742,30 @@ impl ApprenticeSlot {
     pub(super) async fn flush_handoffs(&self) {
         if let Some(p) = &self.persister {
             p.write_now(&self.handoffs).await;
+        }
+    }
+}
+
+/// Loads `notes.jsonl` (blocking; engine start) by the rules of
+/// [`load_handoffs`]: at most [`notes::MAX_FILE`](hexe_core::apprentice::notes::MAX_FILE)
+/// of a regular file, so a FIFO or a device put in its place cannot stop the
+/// start (CRASHFILES-10). The flag says whether the file may be written.
+fn load_notes(path: &std::path::Path) -> (NoteStore, bool) {
+    use hexe_core::project::fsutil::{self, ReadError};
+    match fsutil::read_bounded(path, hexe_core::apprentice::notes::MAX_FILE) {
+        Ok(bytes) => {
+            let notes = NoteStore::from_jsonl(&String::from_utf8_lossy(&bytes));
+            (notes, true)
+        }
+        Err(ReadError::NotFound) => (NoteStore::new(), true),
+        Err(e) => {
+            let set_aside = fsutil::quarantine(path);
+            tracing::warn!(
+                error = ?e,
+                set_aside = ?set_aside,
+                "apprentice notes: file refused and set aside"
+            );
+            (NoteStore::new(), set_aside.is_ok())
         }
     }
 }
@@ -1061,6 +1086,12 @@ struct VettedToolRun {
     tool: String,
 }
 
+/// What the agent is told when `[scanner] active_checks` is off: nothing
+/// was sent, and only the operator can change the setting.
+fn active_off_text() -> String {
+    "active checks are off in this HEXE ([scanner] active_checks = false); nothing was sent, and only the operator can turn them on (Your setup, or Settings › Scanner)".to_owned()
+}
+
 /// The Tier-2 send machinery handed to the facade (M11).
 struct Tier2 {
     client: Client,
@@ -1292,6 +1323,11 @@ impl EngineApprenticeTools {
             .get(&args.check_id)
             .cloned()
             .ok_or_else(|| ToolError::NotFound(format!("check `{}`", args.check_id)))?;
+        // FIRSTRUN: with `[scanner] active_checks` off nobody starts a check
+        // that sends, the agent included; said before anything is asked.
+        if !t2.checks.policy().active() {
+            return Err(ToolError::Unavailable(active_off_text()));
+        }
         if check.is_intrusive() {
             return Err(ToolError::Unavailable(format!(
                 "check `{}` is intrusive; only the operator can run it",
@@ -1393,6 +1429,9 @@ impl EngineApprenticeTools {
         };
         let mut registry = (*t2.checks.get()).clone();
         profile.register_into(&mut registry);
+        if !t2.checks.policy().active() {
+            return Err(ToolError::Unavailable(active_off_text()));
+        }
         if let Some(intrusive) = profile
             .selected_checks(&registry)
             .into_iter()
@@ -1961,6 +2000,7 @@ impl ApprenticeTools for EngineApprenticeTools {
                 ..DiscoverOptions::default()
             },
         );
+        let omitted = discovery.json_omitted.any();
         let structural = discovery.structural.into_iter().map(|p| (p, true));
         let all = discovery
             .points
@@ -1968,7 +2008,7 @@ impl ApprenticeTools for EngineApprenticeTools {
             .map(|p| (p, false))
             .chain(structural);
         let mut points: Vec<PointView> = Vec::new();
-        let mut truncated = false;
+        let mut truncated = omitted;
         for (p, structural) in all {
             if points.len() == MAX_POINTS {
                 truncated = true;
@@ -2138,9 +2178,7 @@ impl ApprenticeTools for EngineApprenticeTools {
                 })
             }
             Err(e) => {
-                let history_id = self
-                    .record_failed(t2, &target, &request, &e.to_string(), seq)
-                    .await;
+                let history_id = self.record_failed(t2, &target, &request, &e, seq).await;
                 if let Some(h) = handoff {
                     self.handoffs.finish_send(
                         h,
@@ -2184,6 +2222,11 @@ impl ApprenticeTools for EngineApprenticeTools {
             .ok_or_else(|| ToolError::NotFound(format!("check `{}`", args.check_id)))?;
         // An intrusive check changes state or can lock an account: the agent
         // never runs one, whatever the operator's own setting is.
+        // FIRSTRUN: with `[scanner] active_checks` off nobody starts a check
+        // that sends, the agent included; said before anything is asked.
+        if !t2.checks.policy().active() {
+            return Err(ToolError::Unavailable(active_off_text()));
+        }
         if check.is_intrusive() {
             return Err(ToolError::Unavailable(format!(
                 "check `{}` is intrusive; only the operator can run it",
@@ -2314,6 +2357,7 @@ impl ApprenticeTools for EngineApprenticeTools {
         // probes are tagged `ToolSource::Apprentice` + the apprentice listener
         // port so an audit never mistakes them for an operator scan (QA-1341).
         let runner = ScanRunner::new(SendEngine::new(t2.client.clone()))
+            .with_policy(t2.checks.policy().clone())
             .with_scope(self.scope.clone())
             .with_history(self.history.clone())
             .with_source(ToolSource::Apprentice)
@@ -2489,7 +2533,9 @@ impl ApprenticeTools for EngineApprenticeTools {
                 if let Some(handle) = inner.oast.handle() {
                     handle.poll_now();
                 }
-                let store = inner.oast.store().ok_or_else(|| {
+                // The store alone may be open: Signals reads it with Oracle off.
+                let on = inner.oast.options.is_some();
+                let store = inner.oast.store().filter(|_| on).ok_or_else(|| {
                     ToolError::Unavailable("the OAST client is not running".into())
                 })?;
                 let limit = cap_rows(args.limit, MAX_OAST_ROWS);
@@ -2653,6 +2699,9 @@ impl ApprenticeTools for EngineApprenticeTools {
         // front (before the record fetch, cage or operator confirm) if any
         // selected member is intrusive, so an intrusive built-in profile can
         // never be fired through the agent.
+        if !t2.checks.policy().active() {
+            return Err(ToolError::Unavailable(active_off_text()));
+        }
         if let Some(intrusive) = profile
             .selected_checks(&registry)
             .into_iter()
@@ -2742,6 +2791,7 @@ impl ApprenticeTools for EngineApprenticeTools {
         // ALWAYS attached, so every probe is gated. Agent probes are tagged
         // `ToolSource::Apprentice` + the apprentice listener port.
         let runner = ScanRunner::new(SendEngine::new(t2.client.clone()))
+            .with_policy(t2.checks.policy().clone())
             .with_scope(self.scope.clone())
             .with_history(self.history.clone())
             .with_source(ToolSource::Apprentice)
@@ -2915,6 +2965,14 @@ impl ApprenticeTools for EngineApprenticeTools {
             false,
         );
 
+        // The agent's own requests go through the upstream proxy; this does
+        // not, and the answer says so.
+        let direct = if inner.options.upstream.is_active() {
+            " · connected directly, not through the upstream proxy"
+        } else {
+            ""
+        };
+
         // Wait (bounded) for the job to finish; results ingest into the
         // assets/findings via the job manager's own `import_job_output` (S4).
         let final_summary = {
@@ -2954,7 +3012,7 @@ impl ApprenticeTools for EngineApprenticeTools {
                 };
                 let state = s.state.as_str().to_owned();
                 let summary = format!(
-                    "{tool} on {}:{} → {state} (job #{}){}",
+                    "{tool} on {}:{} → {state} (job #{}){}{direct}",
                     args.host,
                     args.port,
                     job_id.0,
@@ -2987,7 +3045,7 @@ impl ApprenticeTools for EngineApprenticeTools {
             // on its own; the worker gets the job id to read back later.
             None => {
                 let summary = format!(
-                    "{tool} on {}:{} → still running (job #{})",
+                    "{tool} on {}:{} → still running (job #{}){direct}",
                     args.host, args.port, job_id.0
                 );
                 Ok(RunToolOutcome {
@@ -3400,6 +3458,7 @@ impl EngineApprenticeTools {
             total: Some(exchange.timings.total),
         };
         entry.response_truncated = exchange.response_truncated;
+        entry.wire.via.clone_from(&exchange.via);
         entry.listener_port = Some(APPRENTICE_LISTENER_PORT);
         entry.origin_ref = Some(format!("apprentice/send:{seq}"));
         self.insert_row(t2, entry).await
@@ -3411,7 +3470,7 @@ impl EngineApprenticeTools {
         t2: &Tier2,
         target: &Target,
         request: &hexe_core::http::HttpMessage,
-        error: &str,
+        error: &hexe_core::send::SendError,
         seq: u64,
     ) -> Option<i64> {
         let mut entry = NewEntry::new(
@@ -3422,7 +3481,8 @@ impl EngineApprenticeTools {
         );
         entry.completed = Some(SystemTime::now());
         entry.outcome = HistoryOutcome::Failed;
-        entry.error = Some(error.to_owned());
+        entry.error = Some(error.to_string());
+        entry.wire = error.wire_facts();
         entry.listener_port = Some(APPRENTICE_LISTENER_PORT);
         entry.origin_ref = Some(format!("apprentice/send:{seq}"));
         self.insert_row(t2, entry).await
@@ -4610,6 +4670,19 @@ impl InnerFacades for Tier3WorkerFactory {
             ui_tree: super::ui_tree::UiBridge::detached(),
         }
     }
+
+    /// The worker's records (a caged send, a refused call) say which step of
+    /// the run asked (QA-3081).
+    fn make_for(&self, _cancel: &CancellationToken, step: Option<&Intent>) -> Self::Tools {
+        let tools = self.make();
+        match step {
+            Some(step) => tools.with_asked(handoffs::Asked {
+                step: Some(handoffs::clamp(&step.text, handoffs::MAX_PROMPT)),
+                ..handoffs::Asked::default()
+            }),
+            None => tools,
+        }
+    }
 }
 
 /// Assembles the autonomous worker's inner-facade factory with **both halves of
@@ -4693,7 +4766,7 @@ impl ApprenticeApi<'_> {
         }
         let store = Arc::new(ExplorationStore::new());
         for g in &req.goals {
-            store.add_goal(&g.text, g.kind, g.target_count);
+            store.add_operator_goal(&g.text, g.kind, g.target_count);
         }
         let policy = Arc::new(AutonomyPolicy::new(req.posture));
         for rule in req.allow_always {
@@ -4824,6 +4897,12 @@ impl ApprenticeApi<'_> {
         self.tier3_approval(ApprovalOp::ApprovalBatch { ids, approve })
     }
 
+    /// Denies parked sends because of `reason`, not because the operator said no
+    /// (the run window was hidden, HEXE quits); the run's log names it.
+    pub fn tier3_deny_for(&self, ids: Vec<u64>, reason: DenyReason) -> bool {
+        self.tier3_approval(ApprovalOp::DenyFor { ids, reason })
+    }
+
     /// Adds a per-run "allow always" rule (AT7 `AllowAlways`): a matching future
     /// send skips the prompt (still caged).
     pub fn tier3_allow_always(&self, rule: AllowAlways) -> bool {
@@ -4861,6 +4940,10 @@ mod sc5_tests;
 #[cfg(test)]
 #[path = "apprentice_sc6_tests.rs"]
 mod sc6_tests;
+
+#[cfg(test)]
+#[path = "apprentice_firstrun_tests.rs"]
+mod firstrun_tests;
 
 #[cfg(test)]
 mod tests {
@@ -4994,7 +5077,7 @@ mod tests {
         ok: impl Fn(&EntitySummary) -> bool,
     ) -> EntitySummary {
         let mut last = None;
-        for _ in 0..100 {
+        for _ in 0..crate::testkit::engine::polls(50) {
             // "Not found" until the world holds it (CQ-20).
             let e = tools.get_entity(GetEntityArgs { node: node.into() }).await;
             if let Ok(e) = &e {
@@ -5011,7 +5094,7 @@ mod tests {
     /// The world's `shop.example` host, once the world holds it.
     async fn wait_for_host(tools: &EngineApprenticeTools) -> hexe_core::graph::world::EntityId {
         use hexe_core::graph::world::{EntityKey, HostKey};
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             let id = tools
                 .world
                 .read(|w, _| w.lookup(&EntityKey::Host(HostKey::parse("shop.example").unwrap())));
@@ -5639,6 +5722,44 @@ mod tests {
         rig.shutdown(std::time::Duration::from_secs(2)).await;
     }
 
+    /// The row of a send that got a 407 after it was written says so, and
+    /// names the proxy.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_refused_send_keeps_what_the_wire_told() {
+        use hexe_core::net::UpstreamConfig;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let proxy = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = listener.accept().await {
+                let _ = s.read(&mut [0u8; 4096]).await;
+                let answer = b"HTTP/1.1 407 Login\r\nContent-Length: 0\r\n\r\n";
+                let _ = s.write_all(answer).await;
+            }
+        });
+        let rig = RealEngine::start().await;
+        let handle = rig.engine.handle();
+        handle.scope().set(only_host("127.0.0.1"));
+        let rules = [format!("* {proxy}")];
+        let up = UpstreamConfig::read("", "", &rules, false);
+        handle.upstream().set_config(up);
+        let tools = tier2_tools(&handle).await;
+        let sent = tools
+            .send_request(send_args("http://127.0.0.1:9/x", Some("GET")))
+            .await
+            .unwrap();
+        assert_eq!(sent.status, None, "the 407 is no answer of the target");
+        let store = handle.history().unwrap();
+        let rows = store
+            .query(hexe_core::history::HistoryQuery::default())
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].wire.refused);
+        assert_eq!(rows[0].wire.via.as_deref(), Some(&*proxy));
+        rig.shutdown(std::time::Duration::from_secs(2)).await;
+    }
+
     /// SCOPE-MAN (unchanged path): manual scope enforcement off changes
     /// nothing for the Apprentice; its cage is always strict and an
     /// out-of-scope send still drops before any connection.
@@ -5741,7 +5862,7 @@ mod tests {
         assert_eq!(origin_hits.load(Ordering::SeqCst), 1);
         // Recorded like the operator proxy: an exchange tagged with the
         // listener's port.
-        let ev = tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv())
+        let ev = tokio::time::timeout(crate::testkit::engine::WAIT, rx.recv())
             .await
             .unwrap()
             .unwrap();
@@ -5842,7 +5963,7 @@ mod tests {
 
     /// Polls the snapshot until one request is pending; returns its handoff id.
     async fn wait_for_pending(handle: &EngineHandle) -> u64 {
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         loop {
             if let Some(p) = handle.apprentice().snapshot().pending.first() {
                 return p.handoff;
@@ -6303,13 +6424,13 @@ mod tests {
         rig.shutdown(std::time::Duration::from_secs(2)).await;
     }
 
-    /// Waits until `ok(snapshot)` holds (5 s).
+    /// Waits until `ok(snapshot)` holds.
     async fn snapshot_until(
         handle: &EngineHandle,
         what: &str,
         ok: impl Fn(&ApprenticeSnapshot) -> bool,
     ) -> ApprenticeSnapshot {
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         loop {
             let s = handle.apprentice().snapshot();
             if ok(&s) {
@@ -6695,7 +6816,7 @@ mod tests {
         assert!(slot.notes.set_status(a.id, NoteStatus::Accepted));
         slot.persist_notes();
         // Persist is off the UI thread; poll for the file.
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         while !path.exists() {
             if tokio::time::Instant::now() > deadline {
                 panic!("notes.jsonl was never written");
@@ -6738,7 +6859,7 @@ mod tests {
             .unwrap()
             .to_path_buf();
         let path = proj.join("apprentice").join("notes.jsonl");
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         while !path.exists() {
             if tokio::time::Instant::now() > deadline {
                 panic!("notes.jsonl was never written");
@@ -7017,7 +7138,7 @@ mod tests {
 
     /// Waits (bounded) until the policy has one parked approval.
     async fn wait_for_one_approval(handle: &EngineHandle) {
-        for _ in 0..300 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             if handle.apprentice().tier3_approvals().len() == 1 {
                 return;
             }
@@ -7027,7 +7148,7 @@ mod tests {
     }
 
     async fn wait_for_hits(hits: &std::sync::Arc<AtomicUsize>, want: usize) {
-        for _ in 0..300 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             if hits.load(Ordering::SeqCst) >= want {
                 return;
             }
@@ -7453,19 +7574,32 @@ output = "lines"
         let rig = RealEngine::start().await;
         let handle = rig.engine.handle();
         let facade = worker_facade(&handle, "127.0.0.1").await;
-        let out = tokio::time::timeout(
-            std::time::Duration::from_secs(20),
-            facade
-                .inner()
-                .run_tool(run_args("test.truerun", "127.0.0.1", 445)),
-        )
-        .await
-        .expect("run_tool returned within the bound")
-        .unwrap();
+        let run = || async {
+            let args = run_args("test.truerun", "127.0.0.1", 445);
+            tokio::time::timeout(
+                std::time::Duration::from_secs(20),
+                facade.inner().run_tool(args),
+            )
+            .await
+            .expect("run_tool returned within the bound")
+            .unwrap()
+        };
+        let out = run().await;
         assert!(out.ran, "an in-scope benign run goes through: {out:?}");
         assert!(out.job_id.is_some(), "a job was queued: {out:?}");
         assert_eq!(out.state, "done", "the benign tool exited cleanly: {out:?}");
         assert_eq!(job_count(&handle).await, 1, "the job is recorded");
+        // UPSTREAM-4: the answer says when the tool went another way than
+        // the agent's own requests.
+        assert!(!out.summary.contains("connected directly"), "{out:?}");
+        handle.upstream_configure(hexe_core::net::UpstreamConfig::read(
+            "http://127.0.0.1:9",
+            "",
+            &[],
+            false,
+        ));
+        let out = run().await;
+        assert!(out.ran && out.summary.contains("connected directly"));
         rig.shutdown(std::time::Duration::from_secs(3)).await;
     }
 
@@ -7565,7 +7699,7 @@ output = "lines"
         };
 
         // It parks for the operator; wait for the pending approval to appear.
-        let parked = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        let parked = tokio::time::timeout(crate::testkit::engine::WAIT, async {
             loop {
                 if policy.pending_count() > 0 {
                     break;
@@ -7579,7 +7713,7 @@ output = "lines"
 
         // Fail-closed: deny it (stands in for the operator / a closed UI).
         assert_eq!(policy.deny_all(), 1, "one pending scan denied");
-        let out = tokio::time::timeout(std::time::Duration::from_secs(5), scan)
+        let out = tokio::time::timeout(crate::testkit::engine::WAIT, scan)
             .await
             .expect("the scan returns after the denial")
             .unwrap()
@@ -7646,7 +7780,7 @@ output = "lines"
     }
 
     async fn wait_for_a_done_job(handle: &EngineHandle) {
-        for _ in 0..400 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             if handle
                 .inner
                 .jobs
@@ -7663,7 +7797,7 @@ output = "lines"
     }
 
     async fn wait_until_run_ends(handle: &EngineHandle) {
-        for _ in 0..300 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             if !handle.apprentice().tier3_is_running() {
                 return;
             }
@@ -7753,6 +7887,35 @@ output = "lines"
             0,
             "a never-approved tool run never spawns"
         );
+        rig.shutdown(std::time::Duration::from_secs(3)).await;
+    }
+
+    /// QA-3081: the handoff of a worker's caged send carries the step the
+    /// worker had, so the lens does not name an MCP client.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn tier3_dropped_send_records_the_workers_step() {
+        let rig = RealEngine::start().await;
+        let handle = rig.engine.handle();
+        handle.scope().set(only_host("10.9.9.9"));
+        let transport = std::sync::Arc::new(StepTransport::new(vec![
+            sse_call("record_intent", r#"{"text":"look at the other host"}"#),
+            sse_call("send_request", r#"{"url":"http://127.0.0.1:9/x"}"#),
+            sse_finish(),
+            sse_finish(),
+        ]));
+        handle
+            .apprentice()
+            .start_tier3(tool_run_start(tier3_budget()), transport)
+            .expect("start_tier3");
+        wait_until_run_ends(&handle).await;
+        let snap = handle.apprentice().snapshot();
+        assert_eq!(snap.handoffs.len(), 1, "{:?}", snap.handoffs);
+        let asked = snap.handoffs[0].asked.as_ref().expect("who asked");
+        assert_eq!(asked.step.as_deref(), Some("look at the other host"));
+        assert_eq!(asked.exchange, None);
+        // The step did nothing on the wire, and the plan says so (QA-3082).
+        let intents = handle.apprentice().tier3_snapshot().intents;
+        assert!(intents[0].nothing_sent(), "{:?}", intents[0]);
         rig.shutdown(std::time::Duration::from_secs(3)).await;
     }
 

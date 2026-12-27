@@ -70,8 +70,8 @@ fn every_tool_at_80x24() {
     if let Some(slot) = s.tools.get_mut(ToolId::Target.index()) {
         *slot = target;
     }
-    for (i, tool) in ToolId::ALL.iter().enumerate() {
-        s.apply(Action::SelectTab(TabId(i as u32)));
+    for tool in ToolId::ALL {
+        s.apply(Action::SelectTab(tool.tab()));
         let (screen, _) = draw(&s, 80, 24);
         let name = tool.title().to_lowercase();
         insta::assert_snapshot!(format!("tool_{name}_80x24"), screen);
@@ -198,7 +198,8 @@ fn recast_stacks_below_80_columns() {
     // The panes are drawn once Recast holds a request.
     s.apply(Action::RecastNewTab);
     // Row 1 is Recast's tab strip; the panes start on row 2.
-    let (screen, _) = draw(&s, 79, 24);
+    // (Tall enough for both, P14.)
+    let (screen, _) = draw(&s, 79, 40);
     let lines: Vec<&str> = screen.lines().collect();
     let Some(at) = lines.iter().position(|l| l.contains("▸ Request")) else {
         panic!("{screen}");
@@ -261,7 +262,7 @@ fn status_line(s: &AppState, w: u16, h: u16) -> String {
 }
 
 /// QA-13b: `/ filter` only where the shell spec section 4 table offers
-/// filtering, never in the Dashboard, Transmuter, Scry or detail panes.
+/// filtering, never in the Transmuter, Scry or detail panes.
 #[test]
 fn filter_hint_only_where_the_hint_table_has_it() {
     let filters = [
@@ -273,11 +274,12 @@ fn filter_hint_only_where_the_hint_table_has_it() {
         (ToolId::Logger, "Logger"),
         (ToolId::Findings, "Findings"),
         (ToolId::Tools, "Tools"),
-        (ToolId::Oast, "Interactions"),
     ];
+    // Signals has one, and not over an empty list, as here.
     let mut s = state();
-    for (i, tool) in ToolId::ALL.iter().enumerate() {
-        s.apply(Action::SelectTab(TabId(i as u32)));
+    for tool in &ToolId::ALL {
+        let i = tool.index();
+        s.apply(Action::SelectTab(tool.tab()));
         for _ in 0..s.tools[i].panes().specs().len() {
             let pane = s.tools[i].focused_title();
             let status = status_line(&s, 200, 40);
@@ -302,7 +304,8 @@ fn filter_hint_only_where_the_hint_table_has_it() {
 #[test]
 fn every_pane_keeps_the_palette_hint_at_80_columns() {
     let mut s = state();
-    for i in 0..ToolId::ALL.len() {
+    for tool in ToolId::ALL {
+        let i = tool.index();
         s.apply(Action::SelectTab(TabId(i as u32)));
         for _ in 0..s.tools[i].panes().specs().len() {
             let (screen, hits) = draw(&s, 80, 24);
@@ -331,7 +334,7 @@ fn every_pane_keeps_the_palette_hint_at_80_columns() {
             assert!(
                 drawn.is_empty() || drawn.contains(&focus),
                 "{} › pane {focus} focused but not drawn ({drawn:?}):\n{screen}",
-                ToolId::ALL[i].title()
+                tool.title()
             );
             // The frame loop feeds the layout back before the next key.
             s.drawn(&hits);
@@ -506,7 +509,8 @@ fn overlays_cover_the_screen_with_a_backdrop() {
 #[test]
 fn every_tool_renders_at_every_size_without_panicking() {
     let mut s = state();
-    for i in 0..ToolId::ALL.len() {
+    for tool in ToolId::ALL {
+        let i = tool.index();
         s.apply(Action::SelectTab(TabId(i as u32)));
         for (w, h) in [
             (1, 1),
@@ -1012,7 +1016,7 @@ fn hostile_project_name_and_key_labels_are_drawn_clean() {
         (120, 40),
         (250, 70),
     ];
-    for tool in [ToolId::Dashboard, ToolId::Proxy, ToolId::Recast] {
+    for tool in [ToolId::Extensions, ToolId::Proxy, ToolId::Recast] {
         s.overlay = None;
         s.apply(Action::SelectTab(tool.tab()));
         for overlay in [None, Some(Action::Help), Some(Action::CommandPalette)] {
@@ -1190,7 +1194,7 @@ fn help_bottom_border_keeps_off_pane_borders() {
         ToolId::Proxy,
         ToolId::Recast,
         ToolId::Target,
-        ToolId::Dashboard,
+        ToolId::Extensions,
     ] {
         s.overlay = None;
         s.apply(Action::SelectTab(tool.tab()));
@@ -1242,9 +1246,9 @@ fn a_click_in_the_help_body_keeps_it_open() {
 #[test]
 fn project_status_item_and_help_header_snapshots() {
     let mut s = with_project("acme");
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+    s.apply(Action::SelectTab(ToolId::Settings.tab()));
     let (screen, _) = draw(&s, 100, 30);
-    insta::assert_snapshot!("project_status_dashboard_100x30", screen);
+    insta::assert_snapshot!("project_status_settings_100x30", screen);
     let status = screen.lines().last().unwrap_or_default().to_owned();
     assert!(status.contains("│ ◆ acme "), "{status}");
     // 80×24 over HTTP history: only the leading tool hints fit (M9b added

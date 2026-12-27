@@ -44,11 +44,14 @@ pub(crate) mod api;
 pub(crate) mod columns;
 pub(crate) mod filter;
 pub(crate) mod filter_note;
+mod held;
+mod held_page;
 pub mod intercept;
 mod intercept_render;
 #[cfg(test)]
 pub(crate) mod intercept_tests;
 pub(crate) mod lens_list;
+pub(crate) mod page;
 pub(crate) mod render;
 pub(crate) mod table;
 #[cfg(test)]
@@ -93,12 +96,13 @@ use super::{
 use crate::action::{Action, MouseAt};
 use crate::dialog::{Dialog, DialogId, Questions};
 use crate::editor::{Editor, EditorOptions, EditorOutcome};
-use crate::engine::{EngineNotice, RequestId};
+use crate::engine::{EngineNotice, ListenerState, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Mods};
 use crate::menu::{self, Entry, Item, Menu, MenuTarget, Submenu};
 use crate::render_view::RenderPane;
+use crate::shell::lens::LensView;
 use crate::toast::ToastLevel;
 use crate::tools::findings::source::{self, FindingSource};
 use crate::tools::AppRequest;
@@ -111,6 +115,9 @@ const RESPONSE: usize = 2;
 /// The empty history's hints (U5, ST0): intercept, never `/ filter`.
 const EMPTY_HINTS: &[Hint] = &[HINT_INTERCEPT];
 
+/// The empty history's button line: opens HEXE's browser when pressed.
+pub(crate) const START_BUTTON: &str = "[ Open HEXE's browser ]";
+
 /// Layout-note slot of the table's row area.
 const SLOT_ROWS: usize = 0;
 /// Layout note: the lens history view's body (U4: the peek's room).
@@ -122,16 +129,58 @@ const SLOT_PREVIEW: usize = 32;
 /// and highlight every byte on the UI thread).
 pub const VIEW_LIMIT: usize = 256 * 1024;
 
+/// Messages up to this size are shown whole in the pretty view: a cut
+/// document has none, and the editor lays out and highlights what is over
+/// 256 KiB on the blocking pool.
+pub(crate) const PRETTY_LIMIT: usize = hexe_core::ops::MAX_PRETTY_BYTES;
+
+/// How much of a message a history viewer is given: more of it while the
+/// `pretty` view is on.
+pub(crate) fn view_limit(pretty: bool) -> usize {
+    if pretty {
+        PRETTY_LIMIT
+    } else {
+        VIEW_LIMIT
+    }
+}
+
+/// Gives the history viewer `ed` of `wire` as much of it as its view shows
+/// ([`view_limit`]; a message over [`PRETTY_LIMIT`] is cut as in raw).
+/// Nothing for a decoded view, which [`super::decoded::DecodedPane`]
+/// fills. True when the viewer changed.
+pub(crate) fn fit_view(ed: &mut Editor, wire: &HttpMessage) -> bool {
+    let limit = view_limit(ed.options().pretty && wire.len() <= PRETTY_LIMIT);
+    if ed.message().body_is_decoded() || ed.message().len() == wire.len().min(limit) {
+        return false;
+    }
+    super::decoded::set_keeping_view(ed, wire.first_bytes(limit));
+    true
+}
+
+/// When a history viewer in the pretty view wants its next tick (its lines
+/// are worked out in the background).
+pub(crate) fn pretty_deadline(ed: &Editor) -> Option<Instant> {
+    ed.next_deadline().filter(|_| ed.options().pretty)
+}
+
+/// Takes what [`pretty_deadline`] waited for.
+pub(crate) fn tick_pretty(ed: &mut Editor) {
+    if ed.options().pretty {
+        ed.tick();
+    }
+}
+
 const PANES: &[PaneSpec] = &[
     PaneSpec {
         title: "HTTP history",
         context: Context::List,
         empty: &[
             "No traffic yet",
-            "Point your browser at {proxy.listener}",
-            "Get the CA certificate at {proxy.cert_url}",
-            "{proxy.intercept_toggle} toggles intercept",
-            "Select a row · {graph.pivot_open} pivots to every next action",
+            // Drawn as a button (`START_BUTTON`).
+            START_BUTTON,
+            "or point your own at {proxy.listener}",
+            "certificate: {proxy.cert_url}",
+            "CA file: {ca.cert_path}",
         ],
         hints: &[
             HINT_FILTER,
@@ -163,13 +212,15 @@ const PANES: &[PaneSpec] = &[
 /// The Traffic empty state while the proxy is stopped (`why`: `port in
 /// use`), in both shells: what is wrong and the way out, and no address to
 /// point a browser at (CQ-3; `tried` is named only as not listened on).
-pub(crate) fn stopped_lines(why: &str, tried: &str) -> Vec<crate::tools::Filled> {
+/// The certificate's URL needs the proxy, so its file `ca` is named.
+pub(crate) fn stopped_lines(why: &str, tried: &str, ca: &str) -> Vec<crate::tools::Filled> {
     vec![
         format!("Proxy stopped · {}", columns::clean(why)).into(),
         format!("hexe is not listening on {}", columns::clean(tried)).into(),
         "Settings › Proxy › Listen address changes the port".into(),
         "Port 0 picks a free port".into(),
         "palette: Restart proxy retries".into(),
+        format!("CA file: {}", columns::clean(ca)).into(),
     ]
 }
 
@@ -264,6 +315,9 @@ pub enum View {
 pub struct Proxy {
     /// The shown view.
     view: View,
+    /// The proxy is stopped, or trying again after it was: the empty list
+    /// says so and offers no browser.
+    proxy_down: bool,
     /// The intercept view's state (kept while the history is shown).
     intercept: InterceptView,
     /// The WebSockets history view's state.
@@ -336,6 +390,7 @@ impl Default for Proxy {
     fn default() -> Self {
         Self {
             view: View::History,
+            proxy_down: false,
             intercept: InterceptView::default(),
             ws: WsView::default(),
             pending_peek: None,
@@ -425,28 +480,18 @@ fn intercept_of(cx: &ToolCx) -> Option<hexe_core::intercept::InterceptHandle> {
     cx.engine().map(|e| e.intercept().clone())
 }
 
-/// `HttpMessage` cut to [`VIEW_LIMIT`] bytes (same kind) and whether it was.
-fn viewable(msg: &HttpMessage) -> (HttpMessage, bool) {
-    if msg.len() <= VIEW_LIMIT {
-        return (msg.clone(), false);
-    }
-    let cut = msg.raw().slice(..VIEW_LIMIT);
-    (HttpMessage::new(msg.kind(), cut), true)
-}
-
 /// The message a viewer stands for: its own, or, while it shows a decoded
 /// view (E6), the bytes as received (cut as a viewer's are). What leaves
 /// the pane as "the response" is never the view.
 pub(crate) fn wire_shown(ed: &Editor, wire: Option<&HttpMessage>) -> HttpMessage {
     match wire.filter(|_| ed.message().body_is_decoded()) {
-        Some(wire) => viewable(wire).0,
+        Some(wire) => wire.first_bytes(VIEW_LIMIT),
         None => ed.message().clone(),
     }
 }
 
 pub(crate) fn viewer(msg: &HttpMessage) -> Editor {
-    let (msg, _) = viewable(msg);
-    Editor::new(msg).with_options(EditorOptions {
+    Editor::new(msg.first_bytes(VIEW_LIMIT)).with_options(EditorOptions {
         read_only: true,
         wrap: true,
         line_numbers: false,
@@ -572,20 +617,41 @@ impl Proxy {
     /// switch. Only the opened exchange and the exchange column have the
     /// view; the peek shows the bytes as received, and so does hex.
     fn sync_decoded(&mut self, cx: &mut ToolCx) {
-        let on = self.traffic.resp_decoded
+        // The pretty view reads the document, so its codings are undone too.
+        let view = self.traffic.resp_view;
+        let on = (self.traffic.resp_decoded || view == super::peek::MsgView::Pretty)
             && (self.traffic.exchange || self.traffic.previewing())
-            && self.traffic.resp_view != super::peek::MsgView::Hex;
+            && view != super::peek::MsgView::Hex;
         self.decoded.set(on);
+        let limit = view_limit(view == super::peek::MsgView::Pretty);
         let engine = cx.engine().cloned();
         match self.loaded.as_mut() {
             Some(l) => self.decoded.sync(
                 l.record.response.as_ref(),
                 l.response.as_mut(),
                 engine.as_ref(),
-                VIEW_LIMIT,
+                limit,
             ),
-            None => self.decoded.sync(None, None, None, VIEW_LIMIT),
+            None => self.decoded.sync(None, None, None, limit),
         }
+        let _ = self.fit_views();
+    }
+
+    /// Both viewers hold as much of their messages as their views show;
+    /// true when one changed.
+    fn fit_views(&mut self) -> bool {
+        let Some(l) = self.loaded.as_mut() else {
+            return false;
+        };
+        let request = match l.record.request_original.as_ref() {
+            Some(original) if l.original => original,
+            _ => &l.record.request,
+        };
+        let mut changed = fit_view(&mut l.request, request);
+        if let (Some(ed), Some(wire)) = (l.response.as_mut(), l.record.response.as_ref()) {
+            changed |= fit_view(ed, wire);
+        }
+        changed
     }
 
     /// E6: the response's decoded view on or off (`view.decoded` toggles
@@ -602,8 +668,8 @@ impl Proxy {
             return;
         }
         if on {
-            // A view of the raw text: leave the render and hex first.
-            if self.render.rendering() || self.traffic.resp_view == super::peek::MsgView::Hex {
+            // A view of the raw text: leave the others first.
+            if self.render.rendering() || self.traffic.resp_view != super::peek::MsgView::Raw {
                 self.set_resp_view(super::peek::MsgView::Raw, cx);
             }
         }
@@ -703,10 +769,31 @@ impl Proxy {
         [top, req, resp]
     }
 
+    /// The message shown where only one fits (P14): the one focused last.
+    fn message_shown(&self) -> usize {
+        self.panes.shown_in(&[REQUEST, RESPONSE])
+    }
+
+    /// `message.*`: shows the other message (or the one named). A switch
+    /// from the list changes it beside the list, which keeps the keys.
+    fn show_message(&mut self, cmd: crate::action::MessageCmd) {
+        let to = if cmd.response(self.message_shown() == RESPONSE) {
+            RESPONSE
+        } else {
+            REQUEST
+        };
+        let from_list = self.panes.focus() == HISTORY;
+        if self.traffic.one && from_list && cmd == crate::action::MessageCmd::Switch {
+            self.panes.show(to);
+        } else {
+            self.panes.set_focus(to);
+        }
+    }
+
     /// Lens shell (U4): the list (with the peek under it when open), or an
     /// opened exchange's request │ response over the whole body.
     pub fn lens_rects(&self, area: Rect) -> super::peek::LensRects {
-        self.lens_rects_at(area, self.traffic.level)
+        self.lens_rects_at(area, self.traffic.level, self.traffic.page.on_rail)
     }
 
     /// [`Self::lens_rects`] at width `level` (U5: the exchange column
@@ -715,16 +802,31 @@ impl Proxy {
         &self,
         area: Rect,
         level: crate::shell::levels::Level,
+        page: bool,
     ) -> super::peek::LensRects {
         let (_, body) = Self::split(area);
         self.traffic
-            .rects(body, self.rr_split.pct(), self.rr_side_by_side(body), level)
+            .rects(
+                body,
+                self.rr_split.pct(),
+                self.rr_side_by_side(body),
+                level,
+                page,
+            )
+            .one_at_a_time(self.message_shown() == RESPONSE)
     }
 
     /// True when the request/response detail is drawn side by side: the toggle
     /// override ([`Proxy::rr_cols`]) if set, else wide enough for columns.
     fn rr_side_by_side(&self, bottom: Rect) -> bool {
-        self.rr_cols.unwrap_or(bottom.width >= STACK_BELOW)
+        // Beside the page (§19) a terminal of 100 cells still has the pair
+        // side by side.
+        let need = if self.traffic.page.on_rail {
+            page::PAIR_FROM
+        } else {
+            STACK_BELOW
+        };
+        self.rr_cols.unwrap_or(bottom.width >= need)
     }
 
     /// The selected row, if loaded.
@@ -744,25 +846,11 @@ impl Proxy {
         let Some(want) = self.table.selected_id() else {
             return;
         };
-        if self.load.is_some() {
-            return;
-        }
-        if self.loaded.as_ref().map(|l| l.record.summary.id) == Some(want) {
-            // CQ-5: shown as pending while its row has ended (the load
-            // overtook the end): read it again.
-            let stale = self
-                .loaded
-                .as_ref()
-                .is_some_and(|l| l.record.summary.outcome == HistoryOutcome::Pending)
-                && self
-                    .table
-                    .selected_row()
-                    .is_some_and(|r| r.outcome != HistoryOutcome::Pending);
-            if !stale {
-                return;
-            }
-        }
-        if self.load_error.as_ref().is_some_and(|(id, _)| *id == want) {
+        let shown = self.loaded.as_ref().map(|l| &l.record.summary);
+        if self.load.is_some()
+            || shown.is_some_and(|s| s.id == want && !self.table.ended_since(s))
+            || self.load_error.as_ref().is_some_and(|(id, _)| *id == want)
+        {
             return;
         }
         self.load_error = None;
@@ -782,13 +870,28 @@ impl Proxy {
         self.load = None;
         match result {
             Ok(Some(rec)) => {
-                let mut request = viewer(&rec.request);
-                let mut response = rec.response.as_ref().map(viewer);
-                if self.traffic.exchange || self.traffic.previewing() {
-                    super::peek::apply_view(&mut request, self.traffic.req_view);
-                    if let Some(r) = response.as_mut() {
-                        super::peek::apply_view(r, self.traffic.resp_view);
+                let views = self.traffic.exchange || self.traffic.previewing();
+                // The same request read again, because its answer came: its
+                // pane stays as it is, with its place, its selection and the
+                // insertion points on it.
+                let same = self.loaded.take().filter(|l| {
+                    l.record.summary.id == rec.summary.id
+                        && l.record.request == rec.request
+                        && l.record.request_original == rec.request_original
+                });
+                let (request, original) = match same {
+                    Some(l) => (l.request, l.original),
+                    None => {
+                        let mut request = viewer(&rec.request);
+                        if views {
+                            super::peek::apply_view(&mut request, self.traffic.req_view);
+                        }
+                        (request, false)
                     }
+                };
+                let mut response = rec.response.as_ref().map(viewer);
+                if let Some(r) = response.as_mut().filter(|_| views) {
+                    super::peek::apply_view(r, self.traffic.resp_view);
                 }
                 // The bars stay open and search the new exchange.
                 self.bars.reset();
@@ -796,7 +899,7 @@ impl Proxy {
                     record: rec.clone(),
                     request,
                     response,
-                    original: false,
+                    original,
                 });
                 let _ = self.sync_numbers();
             }
@@ -812,6 +915,16 @@ impl Proxy {
         let id = rec.summary.id;
         self.load = Some((u64::MAX, id));
         self.on_record(u64::MAX, &Ok(Some(Box::new(rec))), None);
+    }
+
+    /// Every exchange in the list, and the loaded one, took `0 ms` (tests
+    /// over a real server, which answers as fast as the machine lets it).
+    #[cfg(test)]
+    pub(crate) fn still_times_for_test(&mut self) {
+        let loaded = self.loaded.as_mut().map(|l| &mut l.record.summary);
+        for r in self.table.rows_for_test().chain(loaded) {
+            r.timings.total = r.timings.total.map(|_| std::time::Duration::ZERO);
+        }
     }
 
     /// Requests reverse enrichment for the loaded request when the selection
@@ -909,6 +1022,7 @@ impl Proxy {
 
     /// Opens the filter bar with the current filter text.
     fn open_filter(&mut self) {
+        self.traffic.page.keys = false;
         self.panes.set_focus(HISTORY);
         self.filter_before = self.table.filter.text.clone();
         self.input = Some(Input::Filter(LineInput::with_text(
@@ -1266,6 +1380,22 @@ impl Proxy {
                 self.intercept_cmd(*cmd, api, icpt, cx);
                 true
             }
+            // §19: the page stands beside the sockets too.
+            Action::History(HistoryAction::Places) if self.view != View::Intercept => {
+                self.traffic.page.places = true;
+                self.traffic.page.keys = false;
+                true
+            }
+            Action::History(HistoryAction::Page)
+                if self.view == View::WebSockets && self.traffic.page.places =>
+            {
+                self.traffic.page.places = false;
+                true
+            }
+            Action::History(HistoryAction::Page) if self.view != View::History => {
+                self.view = View::History;
+                self.dispatch(action, api, cx)
+            }
             // HTTP history actions (palette) show the HTTP history.
             Action::History(_) if self.view == View::WebSockets => {
                 self.view = View::History;
@@ -1307,7 +1437,59 @@ impl Proxy {
                 self.view = View::Intercept;
                 self.intercept.sync(icpt);
             }
-            InterceptCmd::ShowHistory => self.view = View::History,
+            InterceptCmd::DiscardEdit => self.intercept.discard_edit(None, icpt, cx),
+            InterceptCmd::DiscardItem(id) => self.intercept.discard_edit(Some(id), icpt, cx),
+            InterceptCmd::ForwardKind | InterceptCmd::DropKind => {
+                let forward = cmd == InterceptCmd::ForwardKind;
+                self.intercept.kind_key(forward, icpt, cx);
+            }
+            InterceptCmd::ForwardKindUpto { group, upto } => {
+                self.intercept.click_kind(true, (group, upto), icpt, cx);
+            }
+            InterceptCmd::DropKindUpto { group, upto } => {
+                self.intercept.click_kind(false, (group, upto), icpt, cx);
+            }
+            InterceptCmd::SelectKind(id) => {
+                self.intercept.panes_mut().set_focus(intercept::QUEUE);
+                self.intercept.show_kind(id, icpt);
+            }
+            InterceptCmd::SelectItem(id) => self.intercept.show(id, icpt),
+            InterceptCmd::KindsScroll(down) => {
+                let by = if down { 1 } else { -1 };
+                self.intercept.scroll_list(intercept::QUEUE, by);
+            }
+            InterceptCmd::SeenScroll(down) => {
+                self.intercept.scroll_seen(if down { 1 } else { -1 });
+            }
+            InterceptCmd::LetPass => self.intercept.let_pass(icpt, cx),
+            InterceptCmd::LetPassOf { kind, pass } => {
+                self.intercept.click_let_pass(kind, pass, icpt, cx);
+            }
+            InterceptCmd::LetPassWider => self.wider_menu(cx),
+            InterceptCmd::LetPassWidth { kind, width } => {
+                self.intercept.let_pass_width(kind, width, icpt, cx);
+            }
+            InterceptCmd::Passes => self.passes_menu(cx),
+            InterceptCmd::TakeBack(id) => self.intercept.take_back(id, icpt, cx),
+            InterceptCmd::ToggleSeen(n) => self.intercept.click_seen(n, icpt, cx),
+            InterceptCmd::StopNew | InterceptCmd::StopStatic | InterceptCmd::ToggleWs => {
+                self.intercept.pass_switch(cmd, icpt, cx);
+            }
+            InterceptCmd::StopResponse => self.intercept.stop_response(cx),
+            InterceptCmd::StopResponseOf { id, on } => {
+                self.intercept.click_stop_response(id, on, cx);
+            }
+            InterceptCmd::UndoEdit => self.intercept.before(false, cx),
+            InterceptCmd::ShowBefore => self.intercept.before(true, cx),
+            InterceptCmd::HeldPlaces => self.intercept.show_places(true),
+            InterceptCmd::HeldKinds => {
+                self.view = View::Intercept;
+                self.intercept.show_places(false);
+            }
+            InterceptCmd::ShowHistory => {
+                self.view = View::History;
+                self.traffic.page.places = false;
+            }
             InterceptCmd::ShowWebSockets => {
                 self.close_input(Close::Keep, api, cx.now());
                 self.view = View::WebSockets;
@@ -1325,15 +1507,59 @@ impl Proxy {
                 self.ws.sync(ws);
                 self.ws.command(c, ws, cx);
             }
-            InterceptCmd::ForwardItem(id) => self.intercept.forward(id, icpt, cx),
-            InterceptCmd::DropItem(id) => self.intercept.drop_item(id, icpt, cx),
-            InterceptCmd::ForwardAllAt(gen) => self.intercept.forward_all_at(gen, icpt, cx),
+            InterceptCmd::ForwardItem(id) => self.intercept.click_item(id, true, icpt, cx),
+            InterceptCmd::DropItem(id) => self.intercept.click_item(id, false, icpt, cx),
+            InterceptCmd::ForwardAllUpto(id) => {
+                self.intercept.click_forward_all(id, icpt, cx);
+            }
             InterceptCmd::SetEnabled(on) => {
                 self.intercept.set_enabled(on, icpt, cx);
             }
             InterceptCmd::PaneView { response, view } => self.pane_view(response, view, cx),
             _ => {}
         }
+    }
+
+    /// How much to let pass: the shown message's kind, its folder, its
+    /// host, its method, each with what waits of it. Letting pass sends
+    /// nothing.
+    fn wider_menu(&self, cx: &mut ToolCx) {
+        let Some((kind, widths)) = self.intercept.widths() else {
+            cx.toast("Nothing intercepted", ToastLevel::Info);
+            return;
+        };
+        let mut entries = vec![Entry::Header("Let pass from now on".into())];
+        for (i, (rule, n)) in widths.into_iter().enumerate() {
+            let Ok(width) = u8::try_from(i) else { break };
+            let text = columns::fit(&held::rule_text(&rule), 44);
+            let cmd = InterceptCmd::LetPassWidth { kind, width };
+            entries.push(
+                Item::new(Action::Intercept(cmd))
+                    .label(format!("{text} · {n} waiting"))
+                    .into(),
+            );
+        }
+        cx.request(AppRequest::OpenMenuHere(entries));
+    }
+
+    /// What passes without stopping, each with its tick: unticking a rule
+    /// takes it back.
+    fn passes_menu(&self, cx: &mut ToolCx) {
+        let mut entries = vec![Entry::Header("Passes by itself".into())];
+        for row in held_page::pass_rows(&self.intercept) {
+            let label = columns::fit(&row.label, 44);
+            let label = match row.count {
+                Some(n) if n > 0 => format!("{label} · {n} so far"),
+                _ => label,
+            };
+            entries.push(
+                Item::new(Action::Intercept(row.cmd))
+                    .label(label)
+                    .checked(row.on)
+                    .into(),
+            );
+        }
+        cx.request(AppRequest::OpenMenuHere(entries));
     }
 
     /// The bottom bars of the shown exchange (the message role's find,
@@ -1391,6 +1617,16 @@ impl Proxy {
     fn dispatch(&mut self, action: &Action, api: Option<&dyn HistoryApi>, cx: &mut ToolCx) -> bool {
         if self.find_action(action, cx) {
             return true;
+        }
+        if self.page_action(action, api, cx) {
+            return true;
+        }
+        if let Action::Message(cmd) = action {
+            if self.view == View::History && (self.traffic.exchange || self.traffic.has_exchange())
+            {
+                self.show_message(*cmd);
+                return true;
+            }
         }
         // Pointer actions first: they carry their own pane.
         match action {
@@ -1460,6 +1696,26 @@ impl Proxy {
 
         // History actions work from any pane.
         if let Action::History(h) = action {
+            // §19: the page on the left bar and its hosts.
+            if page::command(*h, &mut self.traffic.page, &mut self.table, api, cx) {
+                match h {
+                    HistoryAction::Page => {
+                        self.close_input(Close::Keep, api, cx.now());
+                        if self.traffic.exchange {
+                            self.close_exchange();
+                        }
+                        self.panes.set_focus(HISTORY);
+                    }
+                    HistoryAction::Host(_) | HistoryAction::AllHosts => {
+                        // E9: an open field shows the term.
+                        if let Some(Input::Filter(f)) = &mut self.input {
+                            *f = LineInput::with_text(&self.table.filter.field_text());
+                        }
+                    }
+                    _ => {}
+                }
+                return true;
+            }
             match h {
                 HistoryAction::SortNextColumn => self.table.sort_next(api),
                 HistoryAction::ToggleSortDir => self.table.toggle_dir(api),
@@ -1534,6 +1790,17 @@ impl Proxy {
                         None => cx.toast("Nothing folded to copy", ToastLevel::Info),
                     }
                 }
+                // Taken above ([`page::command`]).
+                HistoryAction::Host(_)
+                | HistoryAction::AllHosts
+                | HistoryAction::HostMenu
+                | HistoryAction::Page
+                | HistoryAction::Places
+                | HistoryAction::PageScroll(_) => {}
+                HistoryAction::SizeBar => self.lens.bar = !self.lens.bar,
+                HistoryAction::Derived => {
+                    self.traffic.derived = !self.traffic.derived;
+                }
                 HistoryAction::HighlightNext
                 | HistoryAction::HighlightPrev
                 | HistoryAction::SetHighlight(_)
@@ -1596,6 +1863,15 @@ impl Proxy {
             // exchange column's request and response beside it, or an
             // opened exchange's request and response; U5, L2).
             let order = self.lens_focus_order();
+            let forward = *action == Action::FocusNext;
+            // §19: the page comes before the list.
+            if !self.traffic.exchange {
+                let focus = self.panes.focus();
+                if let Some(pane) = self.traffic.page.tab(forward, focus, order) {
+                    self.panes.set_focus(pane);
+                    return true;
+                }
+            }
             let at = order.iter().position(|p| *p == self.panes.focus());
             let n = order.len();
             let next = match at {
@@ -1817,6 +2093,59 @@ impl Proxy {
         }
     }
 
+    /// What the page on the left bar reads (§19).
+    fn page_src(&self) -> page::Src<'_> {
+        let (view, table) = if self.view == View::WebSockets {
+            // The sockets' own chips stay on their line.
+            (LensView::Sockets, None)
+        } else {
+            (LensView::Proxy, Some(&self.table))
+        };
+        page::Src {
+            view,
+            tab: ToolId::Proxy.tab(),
+            page: &self.traffic.page,
+            table,
+            sources: Vec::new(),
+            keys: self.keys_on_page(),
+        }
+    }
+
+    /// The keys walk the page's rows: it is drawn and has them, and the
+    /// list (never an open field or exchange) has the focus.
+    fn keys_on_page(&self) -> bool {
+        let page = &self.traffic.page;
+        self.view == View::History
+            && page.on_rail
+            && page.keys
+            && !self.traffic.exchange
+            && self.input.is_none()
+            && self.panes.focus() == HISTORY
+    }
+
+    /// The page's keys; true when it took `action`. A click anywhere takes
+    /// the keys from it.
+    fn page_action(
+        &mut self,
+        action: &Action,
+        api: Option<&dyn HistoryApi>,
+        cx: &mut ToolCx,
+    ) -> bool {
+        if matches!(action, Action::Click(_) | Action::DoubleClick(_)) {
+            self.traffic.page.keys = false;
+        }
+        if !self.keys_on_page() {
+            return false;
+        }
+        let (step, page) = page::key(&self.page_src(), action);
+        self.traffic.page = page;
+        match step {
+            page::Step::Pass => false,
+            page::Step::Taken => true,
+            page::Step::Run(a) => self.dispatch(&a, api, cx),
+        }
+    }
+
     /// The panes `Tab` visits under the lens shell, in reading order (L2).
     fn lens_focus_order(&self) -> &'static [usize] {
         if self.traffic.exchange {
@@ -1861,7 +2190,13 @@ impl Proxy {
             hidden: &self.hidden,
             table: &self.table,
             traffic: &self.traffic,
-            focus: self.panes.focus(),
+            // The page's row has the focus mark then (§19).
+            focus: if self.keys_on_page() {
+                usize::MAX
+            } else {
+                self.panes.focus()
+            },
+            message: self.message_shown(),
             typing: match &self.input {
                 Some(Input::Filter(_)) => Some("Filter"),
                 Some(Input::Comment(..)) => Some("Comment"),
@@ -1886,7 +2221,10 @@ impl Proxy {
             render: Some(&self.render),
             pane_switch: true,
             rewrite: self.rewrite_shown(),
-            enrich: self.enrichment().map(render::enrich_summary),
+            enrich: self
+                .enrichment()
+                .map(|e| (e.lines.len(), render::enrich_summary(e))),
+            start: self.history_empty() && self.input.is_none() && !self.proxy_down,
         }
     }
 
@@ -1962,6 +2300,7 @@ impl Proxy {
         if let Some(l) = self.loaded.as_mut() {
             super::peek::apply_view(&mut l.request, view);
         }
+        let _ = self.fit_views();
     }
 
     /// A view switch on the opened response (UA2, EDITOR-03): raw or hex,
@@ -2031,10 +2370,27 @@ impl Proxy {
         if self.traffic.exchange || self.traffic.previewing() {
             // UA2 (EDITOR-03): the focused message pane's view; from the
             // list, the request's (the pane the switch shows first).
-            if self.panes.focus() == RESPONSE {
-                self.set_resp_view(view, cx);
+            let response = self.panes.focus() == RESPONSE;
+            if response {
+                // From the render, pretty is always on: it is not shown.
+                let now = if self.render.rendering() {
+                    MsgView::Raw
+                } else {
+                    self.traffic.resp_view
+                };
+                self.set_resp_view(now.ask(view), cx);
             } else {
-                self.set_req_view(view);
+                self.set_req_view(self.traffic.req_view.ask(view));
+            }
+            if view == MsgView::Pretty {
+                let ed = self.loaded.as_ref().and_then(|l| {
+                    if response {
+                        l.response.as_ref()
+                    } else {
+                        Some(&l.request)
+                    }
+                });
+                cx.toast(super::peek::pretty_toast(ed), ToastLevel::Info);
             }
             return true;
         }
@@ -2043,6 +2399,7 @@ impl Proxy {
                 MsgView::Brief => self.traffic.peek.view = PeekView::Brief,
                 MsgView::Raw => self.traffic.peek.view = PeekView::Raw,
                 MsgView::Hex => cx.toast(super::peek::PEEK_HEX_TOAST, ToastLevel::Info),
+                MsgView::Pretty => cx.toast(super::peek::PEEK_PRETTY_TOAST, ToastLevel::Info),
             }
             return true;
         }
@@ -2074,6 +2431,8 @@ impl Proxy {
     /// Engine notices, with `api` for follow-up requests.
     pub fn on_notice(&mut self, notice: &EngineNotice, api: Option<&dyn HistoryApi>, now: Instant) {
         match notice {
+            EngineNotice::Listener(ListenerState::Stopped { .. }) => self.proxy_down = true,
+            EngineNotice::Listener(ListenerState::Running(_)) => self.proxy_down = false,
             EngineNotice::HistoryAdded { summary, total } => {
                 self.table.on_added(summary, *total, now, api);
                 self.table.select_newest_if_untouched(api);
@@ -2091,10 +2450,11 @@ impl Proxy {
                     self.load = api.map(|a| (a.load(summary.id), summary.id));
                 }
             }
+            EngineNotice::HistoryAnnotated => self.table.on_annotated(now),
             EngineNotice::HistoryChanged { total } => self.table.on_changed(*total, api),
             // The in-scope filter reads the scope at query time.
             EngineNotice::ScopeChanged if self.table.filter.is_on(FilterToggle::InScope) => {
-                self.table.requery(api)
+                self.table.on_scope_changed(api)
             }
             EngineNotice::Resync(snap) => self.table.on_changed(snap.history, api),
             EngineNotice::HistoryPage {
@@ -2162,6 +2522,7 @@ impl Proxy {
         entries.extend(menu::scry_row_entries(request, response));
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
+        menu::add_save_request(&mut entries, blocked);
         entries.extend([
             Entry::Separator,
             Submenu::new("Highlight", colours)
@@ -2258,9 +2619,16 @@ impl Proxy {
                 let mut entries = Vec::new();
                 if pane == RESPONSE && (self.traffic.exchange || self.traffic.previewing()) {
                     // E6: the decoded view, ticked while it is on.
-                    entries.extend(super::decoded::menu_entries(self.traffic.resp_decoded));
+                    entries.extend(super::decoded::menu_entries(
+                        self.traffic.resp_decoded,
+                        ed.options().pretty,
+                    ));
                 }
                 entries.extend(menu::editor_entries(ed, None));
+                if pane == REQUEST && (self.traffic.exchange || self.traffic.previewing()) {
+                    super::decoded::add_pretty(&mut entries, ed.options().pretty);
+                }
+                menu::add_save_request(&mut entries, None);
                 // E7: this side's parts, to a file.
                 crate::action::SaveCmd::add_to(&mut entries, pane == RESPONSE);
                 let m = Menu::new(entries);
@@ -2282,30 +2650,61 @@ impl Proxy {
 
     /// The intercept view's menu: Forward, Drop, Forward all, then the
     /// message editor's items (intercept spec request 11) or, in Pending,
-    /// send and copy-as.
+    /// send and copy-as. Its rows carry the message it was opened on: when
+    /// that one leaves while the menu is open, they say so.
     fn intercept_menu(&self) -> Option<Menu> {
         let icpt = &self.intercept;
         let current = icpt.current_summary();
         let any = current.is_some();
-        let mut entries: Vec<Entry> = vec![
-            Item::new(Action::Forward)
-                .label("Forward")
-                .enabled_if(any, NO_ITEM)
-                .into(),
-            Item::new(Action::Drop)
-                .label("Drop")
-                .enabled_if(any, NO_ITEM)
-                .into(),
-            Item::new(Action::Intercept(InterceptCmd::ForwardAll))
-                .label("Forward all")
-                .enabled_if(!icpt.queue().is_empty(), NO_ITEM)
-                .into(),
-        ];
+        // `of` is what the row runs, `key` the action whose key it shows.
+        let row = |of: InterceptCmd, key: Action, label: String| -> Entry {
+            Item::new(Action::Intercept(of))
+                .chord(key)
+                .label(label)
+                .into()
+        };
+        let all = InterceptCmd::ForwardAll;
+        let mut entries: Vec<Entry> = match (current, icpt.queue().last()) {
+            (Some(s), Some(last)) => vec![
+                row(
+                    InterceptCmd::ForwardItem(s.id),
+                    Action::Forward,
+                    "Forward".into(),
+                ),
+                row(InterceptCmd::DropItem(s.id), Action::Drop, "Drop".into()),
+                row(
+                    InterceptCmd::ForwardAllUpto(last.id),
+                    Action::Intercept(all),
+                    format!("Forward all {}", icpt.waiting_count()),
+                ),
+            ],
+            _ => [
+                (Action::Forward, "Forward"),
+                (Action::Drop, "Drop"),
+                (Action::Intercept(all), "Forward all"),
+            ]
+            .into_iter()
+            .map(|(a, label)| Item::new(a).label(label).enabled_if(false, NO_ITEM).into())
+            .collect(),
+        };
+        if let Some(s) = current.filter(|s| icpt.kept(s.id).is_some()) {
+            entries.push(row(
+                InterceptCmd::DiscardItem(s.id),
+                Action::Intercept(InterceptCmd::DiscardEdit),
+                "Discard the edit".into(),
+            ));
+        }
         let loaded = icpt.current_loaded();
         // C5: mouse parity with the Alt+K the border names, listed only
         // when the fix would cure the framing warning.
         if loaded.is_some_and(|l| l.fixable) {
             entries.push(Item::new(Action::FixContentLength).into());
+        }
+        if let (Some(s), Some(g)) = (current, icpt.group()) {
+            entries.push(Entry::Submenu(menu::Submenu::new(
+                "This kind",
+                kind_entries(icpt, s, g),
+            )));
         }
         entries.push(Entry::Separator);
         let in_message = icpt.panes().focus() == intercept::MESSAGE;
@@ -2315,15 +2714,29 @@ impl Proxy {
                 // H3: Send to Scry stays a palette action here, so the
                 // longest menu still fits 24 rows; the selection verbs
                 // after Send to Transmuter (P0.1) likewise.
-                // Delete line (playtest K3) likewise: palette here.
+                // Delete line (playtest K3) and Expand selection likewise:
+                // palette and key here (P-DE-9: Save request's row).
                 entries.retain(|e| {
                     !matches!(e, Entry::Item(i)
                         if i.action == Action::SendToScry
                             || i.action == Action::DeleteLine
+                            || i.action == Action::ExpandSelection
                             || (i.action != Action::SendToTransmuter
                                 && crate::verbs::Verb::for_action(&i.action).is_some()))
                         && !matches!(e, Entry::Submenu(m) if m.label == crate::verbs::SUBMENU)
                 });
+                // How the text is shown: one row, so the longest menu fits
+                // 24 rows with `This kind` and `Save request`.
+                let mut looks = Vec::new();
+                entries.retain(|e| {
+                    let look = matches!(e, Entry::Item(i)
+                        if matches!(i.action, Action::ToggleWrap | Action::ToggleLineNumbers));
+                    if look {
+                        looks.push(e.clone());
+                    }
+                    !look
+                });
+                entries.push(Entry::Submenu(menu::Submenu::new("Lines", looks)));
                 l.editor.caret_cell()
             }
             _ => {
@@ -2338,10 +2751,15 @@ impl Proxy {
                 entries.push(Entry::Separator);
                 entries.extend(menu::copy_as_entries(blocked));
                 let top = u64::try_from(icpt.queue_top()).unwrap_or(0);
-                let i = icpt.current_index().and_then(|i| u64::try_from(i).ok());
+                let i = (icpt.panes().focus() == intercept::QUEUE)
+                    .then(|| icpt.current_line(&icpt.lines(icpt.flat())))
+                    .flatten()
+                    .and_then(|i| u64::try_from(i).ok());
                 row_cell(self.queue_area, i, top)
             }
         };
+        let blocked = (!any).then_some(NO_ITEM);
+        menu::add_save_request(&mut entries, blocked);
         // A response or a WebSocket message cannot be sent or copied as a
         // request (Copy URL can).
         if current.is_some_and(|s| s.kind != hexe_core::intercept::InterceptKind::Request) {
@@ -2350,11 +2768,13 @@ impl Proxy {
                 Action::SendToRitual,
                 Action::CopyAsCurl,
                 Action::CopyAsHttp,
+                Action::Save(menu::SAVE_REQUEST),
             ] {
                 menu::disable(&mut entries, &a, A_RESPONSE);
             }
         }
-        let m = Menu::new(entries);
+        let mut m = Menu::new(entries);
+        m.subject = current.map(|s| s.id.0);
         Some(match anchor {
             Some(p) => m.at(p),
             None => m,
@@ -2512,8 +2932,66 @@ impl ToolView for Proxy {
         ToolId::Proxy
     }
 
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
+    }
+
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        // The held kinds stand on the left bar while Held shows.
+        if self.view == View::Intercept {
+            return held_page::side_page(&self.intercept);
+        }
+        let offered = !self.traffic.page.places;
+        offered.then(|| page::side_page(self.traffic.level, self.view == View::History))
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        if self.view == View::Intercept {
+            return held_page::entry(&self.intercept, id, at, resolve);
+        }
+        page::entry(&self.page_src(), id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        if self.view == View::Intercept {
+            if self.intercept.queue().is_empty() {
+                return false;
+            }
+            self.intercept.panes_mut().set_focus(intercept::QUEUE);
+            return true;
+        }
+        if self.view != View::History || self.traffic.page.places || self.input.is_some() {
+            return false;
+        }
+        if self.traffic.exchange {
+            self.close_exchange();
+        }
+        self.panes.set_focus(HISTORY);
+        self.traffic.page.keys = true;
+        true
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        if self.view == View::Intercept {
+            return held_page::item(&self.intercept, id, node, view, cx);
+        }
+        page::item(self.page_src(), id, node, view, cx)
     }
 
     fn panes(&self) -> &PaneSet {
@@ -2536,9 +3014,7 @@ impl ToolView for Proxy {
         match self.view {
             View::Intercept => {
                 let (_, body) = Self::split(area);
-                let [_, message, queue] =
-                    intercept_render::rects(body, self.intercept.queue().len());
-                vec![message, queue]
+                intercept_render::pane_rects(&self.intercept, body)
             }
             View::History => self.rects(area).to_vec(),
             View::WebSockets => {
@@ -2585,6 +3061,23 @@ impl ToolView for Proxy {
         }
         // The tab id is only the rows' hit owner, never in the tree.
         super::traffic_view::lens_tree(&self.traffic_src(TabId(0)))
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        match self.view {
+            View::Intercept => return self.intercept.text_field(),
+            View::WebSockets => return self.ws.text_field(),
+            View::History => {}
+        }
+        match self.panes.focus() {
+            HISTORY => match self.input.as_mut()? {
+                Input::Filter(f) => Some(TextField::new(f, help::FILTER)),
+                Input::Comment(_, f) => Some(f.into()),
+            },
+            pane if self.find_typing(pane) => self.bars.text_field(pane == RESPONSE),
+            _ => None,
+        }
     }
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
@@ -2656,11 +3149,12 @@ impl ToolView for Proxy {
             (
                 View::Intercept,
                 Some(HitTarget::Pane {
-                    pane: intercept::MESSAGE,
+                    pane: pane @ (intercept::MESSAGE | intercept::ANSWERS),
                     ..
                 }),
             ) => {
-                self.intercept.point_at_editor(at.column, at.row);
+                self.intercept.panes_mut().set_focus(*pane);
+                self.intercept.point_at_editor(*pane, at.column, at.row);
             }
             _ => {}
         }
@@ -2692,10 +3186,11 @@ impl ToolView for Proxy {
     fn focused_editor(&self) -> Option<super::FocusedEditor<'_>> {
         let (editor, stem) = match self.view {
             View::Intercept => {
-                if self.intercept.panes().focus() != intercept::MESSAGE {
+                let pane = self.intercept.panes().focus();
+                if !matches!(pane, intercept::MESSAGE | intercept::ANSWERS) {
                     return None;
                 }
-                (&self.intercept.current_loaded()?.editor, "intercepted")
+                (self.intercept.shown_editor(pane)?, "intercepted")
             }
             View::History => {
                 let loaded = self.loaded.as_ref()?;
@@ -2736,6 +3231,25 @@ impl ToolView for Proxy {
         }
     }
 
+    fn focused_title(&self) -> &str {
+        // Nothing held: there is no message to name.
+        if self.view == View::Intercept && self.intercept.queue().is_empty() {
+            return crate::shell::lens::Lens::Held.title();
+        }
+        let panes = self.panes();
+        panes.specs().get(panes.focus()).map_or("", |s| s.title)
+    }
+
+    fn aimed(&self, action: &Action) -> Option<Action> {
+        let id = self.intercept.current();
+        let id = id.filter(|_| self.view == View::Intercept)?;
+        match action {
+            Action::Forward => Some(Action::Intercept(InterceptCmd::ForwardItem(id))),
+            Action::Drop => Some(Action::Intercept(InterceptCmd::DropItem(id))),
+            _ => None,
+        }
+    }
+
     fn hints(&self) -> &'static [Hint] {
         if self.view == View::Intercept {
             return self.intercept.hints();
@@ -2749,6 +3263,7 @@ impl ToolView for Proxy {
                 Some(Input::Comment(..)) => COMMENT_HINTS,
                 // U5 (ST0): nothing recorded: no `Enter open`, no `/ filter`
                 // over nothing; the next useful key is intercept.
+                None if self.keys_on_page() => page::HINTS,
                 None if self.history_empty() => EMPTY_HINTS,
                 // Lens (U4, shell.md L12): `Enter open · v peek`.
                 None if self.traffic.previewing() => super::peek::LIST_HINTS_WIDE,
@@ -2784,10 +3299,10 @@ impl ToolView for Proxy {
 
     fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, cx: &mut ToolCx) {
         if self.view == View::Intercept {
-            if pane == intercept::QUEUE {
-                self.intercept.scroll_queue(delta);
+            if matches!(pane, intercept::QUEUE | intercept::MEMBERS) {
+                self.intercept.scroll_list(pane, delta);
             } else {
-                self.intercept.editor_action(wheel, cx);
+                self.intercept.editor_action_in(pane, wheel, cx);
             }
             return;
         }
@@ -2820,15 +3335,30 @@ impl ToolView for Proxy {
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
+        use crate::tools::traffic_view::SLOT_COLUMN;
+        let mut changed = self.traffic.page.on_layout(hits, index);
         if self.view == View::WebSockets {
-            return self.ws.on_layout(hits, index);
+            return self.ws.on_layout(hits, index) || changed;
         }
-        let mut changed = false;
         let mut rows_drawn = false;
         let mut preview = None;
+        // Held: the view's area, its page on the left bar, its lists' rows.
+        let (mut held, mut kinds_page) = (None, false);
+        let (mut members, mut seen) = (None, None);
+        self.traffic.one = hits
+            .notes_for(index)
+            .any(|(slot, _)| slot == super::traffic_view::SLOT_ONE);
         for (slot, note) in hits.notes_for(index) {
             match (slot, note) {
                 (SLOT_PREVIEW, LayoutNote::Area(r)) => preview = Some(r),
+                (slot, LayoutNote::Area(r))
+                    if (SLOT_COLUMN..SLOT_COLUMN + HistoryColumn::ALL.len()).contains(&slot) =>
+                {
+                    let at = slot - SLOT_COLUMN + crate::tools::COLUMN_BOUNDARY;
+                    if let Some(c) = lens_list::column_at(at) {
+                        self.lens.note_drawn(c, r.width);
+                    }
+                }
                 (SLOT_ROWS, LayoutNote::Area(r)) => {
                     // No engine here: a needed page is fetched on the next
                     // action, notice or tick (the redraw comes first).
@@ -2844,21 +3374,29 @@ impl ToolView for Proxy {
                 (intercept::SLOT_EDITOR, LayoutNote::Editor(view)) => {
                     self.intercept.set_editor_view(view);
                 }
+                (intercept::SLOT_ANSWERS, LayoutNote::Editor(view)) => {
+                    self.intercept.set_answers_view(view);
+                }
+                (intercept::SLOT_VIEW, LayoutNote::Area(r)) => held = Some(r),
+                (intercept::SLOT_PAGE, LayoutNote::Area(_)) => kinds_page = true,
+                (intercept::SLOT_MEMBERS, LayoutNote::Area(r)) => members = Some(r.height),
+                (intercept::SLOT_SEEN, LayoutNote::Area(r)) => seen = Some(r.height),
                 (pane, LayoutNote::Editor(view)) => {
                     if let Some(l) = self.loaded.as_mut() {
-                        match pane {
+                        // The points' cells come from the layout of the last
+                        // frame: once more when the text moved, as in Recast.
+                        changed |= match pane {
                             REQUEST => l.request.set_view(view),
-                            RESPONSE => {
-                                if let Some(ed) = l.response.as_mut() {
-                                    ed.set_view(view);
-                                }
-                            }
-                            _ => {}
-                        }
+                            RESPONSE => l.response.as_mut().is_some_and(|ed| ed.set_view(view)),
+                            _ => false,
+                        };
                     }
                 }
                 _ => {}
             }
+        }
+        if let Some(area) = held {
+            changed |= self.intercept.laid_out(area, kinds_page, members, seen);
         }
         // U4: the peek opened; the selected row sits in the middle of the
         // shorter list.
@@ -2877,7 +3415,8 @@ impl ToolView for Proxy {
             changed = true;
         }
         if self.view == View::History {
-            self.traffic.preview = preview;
+            changed |= self.traffic.set_preview(preview);
+            changed |= self.fit_views();
             // The bottom bars' hits follow the exchange shown.
             if let Some(l) = self.loaded.as_mut() {
                 changed |= self.bars.sync(&mut l.request, l.response.as_mut());
@@ -2897,9 +3436,10 @@ impl ToolView for Proxy {
         }
         // E6: the decoded view this pane asked for.
         if let EngineNotice::DecodedView { request, view } = notice {
+            let limit = view_limit(self.traffic.resp_view == super::peek::MsgView::Pretty);
             let ed = self.loaded.as_mut().and_then(|l| l.response.as_mut());
             self.decoded
-                .on_decoded(*request, view.as_deref(), ed, VIEW_LIMIT);
+                .on_decoded(*request, view.as_deref(), ed, limit);
         }
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
@@ -3041,20 +3581,44 @@ impl crate::tools::Sources for Proxy {
         shown.then(|| self.render.source()).flatten()
     }
 
-    fn insertion_host(&mut self) -> Option<&mut Editor> {
+    fn insertion_host(&mut self) -> Option<(super::PointsOn, &mut Editor)> {
         // Insertion mode attaches to the History detail's request pane (M6,
         // the "hover a request" home). Intercept editing is a follow-up.
-        match self.view {
-            View::History if self.panes.focus() == REQUEST => {
-                // QA-1724: the brief view does not draw the editor; the
-                // mode's points need the raw bytes on screen.
-                if self.brief_focused() {
-                    self.set_req_view(super::peek::MsgView::Raw);
-                }
-                self.loaded.as_mut().map(|l| &mut l.request)
-            }
-            _ => None,
+        if self.view != View::History || self.panes.focus() != REQUEST {
+            return None;
         }
+        // The last record stays loaded until the selected row's is read: its
+        // points would then stand over that one.
+        let shown = self.loaded.as_ref()?.record.summary.id;
+        if self.table.selected_id().is_some_and(|row| row != shown) {
+            return None;
+        }
+        // QA-1724: the brief view does not draw the editor; the mode's
+        // points need the raw bytes on screen.
+        if self.brief_focused() {
+            self.set_req_view(super::peek::MsgView::Raw);
+        }
+        self.bars.rest(false);
+        let l = self.loaded.as_mut()?;
+        Some((super::PointsOn::Row(shown), &mut l.request))
+    }
+
+    fn points_shown(&self) -> Option<super::PointsOn> {
+        if self.view != View::History || self.panes.focus() != REQUEST {
+            return None;
+        }
+        if self.brief_focused() || self.find_typing(REQUEST) {
+            return None;
+        }
+        let shown = self.loaded.as_ref()?.record.summary.id;
+        let row = self.table.selected_id();
+        row.is_none_or(|row| row == shown)
+            .then_some(super::PointsOn::Row(shown))
+    }
+
+    fn points_editor(&mut self, on: super::PointsOn) -> Option<&mut Editor> {
+        let l = self.loaded.as_mut()?;
+        (on == super::PointsOn::Row(l.record.summary.id)).then_some(&mut l.request)
     }
 
     fn insertion_target(&self) -> Option<Target> {
@@ -3101,6 +3665,9 @@ impl crate::tools::Sources for Proxy {
 
     fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
         // E7: the loaded row's record, whole (the viewers hold a cut).
+        if self.view == View::Intercept {
+            return self.intercept.save_source();
+        }
         if self.view != View::History {
             return None;
         }
@@ -3109,6 +3676,7 @@ impl crate::tools::Sources for Proxy {
             request: Some(l.record.request.clone()),
             response: l.record.response.clone(),
             url: Some(l.record.summary.url.clone()),
+            https: l.record.summary.scheme == hexe_core::net::Scheme::Https,
         })
     }
 
@@ -3243,11 +3811,7 @@ impl crate::tools::TutorialFacts for Proxy {
         }
         let t = &self.table;
         let view = if self.traffic.exchange {
-            let mode = match self.traffic.req_view {
-                super::peek::MsgView::Brief => "brief",
-                super::peek::MsgView::Raw => "raw",
-                super::peek::MsgView::Hex => "hex",
-            };
+            let mode = self.traffic.req_view.name();
             format!("exchange › {mode}")
         } else {
             String::new()
@@ -3272,11 +3836,7 @@ impl crate::tools::TutorialFacts for Proxy {
         } else {
             self.traffic.req_view
         };
-        let msg_view = match shown_view {
-            super::peek::MsgView::Brief => "brief",
-            super::peek::MsgView::Raw => "raw",
-            super::peek::MsgView::Hex => "hex",
-        };
+        let msg_view = shown_view.name();
         ToolFacts {
             view,
             msg_view: Some(msg_view.to_owned()),
@@ -3291,6 +3851,9 @@ impl crate::tools::TutorialFacts for Proxy {
                 editing: self.input.is_some(),
                 query: self.table.filter.text.clone(),
                 list_only: t.filter.hides() && !t.filter.narrowed_by_hand(),
+                // A count or page in flight, or no count yet: a scripted
+                // `nav.top` after a restore waits for a row (QA-TUT-1).
+                loading: t.loading() || t.matched().is_none(),
             }),
             request: loaded.map(|l| l.request.message().as_bytes().to_vec()),
             response: loaded.and_then(|l| {
@@ -3305,7 +3868,76 @@ impl crate::tools::TutorialFacts for Proxy {
     }
 }
 
+/// The menu rows about the kind `g` of held message `s`, and who sent `s`.
+fn kind_entries(
+    v: &InterceptView,
+    s: &hexe_core::intercept::InterceptSummary,
+    g: &held::Group,
+) -> Vec<Entry> {
+    let n = v.waiting(&g.ids).count();
+    let cmd = |c| Item::new(Action::Intercept(c));
+    let of = |c, key| cmd(c).chord(Action::Intercept(key));
+    let group = g.id;
+    let upto = g.ids.last().copied().unwrap_or(s.id);
+    let stops = v.stops_response(s.id);
+    let passes = v.passing().rule_for(&g.kind).is_some();
+    let request = s.kind == hexe_core::intercept::InterceptKind::Request;
+    vec![
+        Entry::Header(intercept_render::origin_text(s)),
+        of(
+            InterceptCmd::StopResponseOf {
+                id: s.id,
+                on: !stops,
+            },
+            InterceptCmd::StopResponse,
+        )
+        .label("Stop its response")
+        .checked(stops)
+        .enabled_if(request, A_RESPONSE)
+        .into(),
+        of(
+            InterceptCmd::ForwardKindUpto { group, upto },
+            InterceptCmd::ForwardKind,
+        )
+        .label(format!("Forward these {n}"))
+        .enabled_if(n > 0, NO_ITEM)
+        .into(),
+        of(
+            InterceptCmd::DropKindUpto { group, upto },
+            InterceptCmd::DropKind,
+        )
+        .label(format!("Drop these {n}"))
+        .enabled_if(n > 0, NO_ITEM)
+        .into(),
+        of(
+            InterceptCmd::LetPassOf {
+                kind: group,
+                pass: !passes,
+            },
+            InterceptCmd::LetPass,
+        )
+        .label("Let this kind pass")
+        .checked(passes)
+        .into(),
+        cmd(InterceptCmd::LetPassWider)
+            .label("Let more pass…")
+            .into(),
+        cmd(InterceptCmd::Passes)
+            .label("What passes by itself…")
+            .into(),
+    ]
+}
+
 impl crate::tools::Modal for Proxy {
+    /// The edits that only live in this view (QA-3125).
+    fn held(&self) -> Vec<String> {
+        match self.intercept.kept_count() {
+            0 => Vec::new(),
+            1 => vec!["1 kept edit will be lost".into()],
+            n => vec![format!("{n} kept edits will be lost")],
+        }
+    }
+
     fn on_dialog(&mut self, id: DialogId, confirmed: bool, cx: &mut ToolCx) {
         let Some(ids) = self.pending_delete.answer(id) else {
             return;
@@ -3362,6 +3994,13 @@ impl crate::tools::Lifecycle for Proxy {
                 .then(|| self.render.deadline())
                 .flatten(),
             self.pending_peek.map(|(_, at)| at),
+            self.loaded
+                .as_ref()
+                .and_then(|l| pretty_deadline(&l.request)),
+            self.loaded
+                .as_ref()
+                .and_then(|l| l.response.as_ref())
+                .and_then(pretty_deadline),
         ]
         .into_iter()
         .flatten()
@@ -3370,6 +4009,12 @@ impl crate::tools::Lifecycle for Proxy {
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
         self.peek_when_due(now, cx);
+        if let Some(l) = self.loaded.as_mut() {
+            tick_pretty(&mut l.request);
+            if let Some(ed) = l.response.as_mut() {
+                tick_pretty(ed);
+            }
+        }
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         self.table.on_tick(now, api);
@@ -3380,7 +4025,9 @@ impl crate::tools::Lifecycle for Proxy {
         self.sync_record(api);
         self.render.on_tick(now, cx);
         self.sync_render(cx);
-        self.intercept.on_tick(now);
+        let icpt = intercept_of(cx);
+        self.intercept
+            .on_tick(now, icpt.as_ref().map(|a| a as &dyn InterceptApi));
         let ws = ws_of(cx);
         self.ws.on_tick(now, ws.as_ref().map(|e| e as &dyn WsApi));
     }
@@ -3426,6 +4073,8 @@ impl crate::tools::Lifecycle for Proxy {
     }
 
     fn on_show(&mut self, cx: &mut ToolCx) {
+        // §19: Traffic comes back with its page.
+        self.traffic.page.places = false;
         // R5 QA-543: a render cancelled when the tab was left (on_hide)
         // is asked again when it comes back.
         self.render.attach(cx);
@@ -3466,6 +4115,7 @@ impl crate::tools::LensData for Proxy {
         if self.view != View::History {
             return false;
         }
+        self.traffic.page.places = false;
         if self.traffic.exchange {
             self.close_exchange();
             return true;
@@ -3497,11 +4147,13 @@ impl crate::tools::LensData for Proxy {
         if self.view != View::History || !(self.traffic.exchange || self.traffic.previewing()) {
             return None;
         }
-        super::peek::exchange_line_of(
+        let mut line = super::peek::exchange_line_of(
             self.shown_record().map(|l| &l.record.summary),
             self.table.selected_id(),
             now,
-        )
+        )?;
+        line.words = super::peek::exchange_words();
+        Some(line)
     }
 
     fn goes_to_id(&self) -> bool {
@@ -3556,16 +4208,20 @@ impl crate::tools::Resizable for Proxy {
     // their fixed layout). Boundary 0 = history/detail, 1 = request/response.
     // U5: a third ratio is the lens list's share of the list + exchange
     // columns (`0` = the width level's default, L3).
+    // P-DE-14: then the set column widths, three numbers each.
     fn split_ratio(&self) -> Vec<u16> {
-        vec![
+        let mut v = vec![
             self.detail_split.pct(),
             self.rr_split.pct(),
             self.traffic.list_pct.unwrap_or(0),
             self.traffic.rows_pct.unwrap_or(0),
-        ]
+        ];
+        v.extend(self.lens.snapshot());
+        v
     }
 
     fn restore_split_ratio(&mut self, ratio: &[u16]) {
+        self.lens.restore(ratio.get(4..).unwrap_or_default());
         self.detail_split.apply(ratio.first().copied());
         self.rr_split.apply(ratio.get(1).copied());
         if let Some(p) = ratio.get(2) {
@@ -3577,6 +4233,9 @@ impl crate::tools::Resizable for Proxy {
     }
 
     fn split_boundary_horizontal(&self, boundary: usize, area: Rect) -> bool {
+        if boundary >= crate::tools::COLUMN_BOUNDARY {
+            return false;
+        }
         if boundary == 0 {
             // E3: the `│` beside the exchange column; the peek's and the
             // pair's top rule otherwise.
@@ -3588,6 +4247,10 @@ impl crate::tools::Resizable for Proxy {
 
     fn resize_split(&mut self, boundary: usize, delta_cells: i32, area: Rect) {
         if self.view != View::History {
+            return;
+        }
+        if let Some(c) = lens_list::column_at(boundary) {
+            self.lens.resize(c, delta_cells);
             return;
         }
         if self.traffic.exchange {
@@ -3638,8 +4301,20 @@ impl crate::tools::Resizable for Proxy {
             }
             0 => self.traffic.rows_pct = None,
             1 => self.rr_split.reset(),
-            _ => {}
+            b => {
+                if let Some(c) = lens_list::column_at(b) {
+                    self.lens.widths.remove(&c);
+                }
+            }
         }
+    }
+
+    fn saved_columns(&self) -> Option<Option<String>> {
+        Some(self.lens.to_text())
+    }
+
+    fn apply_columns(&mut self, text: &str) {
+        self.lens.apply_text(text);
     }
 
     fn resize_focused_split(&mut self, delta_cells: i32, area: Rect) {

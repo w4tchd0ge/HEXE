@@ -16,6 +16,7 @@ mod engine;
 mod entity_edit;
 mod external_editor;
 mod eyecandy;
+mod field_editor;
 mod glass;
 mod help;
 mod hit;
@@ -26,6 +27,7 @@ mod launch;
 mod line_input;
 mod logging;
 mod menu;
+mod messages;
 mod onboarding;
 mod palette;
 mod port_prompt;
@@ -35,6 +37,7 @@ mod render_view;
 mod scan_params;
 mod scope_gate;
 mod scry;
+mod setup;
 mod shell;
 mod startup;
 mod terminal;
@@ -104,6 +107,8 @@ fn main() -> anyhow::Result<ExitCode> {
         Ok(Invocation::DocsShots(shots)) => {
             return Ok(docs_shots::run(&shots));
         }
+        // `hexe konsole …`: files only, no terminal setup, no logging.
+        Ok(Invocation::Konsole(k)) => return Ok(launch::konsole_install::run(&k)),
         // `hexe ui …`: a client of another HEXE's tree watch; no terminal
         // setup, no logging.
         #[cfg(target_os = "linux")]
@@ -353,9 +358,11 @@ fn main() -> anyhow::Result<ExitCode> {
         // J3: `--temp` is a throwaway (often scripted) run, and without a
         // config directory "seen" could not be remembered.
         walkthrough: !opts.temp && !example && config_dir.is_some() && !config_toml_broken,
+        fully_controlled: opts.fully_controlled,
         example: example.then(|| app::ExampleStart {
             previous: example_back.clone(),
             tutorial: example_marker.is_some_and(|m| m.tutorial),
+            full: !example_marker.is_some_and(|m| m.tutorial),
         }),
     };
     // The way back if a restart into another project fails (none for a
@@ -371,9 +378,17 @@ fn main() -> anyhow::Result<ExitCode> {
     // one: it is the way back), or out of it.
     match &result {
         Ok(app::RunExit::EnterExample { tutorial }) => {
-            let back = session.info.dir.clone();
+            // From one example project into the other: the way back stays,
+            // the example project left goes.
+            let back = if example {
+                project::discard_if_temporary(session, data_dir.as_deref());
+                example_back
+            } else {
+                let dir = session.info.dir.clone();
+                drop(session);
+                dir
+            };
             tracing::info!("hexe restarting into the example project");
-            drop(session);
             drop(logging_guard);
             let e = project::exec_example(back.as_deref(), *tutorial);
             eprintln!(

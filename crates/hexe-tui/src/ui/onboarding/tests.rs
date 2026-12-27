@@ -359,6 +359,9 @@ async fn the_acknowledgement_is_written_to_config_toml() {
     assert!(!state.walkthrough_seen);
     let mut app = App::with_state(state, 80, 24);
     app.state.terminal_seen = true;
+    // The statement's own write (J3): with "Your setup" next, the flag is
+    // saved with that card's answer (`setup_app_tests`).
+    app.state.chain_before_setup = true;
     app.state.start_walkthrough(true);
     app.settle();
     // Acknowledged before the engine is up: the write waits for it.
@@ -409,6 +412,7 @@ async fn the_acknowledgement_never_clobbers_a_concurrent_edit() {
         };
         let mut app = App::with_state(AppState::from_config(&config), 80, 24);
         app.state.terminal_seen = true;
+        app.state.chain_before_setup = true;
         app.state.start_walkthrough(true);
         app.settle();
         app.keys("enter");

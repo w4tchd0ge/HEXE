@@ -225,13 +225,13 @@ async fn the_byte_cast_runs_256_requests_through_ritual() {
     );
     app.tick(1_100);
     app.keys("tab enter");
-    app.wait_for_screen(&mut rig, "256/256 finished").await;
+    app.wait_for_screen(&mut rig, "256 of 256").await;
     let screen = app.screen();
     assert!(screen.contains("Quick Cast: Byte range"), "{screen}");
-    // The baseline row (QC3) leads and is selected; the first payload row
-    // is next.
+    // The baseline row (QC3) leads; the first payload row is next. From the
+    // top: one slow answer is an outlier, and that one would be selected.
     assert!(screen.contains("baseline"), "{screen}");
-    app.keys("down");
+    app.keys("home down");
     app.wait_for_screen(&mut rig, "GET /?q=%00 HTTP/1.1").await;
     let screen = app.screen();
     // Each byte percent-encoded, upper-case hex, as sent.

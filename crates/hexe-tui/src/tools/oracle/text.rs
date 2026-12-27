@@ -52,6 +52,10 @@ pub const INSECURE_TLS: &str = "Oracle TLS checks off · see event log";
 pub const INSECURE_BOTH: &str = "Oracle config is insecure · see log";
 /// Toast: the custom data is invalid.
 pub const CUSTOM_INVALID: &str = "Letters and digits only, up to 16";
+/// Toast: Oracle is off because a question was answered with a no.
+pub const KEPT_OFF: &str = "Oracle kept off · Go to Oracle asks again";
+/// Toast: nothing to ask again.
+pub const NOTHING_TO_ASK: &str = "Oracle is on · nothing to answer";
 /// Toast: Oracle is still starting.
 pub const STARTING: &str = "Oracle starting";
 
@@ -126,6 +130,44 @@ pub fn fit(s: &str, max: usize) -> String {
     out
 }
 
+/// `s` cut in the middle to at most `max` cells (`exampl….internal`),
+/// keeping both ends; `…` marks where it was cut. For a host with a path
+/// after it, both the leading labels and the identifying tail stay visible.
+pub fn fit_middle(s: &str, max: usize) -> String {
+    if cells(s) <= max {
+        return s.to_owned();
+    }
+    if max <= 1 {
+        return fit(s, max);
+    }
+    // One cell for `…`; split the rest between the head and the tail.
+    let budget = max - 1;
+    let head_cells = budget / 2;
+    let tail_cells = budget - head_cells;
+    let mut head = String::new();
+    let mut w = 0;
+    for c in s.chars() {
+        let cw = c.width().unwrap_or(0);
+        if w + cw > head_cells {
+            break;
+        }
+        head.push(c);
+        w += cw;
+    }
+    let mut tail_rev: Vec<char> = Vec::new();
+    let mut w = 0;
+    for c in s.chars().rev() {
+        let cw = c.width().unwrap_or(0);
+        if w + cw > tail_cells {
+            break;
+        }
+        tail_rev.push(c);
+        w += cw;
+    }
+    let tail: String = tail_rev.into_iter().rev().collect();
+    format!("{head}…{tail}")
+}
+
 /// `s` cut from the left to at most `max` cells (`…example.internal`):
 /// the end is what identifies a host name.
 pub fn fit_left(s: &str, max: usize) -> String {
@@ -147,53 +189,6 @@ pub fn fit_left(s: &str, max: usize) -> String {
     }
     kept.reverse();
     format!("…{}", kept.into_iter().collect::<String>())
-}
-
-/// `s` cut in the middle to at most `max` cells (`c58bd…7x.oast.fun`), so
-/// both ends of a payload stay readable.
-pub fn fit_middle(s: &str, max: usize) -> String {
-    if cells(s) <= max {
-        return s.to_owned();
-    }
-    if max < 3 {
-        return fit(s, max);
-    }
-    let room = max - 1;
-    let head = room / 2;
-    let tail = room - head;
-    let left = fit_exact(s.chars(), head);
-    let right: String = {
-        let mut v: Vec<char> = fit_exact(s.chars().rev(), tail).chars().collect();
-        v.reverse();
-        v.into_iter().collect()
-    };
-    format!("{left}…{right}")
-}
-
-/// The longest prefix of `chars` within `max` cells.
-fn fit_exact(chars: impl Iterator<Item = char>, max: usize) -> String {
-    let mut out = String::new();
-    let mut w = 0;
-    for c in chars {
-        let cw = c.width().unwrap_or(0);
-        if w + cw > max {
-            break;
-        }
-        out.push(c);
-        w += cw;
-    }
-    out
-}
-
-/// `s` padded (or cut) to exactly `w` cells; numbers right-aligned.
-pub fn pad(s: &str, w: usize, right: bool) -> String {
-    let s = fit(s, w);
-    let gap = w.saturating_sub(cells(&s));
-    if right {
-        format!("{}{s}", " ".repeat(gap))
-    } else {
-        format!("{s}{}", " ".repeat(gap))
-    }
 }
 
 /// Seconds since the epoch (0 before it).
@@ -332,17 +327,6 @@ pub fn is_public(url: &str) -> bool {
         .any(|d| host == *d || host.ends_with(&format!(".{d}")))
 }
 
-/// `…` plus the last `n` characters of `id` (the part that tells
-/// interactsh payloads apart). Cleaned.
-pub fn tail(id: &str, n: usize) -> String {
-    let chars: Vec<char> = id.chars().collect();
-    if chars.len() <= n {
-        return clean(id);
-    }
-    let start = chars.len() - n;
-    format!("…{}", clean(&chars[start..].iter().collect::<String>()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -414,10 +398,6 @@ mod tests {
         assert_eq!(fit("abcdef", 4), "abc…");
         assert_eq!(fit("abc", 3), "abc");
         assert_eq!(fit_left("oracle.example.internal", 12), "…le.internal");
-        assert_eq!(fit_middle("abcdefghij", 7), "abc…hij");
-        assert_eq!(fit_middle("abc", 7), "abc");
-        assert_eq!(pad("7", 3, true), "  7");
-        assert_eq!(tail("c58bduhe008dovpvhvugmz6kfa5gdtrb7x", 8), "…5gdtrb7x");
     }
 
     #[test]

@@ -16,6 +16,7 @@ use ratatui::text::{Line, Span as TextSpan};
 
 use hexe_core::http::display::is_hidden_char;
 
+use super::pretty::{Pretty, PrettyMiss};
 use super::Editor;
 use crate::theme::Theme;
 
@@ -375,6 +376,19 @@ impl DetectionLabel {
     }
 }
 
+/// The pretty view's word: that it is a view, or why the bytes are shown
+/// as they are. A body that is no document at all says nothing (the view
+/// stays on from one message to the next).
+fn pretty_hint(ed: &Editor) -> Option<String> {
+    match &ed.pretty {
+        Pretty::Shown(_) => {
+            Some("Pretty view · line breaks and indents are not in the bytes".into())
+        }
+        Pretty::Missed(PrettyMiss::OtherKind) | Pretty::Off => None,
+        Pretty::Missed(m) => Some(m.text()),
+    }
+}
+
 pub(super) fn status(ed: &Editor) -> EditorStatus {
     let buf = ed.msg.as_bytes();
     let lay = ed.layout();
@@ -388,7 +402,8 @@ pub(super) fn status(ed: &Editor) -> EditorStatus {
         len: buf.len(),
         selection: ed.selection(),
         detection: d.joined(),
-        hint: ed.body.caveat.as_ref().map(|c| c.text(ed.opts.read_only)),
+        hint: pretty_hint(ed)
+            .or_else(|| ed.body.caveat.as_ref().map(|c| c.text(ed.opts.read_only))),
         read_only: ed.opts.read_only,
         kind: d.kind.clone(),
         charset: d.charset.clone(),

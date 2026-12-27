@@ -5,26 +5,268 @@ Format: `### QA-<n>: title [status] severity`. Filed by qa-tester.
 Older issues predate the rename to HEXE; their binary, env (`HEXE_*`),
 crate and directory names were rewritten to the current `hexe` spelling.
 
-### QA-3080: Apprentice lens shows UTC clock times, the rest of HEXE shows local time   [open]  severity: minor (display)
+### QA-3130: the request a held response answers has no pretty view   [open]  severity: minor (function)
+Found: 2026-12-23 (merge of the Held view with the pretty view). In Held a response stands beside the request it answers; `raw  pretty` is on the response only, and `view.pretty` acts on the response also while the request has the focus.
+Expected: the request pane has the switch too, and `view.pretty` acts on the focused pane.
+Fix: `InterceptView::switch`, `apply_view` and `view_action` (`tools/proxy/intercept.rs`) take the pane; the action names its pane (`Action::MessageView { response, .. }`), as in Traffic.
+### QA-SIG1-1: after a restart a canary echo has no time and sorts below the Oracle hits   [open]  severity: minor
+Item: SIG1   Build: 86d1f806c   Env: real app, 120x40, 127.0.0.1 only
+Steps: echo a canary, quit, open the project again, go to Signals.
+Expected: the row keeps its time and its place.
+Actual: the row reads `1 in traffic` with no time and stands after every dated hit. The rescan of stored history gives its exchanges no time (`hexe-core/src/canary/mod.rs`, `Exchange`: `started: None`), though the row in `history.sqlite` has `started_us`. The spec allows it (`docs/ux/signals.md`, rows without times), and no request is named wrongly by it.
+
+### QA-SIG1-2: Planted stays scrolled after the window grows   [open]  severity: trivial
+Item: SIG1   Build: 86d1f806c   Env: real app, 80x24 resized to 200x50
+Steps: at 80x24 select a hit whose payload is in the body (the pane scrolls to it), then make the window larger.
+Expected: the whole request shows, it fits now. Actual: its first lines stay above the pane until another row is selected.
+
+### QA-SIG1-3: a tool's failed row names the upstream proxy only when the proxy itself failed   [open]  severity: trivial
+Item: SIG1   Build: feat/signals-view   Env: code reading
+A Recast, Ritual, Scanner, replay or Apprentice request that timed out or broke off behind a working upstream proxy has no `via` in its row (`WireFacts::note_failure` only knows a `NetError::UpstreamProxy`). Rows of HEXE's proxy have it.
+
+### QA-SIG1-4: a retry after the pending row's link stays a doubt for the session   [open]  severity: trivial
+Item: SIG1   Build: feat/signals-view   Env: code reading, unit test `a_refusal_marks_its_own_send_only`
+When HEXE's proxy sends a request with a payload a second time (its first connection died) and the pending row already has its link, the second try gets none (`observe_unanswered` returns early for a row linked while pending). Later hits of that payload are "not sure" or "probably" where "only recorded request" would be true. The safe side: no wrong cause. A new session forgets the doubt.
+
+### QA-SIG1-5: `live_inserts_and_findings_changes_are_coalesced` fails on a loaded machine   [open]  severity: trivial
+Item: U8   Build: merged main `cc21fa2a3` and later   Env: full hexe-tui suite beside other builds, once
+`Surface::touch` waits four times as long as the last build took on the wall clock (`last_cost`); the test expects `ROWS_DEBOUNCE` + 1 ms, so a build of more than 25 ms fails it (`target/surface/tests.rs`). Test only.
+### QA-MENU-1: in a menu longer than the screen a click can run another row than the one pressed   [fixed]  severity: major (function, sends requests nobody chose)
+Found: 2026-12-26 (review of the tutorial's Scan step), confirmed in the real app.
+Item: E5 / SR3   Build: 6e65af96f   Env: 80x24
+Steps, either way:
+1. Open a message's context menu, press End, then press and release on `Line wrap` without moving the pointer.
+2. Outside the tutorial, open `Checks for param.value` on the point `q` (27 rows, 21 in view), press End, then press and release on `Reflected input` without moving the pointer.
+Expected: the row that was pressed runs, and the page stays where it is.
+Actual: 1. `Pretty view` ran. 2. The page jumped from rows 6-26 to rows 0-20 on the press, and `XML-parser error text after an unbalanced delimiter` ran on `q`, with real requests. The page was computed from the highlight alone, and a hover or a press moves the highlight; the release then ran the row that had come under the pointer. The same after arrow keys, a letter or the wheel, and in a submenu.
+Also: a scrolled project list (Open project…, the start prompt) moved on the press, so the first click on a row was lost.
+Fix (2026-12-26): each level remembers the page the last frame showed (`Level::drawn`, fed back from the frame's scroll bars). Only a key or a wheel notch that takes the highlight off it moves it, and only as far as needed; the cues and the scroll bar page it as before (`interaction.md` §8 rule 11). A press in the project list leaves the selection alone, as in the palette (UX-01-11). Tests: `menu::page_tests`, `testkit::menu_click_tests::a_scrolled_menu_runs_the_row_that_was_pressed`, `project_picker::tests::a_click_in_a_scrolled_list_picks_the_row_that_was_pressed`, `tutorial::fix_tests::a_click_runs_the_named_check_where_the_arrow_keys_moved_the_page`.
+Not covered (by code reading): the Hooks menu is opened anew after each toggle, so a scrolled one (more than 21 rows at 80x24) can show another hook under the pointer after the click, and a double click can toggle two. The Tier 3 run lists and the command editor's form still follow their selection, so a press can move them; the press acts at once there, on the row that was pressed.
+
+### QA-MENU-3: a double click, the wheel or a late list could still run another menu row than the one meant   [fixed]  severity: major (function, sends requests nobody chose)
+Found: 2026-12-26 (review of QA-MENU-1's repair), 1 to 5 in the real app. All older than that repair.
+Item: E5 / SR3 / M6   Build: f0ff6b32e   Env: 80x24
+1. Double click on a point in the middle of the screen, or on `Checks for param.value`: the first press opened the list over the pointer, and the second one ran the row that lay there. `Printable ASCII` sent 95 requests, and a check started against the target.
+2. Press on a row, one wheel notch (or a key, or a resize), let go: the row that had come under the pointer ran.
+3. `Enter` ran a row that was not on the screen: after a `▾ n more` cue in a terminal that then got smaller, for a submenu opened by its letter from another page, and in a menu hidden behind `Terminal too small`.
+4. A point's dropdown went back to its first row when the list of recipes landed: `Enter` on `Special characters` (28 requests) would have started `Byte range` (256).
+5. A click on a point right after the tip strip closed did nothing: the text had moved, the points' cells had not.
+6. By code reading: a row that changed in an open submenu (a service's `Run` list) ran on the first click; only the root list asked for a second look (QA-2262).
+7. One typed letter started a check: `l` in the list for `q` ran `LDAP query altered by input (template)`, 5 requests. A Cast's row only lit up, as `quick-cast.md` says for both.
+8. A double click on a control whose window opens beside it (`Traffic ▾`, `^P palette`, `^G go to`, `findings 7`) closed it again. In Recast's message menu, a double click on `Send to Ritual` also pressed `▶ Cast`, which lay under the row.
+Fixed: 1 and 8. The second press of a double click, up to a cell beside the first, does nothing once the first one opened or closed a window (`ClickTracker::stray`, `interaction.md` §6.1). 7. A letter only lights a check (`§8` rule 10). 2. A key, the wheel or a resize ends a click that is held on a menu's row, a key one on a palette's or a picker's (`forget_row_press`). 3. A list has one page and it always shows the lit row (`Level::drawn`; the field `scroll` is gone); behind the notice only `Esc` and Quit reach an overlay. 4. The open dropdown takes the new rows in place. 5. Traffic draws once more when the text moved, as Recast did. 6. The guard covers every level (`§8` rule 11). Tests: `hit::tests` (`the_second_press_of_a_double_click_starts_on_no_list_row`, `a_double_click_that_slips_gets_nothing_from_a_list`), `ui::ux03_tests::a_double_click_opens_a_window_once`, `tools::quick_cast::tests::the_builder_puts_casts_first_and_folds_the_checks_in_both_entry_points`, `menu::page_tests` (the last three), `menu::tests::a_new_row_in_an_open_submenu_needs_a_second_look`, `app::tests` (`enter_runs_nothing_in_a_menu_behind_the_too_small_notice`, `palette_release_runs_nothing_after_a_typed_letter`), `verbs::recipe_tests` (`a_recipe_list_that_lands_late_leaves_the_lit_row_alone`, `a_double_click_on_a_point_only_opens_its_dropdown`), `tools::proxy::peek_tests::the_points_follow_the_text_in_the_same_draw`.
+
+### QA-RIT-1: a Ritual result row could stand beside another row's exchange   [fixed]  severity: major (the evidence of another request under the selected one)
+Found: 2026-12-26 (second reading of the timing repairs, QA-3102).
+Item: QC3   Build: d4b0161bf   Env: any attack with stored results; a slow disk or a busy machine makes it likely
+1. Select a result and wait for its exchange. 2. Move down and straight up again, before the lower row's record was read.
+Observed: the lower row's request and response came to stand beside the upper row. Send to Recast and the message actions refused with `Request still loading · try again` until the selection moved.
+Fixed: the row shown takes the other read off the list (`Ritual::load_selected`). Traffic and the Logger read one record at a time and look at the selection again after it. Test: `ritual::qc3_tests::a_late_record_does_not_replace_the_selected_rows`.
+
+### QA-LOG-1: the Logger could show an answered request as unanswered   [fixed]  severity: minor (right again once the selection moves)
+Found: 2026-12-26 (second reading of the timing repairs, QA-3102).
+Item: G3 / CQ-5   Build: d4b0161bf   Env: a request whose answer arrives while its row is being read
+Observed: the list said `200`, the exchange beside it had no response, until another row was selected. Traffic reads such a row again.
+Fixed: both tools ask their list the same question (`HistoryTable::ended_since`). Test: `logger::tests::an_answer_that_comes_during_the_read_is_shown`.
+
+### QA-INS-3: insertion mode stayed on when another request was shown   [fixed]  severity: major (could send one request to another one's host)
+Found: 2026-12-26 (review of QA-INS-1's repair), both ways in the real app. Older than that repair.
+Item: M6, SC7   Build: f0ff6b32e   Env: any
+1. In Traffic open an exchange and turn insertion mode on. 2. From the palette `Go to request id…`, another id. 3. `Send to Ritual with this point`. The same in Recast: the mode on in one tab, `Previous Recast tab`, then the send.
+Observed: the points and the bytes were those of the first request, cookies included, and the target was the second one's. Nothing went out before the user started that Ritual tab. The marks stayed on the first request, and a check fired from there took whatever pane had the focus. With the exchange closed again (`‹ back`, `Ctrl+G t`) the mode was still on over the list: `Down` moved a point nobody saw, and `Enter` opened that point's Casts instead of the row.
+Fixed: the mode knows its request (`PointsOn`) and ends with it (`insertion_follow` in `app.rs`, after every action and every engine notice): another row, tab or view, the keys elsewhere, changed bytes. Every scan, Cast and Ritual tab takes the mode's own request, and a check that waits for its recipe fires only in the request it was fired in. Rule: `menu-layout.md` §4.4. Tests: `tools::recast::points_tests`, `tools::proxy::peek_tests::insertion_mode_ends_with_its_request`, `tools::ritual::sc7_tests::no_request_reaches_ritual_with_another_tabs_target`, `verbs::recipe_tests::an_armed_scan_fires_only_in_its_own_request`.
+
+### QA-TUT-1: dead ends beside the tutorial's path   [fixed]  severity: major (a new user is stuck, and nothing on the card helps)
+Found: 2026-12-26 (review of the tutorial's Scan step), all in the real app at 60x16 to 160x45. All older than that step's repair.
+Item: Q6, Q7 / SR3   Build: f0ff6b32e   Env: the example project
+1. A filter in Traffic hid `/search?q=hexe` from the Scan chapter: no point, no list, `[ Take me back ]` did nothing, and `[ Show me ]` went on to an issue no scan had found.
+2. Insertion points, steps 3 and 4: one `Esc` hid the points. `Tab` was another key then, and `[ Take me back ]` did nothing.
+3. Scan step 1 with the points hidden: `Enter` was refused with `Not yet · Enter lists the checks`.
+4. The tutorial map, opened over the list of checks: insertion mode outlived the exchange. After `[ Continue ]`, `Enter` on the lit row closed the list, without a scan and without a word.
+5. Scan step 5 with an older scan that had found nothing: `Enter` said `No issue for this scan`, and the next card spoke of its evidence.
+6. Scan step 2 with the points of another request shown: the list opened on that request, and the check ran there.
+7. A click on the card's words hid the points.
+8. `[ Skip ]` left the palette or the help open, over the next chapter's first card.
+9. `[ Continue ]` did not bring the step's place back, which the map had closed: `Enter, or click the lit row` stood over the list of requests.
+10. The Map's own filter did to chapter 4 what 1 is for the Scan chapter, without a button. A filter in Traffic with one row did it to `Move with the arrows`.
+11. Chapter 2 started again over the filter of its first step counted that step as done; so did chapter 8 started from Settings.
+12. `[ Show me ]` with the help open: the help took its moves, and the tutorial went on as if they had worked.
+13. The repair of 1 made one: a filter reset with nothing to reset read the whole list again, so the first steps showed `Loading history…` behind their card (found by the capture check). `clear` pressed twice did the same to everybody.
+Fixed: the scripts reset the filter and wait for the row; `[ Show me ]` goes back first where the place was left; the refused key's line names the button where the card's key is another one (`nudge_lost`); the map ends the mode; step 5 selects the newest scan and is done only once an issue opened; the list opens on no request without the step's point; `tutorial_end_modes` closes the palette and the help too. Every step of the eight chapters has a way back now, `[ Continue ]` runs it, and nothing is judged before it is done; `[ Show me ]` closes what lies over the place first, and says so when it could not do the step. `tour.md` §5.3, §5.5, §5.6. Tests: `tutorial::dead_end_tests` (every step, left for another tool with both lists filtered), `tutorial::tests::a_chapter_with_a_step_that_could_not_be_shown_finds_no_lead`. A filter action that changes nothing leaves the rows as they are (`toggle_filter` in `tools/proxy/table.rs`); test `a_filter_action_that_changes_nothing_reads_nothing`.
+Left: who leaves the Scan chapter at step 5 and runs another scan finds that newer scan selected when they come back; if it has no issue, the arrow keys go to the older one. A Recast tab the user closed is not made again (`[ Back ]` goes to the step that makes one). A chapter chosen on the map that was opened from inside the Apprentice window starts under that window, which takes its first moves. The tutorial waits until it is closed, and `[ Take me back ]` puts it right.
+
+### QA-INS-1: insertion mode opened on the request shown before while the selected one was still being read   [closed]  severity: major (could send the last request to another host)
+Found: 2026-12-26 (review of the tutorial's test timings; seen in test runs whose record reads were held back).
+Item: M6, SC7   Build: 6e65af96f   Env: a slow disk or a busy machine, or a quick `Enter` and `F9`
+1. In Traffic one exchange is loaded. 2. Open another one and press the insertion key before its record is read. The mode opened on the last request, and when the new one came its points stayed over it.
+Observed: a check was refused (`the insertion point does not fit the request`). Send to Ritual took the bytes of the last request, cookies included, and the host of the new row. Nothing went out before the user started that Ritual tab.
+Fixed: the mode opens only on the selected row's own request (`insertion_host` in `tools/proxy/mod.rs`), and the toast says that points need a loaded request. The tutorial's `point` waits for its request the way `select` waits for its row. Tests: `insertion_mode_opens_only_on_the_selected_rows_request`, `the_points_wait_for_the_chapters_own_request`.
+
+### QA-GRAPH-1: a plugin could write into the graph data of another one   [closed]  severity: major (one plugin's data read as another's)
+Found: 2026-12-26 (review of PC8 slice B1, code reading; the code is older and concerns scripts and native plugins too).
+Item: EG6   Build: f0ff6b32e   Env: two plugins, the id of one the front part of the other's (`acme` and `acme.notes`)
+Steps: the plugin `acme` declares the graph component `notes.verdict`. Its full name is `plugin.acme.notes.verdict`, the same as `verdict` of `acme.notes`.
+Observed: `acme` could change and remove that value, and it read as the other plugin's word in the graph, was reacted to by it, and was saved with the project. Relations worked the same way.
+Fixed: a declared name holds no dot (`own_name` in `plugin/graph.rs`); the load says `"notes.verdict" is not a short name`. No script in the repository had one, and `graph_set` always read a name with a dot as a full one. Test: `names_live_in_the_plugins_own_namespace`.
+
+### QA-INS-2: the points on a request vanished when its answer came   [closed]  severity: minor
+Found: 2026-12-26 (code reading, after QA-INS-1).
+Item: M6, CQ-5   Build: f0ff6b32e   Env: a request that has no answer yet
+1. In Traffic open a request that is still waiting for its answer. 2. Scroll it, select something, or press the insertion key. 3. The answer comes.
+Observed: the record is read again and the request pane was built anew with it, so it jumped to the top, and the selection and the marks of the points were gone until the next `Tab`.
+Fixed: only the response is new. The request pane stays as it is while the row and its request are the same (`on_record` in `tools/proxy/mod.rs`). Test: `an_answer_that_comes_leaves_the_request_pane_alone`.
+
+### QA-MENU-2: a check whose name is only cut looks like one that asks for a fact first   [open]  severity: minor (wording)
+Found: 2026-12-26 (review of the tutorial's Scan step, code reading).
+Item: SC5   Build: 6e65af96f   Env: `[scanner] intrusive_checks` on
+A row of the list of checks ends in `…` for two reasons: the check takes parameters and a form follows (`stored-reflection`, `rate-limit-missing`), or its name is longer than 40 characters and is cut (`fit_label` in `tools/quick_cast.rs`: `XML-parser error text after an unbalanc…`). So `A check ending in … asks for a fact first` (`tours.toml`, `params-check-row`) is untrue for the cut ones, which run at once. Since 2026-12-26 the tour waits for a check that does take parameters; all the built-in ones are intrusive, so with intrusive checks off (the default) the line does not show. With them on, the list still mixes both kinds.
+Open: a wording question, for instance another mark for one of the two, or the whole name where the menu has the room.
+
+### QA-3128: a small history file can ask for a message of many gigabytes   [open]  severity: major (availability, received projects only)
+Found: 2026-12-23 (crash review of 0.4.2, CRASHFILES-3, code reading). `hexe-core/src/history/piecestore.rs` `read_into`: a recipe may name the same small compressed piece millions of times, bounded only by `req_len`/`resp_len` from the same file, so a database of a few MB from somebody else can use up the memory when it is opened. Not fixed in 0.4.2: the limit needs a check that no stored message of the user's own (Recast, Ritual, plugin requests, migrated rows) can be larger, or HEXE would hide their data. Until then: open only projects from people you trust. A failing test waits on `test/crash-files`.
+
+### QA-3129: minor findings of the 0.4.2 reviews, not fixed in 0.4.2   [open]  severity: minor
+Found: 2026-12-23, by code reading unless a branch is named.
+- **Scanner:** `password-over-http` misses bracketed and camel-case field names; `csv-formula-cell` misses `+`/`-` cells where a number comes first.
+- **Full control:** a recipe step approved without network can drive a HEXE started with `--fully-controlled`; a request the client gave up on still runs later, on another screen.
+- **Proxy:** HTTP/2 trailers are sent on but shown nowhere; a held HTTP/2 response is usually lost when the browser closes the connection; closing HEXE's browser can leave rows at `wait`; a rewritten request that fails quickly loses the client's bytes; a panic contained after sending is recorded as `client-gone`; a server that grants no HTTP/2 window stalls an upload without a time limit.
+- **Sending:** a server that never reads the body hangs the send; an early HTTP/2 answer to an upload is lost (both written on `fix/send-timeouts`).
+- **Tools:** no cap on results of `[tools.<id>]` tools and subfinder, long or raw parse errors of sslscan and ffuf, a cut-off last line filed as a result, FTP names with ` -> ` cut (written on `fix/crash-tools`).
+- **Files:** four smaller ones (written on `fix/crash-files-later`).
+- **Projects:** the stale job sweep can delete a live job directory of a HEXE on another machine or in a container that shares the data directory; a stock Konsole started from a window with HEXE's profile is taken for one with HEXE's key table.
+- **Find:** a regular expression can take quadratic time, partly on the UI thread (rule 5).
+- **Agents' tree:** a secret can still show in Ritual's Payload and Extract cells, a Scry item's first line, and typed find or replace text.
+
+### QA-3127: dependency advisories carried past 0.4.2 (MSRV / version-jump)   [open]  severity: minor (supply chain)
+Found: 2026-12-23 (dep-advisory pass, branch `chore/dep-advisories-042`). Four RustSec advisories against crates in the 0.4.2 lock are deliberately NOT fixed in 0.4.2 and carried; versions below verified against rustsec.org. The reachable-and-fixable ones (serde_json 1.0.154→1.0.157 RUSTSEC-2026-0650/0649/0659, url 2.5.8→2.5.9 RUSTSEC-2026-0592, yanked serde/serde_core/serde_derive 1.0.229 + pin-project-lite 0.2.17) were bumped on that branch; these four remain:
+
+- **libsqlite3-sys 0.38.2 / rusqlite 0.40.2 — RUSTSEC-2026-0459** (bundled SQLite CVE-2026-119375). Fixed in libsqlite3-sys 0.39, which requires rusqlite 0.41, which requires **Rust 1.89**. HEXE's MSRV is 1.88 (`Cargo.toml` `rust-version`), so bumping now breaks MSRV. Reachability: HEXE bundles SQLite for history/search (`[profile.dev.package.libsqlite3-sys]`); no SQL comes from the wire, but the CVE is triggered by opening a database with a mismatched sibling `-wal`, and **a project received from someone else can bring one**, so it is reachable there (not from proxied traffic). Carry until MSRV moves to 1.89 (a user decision), then bump rusqlite 0.41 + libsqlite3-sys 0.39 together.
+- **lru 0.16.4 — RUSTSEC-2026-0253** (use-after-free in `LruCache::pop()` when a stored key's `Drop` panics under `catch_unwind`). Fixed 0.18.2. Present but **not reachable**: HEXE calls `pop()` only at `crates/hexe-core/src/render/cache.rs:59`, keyed by `CacheKey` ({`[u8;32]`, `Option<String>`, `u64`, `Option<String>`}) which has no custom/panicking `Drop`, so the precondition cannot occur. Deferred from 0.4.2 as a 0.16→0.18 version jump with possible API changes; 0.18.5 is already in the tree transitively, so a direct-dep bump would dedupe. Low risk.
+- **quick-xml 0.37.5 — RUSTSEC-2026-0194** (quadratic duplicate-attribute check) and **RUSTSEC-2026-0195** (unbounded namespace-declaration allocation via `NsReader`). Fixed 0.41. 0195 **not reachable**: HEXE only uses plain `Reader::from_reader`/`from_str`, never `NsReader`. 0194 **not reachable from hostile HTTP**: the response-body XML detector (`crates/hexe-core/src/plugin/detectors/xml.rs:105`) uses HEXE's own byte-exact `attributes()` parser, not quick-xml's. The only quick-xml `.attributes()` callers parse local tool output: `crates/hexe-core/src/tools/nmap.rs:377` — already capped against exactly this quadratic at `nmap.rs:430` (`with_checks(false).take(MAX_ATTRIBUTES+1)` refuse, in `start()` before field lookups); `crates/hexe-core/src/tools/sslscan.rs:147` — uncapped but parses local sslscan output (few attrs). Deferred from 0.4.2 as a 0.37→0.41 version jump (serialize + overlapped-lists features; likely real API work). Low risk.
+
+Next step for all: a post-0.4.2 lane bumps lru + quick-xml (verify MSRV 1.88 holds and API changes are small) and, once MSRV allows, rusqlite/libsqlite3-sys.
+
+### QA-3124: a double click on Forward can send the next held message unread   [fixed]  severity: major (function)
+Fix (2026-12-22, widened 2026-12-23 after a review; tests green 2026-12-23): every sending button and menu row carries the message, kind or last message it was drawn for, and for 400 ms after a change clicks on them do nothing and say so (`docs/ux/intercept.md` §4). This covers `Forward all`, a kind's verbs, `Let this kind pass`, `stop its response` and `Discard the edit`. Keys are held back only when the message was replaced by itself. The status bar's `forward` and `drop` take one press of a double click. Tests in `tools::proxy::intercept_tests`: `a_double_click_on_forward_or_drop_acts_on_one_message`, `a_double_click_on_forward_all_sends_what_was_there_at_the_first`, `nothing_meant_for_a_message_that_left_reaches_the_next_one`, `a_menu_opened_on_a_message_never_acts_on_the_next`, `a_double_click_on_discard_leaves_the_second_edit`.
+Item: C1 / Held   Build: 65ec76b7a   Env: code review (Held design round, 2026-12-22), not tried in the app
+Expected: one click sends one message; the second half of a double click does nothing.
+Actual: `Intercept::forward` removes the item at once and `remove` makes the next one current (`tools/proxy/intercept.rs`), so its Forward button is drawn under the pointer with its own id. A second press and release sends it before the user has read it. The same holds for Drop.
+Fix: ignore Forward and Drop by mouse for a short time after the current message changed by itself (the design suggests 400 ms). Regression test with a double click over two held requests.
+
+### QA-3125: an edited held message is lost when the browser gives up   [fixed]  severity: minor (function)
+Fix (2026-12-22): an edited message that leaves the queue without its edit (the browser gave up, a timeout, a notice that was lost) keeps its row and its editor, marked with the reason, until `proxy.discard_edit`; Send to Recast takes the edit. Forward and Drop on it say that nobody waits. At most 20 are kept. Tests: `tools::proxy::intercept_tests::an_edit_survives_the_browser_giving_up`, `kept_edits_are_bounded_and_the_oldest_hidden_one_goes`.
+Item: C1 / Held   Build: 65ec76b7a   Env: code review (Held design round, 2026-12-22), not tried in the app
+Expected: the edit stays reachable, for example to send it to Recast.
+Actual: the item leaves with its editor and a toast says `Edits discarded`; history keeps the request as it arrived, not the edit.
+Fix: keep edited messages under "browser gave up" until the user closes them or sends them to Recast (`docs/design/held-layouts.md`, build step 2, branch `design/held-layouts`).
+
+### QA-3126: step/tool teardown can be survived by a same-uid process   [open]  severity: major (process isolation)
+Found: 2026-12-23 (PC8 part 1 security review; code already on main, not PC8's new code). `tools/runner.rs` and `process_host::start` kill the process group / wrapper and lean on `PR_SET_PDEATHSIG` + a `/proc` token sweep; a same-uid child that `setsid`s out of the group (or ignores the signal) survives after HEXE reports the step/tool stopped. PC8 part 1 fixes only the new long-lived plugin path (a guard holds a pidfd of the namespace init, kernel-enforced kill); the python/shell steps and the Rhai-tool runner keep the old hole.
+Risk: lower than a plugin — steps/tools run the user's OWN recipes, not third-party code (threat model "your own python misbehaves"), but a recipe pulling in a hostile helper, or a bug, can leave a process alive after HEXE thinks it stopped it. Interacts with `--fully-controlled` (an agent can drive steps/tools), but the code run is still the user's own.
+Not a 0.4.2 blocker (pre-existing, lower risk). Fix: port the pidfd / namespace-init guard to the step/tool teardown path. Details: `/home/user/.claude/jobs/8c4ae218/tmp/pc8a-review.md` and `review2.md`.
+
+### QA-3121: Tier 1/2: a node reference reaches the model as an unlabelled `About:` line   [open]  severity: minor (prompt-injection defence)
+Found: 2026-12-22 (Tier 3 review, code read, `0b095d009`). `About::refs` (`crates/hexe-tui/src/apprentice/mod.rs:452`) passes the reference of the attached node, whose name can come from the target, and `convo::user_message` (`driver/convo.rs`) writes it into the user message as `About: …`. The selection line next to it says `(traffic bytes, data only)`; this one says nothing. Suggested: the same label, and control characters escaped as in the selection.
+
+### QA-3122: Tier 1/2: a task prompt the main agent wrote looks like the operator's   [open]  severity: minor (prompt-injection defence)
+Found: 2026-12-22 (Tier 3 review, code read, `0b095d009`). `start_task_by_agent` (`crates/hexe-tui/src/engine/apprentice_driver.rs:2282`) hands `args.prompt` to `start_task` as the task's prompt, so the task thread reads words of a model that has read target data as if the operator had typed them. `StartedBy::Agent` is known there but not told to the model. Suggested: a line naming the main agent as the author.
+
+### QA-3123: Tier 3: no view shows or confirms a proposed goal   [open]  severity: minor (function; not reachable today)
+Found: 2026-12-22 (QA-3078, part 2). The store keeps a model's goal as proposed until `ExplorationStore::confirm_goal`, which no view calls, and the Goals view does not mark such a goal. Only the setup stage can create one, and no real run reaches it (QA-3079). Needed before that stage is wired; the same view should confirm its `allow` limits and test scope.
+
+### QA-3080: Apprentice lens shows UTC clock times, the rest of HEXE shows local time   [fixed]  severity: minor (display)
+Fix (2026-12-22): `apprentice::clock` (activity, detail, `Halted at`) and the lens's "today" use `stats_bar::local_offset()`. Test `tools::apprentice::tests::the_lens_shows_local_time` with pinned offsets. Traffic's Time column (`tools/proxy/columns.rs`) and Oracle still show UTC; they were not part of this entry.
+
+### QA-3095: a job's credential file could move to `$XDG_RUNTIME_DIR` so backups and snapshots never catch it   [open]  severity: minor (secret hygiene; follow-up)
+Found: 2026-12-22 (rtree hardening, coordinator follow-up #2). The credential file a job writes (`deliver_secrets`, `crates/hexe-core/src/jobs/manager.rs:1587`) lives in the job's private directory, now under `<data dir>/jobs` (RT1). It is 0600, overwritten and unlinked when the tool ends, but while it is on disk a home backup or a filesystem snapshot can copy it, and the overwrite-before-unlink does not reliably destroy the bytes on copy-on-write filesystems or SSDs. Suggested fix: write only this one file under `$XDG_RUNTIME_DIR` (a tmpfs private to the user) when it is set, with the job directory as the fallback, and point the tool's `file_arg` there. Deferred, not done in this pass: it is more than a small change — the start-up sweep (`sweep_stale_job_dirs`) would have to scan the runtime dir too, cleanup on job end and crash must cover a second location, and the secret would then live in two trees. Filed per the coordinator's instruction to file if it is not small.
+
 Found: 2026-12-21 (AT9 live run, main 79a644baa, TZ=CET). The lens activity table and the handoff detail ("Did 1 · send_request · refused 16:22:35") read 16:22–16:23 while the status bar clock read 17:22. `apprentice::clock` (`crates/hexe-tui/src/apprentice/mod.rs:545`) and `tools::apprentice::model::clock_ms` (`tools/apprentice/model.rs:481`) take the time of day modulo 86 400 s with no offset; the stats bar uses `stats_bar::local_offset()` (set in `main.rs:77`). Fix: format both with `stats_bar::local_offset()`; regression test with a pinned non-zero offset.
 
-### QA-3081: lens handoff for a Tier-3 worker's dropped send says "asked through your MCP client"   [open]  severity: minor (wording, attribution)
+### QA-3081: lens handoff for a Tier-3 worker's dropped send says "asked through your MCP client"   [fixed]  severity: minor (wording, attribution)
+Fix (2026-12-22): `Asked` carries the worker's step (`InnerFacades::make_for` hands it over), stamped on every handoff the worker's facade records. The detail reads `asked by the Tier 3 worker · its step:` and the step; the window's card says `asked by  the Tier 3 worker`. Handoffs recorded before this keep the old line. Tests: `tools::apprentice::tests::a_tier3_workers_refusal_names_the_worker_and_its_step`, `engine::apprentice::tests::tier3_dropped_send_records_the_workers_step`.
 Found: 2026-12-21 (AT9 live run). The two cage drops of a Tier-3 run (worker `send_request` to 127.0.0.1:18533 and 192.0.2.10) appear in the Apprentice lens inbox as `Refused send_request` handoffs; the detail's "Asked" block reads `not visible · asked through your MCP client` (`crates/hexe-tui/src/tools/apprentice/render.rs:2101`, the `None` arm), but no MCP client was connected: the Tier-3 worker asked. Fix: carry the origin (Tier-3 run / worker intent) on the handoff and name it, e.g. `asked by the Tier 3 worker · [P2] …`.
 
 ### QA-3083: Tier-3 run overlay is not in the semantic tree; its mouse actions are attributed to a node under it   [open]  severity: minor (rule 10; known gap, AP7)
 Found: 2026-12-21 (AT9 live run with `[ui] tree_watch = true`). With the run panel open, `hexe ui focus` prints `# overlay apprentice is open (it is not in the tree yet)` and the focus path stays on the lens underneath. A mouse click on the panel's `Activity` tab ran `apprentice.tier3.activity` but `hexe ui watch` logged it `→ Region "Exchange" … (root/traffic/layout/exchange)`, a Traffic node the click never touched. Agents and help cannot see the panel's nodes or actions. The port is AP7 (the lens `run` tab, `docs/ux/apprentice.md` §17); until then the watch should attribute overlay actions to the overlay, not to the node beneath.
 
-### QA-3082: Tier-3 run panel wording: hide-deny logged as an operator deny, stop reason says "cancelled", dropped intents read [observed]   [open]  severity: minor (wording, audit trail)
+### QA-3082: Tier-3 run panel wording: hide-deny logged as an operator deny, stop reason says "cancelled", dropped intents read [observed]   [fixed]  severity: minor (wording, audit trail)
+Fix (2026-12-22): (1) a deny carries its reason through the policy (`ApprovalOp::DenyFor`, `Answer::Denied(DenyReason)`): hiding the window logs `denied PUT … · window hidden` and `not sent … · the send was not approved: the run window was hidden` as notes, never as an operator row; quitting and a full queue name themselves too. (2) A stop reads `the send was not approved before the run stopped`; a cancelled work item reads `the work item was cancelled`, without naming the operator, because a stalled worker is cancelled the same way. (3) A step whose every send, check, scan or tool run was dropped or denied shows `[not sent]` in Plan and its result starts `nothing sent · N action(s) dropped or denied`. Tests: `tier3::policy::tests::{a_stopped_run_is_not_called_a_cancelled_work_item, a_deny_nobody_gave_names_its_own_reason}`, `apprentice::tier3_app_tests::{hiding_the_panel_denies_what_is_parked, stopping_the_run_denies_what_is_parked}`, `apprentice::tier3_tests::a_step_that_sent_nothing_says_so_in_the_plan`, `engine::apprentice::tests::tier3_dropped_send_records_the_workers_step`.
+Fix, part 2 (2026-12-22, review): a check that did not apply and sent nothing counted as dropped, so its step read `[not sent] … dropped or denied`. Only the verdict `dropped` counts now. Test `tier3::planner::tests::a_check_that_does_not_apply_was_not_dropped`.
 Found: 2026-12-21 (AT9 live run, main 79a644baa); the first point was already noted as "not done" in c348d4f33. (1) `Esc` (hide) with two rows waiting: the toast says `Window hidden · 2 pending denied`, but the run's activity log reads `oper denied PUT …` / `oper not sent … · the operator denied the send`, the same as a pressed `n`, so the audit trail cannot tell a deliberate deny from a hide. (2) `Shift+S` with one row waiting logs `run stopped · 1 waiting denied` and then `not sent DELETE … · the operator cancelled the w…` (a work-item cancel reason for a stop). (3) In Plan, intents whose only send was dropped by the scope cage ([P2], [P4]) read `[observed] … observed: 1 fact(s)` because the worker wrote a fact afterwards; nothing marks that their one action never left. Suggested: a deny reason through the policy (`hidden`, `stopped`), and a plan marker when every send of an intent was dropped.
 
-### QA-3094: a Tier-3 worker's `severity` on `report_finding` is thrown away   [open]  severity: minor (function)
+### QA-3094: a Tier-3 worker's `severity` on `report_finding` is thrown away   [fixed]  severity: minor (function)
+Fix (2026-12-22): the schema lists `info`, `low`, `medium`, `high`, `critical`; the value is stored with the fact (exploration schema v2, one new column), comes back in the receipt and shows in the Findings view (`severity high ·`). Another word is refused with the list of accepted ones. Tests: `tier3::planner::tests::a_reported_severity_is_kept_and_an_unknown_one_is_refused`, `tier3::store::tests::a_v1_file_gains_the_severity_column`, `apprentice::tier3_tests::the_findings_view_shows_a_reported_severity`.
+Note (2026-12-22): real runs keep their store in memory (`start_tier3`), so no project file is migrated today. A file with a newer exploration schema is now refused as `written by a newer HEXE`, not as a foreign database.
+
+### QA-3110: a received project's `oast/` can be links, and HEXE follows them before any question   [fixed, fix/oracle-trust]  severity: major (security review, ORACLE-1)
+Item: K1   Build: b5c23454d   Env: code review
+Expected: opening a project from somebody else changes nothing outside its folder.
+Actual: the Oracle store was opened before the first question, and `open_dir` followed links. `oast/oast.sqlite` as a link created a database at its target or set an existing file to 0600; `oast` as a link to another project's `oast/` used and changed that project's store. `Keep it off` came too late.
+Fixed: `oast/` must be a real folder of the user, and `oast.sqlite`, `-wal`, `-shm` and `-journal` plain files or absent, checked before anything is created or its mode changed. The folder and the database are opened without following links, by SQLite too. Otherwise Oracle stays off with the reason, not in memory. Tests: `store::tests::oast_store_refuses_linked_dir_and_db`, `a_project_reached_through_a_link_opens`, `oast_tests::a_linked_oracle_folder_keeps_oracle_off`.
+
+### QA-3111: a received `oast.sqlite` can hide new hits   [fixed, fix/oracle-trust]  severity: minor (security review, ORACLE-2)
+Item: K1   Build: b5c23454d   Env: code review
+Expected: every hit is shown, or the user is told that it could not be stored.
+Actual: a trigger (or a changed table) in the project's database could make SQLite ignore new rows. HEXE took each for a duplicate and said nothing, with Oracle `connected`.
+Fixed: a database with a trigger or a view is refused like a foreign one (Oracle then runs in memory, with the warning), and a row that was ignored without being a duplicate is a storage error. Test: `store::tests::a_database_that_would_hide_hits_is_noticed`.
+
+### QA-3112: an Oracle answer is recorded for whatever folder is at the project's path   [fixed, fix/oracle-trust]  severity: minor (security review, ORACLE-3)
+Item: PC7 / K7   Build: b5c23454d   Env: code review
+Expected: an answer counts for the project that was opened.
+Actual: `ConsentBook::key` read the key anew for every answer, so a folder put at the same path while HEXE ran got the answer to the server or provider notice.
+Fixed: the key first seen for the session is kept; when the folder is another one, answers hold for the session only. Test: `oast_tests::an_answer_is_not_recorded_for_a_swapped_folder`. Not checked: proxy rules and browser extensions, which use the same store.
+
+### QA-3113: stored Oracle interactions have no total limit   [open]  severity: minor (security review, ORACLE-4)
+Item: K1   Build: b5c23454d   Env: code review, not measured
+Expected: a hostile or taken-over Oracle server cannot fill the disk.
+Actual: each poll is capped (about 16 MiB for interactsh, up to 160 MiB for hexe-oracle), the store is not (`insert_shared`, `oast/store.rs`). The server knows the client's correlation id, so it can send new entries for as long as Oracle runs.
+Suggested: a size or row budget per project. At the limit keep the summary row without its body and say so once. Test with a small budget and `MemoryBackend`.
+
+### QA-3114: other project databases may follow links like `oast/` did   [fixed, fix/crash-files 5f94bc092]  severity: major (received projects)
+Found: 2026-12-23, while fixing QA-3110. History, findings, assets, the graph overlay and the Tier-3 store open their SQLite files by path (`history/store.rs`, `findings/store.rs`, `assets/store.rs`, `graph/overlay/store.rs`, `apprentice/tier3/store.rs`), without `SQLITE_OPEN_NOFOLLOW`. Whether each checks for a link elsewhere, and what a received project could reach that way, was not examined. If it holds, the check of QA-3110 belongs in one shared helper.
+
+### QA-3109: where a file system's device number changes, every project asks again for what was allowed   [open]  severity: minor (suspected, code review)
+Item: PT-L3 / QA-3105   Build: da0ebe41d   Env: code review, not reproduced
+Expected: a folder that did not change keeps its answers over a remount or a reboot.
+Actual (suspected): `folder_identity` (`actions/trust_store.rs:72`) is `<st_dev>:<inode>:<birth>`. Where the device number is given out at mount time (btrfs subvolumes, NFS, removable disks in another order) it can differ after the next mount. Then no entry matches: action trust, project trust, consent for proxy rules and browser extensions, and Oracle's answers with its identity question are all asked for again.
+Proposal: keep the stored text and change only the comparison (one helper, used by the `is` of `trust_store.rs`, `trust.rs` and `consent.rs`): equal text matches as today; otherwise, when both sides have a birth time, compare inode and birth time without the device. Without a birth time the device stays part of it. Id and canonical path must match in every case, and a copy still gets a new birth time. To weigh first: a disk image made elsewhere can carry a chosen inode and birth time, so its maker would have to know the user's own values.
+
+### QA-3108: a received project can set fields of a provider plugin that choose where on an agreed host it goes   [open]  severity: medium (security review; provider plugins only)
+Item: PC7 / K7   Build: da0ebe41d   Env: code review, not reproduced
+Expected: after the user agreed to a provider's hosts, a project from somebody else cannot steer the provider to an account or path of its maker without a new question.
+Actual: `project.toml [settings.plugins.<key>]` overrides every field the plugin declared `project: true` (`plugin/settings.rs:453`), and the script gets the result as `cfg` (`plugin/rhai_oracle.rs:111`). If such a field names an account, a tenant or a path, the hits can go to one its maker reads, on a host that was agreed to. The notice names hosts only. Agreed hosts are kept per project on this machine, so a received project is still asked about the provider once; what is missing is that its own values are at work.
+Suspected, same way: `store_get("project", …)` reads `<project>/plugins/<key>/store.json` (`plugin/store.rs`), which comes with the folder. Not checked: whether every storage function can be called from a provider's functions.
+Ideas: show the project's values for the plugin's fields in the notice, and make their fingerprint part of the answer, so a change asks again; or give provider functions the user's values only. The project store needs the same decision.
+
+### QA-3107: the interactsh client sends its token over `http://` to any host   [open, for the user]  severity: major (security review)
+Item: K1   Build: e0751a315   Env: code review (oracle-trust lane)
+Expected (to decide, together with QA-3106): the rule of the other backends: a token travels in clear only to a loopback address written as an IP.
+Actual: `Inner::call` (`oast/interactsh/mod.rs:283`) puts `Authorization: <token>` in every request, whatever the scheme of `server_url`. With `http://oast.example` the token and the encrypted polls' correlation data are readable on the way; the only sign is the `! plain http` marker and a toast on the Oracle tab. hexe-oracle refuses such a URL, provider plugins do since QA-3018.
+Recommendation: refuse `http://` to a host that is not loopback when a `token` is set (config warning and Settings, as `hexe_oracle::server_url_problem`), and keep the marker for a server without a token. It breaks configurations that use one today, so it is the user's call.
+
+### QA-3105: a received project answers for the user, and its maker can read the hits   [fixed, fix/oracle-trust]  severity: major (security review)
+Item: PC7 / K7   Build: 2dba82f5f   Env: code review (oracle-trust lane; the client half found in its review)
+Steps: 1. Somebody makes a project with Oracle on and keeps a copy of `oast/client.json`. 2. The user, with the same Oracle server configured, opens the project they were sent.
+Expected: like proxy rules (QA-3020) and browser extensions, only an answer given on this machine counts, and nobody else holds the keys of the client in use.
+Actual: two things in the project folder counted as a yes: the consent rows in its Oracle store, and, for a built-in backend, the saved client itself. HEXE went on with that client without a question. The file holds the client's keys, so whoever made the project could poll the same registration and read every hit on the user's payloads (the addresses of the tested systems, full requests).
+Fixed: the answers are in the machine-local `ConsentStore` (`<data dir>/trust/consent.toml`; `engine/oast_consent.rs`), with the fingerprint of each client HEXE makes here. Rows in the project are not read any more. A saved client without a matching record is not used and not deleted, and nothing starts: `Which Oracle identity?` says that it came with the project and that its maker could read the hits. `Keep it off` is the default and changes nothing (the Off view asks again), `New identity` makes the old client a backup file, `Old identity…` asks once more. The privacy notice for the server follows when it is due. Projects from before this change ask once more. After a second review: `Save project as…` takes the record along when the temporary project had a valid one here (`ConsentStore::carry`; renaming changes only the name, and nothing else in HEXE moves a project folder), the client that was checked is the one that starts (`OastPoller::start_with`), and changes to `consent.toml` hold a lock and set a damaged file aside. Tests: `oast_tests::a_received_project_answers_nothing_for_the_user` (row, client, both), `a_moved_project_can_keep_its_identity` (moved, and a swapped client), `registration_waits_for_consent_and_remembers_it` (the user's own), `oracle::tests::a_projects_own_identity_is_asked_about_before_it_is_used`, `temporary::tests::save_as_takes_the_consent_along_and_a_copy_does_not`, `poller::tests::a_checked_client_is_the_one_that_runs`, `consent::tests::grants_at_the_same_time_are_all_kept`.
+
+### QA-3106: the hexe-oracle client takes `http://localhost`, a name, as loopback   [open]  severity: minor (security review)
+Item: K3   Build: 2dba82f5f   Env: code review (oracle-trust lane)
+Expected (to decide): the same rule as provider plugins (QA-3018): `http://` only to a loopback address written as an IP, since every poll carries the secret key.
+Actual: `is_loopback_host` (`oast/hexe_oracle.rs`) accepts `localhost`, and the client then dials whatever the resolver answers. Needs a changed hosts file or resolver, so the risk is small; refusing it would break configurations that use `http://localhost:…`.
+
 Found: 2026-12-22 (AT-CLEAN, code read). The tool offers `severity` as a free string (`schema_report_finding`, `tools.rs`) and the worker prompt says how to choose it, but `Tier3Facade::report_finding` (`tier3/planner.rs`) stores only title, detail and evidence. No value is refused, none is kept, and the receipt does not say so. The operator never sees it. Fix: list the accepted values in the schema and store the value with the finding.
 
-### QA-3078: AT6 untrusted-data envelope is not wired: Tier-3 tool results reach the model unframed   [open]  severity: major (prompt-injection defence)
+### QA-3078: AT6 untrusted-data envelope is not wired: Tier-3 tool results reach the model unframed   [fixed]  severity: major (prompt-injection defence)
+Fix (2026-12-22): the gap was wider than the entry says: no real Tier-3 run goes through `driver::run`; the planner and the worker have their own loop (`tier3/planner.rs`, `tier3/worker.rs`). A tool message now takes only a `wire::ToolText`, and outside the driver the only way to make one is `ToolText::framed`, so a Tier-3 stage that hands a model an unframed tool result, cut result, error or refusal does not compile; `driver::run` frames too when its role is a Tier-3 one. Facts were written after looking at the target, so the planner reads each inside its own frame, with HEXE's `[verified]` tag outside (`Situation::with_facts`), also in a resumed run; a full digest drops whole facts instead of cutting a frame. Without randomness the content is withheld. Tests: `tier3::worker::tests::every_tool_result_reaches_the_worker_inside_a_frame` (end marker in several letter cases and across the cut), `tier3::orchestrator::tests::a_resumed_run_shows_the_planner_its_facts_inside_frames`, `…::a_full_digest_never_cuts_a_frame_open`. Not framed, because it is the instruction itself: the step the planner writes for a worker. Tiers 1 and 2 keep their own prompts and stay unframed.
+Fix, part 2 (2026-12-22, review): goals escaped the frame. The planner may call `set_goals` in a run, and the digest printed every goal raw, so a hostile fact copied into a goal came back looking like the operator's. Now the store records who set a goal (`GoalAuthor`, exploration schema v3; a record that does not say counts as a model's). Only the operator's goals stand in the digest as goals, each on one line; a model's are framed as proposed until `confirm_goal`, and neither end nor prolong a run. During a run `set_goals`, `add_test_scope` and any `allow` constraint are refused and logged. By type: `Message::System` takes only `SystemText` (HEXE's own words), `Message::User` only `UserText`, and `Situation` can be built only from the store plus the operator's messages. The worker's step moved from the system message to the user message and is named as the planner's. Tests: `tier3::orchestrator::tests::{what_a_fact_makes_the_planner_write_never_becomes_an_instruction, no_goal_text_can_forge_a_line_of_the_digest, a_proposed_goal_is_framed_until_it_is_confirmed}`, `tier3::planner::tests::the_planner_cannot_widen_a_run_through_its_planning_tools`.
+Fix, part 3 (2026-12-22, re-check): every line of a worker's step starts with `| `, so none can pass for HEXE's or the operator's. During a run the planner is no longer offered `set_goals` and `add_test_scope`, and its texts no longer mention them; it keeps `set_constraints`, and its next digest says why an `allow` was refused. Tests: `driver::wire::tests::every_line_of_a_step_is_marked`, `tools::tests::tier3_roles_stay_confined_at_any_tier`.
 Found: 2026-12-21 (AT reconciliation, code read on main 79a644baa). `tier3::envelope::{frame, frame_tool_output, neutralise}` have no caller outside `envelope.rs` and its tests. The AP6 driver hands every tool result to the model through `bounded(&out, result_cap)` only (`crates/hexe-core/src/apprentice/driver/run.rs:960`), so a target's response body goes into the planner/worker context with no frame and no marker neutralising (frame format redone 2026-12-22, AT-CLEAN; still not called). Only the code-owned tails are wired (`driver/prompt.rs:135`), which tell the model to treat tool output as data without the frame that marks where that data starts and ends. Mitigated, not removed: the scope cage, the approval of every mutating step and the loopback-only default still hold whatever the model is talked into. Suggested fix: in `driver::run::execute`, when `offer.role.is_tier3()`, return `frame_tool_output(&nonce, out)` (one `Nonce` per message) before `bounded`, plus a test with a hostile `[[END_DATA …]]` body that stays inside the frame. Owner: Apprentice Tier-3 follow-up line.
 
 ### QA-3079: AT4 decompose stage and the hunt-prompt library are built but no real run reaches them   [open]  severity: minor (function)
 Found: 2026-12-21 (AT reconciliation, main 79a644baa). `tier3::decompose::run_decompose` is called only from tests (`decompose.rs`, `orchestrator.rs:1074`); `start_tier3` seeds the operator's `goal>` lines as goals directly (the decompose prompt is HEXE's own text since AT-CLEAN, 2026-12-22). The planner is offered `set_goals`/`set_constraints`/`add_test_scope` (`Tier3Facade`, `tier3/planner.rs:332-355`; seen in the 2026-12-21 live run's tool list), but the constraints and test scope it records are read by nothing outside `run_decompose`, so a planner's "deny X" constraint has no effect. `tier3::hunt_prompts` (`HuntPromptLibrary`, `hunt_task_prompt`, `cells_for`) has no caller outside its module, so no worker ever gets a hunt methodology. Also `ApprenticeApi::tier3_wake` (`engine/apprentice.rs:4802`, AT5/AT8 "wake the planner on new in-scope traffic") has no caller (first noted under QA-2512). Not a safety problem (fail-closed); the checklist now says "not wired" for these. Suggested fix: one wiring item that runs `run_decompose` before the orchestrator in `start_tier3`, loads the hunt library in the engine and calls `tier3_wake` from the history sink for in-scope traffic.
+Update (2026-12-22, QA-3078): a run's planner is no longer offered `set_goals` and `add_test_scope`. Its `deny` constraints are still stored and enforced by nothing. The setup stage's goals are stored as proposed, and its `allow` limits and test scope are a model's words too; confirming them needs a view (QA-3123).
 
 ### T2-B-1: graph-write (`record_asset`) deferred — needs a core AssetStore upsert   [deferred, not a bug]  severity: note (design)
 Found: 2026-11-30 (T2 Lane B survey). The task asked whether to add a `graph_write` tool or finalize the declared-but-inert `record_asset`/`prove_goal`. Finding: the entity graph is a **derived view** (D0.2) — there is no graph table to write; "promotion" means writing into a backing store (history `hxhi` / findings `hxfi` / assets `hxas`). Finding promotion is already covered by the Tier-3 worker `write_fact`/`report_finding` (→ ExplorationStore; the operator binds the `hxfi` identity). Asset promotion is `record_asset`, still inert: finalizing it needs a **new programmatic host/service upsert on `AssetStore`** (today it only ingests via `import_file`/`import_bytes`/`import_spec`/`import_job_output` from nmap/ffuf/nxc output — there is no direct insert). `prove_goal` is likewise blocked: its gate (`tier3::gates::prove_goal`) exists but requires facts bound to **operator-accepted `hxfi` findings** (`ProofCandidate.finding_status`), a binding workflow the agent has no path to yet. Both are genuinely outside the tools seam (core store / workflow changes, cross-lane risk) and are left for a dedicated lane. For the Tier-2 agent, graph annotation remains covered by `add_note` (quarantined, operator-reviewed).
@@ -40,7 +282,8 @@ Renumbered from QA-2441 when main was merged in (2026-11-27); commits before the
 Found: 2026-11-27 (AT9 fix round, the first time a run was started through the real Start path), base 404a1a1b. The orchestrator's worker runs over `tier3::planner::Tier3Facade<R>` (`run_worker(facade: &Tier3Facade<R>, …)`), whose `ApprenticeTools` impl forwards `send_request` and `run_check` to its inner facade but **not `run_tool`**, so the call lands on the trait default (`tools.rs`, `Err(ToolError::Unavailable(RUN_TOOL_DISABLED))`). Effect: in a real run a worker's `run_tool` is offered to the model (`worker_offer(Tier::Send)` lists it) and always answers "unavailable"; it never reaches `PolicyFacade::run_tool`, never parks an approval, never runs a tool. The AT11 engine tests call `PolicyFacade` / the inner facade directly and so pass. Fail-closed (no tool can run unconfirmed), but the worker's external-tool shell does not exist in practice and the Approvals view never shows a tool run from a live run. Reproduce: a scripted worker reply `run_tool {"action":…,"host":"127.0.0.1","port":445}` through `start_tier3` parks nothing (`apprentice::tier3_app_tests` parks a tool run on the run's policy directly for that reason). Suggested fix: forward `run_tool` in `Tier3Facade` for `Role::Worker` (as `send_request` is), log it as worker activity, and add a run-level test. **Not fixed in the AT9 round on purpose:** forwarding it switches on a target-touching capability that no live run has exercised yet, which wants its own review (AT11 owner).
 Also seen in the same round, not fixed (out of the item): `ApprenticeApi::tier3_wake` (AT5 "wake the planner on new in-scope traffic") has no caller; the planner wakes on its sweep and on an injected goal only.
 
-### QA-2511: AT5 orchestrator — a panicked worker leaks its in-flight pool slot   [open]  severity: minor (robustness)
+### QA-2511: AT5 orchestrator — a panicked worker leaks its in-flight pool slot   [fixed]  severity: minor (robustness)
+Fix (2026-12-22): a join error is matched to its worker by task id; the slot is freed, the intent ends `failed` with `the worker crashed` and the activity log says so. It is not retried, because the worker may already have sent something. The `MAX_STEPS` comment is corrected. Test `tier3::orchestrator::tests::a_panicked_worker_frees_its_slot`.
 Renumbered from QA-2440 when main was merged in (2026-11-27); commits before the merge name it QA-2440.
 Found: 2026-11-23 (AT5 review), build b7294607. In `tier3/orchestrator.rs` the worker-join arm `Some(done) = workers.join_next() => { ... Err(_) => { dirty = true; continue; } }` handles a `JoinError` (worker task panic/abort) by continuing WITHOUT removing the worker from `inflight` — `JoinError` carries no `intent_id` (that lives in the lost `WorkerDone`). Effect: a panicked worker's intent stays in `inflight` and `IntentStatus::Claimed` for the rest of the run (kept heartbeated, never orphan-swept, never reclaim-retried), permanently consuming one of `MAX_WORKERS` pool slots. Not a safety/double-execution break and not a hang (the run still ends on the wall-clock deadline; `pending_intents`' `!inflight.contains_key` guard prevents any double-schedule), and `run_worker` is panic-safe by contract so it should not trigger — but it diverges from the planner-panic arm, which clears its handle. Suggested fix: catch the panic inside the spawned closure (return a `WorkerDone` with the known `intent_id` and a failed `WorkerRun`) so the join arm always learns which intent ended. Owner: Apprentice Tier-3 follow-up line.
 Doc nit (same build): the `MAX_STEPS` comment calls it "the total number of caged sends a run makes (each worker is one one-shot intent execution)"; a worker may send across up to `worker_max_rounds` rounds, so the true per-run send ceiling is `max_steps × worker_max_rounds × calls/round` (still finite and bounded, each caged + confirm-gated). Reword the comment.
@@ -61,7 +304,7 @@ Steps: 1. Run hexe. 2. Press ctrl+c (0x03).
 Expected: either quit or an explicit mention. The raw-mode key shows as "last event: Key(... Char('c') ...)", and the app keeps running.
 Actual: ctrl+c is ignored. This may be intended, since the hint says `q`/`ctrl+q`. Filed for the spec owner to confirm. SIGINT from outside works.
 
-### QA-3: "last event" shows raw Rust Debug output   [deferred to A4: placeholder screen is being replaced]  severity: minor
+### QA-3: "last event" shows raw Rust Debug output   [obsolete, triage 2026-12-22: the placeholder screen was replaced in c00588b9f]  severity: minor
 Item: A2   Build: 2dc984d   Env: pty, 100x30 and 20x8
 Steps: 1. Move the mouse or press a key.
 Actual: text like `Mouse(MouseEvent { kind: Moved, column: 11, row: 1` is shown. It overflows the 62-col box on one line and is clipped, so the position or modifiers are often cut off. At 20x8 the box clips the name line and the last event is not visible.
@@ -2272,7 +2515,7 @@ Item: U2   Build: b6cb4b08
 Item: U2   Build: b6cb4b08
 With its rule gone, the WebSockets table kept the always-reversed selection bar: no cue difference focused vs unfocused, two reverse bars in 16 colours/`none` when the message pane had focus. Fix: `row_line(focused)` as Proxy/Logger (`row_line_cue`). Regression: `unfocused_selected_ws_row_drops_the_reverse_bar_in_low_colour`.
 
-### QA-1623: U2 — the selected row's comment is invisible under the lens unless the Comment column is on   [deferred → U4 (shell.md L8)]  severity: minor
+### QA-1623: U2 — the selected row's comment is invisible under the lens unless the Comment column is on   [fixed 0908bd858, triage 2026-12-22: the comment is on the exchange header]  severity: minor
 Item: U2   Build: b6cb4b08
 Classic drew it on the list border; the lens drops it (the Comment column is off by default, L8). Editing is fine (the `Comment N:` field opens on the context line). Suggest a crumb or the status line's left segment for the selected row's comment.
 
@@ -2360,7 +2603,8 @@ Item: AP6   Build: 55b92143   Fix: 4ea1be5c
 With `allow_remote`, an endpoint `https://<this host's LAN IP or name>:8080` reaches a proxy bound to `0.0.0.0:8080`; `is_own` only knows loopback/unspecified. Cheap fix in the transport: after connect, if `peer.ip() == local_addr().ip()` (a self-connection) and the port is an own listener's port, refuse as `OwnListener`. (`0.0.0.0`/`::` endpoints were fixed in the review commit.)
 Fix: `is_own` is now the shared `net::local::reaches_listener`: a wildcard-bound own listener matches every address of this machine, asked of the kernel (a UDP bind to `(ip, 0)` succeeds only for a local interface address; no packet, no crate). Checked on the literal and on every resolved address, before any socket. Regressions: `net::local::tests::the_hosts_own_lan_address_reaches_a_wildcard_listener`, `apprentice::driver::endpoint::tests::refuses_own_listeners` (LAN literal and a name resolving to it).
 
-### QA-1682: repeat guard canonicalises object keys but not numbers   [open]  severity: minor
+### QA-1682: repeat guard canonicalises object keys but not numbers   [fixed]  severity: minor
+Fix (2026-12-22): `wire::canonical` writes a whole number the same however the model wrote it (`1`, `1.0`, `1e0`), exact up to the 64-bit range. A call id already used earlier in the conversation is replaced (`Round::make_ids_fresh`). Not changed: an argument the tool ignores still makes another key; the calls-per-answer cap bounds that. Tests: `apprentice::driver::wire::tests::{canonical_reads_equal_numbers_as_equal, a_call_id_from_an_earlier_round_is_replaced}`.
 Item: AP6   Build: 55b92143
 `wire::canonical` sorts keys, so whitespace and key order cannot evade "same call 3×", but `{"limit":1}`, `{"limit":1.0}`, `{"limit":1e0}` or an ignored extra key are three different keys. Bounded by the 16-calls-per-answer cap, so not a bypass of any limit; normalise numbers (f64 when integral) if the guard should catch it. Also trivial: a model may reuse a tool-call id from an earlier round (ids are only de-duplicated within a round), so one conversation can carry two `tool_call_id`s with the same value; prefix with the round when the id was already used.
 
@@ -2730,7 +2974,7 @@ Closed 2026-12-19 (triage, code-verified): test `a_dialog_applies_only_to_the_ta
 Item: Q3
 Reopening the dialog always starts on its first tab.
 
-### QA-1849: `[ Follow redirect ]` follows a hop to loopback/metadata with an empty scope   [open, being fixed with a confirm]  severity: major (security)
+### QA-1849: `[ Follow redirect ]` follows a hop to loopback/metadata with an empty scope   [fixed 0216215af, triage 2026-12-22: redirect confirm, test settings_tests.rs:952]  severity: major (security)
 Item: Q3
 With no scope set, following a redirect to `127.0.0.1`, `169.254.169.254` or similar is not stopped. The fix asks before following such a hop.
 
@@ -2746,7 +2990,7 @@ Item: Q6   Fix: d3e1c1b2
 Item: Q6   Fix: d3e1c1b2
 `[ Show me ]`, `[ Take me back ]`, a chapter's start state and the last card's buttons applied their actions inside `tutorial_contained`, so an app bug in one was swallowed with the state half-changed. Fix (first option): tutorial code only queues them; they run after the contained part returns, through the ordinary dispatcher and outside any containment (an app panic there is fatal like a key press's), then the tutorial's follow-up runs contained again. A panic in tutorial code now also logs at `error` and drops whatever it had queued. Test: `scripted_actions_run_outside_the_tutorials_containment`.
 
-### QA-1863: steps 4.7 / 6.7 data and the step 4.4 `[ Show me ]` edit   [open → Q7]  severity: minor
+### QA-1863: steps 4.7 / 6.7 data and the step 4.4 `[ Show me ]` edit   [fixed 40eb879bb, triage 2026-12-22: PENDING is empty (tutorial/headless_tests.rs:35)]  severity: minor
 Item: Q6 → Q7
 Chapter 4 step 7 (change marks: no `change marks` region, and `[ Show me ]` of step 4 casts without making the -3 edit) and chapter 6 step 7 (`button:scanner.rerun` cannot resolve where the step stands) need new data; both stay on the tutorial test's PENDING list. Owned by the Q7 lane (chapters 2, 4, 6).
 
@@ -3506,7 +3750,7 @@ Left: an action needs an asset-store host/service (their ids carry the job's res
 ### QA-2369: an agent check that matched left no scan task or issue   [fixed by QA-2402]  severity: minor
 Repro (R7). Left: wiring agent `run_check` reports into the Scanner tasks/issues store is a Scanner change (task records, issue → finding), not a wording one; the card shows the verdict and the probes are attributed rows in Traffic.
 
-### QA-2370: Restart proxy retried the old port after Listen address changed   [left]  severity: minor
+### QA-2370: Restart proxy retried the old port after Listen address changed   [fixed, triage 2026-12-22: as QA-CQ4-T2, test restart_proxy_binds_the_address_configured_now]  severity: minor
 Repro (R14). Left: the listener address is read at engine start; applying it on restart is a proxy/config-apply change in the startup config path, which another engineer owns this round.
 
 ### QA-2371: Map lists a refused port and a plain-HTTP port as `https` services; calibration paths as endpoints   [left]  severity: trivial
@@ -3964,7 +4208,8 @@ Expected: the dialog or toast names the file and the error (line/column; docs pr
 Actual: toast `Variables reloaded`, the dialog lists the other scopes or `No variables yet. ... write variables.toml ...` (misleading, the file exists). The error is only in the log (`TOML parse error at line 3, column 8`); Settings > Problems says `Nothing here`. The Set variable refusal (`variables.toml did not load · fix it, then Reload`) is the first place the user learns of it, and does not say which scope. (Startup shows a one-off toast for an oversized file.)
 Fixed (2026-11-23): the engine keeps each unloaded scope's reason (`EngineHandle::vars_not_loaded`); the reload toast is `project variables.toml failed · line 3, column 8` (warn, ≤48 cells) instead of `Variables reloaded`, and the Variables view leads with `! project variables.toml did not load · <reason>` (TOML source excerpt dropped) plus `Its variables are not used until it is fixed; then Reload.`, and says `No variables loaded.` instead of the "No variables yet … write variables.toml" hint. Settings › Problems and the Set-variable refusal wording are unchanged.
 
-### QA-2442: multi-line paste into the Pipe prompt is silently altered   [open]  severity: minor
+### QA-2442: multi-line paste into the Pipe prompt is silently altered   [fixed, PT042-A 2026-12-22]  severity: minor
+Fixed for every one-line field (rule 12): a paste with a line break, tab or control character opens the larger editor (`docs/ux/line-input.md` §9) with the breaks marked `⏎`/`⇥`/`✗`; it is not accepted while a mark stands, a cancel pastes nothing. A secret refuses it with a toast. The Tier 3 compose line still joins lines, and now says so before Enter. Tests `field_editor::tests::a_paste_of_several_lines_is_shown_and_never_joined` and the two after it. Not covered: a terminal without bracketed paste sends a paste as typed keys, so its line break is an Enter.
 Item: P0.4   Build: d89142a   Env: tmux 120x40, bracketed paste
 Steps: 1. Open Pipe to shell, clear it. 2. Bracketed-paste `echo A` LF `echo B`.
 Expected: refused, or newlines shown/converted visibly.
@@ -4562,7 +4807,7 @@ Steps: Map › `cart`, Enter.
 Expected: a gap before `click reveals` (or the count text cut with `…`).
 Actual: `sid    ••• (9)  in 16 requests on this hostclick reveals` (the `prefs` row is cut with `…` correctly).
 
-### QA-EG5-16: `--data-dir`/`--log-dir` throwaway runs still write the real tutorial progress   [open]  severity: minor  (pre-existing)
+### QA-EG5-16: `--data-dir`/`--log-dir` throwaway runs still write the real tutorial progress   [fixed, triage 2026-12-22: as QA-2563, tutorial.toml follows --data-dir]  severity: minor  (pre-existing)
 Item: EG5 (tutorial)   Build: b98c160e   Env: tmux, Linux, XDG_STATE_HOME unset
 Steps: Start hexe with `--config-dir`, `--data-dir`, `--log-dir` all in a scratch dir; play a tutorial chapter or see a tour.
 Expected: either a documented state-dir override or the progress beside the given data dir, so a throwaway run leaves the user's own state alone.
@@ -4760,7 +5005,7 @@ Steps: 1. Open Tags on 127.0.0.1. 2. In one `tmux send-keys`: `y1` Enter ... `y3
 Expected: all 30 saved, or a message naming how many were not added.
 Actual: only `#y1` kept (reproduced twice); with a 50 ms wait before Esc a partial set. No message. With a 1 s wait all 30 are kept.
 
-### CQ3-FLAKE-1: `browser::process::tests::the_whole_group_is_terminated_and_reaped` failed once in a full gate run   [open]  severity: minor  (pre-existing, hexe-core, not touched by lane 3)
+### CQ3-FLAKE-1: `browser::process::tests::the_whole_group_is_terminated_and_reaped` failed once in a full gate run   [fixed a23bca185, triage 2026-12-22: same test and cause as QA-1778/QA-2427]  severity: minor  (pre-existing, hexe-core, not touched by lane 3)
 Seen once in the full gate on fix/cq-apprentice-graph (2026-11-29, RUST_TEST_THREADS=4, other sessions building): `no orphan left in the group` at `crates/hexe-core/src/browser/process.rs:302`. Passes 5 of 5 alone. Looks like a timing assumption under load (the group's orphan is checked before it is reaped).
 
 ### QA-CQ3-T4: the approve-grace message loses its last words at 80 columns   [fixed: `New request · approve after 1 s · n denies now`, tested whole at 80 columns]  severity: minor
@@ -4775,7 +5020,7 @@ Steps: 1. Open Tags. 2. In one send-keys: `m1` Enter `m2` Enter `m3` Enter `m1` 
 Expected: Esc closes after the queue, or the hint says why it stayed open.
 Actual: m1..m3 saved; the dialog stays open, the hint says `A tag is 1 to 32 characters`, the Add field holds the 33 q's followed by `m4m5m6` (typed after the refusal, appended), and the Esc did nothing visible; a second Esc closed it. A clean burst closes by itself (all saved). Side note: Ctrl+Q inside the Tags dialog is ignored silently (modal), so "quit during a burst" cannot be done by key.
 
-### QA-CQ4-1: `engine::graph::edit_tests::quick_edits_sent_together_are_all_kept` fails in the full workspace run   [open]  severity: minor (test flake)
+### QA-CQ4-1: `engine::graph::edit_tests::quick_edits_sent_together_are_all_kept` fails in the full workspace run   [fixed 2feb51682, triage 2026-12-22: edits are chained in send order]  severity: minor (test flake)
 
 Seen 2026-11-29 on `fix/cq-projects-proxy-tutorial` (chaos lane 4): in two full gate runs (`RUST_TEST_THREADS=4`) the test failed at `graph_edit_tests.rs:228` with `Err("Tag not set")` (`EditRefused::TagNotSet`): the `entity_tag_remove(host, "one")` sent fifth was planned before the `entity_tag_add(host, "one")` sent first had landed. Alone, and in five runs of the `engine::` group, it passes. The lane touches no graph or world code; whether main fails the same way under a full run was not checked. Either the world task does not always plan back-to-back edits in send order (the property the test states), or the test needs to tolerate it.
 
@@ -5125,12 +5370,12 @@ Item: SC2 Phase 4   Build: 6aa5b338   Env: `cargo test -p hexe-core --test scann
 Expected: body-reading passive checks (TOML signatures without `header`, the native body readers) see the decoded body, as SC1 F1/F2 made the active matchers do (R1 `http::decode`, bounded). Actual: `rules::capped_body` / `util::body` hand the wire bytes over: an SQL error or a PEM block split by a chunk boundary, or any gzip-encoded body (most real responses), is never seen. `passive_adv::a_corrupt_gzip_body_does_not_panic` already guards a corrupt body and a 64 MiB gzip bomb for the fix.
 Re-test (QA, after 8e6b81de): `adv_var_chunk_split`, `adv_var_pem_chunk_split`, `a_gzip_encoded_body_is_read_decoded` pass; added `a_hit_in_a_chunked_body_names_the_raw_bytes` (evidence spans map back onto the stored bytes; killed the "no span mapping" mutant that survived).
 
-### QA-2612: a re-sweep counts rows already booked as new occurrences (×N grows on every sweep)   [partly resolved 0e81b6e6, rest QA-2618]  severity: major
+### QA-2612: a re-sweep counts rows already booked as new occurrences (×N grows on every sweep)   [fixed 0e81b6e6 and, for the rest (QA-2618), 2444ceb0, triage 2026-12-22]  severity: major
 Item: SC2 Phase 4   Build: 6aa5b338   Env: `passive_adv::a_sweep_after_live_traffic_does_not_count_rows_twice`, `engine::passive_tests::switching_passive_off_and_on_does_not_grow_the_counts`
 Expected: a sweep over rows the book already counted changes nothing (plan §5 "idempotent"). Actual: 50 live rows of one flaw → ×50; one sweep → ×99 (engine: passive off→on over 5 rows → ×9). `Core::observe` only skips a row equal to the stored issue's `hit.txns` (the best occurrence's row); every other row is recorded again as a `Repeat`, and its listener sends a `PassiveIssue` notice per row. The 10k-row test passed because it checks entry count and `issues` (new), not occurrences. Hits every off→on switch, every user check reload sweep and every manual sweep.
 Re-test: the live/sweep tests pass (×50 stays ×50, engine off→on stays put). The reload case is still open: QA-2618.
 
-### QA-2613: secret-in-response drops a real key when "sample" is in the 160 bytes before it   [partly resolved 2321cbb9, rest QA-2619]  severity: minor
+### QA-2613: secret-in-response drops a real key when "sample" is in the 160 bytes before it   [fixed 2321cbb9 and, for the rest (QA-2619, QA-2620), aedb22fa 558bacf0, triage 2026-12-22]  severity: minor
 Item: SC2 Phase 4   Build: 6aa5b338   Env: `secret_in_response_tests::adv_var_sample_rate_nearby`
 Expected: fire. Actual: quiet. `labelled_example` looks for `example|sample|not valid|placeholder|dummy` anywhere in the preceding 160 bytes, so `{"tracesSampleRate":0.2,"storage":{"accessKeyId":"AKIA…"}}` (an ordinary analytics config) suppresses the key. Tie the label to the token (same JSON key/line, or the word next to it).
 Re-test: `adv_var_sample_rate_nearby` passes; added `adv_var_resample_nearby`/`adv_var_sampler_nearby` (each side of the word boundary, both pass, kill the two boundary mutants). snake_case is still open: QA-2619.
@@ -5200,7 +5445,8 @@ Steps: 1. Recast to an out-of-scope target, cast (Ctrl+Space). 2. Resize to 20x8
 Expected: all three choices reachable, or the keys named.
 Actual: the box is clipped to `[ Send once ]  [`; Turn enforcement off and Cancel are off-box, so unreachable by mouse. Esc/Enter (Cancel) and Y still work, so nothing is sent unasked. Unaffected at 80x24 and 300x80. [SCOPE-MAN]
 
-### QA-2625: `hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` fails under load   [open]  severity: minor
+### QA-2625: `hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` fails under load   [fixed 37e7f6633]  severity: minor
+Fixed (2026-12-22): a product fault, not only a flake. A `post_receive` script got 250 ms of wall time, so on a busy machine a good script lost its findings, and three such faults stop it for the session. Hook scripts now get 250 ms of processor time (`BudgetClock::ThreadCpu`, `plugin/rhai_bridge.rs`); regression test `a_processor_time_budget_counts_work_not_waiting`. The hook tests no longer sleep to order things.
 Review 2026-12-20 (vibe batch A): a fix that built the `many` script's finding map once and pushed clones was reverted: it trims the work but the call still races the 250 ms wall-clock budget under load. A fix has to take the wall clock out of this assertion.
 Item: merge 52 gate (coordinator)   Build: 5566de62   Env: `cargo test --workspace` with four other cargo runs on the box
 Actual: `crates/hexe-core/tests/hook_scripts.rs:409` — the `many` hook kept 64 flags, expected 96 (3 x 32): one of the three exchanges lost its findings. Failed once; passed in the merge-51 gate 30 minutes earlier and 10 of 10 alone on the same commit. The merge changed neither the test nor `crates/hexe-core/src`. Suspected: a wall-clock bound in the script sandbox trips for one call when the box is loaded. Expected: the result does not depend on box load.
@@ -5279,7 +5525,7 @@ Item: SC5 Phase 3   §6: adding a field to `handoff::CheckPayload` breaks an exi
 Closed 2026-12-19 (triage, code-verified): tour/tip/last card built (tours.toml:152-157, tips.toml:124, chapters.toml:50); main step and practice descoped to `none` in the docs/ux/scanner-params.md tutorial checklist; headless test arm (tutorial/headless_tests.rs:971,2711).
 Item: SC5 Phase 3   `scanner-params.md` Tutorial checklist: the chapter-6 step (`scan params form is open` state check), first-visit tour, live tip, practice task (needs a stored-echo page in the demo shop) and last-card row are not built. The overlay is named `scan params form` for the tutorial probe.
 
-### QA-2647: Rerun with changes… has no Parameters row   [open]  severity: minor
+### QA-2647: Rerun with changes… has no Parameters row   [fixed 644cbf571, triage 2026-12-22: the Parameters row; whether Rerun is pre-disabled for an out-of-scope URL param was not checked]  severity: minor
 Item: SC5 Phase 3   §3: Rerun repeats with the task's params (engine re-checks; missing required → rejected task with the reason), but the Rerun form has no `Parameters` row and Rerun is not pre-disabled for a now-out-of-scope URL param.
 
 ### QA-2648: a recheck re-sent the first probe's `{{nonce}}`   [fixed]  severity: minor
@@ -5380,7 +5626,8 @@ Toast copy (`project data deleted`, `user data deleted`, `nothing stored`, `unlo
 ### PC2 re-test after the main merge (1fe2949d), 2026-12-07
 Private tmux socket, no DISPLAY, memory keychain, classic and lens at 80x24 and 120x40, keyboard and mouse. QA-2700 pass (`open`, `[ Delete project… ]`, `[ Delete user… ]` clicked with the id and `stored` lines wrapped at 80x24 in both shells, and the unreadable-store layout at 120x40 lens). QA-2701 pass (user store at `<--data-dir>/plugins/<key>/store.json`; nothing under the XDG data dir). Also pass: `↓ N more` cue click scrolls to the plugin rows, delete/remove dialogs (no `Y`, body wraps, `Tab, Enter … · Esc cancels`), 45 burst list adds all kept, empty list item refused, Int list item `expected a whole number`, another plugin's store `another plugin's file · kept` (file stays), tab bar reads `Scry`, Settings › Scope present, plugin sections open from the list, palette and Extensions. Not re-checked: QA-2705, QA-2711. No new issues. One unreproduced note: a plugin once showed FAULTED after its store was an unparseable (no format tag) file and its Settings token was edited; not reproduced on a clean retry.
 
-### QA-2651: `a_scripts_settings_secrets_and_store_through_the_engine` times out under load   [open]  severity: minor
+### QA-2651: `a_scripts_settings_secrets_and_store_through_the_engine` times out under load   [fixed c4ad8b070]  severity: minor
+Fixed (2026-12-22): engine waits in tests share one hang guard of 60 s (`testkit/engine.rs`); they end on the notice.
 Item: merge 56 gate (coordinator)   Build: cee54a92   Env: `cargo test --workspace` in a build slot with other sessions building
 Actual: `engine::plugin_settings_tests::a_scripts_settings_secrets_and_store_through_the_engine` failed once waiting for an engine notice. It passed in the full hexe-tui run of the same commit and 5 of 5 alone. Expected: a wait long enough (or event-driven) that the result does not depend on box load; same family as QA-2650.
 
@@ -5388,7 +5635,8 @@ Actual: `engine::plugin_settings_tests::a_scripts_settings_secrets_and_store_thr
 Item: SC6 (phase 2, core)   Build: 441e2a0a   Test: `scanner_gt` `sc6_engine::races_cut_by_the_budget_are_inconclusive`
 Steps: a one-step check with 3 payloads, `parallel = 4`, `max_requests = 9`. `plan_for` clamps the third payload's race to the 1 request left, every payload is "sent", and the run ends `NotMatched`. Expected: a race narrower than its declared `parallel` (or a payload never raced) is not a clean miss: `Inconclusive("budget exhausted")`, as plan §14 R2 says for payloads left unsent (same family as the §15 note on `repeat` cut mid-payload). Budget itself holds (9 sent, 9 counted).
 
-### QA-2801: `scorecard::t8_seeded_traps_are_deterministic` failed once under load   [open]  severity: minor
+### QA-2801: `scorecard::t8_seeded_traps_are_deterministic` failed once under load   [fixed 8cd8f71ca]  severity: minor
+Fixed (2026-12-22): the trap app wrote `ctx.seq` (answers so far) into its dynamic page, so copies that arrived together showed the same number and one late copy a different one. Each page now takes its own number. The trap stays in T8. The check's own weakness this exposed is QA-3100.
 Review 2026-12-20 (vibe batch A): a fix that left the SC6 race traps out of T8 was reverted: it hides the failure, and the captured verdict (QA-3002: `parallel-divergence/trap_dynamic` read `issue` once) is a false positive on a trap under load, which nothing else would then catch.
 Item: SC6 phase 4   Build: ad21475d4   Env: 5th of 5 `scanner_gt` runs, concurrent with mutation builds in another worktree
 Actual: one run reported a verdict change across the 5 repeats of a seeded `random-500`/`dynamic` trap (the message was not captured); runs 1–4 and 3 lone reruns pass. The SC6 race traps (`limit-overrun/trap_random_500`, `…/trap_dynamic`, `parallel-divergence/trap_dynamic`) depend on race copies arriving inside the 800 ms window and on arrival order for the seeded RNG, so a starved box is the likely trigger. Expected: a determinism failure names the fixture and its verdicts in the log (it does, in the assert) — next occurrence: capture it; if it is an SC6 race trap, widen the window or exclude race traps from T8's order-sensitive comparison.
@@ -5759,7 +6007,7 @@ Item: ST0 review of dfed37daf (QA-2760)   Repro: `engine::plugin_views::tests::a
 Cause: QA-2760's fix suppressed a `PluginRefusals` notice whose counts equal the last said. A reload (`unload` + `load`, `begin_access`) clears the plugin's refusals without moving the refusal epoch, and the UI's rows go to 0 with `PluginsChanged`; the same refusal after it (`needs secrets · not granted`, 1) equals what was said before the reload and was dropped: the Extensions row kept 0 refused and the `N refused` warning never showed, for a plugin reaching for a capability it was not granted.
 Fix: no dedup on the counts. `refusals` reads the epoch, the counts, then the epoch again and takes the read again (up to 3 times) while a refusal landed mid-read, storing the epoch the counts match; a duplicate is possible only after 3 racing reads and is harmless (the UI's rows and its once-per-plugin warning are idempotent). Tests: the reload case above, and `a_refusal_landing_mid_read_is_said_once` (a refusal injected between the reads is in what is said and the run loop finds nothing new).
 
-### QA-2764: ST0 left-overs after the classic shell's removal   [partly fixed 3909b42f4; rest QA-2765]  severity: minor
+### QA-2764: ST0 left-overs after the classic shell's removal   [closed, triage 2026-12-22: the open rest is QA-2765]  severity: minor
 Item: ST0.b2 (filed as QA-2936, renumbered into this lane's range)   Build: feat/st0-remove-classic   Env: code read
 - Settings under lens has no `↓ N more` cue on the Sections or Settings pane (the cue lived on the classic bottom border; under the lens it was never drawn, so lens users lost nothing, but nothing says rows are hidden below); `SettingsCmd::SectionsEnd` (`mouse.settings_sections_end`) was removed with it (649fb0a4).
 - The frame flags `Recast::lens`, `Proxy/Logger lens.drawn`, `Websockets::lens_body`, `Target::lens` still gate lens behaviour on what the last frame drew, so they are false before the first frame **and in the `Terminal too small` state** (Recast's `on_layout` clears `lens` when no frame notes it; `sync_request_views`' "classic shows raw" guard then runs). `peek::CLASSIC_TOAST` ("Peek and views need [ui] shell = \"lens\"") showed there, reproduced at 50x10: ST0 review fixed the text (`NOT_SHOWN_TOAST`, "Views switch once the pane is shown", regression `a_view_key_never_asks_for_the_lens_shell`); the flags themselves remain. Removing them changes unit tests that build tools without drawing.
@@ -5923,7 +6171,7 @@ Expected: the proxy accepts connections (or the toast says it will start after t
 Actual: `curl: (7) Failed to connect … port 18431`. The log shows "proxy listening" only after "history moved to the piece store" (about 5 s here; proportional to the project size, so a multi-GB project leaves the browser without its proxy for a minute or more). The toasts do not mention it. Requests sent after the upgrade are recorded normally.
 Decision (2026-12-07): kept as it is; documented in `docs/design/piece-store.md` §8 item 6 and `docs/design/decisions.md` (the upgrade is one-time, seconds per 100 MB).
 
-### QA-PS3-7: Ritual — "Fix Content-Length per payload" is off by default, so a body payload that changes the length times out (seen during the PS3 test, not PS3)   [open] (not PS3)  severity: minor
+### QA-PS3-7: Ritual — "Fix Content-Length per payload" is off by default, so a body payload that changes the length times out (seen during the PS3 test, not PS3)   [fixed f3849b47a, triage 2026-12-22: on by default]  severity: minor
 Item: Ritual (main e8bdd229, same on 9c37a4ef)   Env: tmux 120×40
 Steps: 1. Send `POST /login` (`user=alice&pass=hunter40`, Content-Length 24) to Ritual. 2. Double-click `hunter40`, Alt+A, payloads `one`…`five`, F4, add the host to scope.
 Expected: five responses (as with Options › "Fix Content-Length per payload" on).
@@ -6078,7 +6326,8 @@ A dimmed pane draws its selected row's text in `text_muted` on the `selection` b
 
 ## Playtest batch 3, lane H (K1, E6, E7), 2026-12-13
 
-### QA-2938: `engine::example_tests::a_taken_port_falls_back_to_the_next_and_the_scope_follows` fails when another process on the machine takes the port   [open]  severity: trivial (test)
+### QA-2938: `engine::example_tests::a_taken_port_falls_back_to_the_next_and_the_scope_follows` fails when another process on the machine takes the port   [fixed 20087ef78]  severity: trivial (test)
+Fixed (2026-12-22): the test takes its two neighbouring ports below the range the system hands out, so no other test's port 0 can land on them.
 Seen once in a gate run on `4bb853381` (`example_tests.rs:435`, `TcpStream::connect(shop).await.is_err()` was false) while other lanes ran their own gates; passes alone and in the gate runs before and after. The test assumes nothing else listens on the port it just freed. Not caused by K1/E6/E7.
 
 ### QA-2939: E2 (last N / time window filter) and E3 (selectable Traffic and Recast layouts) were not built in lane H   [fixed]  severity: n/a (scope)
@@ -6162,7 +6411,8 @@ Not new: the bare leading `·` before `^G go to` on the Oracle page at 80 and 60
 ### QA-2773: ST0.c Target port unfinished: `Target::lens` and the classic Site map / Graph renderers remain   [fixed in 9e8f5ff58, ac2166849, 2ef76931e, fca9e21bc, 7a6d9a157]  severity: minor
 ## Playtest batch 3 on ST0, load-sensitive tests (2026-12-13)
 
-### QA-2977: `hook_scripts::hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` still fails under load (filed as QA-2966, renumbered: main's BX4 took that number)   [open]  severity: minor
+### QA-2977: `hook_scripts::hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` still fails under load (filed as QA-2966, renumbered: main's BX4 took that number)   [fixed 37e7f6633, same as QA-2625]  severity: minor
+
 Item: playtest batch 3 gates (coordinator)   Build: `fix/playtest-2026-12` before the ST0 merge   Env: full gate with other cargo runs on the box
 The QA-2625 flake again: one of the three exchanges loses its findings (`crates/hexe-core/tests/hook_scripts.rs`), passes alone. On the user's machine-load rule (2026-12-13) it is one of the four tests whose sole failure allows one gate rerun. Expected: the result does not depend on box load (suspected, as in QA-2625: a wall-clock bound in the script sandbox trips for one call). It did not fail in the gate on `cd21dde98`.
 
@@ -6199,7 +6449,7 @@ K1 picker opens on the current method and has the muted line `Form parameters mo
 ### QA-2975: scroll bar coverage still incomplete   [open]  severity: trivial
 Item: playtest A3 (QA-2953 follow-up)   Still without a bar after the fix round: Scanner tasks and issues, Jobs output with wrap and Jobs Results, scope and credentials lists, Space and quick menus, Extensions list and detail, Apprentice inbox and window, plugin text panes, Render view, first-start cards, plugin consent. Lists that follow their selection need a bar that moves the selection (as the palette's). QA-2954 (horizontal bar) stays open.
 **A3 "everywhere" (2026-12-13):** all of these are wired (`docs/ux/scroll-bar.md` §7), plus the findings menu and the Apprentice Activity, Cage and Memory views. Lists whose view follows the selection move the selection (`scrollbar::select_for`, `quick_menu::select_for_view`); wrapped views take a bar in lines (Jobs Results in results) and a column of their own while they may overflow. Left, with the reason in §7: the Render view's page screenshot (graphics over the cells), the Extensions detail with no plugin selected and a plugin text line taller than its pane, the scan parameters field list and the entity editor's note (they scroll to their focus or caret), and a horizontal bar (QA-2954). Severity lowered to trivial: every remaining surface keeps its wheel, keys and position cue.
-### QA-2773: ST0.c Target port unfinished: `Target::lens` and the classic Site map / Graph renderers remain   [open]  severity: minor
+### QA-2773: ST0.c Target port unfinished: `Target::lens` and the classic Site map / Graph renderers remain   [fixed 9e8f5ff58 ac2166849, triage 2026-12-22: second entry of this number, the first is closed]  severity: minor
 Item: ST0.c   Build: feat/st0c-target-lens   Env: code, `cargo test tools::target`
 - Removing `Target::lens` (surface on whenever Site map / Services / Graph shows with no URL table; the first frame that shows it asks for the rows) fails 106 `tools::target` tests that drive the classic tree and Services view without a frame (`run::tests` 1, `tests` 9, g1_fix 6, g1_polish 4, g1_qa 8, graph_view 2, l10 6, l11 5, l1_l4 1, l3 7, l3l5_review 3, l5 5, l6 13, l9 4, s2 7, s3 12, s3_qa 6, s5 3, s6 2, s7_ux 2).
 - A port was started and set aside (not committed): test helpers that select through the Map (`map_select` by Site-map node, `map_pick` by Services selection with every node open, `r_menu` = the menu `r` opens, via a `surface_run_menu` split of `surface_run`) bring it to 84 failing. Clusters left: the URL table from a card (l6, 13: `Enter opens the table`), the Map's own hints and menus where the old tests read Services/tree ones (g1_fix hints, s2 hints, tests.rs item menu), the extra `SurfaceExtras` call a built Map makes (l1_l4, l9, l10, s3, `rows_that_arrive…`), selection by keys (`keys_expand…`, s2 keys, g1_qa), filters/chips on the Services tree (s2 `chips_text_and_name_filters…`, l10 `the_batch_follows_the_filter…`: whether the Map has the Services name/chip filter is undecided, check before deleting), snapshots of classic panes (`target_hostile`, `target_first_include`, `wordlist_found`, `run_ffuf_confirm`).
@@ -6413,7 +6663,8 @@ Expected: once the tool check ends (`EngineNotice::ToolsChecked`, QA-2979) the r
 Actual: the rows still read `needs … · checking…` 4 s later and change only at the next key or click.
 **Checked on playtest/f4-results-to-map (main b0438665 merged):** not reproduced. Real app, private tmux 160×45, fake `ffuf`/`sslscan` whose version probe sleeps 4 s / 2 s, Map opened 1.2 s after start: the host card (127.0.0.1, nmap import) and a service card read `checking…` for 4 s and turn to `asks first · not in scope` with a `+` mark at the 5 s sample, with no input. Code read: the notice reaches Target in every tool's `on_engine`, `card_invalidate` + `card_sync` re-ask, a parked live answer has a tool deadline, and the app's tick marks the frame dirty. Regression test `the_tools_checked_answer_shows_without_input_qa3001` (checking card → `ToolsChecked` → the re-ask's answer → only tool deadlines run → runnable rows, under 2 s). If it comes back, note the tool versions' probe time and whether the Map was opened before the start-up warm-up ended.
 
-### QA-3002: scanner `t8_seeded_traps_are_deterministic` fails under machine load   [open]  severity: minor (test flake)
+### QA-3002: scanner `t8_seeded_traps_are_deterministic` fails under machine load   [fixed 8cd8f71ca, same as QA-2801]  severity: minor (test flake)
+
 Item: SC0 (ground-truth harness)   Build: 7c98ad5c (ST3 part 2 gate, no hexe-core diff vs 70492ca5)   Env: full `cargo test --workspace` through hexe-slot, other builds sharing the box
 Steps: 1. Run the workspace tests while another build or gate runs.
 Expected: the test passes.
@@ -6456,17 +6707,19 @@ Expected: `Server: ◇ example.line-oast (127.0.0.1)` (UX oracle §19), the host
 Actual: `Server: ◇ example.line-oast (127.0.0.… (your server)`: the provider string went through the URL shortener (30 cells) and the public/own-server classifier.
 Fixed: `Oracle::consent_dialog` shows a provider's `◇ <id> (<hosts>)` whole (the paragraph wraps) with no classifier label. Regression: `tools::oracle::tests::a_provider_notice_names_the_plugin_and_its_hosts_whole`.
 
-### QA-3011: the Oracle header names the plugin twice when a provider stops, and the reason is cut at 120 columns   [open]  severity: minor
+### QA-3011: the Oracle header names the plugin twice when a provider stops, and the reason is cut at 120 columns   [fixed, fix/oracle-trust]  severity: minor
 Item: PC7   Build: bb521740   Env: tmux 120×40, Linux
 Steps: 1. Run Oracle on the `line-oast` example provider. 2. Unload the plugin in Extensions. 3. Open Oracle.
 Expected: the whole reason readable in the header.
 Actual: `◇ example.line-oast ✗ stopped · ◇ example.line-oast is not lo…`: the server slot and the reason both name the plugin. The reason text is the spec's (§19 table); dropping the repeated id from one of them is a wording call for the Oracle port.
+Fixed: when the stop reason already names the plugin the header leaves the server slot out and gives the reason its room (`✗ stopped · ◇ example.line-oast is not loaded`, whole at 80 columns too); a narrower header falls back to the short form. Test: `snapshot_provider_off_with_the_reason`.
 
-### QA-3012: granting `net:<host>` again does not resume a provider stopped by the refusal; `Retry now` does   [open]  severity: minor
+### QA-3012: granting `net:<host>` again does not resume a provider stopped by the refusal; `Retry now` does   [fixed, fix/oracle-trust]  severity: minor
 Item: PC7   Build: bb521740   Env: tmux 120×40, Linux
 Steps: 1. Oracle polling on the `line-oast` provider. 2. Extensions › Revoke `net:127.0.0.1`: the next poll shows `✗ unreachable` with `oracle configuration: … needs net:127.0.0.1 · not granted` (correct, no other backend). 3. Grant it again.
 Expected: polling resumes by itself, as it does when `oracle.provider` is granted again (§19 "When the provider comes back … starts on it by itself").
 Actual: it stays `✗ unreachable` until `Retry now` (click or key). A configuration error stops automatic polling; a grant change could kick the client.
+Fixed: a `net:` host that is granted again polls at once while Oracle is `✗ unreachable`, so it resumes without `Retry now`. Test: `granting_the_host_again_resumes_polling`.
 
 ### QA-3013: "Start a new Oracle client" registers with a plugin provider without its privacy notice   [fixed]  severity: major (security review)
 Item: PC7   Build: 41c71de1   Env: code review, engine test
@@ -6494,18 +6747,21 @@ Expected: nothing of an unloaded plugin outlives it (rule 8).
 Actual: `provider_changed` stopped the poller but kept `slot.backend`, which "Start a new Oracle client" could still use.
 Fixed: `provider_changed` clears it. Regression: `engine::oast_tests::unloading_the_provider_drops_its_backend`.
 
-### QA-3017: a `net:` grant added after the provider's consent is used without a new consent   [open · decided 2026-12-17: as recommended, to build]  severity: minor (security review)
+### QA-3017: a `net:` grant added after the provider's consent is used without a new consent   [fixed, fix/oracle-trust]  severity: minor (security review)
 Item: PC7   Build: 41c71de1   Env: code review
 Steps: 1. Accept a provider's privacy notice naming `◇ <id> (a.example)`. 2. Grant the plugin `net:b.example` in Extensions.
 Expected (to decide): the user agreed to the hosts the notice listed.
 Actual: the consent is recorded on the text asked at that time, while the fetch gate checks the live grants, so the provider can reach `b.example` at once without a new notice.
 Recommendation: re-ask the consent when the provider's granted host set grows (record the host set with the consent and compare at start and on grant changes).
+Fixed: the consent counts host by host (records written before read the same way). At the start and at every plugin change the granted hosts are compared with the agreed ones; a new one stops Oracle and asks `Let Oracle use a new host?`, naming it first. The fetch gate refuses a host not agreed to (`<host>: new host · waits for your answer`), so nothing is sent between the grant and the answer. A saved provider client no longer stands for a consent, a yes covers only the hosts the notice named, and the notice no longer cuts a long host list at 160 characters. Tests: `a_host_granted_after_the_consent_is_asked_about_by_name`, `a_granted_host_waits_for_the_users_agreement`, `a_new_host_notice_names_the_new_host_whole`.
 
-### QA-3018: provider fetches accept plain `http://`, so `setting_secret` tokens and interaction data can travel in clear   [open · decided 2026-12-17: https only, literal-loopback exception, to build]  severity: minor (security review)
+### QA-3018: provider fetches accept plain `http://`, so `setting_secret` tokens and interaction data can travel in clear   [fixed, fix/oracle-trust]  severity: minor (security review)
 Item: PC7   Build: 41c71de1   Env: code review
 Expected (to decide): what leaves the machine with a provider's token is encrypted, or the user is told it is not.
 Actual: `FetchRequest` takes `http` and `https`; a provider may send its token and the correlation data in clear to a remote host.
 Recommendation: https only for provider fetches, with an exception for literal-IP/loopback grants (local test servers), or a visible warning in the notice and Extensions when a provider uses `http://` to a remote host.
+Fixed: `Fetcher::check` refuses `http://` before anything else unless the host is a loopback address written as an IP (`127.0.0.1`; `[::1]` passes this check too, but no `net:` grant can name it, so a provider never reaches it); `localhost` and names that resolve to loopback are refused (`<host>: https only · http is for a loopback IP like 127.0.0.1`, on the Oracle tab and in the activity log). Redirects are still never followed, and a request built from a `Location: http://…` is refused the same way; the fetch client uses no proxy and verifies certificates. Tests: `fetch::tests::plain_http_is_for_literal_loopback_only`, `plain_http_to_a_granted_name_is_refused_before_anything_is_sent`, `a_redirect_down_to_http_is_neither_followed_nor_fetchable`.
+
 ### QA-3008: oast `restore_sees_hits_that_arrived_while_offline` fails under machine load   [fixed]  severity: minor (test flake; a real write race behind it)
 Item: OAST poller/store   Build: 1a82b089 (PT-G2.3 gate; no `oast` code in the diff)   Env: full `cargo test --workspace` through hexe-slot, another session's gate running
 Steps: 1. Run the workspace tests while another gate runs.
@@ -6587,7 +6843,7 @@ Re-review at `a1549835a`: resolved. Both public `run_tool` and the jobs detailed
 
 Third re-review at `71d42301a`: re-verified resolved. Mandatory policy and fail-closed mediation remain at the sole provider dispatch; jobs still defaults to `AlwaysConfirm`. Independent native `lease-1a2883b3cea-bb8047` passed 19/19 and jobs `lease-1a2883ba27d-368221` passed 7/7.
 
-### QA-3031: PC10 refusal lifecycle suspends discarded late host registrations   [original async orderings fixed 52a90249 · related QA-3039/3040 open]  severity: minor (lifecycle correctness)
+### QA-3031: PC10 refusal lifecycle suspends discarded late host registrations   [fixed 52a90249 and, for the rest (QA-3039, QA-3040), bdde6a315, triage 2026-12-22]  severity: minor (lifecycle correctness)
 Item: PC10   Builds: originally b9df47d28c45148a3520282ca2270894ecc3e3aa; re-reviewed at a1549835a05fa0145b05052a3131238346ce68cd   Env: independent ownership/lifecycle review, 2026-12-18
 Expected: handle drop/unload deregisters the provider and suppresses its orphan refusal rows; loaded-disabled rows remain as intended; every re-registration starts fresh, including the public `PluginRegistry::register_tool` path.
 Original finding and partial fix: at b9df47d28, unload left rows visible because `host.rs` did not clear them. At a1549835a, `tool_refusals()` filters rows by a live slot or access record, so the ordinary host unload/disable/enable test now passes and `host.rs` remains byte-identical. That does not close the public direct-handle lifecycle.
@@ -6775,7 +7031,8 @@ Fix: the test waits for the sweep `Done` and the stored-book load instead of fix
 Item: ST5 · Signals + Comparer   Build: feat/st5c2-signals-comparer   Env: full `cargo test -p hexe-tui` run on the shared box
 hexe-tui `engine::passive_review_tests::an_unchanged_user_check_is_not_reswept_at_start_and_counts_survive` failed once in a full test run on lane C2, then passed 3/3 alone (log `/home/user/.claude/jobs/8c4ae218/tmp/st5c2-flake.log`) and in that lane's gate. Cause not investigated (a timing wait under load is the likely suspect).
 
-### QA-3062: two timing tests failed once in the lane C part 3 gate   [fixed dbe6d1526 (vars test); history facet test not covered]  severity: minor (flake)
+### QA-3062: two timing tests failed once in the lane C part 3 gate   [fixed dbe6d1526 (vars test), 13f5a12f2 (history facet test)]  severity: minor (flake)
+Fixed (history test, 2026-12-22): it compares the slowest insert during a pass with the pass itself and now needs one clean round of five, since one descheduled insert says nothing about a lock.
 Item: ST5 · Extensions/Settings   Build: feat/st5c3-transmuter-settings @ f1628653   Env: full gate on the shared box (2 build slots busy)
 hexe-core `history::tests::inserts_do_not_wait_for_an_in_memory_facet_pass` and hexe-tui `engine::vars::tests::a_variable_is_set_written_and_read_back_after_a_reload` (the reload read back `staging` instead of `prod`) each failed once in the gate; the vars test also failed once in an earlier full run on this branch. Both passed 3/3 alone (log `/home/user/.claude/jobs/8c4ae218/tmp/st5c3-flake.log`); neither touches the code this lane changed. Cause not investigated (both wait on background work against a time budget).
 Fixed (vars test, dbe6d1526): a test race, not a product bug. The first edit's write task writes the whole store, so the file showed both edits while the second edit's write still waited on the io lock; the test's file poll could land in that window, its outside edit was then overwritten by the queued write and the reload read `staging`. Proven by a forced interleaving (a task holding the io lock between the two writes) that fails with the gate's exact message on the old wait. The test now waits on each write's `VarsChanged` notice and on the reload's; `the_reload_reads_the_outside_edit_after_a_queued_write` keeps the interleaving. After: 100/100 runs of the vars tests under load. The hexe-core `history::tests::inserts_do_not_wait_for_an_in_memory_facet_pass` flake is a different mechanism and stays open here.
@@ -6804,15 +7061,17 @@ Actual: `app::oast_options` never sets it, so payloads are made under the server
 Fix: optional `[oracle] payload_domain` (a DNS name, lower-cased; an invalid value or a non-hexe-oracle backend is a load warning, the value ignored), passed to `HexeOracleConfig::payload_domain` by `app::oast_options`; Settings > Oracle > Payload domain; docs CONFIG.md and ORACLE.md "API behind another name or port". Tests: `config::tests::payload_domain_*`, `app::tests::oast_options_pass_the_payload_domain_to_hexe_oracle`, `settings::tests::oracle_payload_domain_is_refused_inline_unless_a_dns_name`, hexe-oracle e2e `dns_http_smtp_hits_reach_the_core_client` (branch fix/qa-3066-oracle-payload-domain).
 
 
-### QA-3067: `acceptance_7_the_example_prompt_gives_the_recipe_card` failed once under gate load   [open]  severity: minor (flake)
+### QA-3067: `acceptance_7_the_example_prompt_gives_the_recipe_card` failed once under gate load   [fixed c4ad8b070]  severity: minor (flake)
+Fixed (2026-12-22): the test waits through the testkit's engine wait (60 s hang guard, ends as soon as the card shows).
 Item: K3 gate (code not touched by K3)   Build: feat/k3-oracle-finish @ 04f6a70ea   Env: full gate on the shared box
 hexe-tui `apprentice::prompt_tests::engine_backed::acceptance_7_the_example_prompt_gives_the_recipe_card` hit its "no card" deadline (prompt_tests.rs:1185) in the gate (12058 passed, 1 failed), then passed 3/3 alone (1.2–1.8 s). Likely the fixed wall-clock deadline under load; wait on the engine event instead.
 
-### QA-3068: Settings refuses switching the Oracle backend away from hexe-oracle while `payload_domain` is set   [open]  severity: minor
+### QA-3068: Settings refuses switching the Oracle backend away from hexe-oracle while `payload_domain` is set   [fixed, fix/oracle-trust]  severity: minor
 Item: QA-3066   Build: ace62c39f   Env: lane report (QA-3066 owner)
 Steps: 1. Settings → Oracle, backend `hexe-oracle`, set Payload domain. 2. Switch Backend to interactsh.
 Expected: the switch is applied; `payload_domain` is kept and shown as "ignored for this backend" (a notice, not a blocking warning).
 Actual: the switch is refused because the "ignored" warning counts as a new validation warning; the user must clear Payload domain first.
+Fixed: a loader message that only says a good value has no effect (`ConfigWarning::is_notice`) no longer refuses an edit. The switch is written, `payload_domain` stays in the file, and its row says that only the hexe-oracle backend uses it; an invalid domain is still refused. Test: `switching_the_oracle_backend_keeps_an_unused_payload_domain`.
 
 ### QA-3069: Transmuter recipe Path arguments are `Field(Path)` without Tab completion   [fixed d0770fd97]  severity: minor
 Item: rule 12 lane   Build: fa5988847   Env: code review (lane report)
@@ -6884,3 +7143,58 @@ To close: on a lab share that is in scope, run one `--shares`, one `--dir` of th
 Item: MAP-E2   Build: feat/map-e2   Env: real app, tmux 173x53 / 100x30 / 80x24, private Xvfb, loopback origin, hand-made nmap and ffuf imports
 **Fixed with MAP-SRC (2026-12-21): points 1, 3 and 5** (the rows column is 40 % of the Map, least 48; the repeated Next row is dropped; the hosts page has its own hints; tests `the_rows_column_grows_with_the_width`, `the_hosts_page_names_its_keys_while_it_has_them`, `docs/ux/map.md` §32.6). Open: 2 and 4.
 1. From 150 columns the rows column is a fixed 48 cells: a long service title (`http 18161 “Hexenladen” · nginx 1.24.0`) is cut while the card beside it has room to spare; the splitter drags it, a wider default may be wanted. 2. `Points` answers with the toast `Sent to Recast #n` and stays on the Map (the pivot's own behaviour); a user may expect to land in Recast on the points. 3. On a found-only path `→ Recast` is the filled button and the card's only Next row says `request it · send to Recast`: the same thing twice. 4. After the nmap import two hosts that were included by name read `○ partly` (the import added ports the name rule's entity does not cover?); not looked into, may be older than this item. 5. With the keys on the hosts page the status line keeps the rows' hints (`Enter open · a include …`); none says `→ rows`.
+
+### QA-3100: `parallel-divergence` reports an issue when one of the race copies is one byte longer   [open]  severity: minor (false positive)
+Item: test clocks (QA-2801)   Build: main 2dba82f5f   Env: code review and the T8 trap
+Steps: 1. An endpoint that prints a counter, a time or any number whose length varies. 2. Run `parallel-divergence` so that seven of the eight copies have equal length and one has a digit more (9 → 10).
+Expected: no issue; a changing number is not a race.
+Actual: an issue (info, confidence at most 0.5). `AnomalyMatcher::within_set` (`matcher/builtins/anomaly.rs`) judges each copy against the others, and `LengthStats::noise_margin` (`matcher/calibrate.rs`) is 0 when the others are identical, so one byte counts. Proposal: a small floor for the margin in the set mode, or compare with volatile digits masked. A decision about the check's sensitivity, so not changed here.
+
+### QA-3101: a plugin script's 250 ms are wall time, so a busy machine can fault a good plugin   [open]  severity: minor
+Item: test clocks (QA-2625)   Build: main 2dba82f5f   Env: code review
+Expected: a script that does little work is never stopped. Actual: only hook scripts moved to processor time; plugin calls (`sandboxed_engine`, `plugin/rhai_bridge.rs`, `rhai_ops.rs`, `rhai_graph.rs`) keep the wall clock because some of them are waited for (menus, views, the proxy path). Decide per kind of call: processor time where nothing waits (passive checks, operations off the UI thread), wall time where the user or a request waits.
+
+### QA-3102: tests that can still depend on machine load or on another program   [open]  severity: trivial (test)
+Item: test clocks (work package 7)   Build: fix/test-clocks   Env: code search over the workspace; none of these was seen failing in the repetitions
+1. `crates/hexe-core/tests/proxy.rs` (left to the proxy lane): `upstream_connect_failure_is_502_with_event` frees its dead port, `slowloris_head_is_cut_off` allows 4 s of wall time, `h2_rapid_reset_cannot_pile_up_stream_tasks` sleeps 300 ms before it reads the peak. 2. `terminal/reader.rs`: `drop < JOIN_BOUND` (250 ms); the shutdown tests with a 3 s bound. 3. `engine/tests.rs`, the flood test: sleeps 300 ms, then compares counters. 4. Checks that sleep and then see that nothing happened: under load they can pass wrongly, not fail. 5. Wall bounds of 5 to 20 s. 6. Tests that set environment variables (`tests/jobs.rs`, `logging.rs`). 7. A dates run (clock moved to New Year's Eve 2026 and to June 2027, two time zones) found no date dependence, but it did not cover hexe-core's integration tests or `history::tests::pieces`.
+2026-12-26, seen now: a gate beside two other builds went red in two tests that gave the engine 100 and 300 ms (`requests_sent_during_a_waiting_call_are_answered_in_order`, `the_count_follows_passive_and_active_notices`); both wait for what they check now. Point 3 is fixed. The tutorial's pictures (`snapshots_at_160x45`) went red because the demo shop took 10 ms to answer: the times in Traffic are held at `0 ms` for them now. The test driver's `App::pump` and `drain` in `engine/tests.rs` wait five times as long while the machine is busy (`testkit::engine::Quiet`, from `/proc/pressure`), and after ten times `quiet` as long as on an idle one: a run sends a notice every 250 ms, and the longer wait ended only with the run (two tests in `apprentice/tier3_app_tests.rs`). The interface's checks that gave the engine a quiet moment and then looked wait for the answer itself now (passive checks, Oracle, tutorial, hooks, results). Of point 2 `terminal/reader.rs` is fixed: one of its tests went red because the input thread had not started within 20 ms; it waits for the thread now, and a drop that a busy machine holds up is measured again. Still open: points 1, 2 (the shutdown tests), 5 and 6; the scanner's timing tests (`scanner_gt` `checks::timing`, `t8_seeded_traps_are_deterministic`, `scanner_check`), which need a seam that states the exchange times; `RealEngine::restart`, which gives the old engine 3 s; and `apprentice/tier3_app_tests`, whose runs may take 30 s while its checks wait 60 s.
+
+### QA-FIRSTRUN-1: Your setup, small things from the FIRSTRUN real-app run   [open]  severity: minor
+Item: FIRSTRUN   Build: feat/first-run   Env: real app, xterm 100x30 / 120x40 / 80x24 on a private Xvfb, fresh config directory and an existing one
+**Fixed in the item: point 1** (the closing toast was issued under the tutorial question and never seen; it is now held until the question is answered, tests `enter_takes_the_defaults…`/`esc_keeps_the_safe_defaults_and_says_where_the_card_is`). Open: 2–4. 2. The intro and the summary line wrap to two rows at 100 columns (`…until you start a` / `check.`); it reads, a shorter form would keep one row. 3. The list's last row drops `· built in` when the window line is long. 4. The card's tree is held by a snapshot test but not exported (as every app-level overlay): a screen reader and `hexe ui` do not see the card yet.
+
+### QA-FIRSTRUN-2: pty test `the_moving_sign_is_skipped_by_enter_and_then_enter_opens` fails about one run in seven   [open]  severity: minor
+Item: START-SIGN (found during FIRSTRUN)   Build: feat/first-run @ main ee146410e + FIRSTRUN   Env: `cargo test -p hexe-tui --test pty_startup`, also the test alone
+Seven runs of the one test alone: six pass in 6 s, one times out after 60 s waiting for `██░ ██` on the screen. The sign's "under" effect is drawn at random from a fresh state directory (`startup/sign/under.rs::choose`); with one of them the letters at rest keep half blocks between them (`▀██░▀██▀▓█████▀…`) so the text the test waits for never shows. FIRSTRUN does not touch the sign's drawing (only `startup::motion` now also asks `[ui] eyecandy`, which is on there). Expected: the test pins the effect or waits for something every effect shows.
+
+### QA-FIRSTRUN-3: Settings › Scanner shows "Active checks" on while they are off in effect   [open]  severity: minor
+Item: FIRSTRUN   Build: feat/first-run   Env: code reading after the review fixes
+The Settings row shows the file's value or the default (`true`). While active checks are off for a reason that is not in the file (a new user before the card is answered, `--temp` for a new user, a session whose `config.toml` did not load, a card answer that could not be saved) the row reads on and the engine is off. The menus' greyed row and the card show the state in effect; toggling the Settings row writes the key and ends the mismatch. Expected: the row shows the state in effect, with the reason.
+
+### QA-PDE-1: the menu or palette a tutorial step shows is dimmed   [open]  severity: minor (UX)
+Item: P-DE-1   Build: fix/playtester-de   Env: real app, kitty 80x24 on a private Xvfb
+`[ Show me ]` on the Space menu, the palette and "write it down" leaves them open for 2.5 s, but the tutorial's spotlight dims them with the rest of the screen: they can be read, they do not stand out. Suggestion: light the overlay the step asked for. (The user opening it in that step sees the same.)
+
+### QA-PDE-2: at 80 columns the response's rule in Traffic has no `pretty`   [open]  severity: trivial (UX)
+Item: P-DE-8   Build: fix/playtester-de   Env: real app, 80x24, request and response side by side
+The rule offers `raw  hex  render`; `decoded` and `pretty` gave way. The pane menu (second row) and the palette have both. Whether `pretty` should outrank `hex` for JSON is the user's call.
+
+### QA-TXSHELF-1: two mechanisms scroll a page on the left bar by wheel   [open]  severity: minor (rule 12)
+Item: TX-SHELF   Build: feat/transmuter-shelf @ 3486f8ae6   Env: code reading after the merge of next/after-0.4.2
+Expected: one owner for "the wheel over a left-bar page scrolls its list", so every page gets it and a missing case shows in a test. Actual: Traffic's and the Map's page use `Actions::wheel` (`ui/roles/mod.rs`; the list node's two navigation actions, recorded with `HitMap::wheel_node`), Transmuter's Operations page uses `ToolView::side_wheel` (`tools/mod.rs`, read in `shell/app_rail.rs::rail_handle`), which lets the wheel through to the view's own pane. Both are meant to work; neither knows of the other. Proposal: one of them for all pages, preferably the node actions (agents and help see them), then remove `side_wheel` and its lines in `docs/arch/semantic-tree.md` and `docs/ux/transmuter-recipe.md`. To be done by one owner, not in this item.
+
+### QA-GIF050-1: Ctrl+I / Ctrl+R (send to Ritual/Recast) silently no-op when a Traffic filter is active   [open]  severity: minor (correctness)
+Item: 0.5.0 GIF capture   Build: integration/views-2026-12-24   Env: real app, headless kitty on private Xvfb, loopback shop.example
+With a Traffic facet/filter applied, Ctrl+I (add injection point / send to Ritual) and Ctrl+R (send to Recast) do nothing — no tab opens, no toast. Unfiltered, both work. Likely the action resolves against the full history index while the view shows the filtered set, so the selected node maps to nothing. Expected: send-to-tool uses the focused (filtered) row; if it genuinely can't resolve, say so rather than no-op. Touches rule 9 (send-to-tool) and the Traffic filter → selection mapping.
+
+### QA-GIF050-2: send-to-tool does not switch the lens to the target view   [open]  severity: minor (UX)
+Item: 0.5.0 GIF capture   Build: integration/views-2026-12-24   Env: as above
+Ctrl+I / Ctrl+R open a preloaded Ritual/Recast tab (rule 9) but the visible lens stays on the source view, so the user doesn't see the tab they just loaded until they navigate. Expected: send-to-tool focuses the target view (or clearly signals where it went). Behaviour belongs to the send-to-tool action/role (rule 12), not per source view.
+
+### QA-GIF050-3: Oracle consent dialog is keyboard-only — a mouse click on [Turn on] does nothing   [open]  severity: minor (rule 3)
+Item: 0.5.0 GIF capture   Build: integration/views-2026-12-24   Env: as above
+The OAST/Oracle consent dialog's [Turn on] button accepts Enter/keys but a mouse click doesn't dismiss it — the button has no hit-test region wired to its Action. Expected: every control is also a mouse-reachable node action (rule 3/10). Relevant to the Oracle-responses lane's surface.
+
+### QA-GIF050-4: Traffic flow-count transiently shows 0 before facets settle   [open]  severity: trivial (UX)
+Item: 0.5.0 GIF capture   Build: integration/views-2026-12-24   Env: as above
+On entering Traffic, the flow count flashes 0 for a frame before the facet aggregation completes, then jumps to the real number. Cosmetic. Expected: show the prior/known count or a settling state rather than a transient 0.

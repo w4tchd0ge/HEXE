@@ -166,14 +166,15 @@ pub fn parse_nxc_nfs_ls(
             break;
         }
         let line = strip_ansi(raw.trim_end_matches('\r'));
-        let Some(p) = split_prefix_for(&line, "nfs") else {
-            continue;
-        };
         // By host only: the prefix carries the port nxc ended on (it is
         // pointed at the portmapper), not the service row's.
-        if p.host != ask.host {
+        let ours = split_prefix_for(&line, "nfs").filter(|p| p.host == ask.host);
+        let Some(p) = ours else {
+            // RT4: inside the table every line has nxc's prefix; any other
+            // is the rest of a name with a line break.
+            cut |= table && !line.trim().is_empty();
             continue;
-        }
+        };
         let msg = p.msg;
         if let Some(rest) = msg.strip_prefix("[-]") {
             out.error = Some(rest.trim().to_owned());

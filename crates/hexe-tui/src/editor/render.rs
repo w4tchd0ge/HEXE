@@ -146,6 +146,9 @@ fn overlays_in(overlays: &[Overlay], span: Span, reach: usize) -> Vec<Overlay> {
 /// The change mark drawn in the gutter (Q3, `recast.md` §A.5).
 pub const CHANGE_MARK: &str = "▎";
 
+/// An insertion point with nothing in it, in a cell of its own.
+pub const EMPTY_POINT: &str = "¤";
+
 /// Applies overlays and the selection to a byte's syntax style.
 fn decorate(
     mut st: Style,
@@ -241,7 +244,7 @@ impl Editor {
                 // Q3 change marks: the gutter's spare last column.
                 let marked = self
                     .line_marks()
-                    .is_some_and(|m| m.binary_search(&row.at.line).is_ok());
+                    .is_some_and(|m| m.binary_search(&lay.raw_line(&row)).is_ok());
                 if marked {
                     let x = g.gutter.x.saturating_add(g.gutter.width - 1);
                     painter
@@ -367,6 +370,20 @@ impl Editor {
             }
             end_x = Some(pl.x + pl.w);
         }
+        // An insertion point with nothing in it: `¤`, between its bytes.
+        for at in lay.points_in(row) {
+            let kind = p
+                .overlays
+                .iter()
+                .find_map(|o| (o.span == Span::empty(*at) && o.kind.is_point()).then_some(o.kind));
+            let st = match kind {
+                Some(OverlayKind::Candidate { hot, marked }) => {
+                    theme.candidate_mark(theme.base(), hot, marked)
+                }
+                _ => theme.insertion_mark(theme.base()),
+            };
+            p.put(y, lay.x_of(row, *at), 1, EMPTY_POINT, st, true);
+        }
         // A selected line break shows as one selected cell after the text.
         let ending = row.ending;
         if row.last
@@ -374,8 +391,13 @@ impl Editor {
             && sel.is_some_and(|s| s.start <= ending.start && s.end >= ending.end)
         {
             let x = match end_x {
-                Some(x) if placed.last().is_some_and(|pl| pl.glyph.span.end == row.end) => x,
-                _ => lay.x_of(row, row.end),
+                Some(x)
+                    if placed.last().is_some_and(|pl| pl.glyph.span.end == row.end)
+                        && lay.points_in(row).last() != Some(&row.end) =>
+                {
+                    x
+                }
+                _ => lay.row_width(row),
             };
             p.put(y, x, 1, " ", theme.on_selection(Style::default()), true);
         }

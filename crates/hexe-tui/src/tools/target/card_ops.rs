@@ -635,7 +635,7 @@ impl Target {
                 self.card.peek.view = PeekView::Brief;
                 self.card.exchange_pane = 0;
             }
-            ViewCmd::Raw | ViewCmd::Hex | ViewCmd::Decoded => {
+            ViewCmd::Raw | ViewCmd::Hex | ViewCmd::Decoded | ViewCmd::Pretty => {
                 self.card.peek.view = PeekView::Raw;
                 let Some(l) = self.card.subject_loaded_mut() else {
                     return true;
@@ -709,6 +709,20 @@ impl Target {
             _ => {}
         }
         self.message_dispatch(action, cx)
+    }
+
+    /// The find field of the shown message with the keys.
+    pub(super) fn bar_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        if !self.bar_typing() {
+            return None;
+        }
+        let first = self.card.exchange_pane == 0;
+        let l = self.card.subject_loaded_mut()?;
+        if first {
+            l.request.text_field()
+        } else {
+            l.response.as_mut()?.text_field()
+        }
     }
 
     /// True while a find field of the focused message pane (the opened

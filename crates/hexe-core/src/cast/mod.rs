@@ -48,7 +48,6 @@ mod library;
 mod registry;
 
 use std::path::{Component, Path, PathBuf};
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -58,10 +57,10 @@ use crate::insertion::{
 };
 use crate::net::Target;
 use crate::ritual::{
-    AttackConfig, AttackOptions, AttackType, ByteRange, Delay, NumberBase, NumberRange,
-    PayloadCount, PayloadSet, PayloadSetConfig, PayloadSource, ProcessingRule, RecipeRule,
-    MAX_CONCURRENCY,
+    AttackConfig, AttackOptions, AttackType, ByteRange, NumberBase, NumberRange, PayloadCount,
+    PayloadSet, PayloadSetConfig, PayloadSource, ProcessingRule, RecipeRule, MAX_CONCURRENCY,
 };
+use crate::send::Throttle;
 use crate::transmuter::Transform;
 
 pub use library::{
@@ -296,9 +295,13 @@ pub struct OptionsSpec {
     /// Requests in flight at once (default: Ritual's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub concurrency: Option<usize>,
-    /// Fixed pause between request starts, in milliseconds.
+    /// Base pause between request starts, in milliseconds (RT1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delay_ms: Option<u64>,
+    /// Random jitter added to the base delay, `± this` in milliseconds (RT1);
+    /// `0` or unset is a fixed delay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jitter_ms: Option<u64>,
 }
 
 impl OptionsSpec {
@@ -428,6 +431,12 @@ impl Cast {
         if spec.options.delay_ms.is_some_and(|d| d > MAX_DELAY_MS) {
             return Err(CastError::Invalid {
                 field: "cast.options.delay_ms",
+                message: format!("at most {MAX_DELAY_MS}"),
+            });
+        }
+        if spec.options.jitter_ms.is_some_and(|d| d > MAX_DELAY_MS) {
+            return Err(CastError::Invalid {
+                field: "cast.options.jitter_ms",
                 message: format!("at most {MAX_DELAY_MS}"),
             });
         }
@@ -604,8 +613,10 @@ impl Cast {
         if let Some(c) = self.spec.options.concurrency {
             options.concurrency = c.clamp(1, MAX_CONCURRENCY);
         }
-        if let Some(ms) = self.spec.options.delay_ms.filter(|&ms| ms > 0) {
-            options.delay = Delay::Fixed(Duration::from_millis(ms.min(MAX_DELAY_MS)));
+        let base = self.spec.options.delay_ms.unwrap_or(0).min(MAX_DELAY_MS);
+        let jitter = self.spec.options.jitter_ms.unwrap_or(0).min(MAX_DELAY_MS);
+        if base > 0 || jitter > 0 {
+            options.throttle = Throttle::new(base, jitter);
         }
         options
     }

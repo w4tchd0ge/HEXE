@@ -4,8 +4,8 @@ expression: shell
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 1-79 default u
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
-    · 0-1 r | 1-9 default br | 9-14 default | 16-21 default bu | 23-30 default | 33-34 default b | 35-79 default
+ Traffic ▾ proxy ▾   / filter…               2xx  3xx  4xx  5xx   static  scope
+    · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 23-79 default
 
 
 
@@ -16,14 +16,14 @@ expression: shell
 
                                  No traffic yet
     · 33-47 default b
-                      Point your browser at 127.0.0.1:8080
-    · 22-58 default
-              Get the CA certificate at http://127.0.0.1:8080/cert
-    · 14-66 default
-                            Ctrl+T toggles intercept
-    · 28-34 default b | 35-52 default
-                  Select a row · . pivots to every next action
-    · 18-32 default | 33-34 default b | 35-62 default
+                             [ Open HEXE's browser ]
+    · 29-52 default b
+                       or point your own at 127.0.0.1:8080
+    · 23-58 default
+                     certificate: http://127.0.0.1:8080/cert
+    · 21-60 default
+                            CA file: not created yet
+    · 28-52 default
 
 
 

@@ -214,8 +214,13 @@ pub fn render_with(
         } else {
             Span::styled("out of scope", Style::default().fg(theme.danger))
         };
+        // The verdict keeps its cells; the target takes what is left.
+        let room = row(target_y)
+            .width
+            .saturating_sub(super::width("Target  · ") + super::width(&state_word.content));
+        let target = super::target_text::fit_target(&escaped_text(&f.target), room);
         let line = Line::from(vec![
-            Span::styled(format!("Target {} · ", escaped_text(&f.target)), muted),
+            Span::styled(format!("Target {target} · "), muted),
             state_word,
         ]);
         frame.render_widget(Paragraph::new(line), row(target_y));

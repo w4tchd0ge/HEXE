@@ -477,12 +477,15 @@ fn a_source_the_view_never_heard_of_shows_up_and_browses() {
     let d3 = dialog(&reqs).expect("asked");
     answer(&mut t, &api, &mut w, &d3, true);
     assert_eq!(br(&t).jobs.len(), 1);
-    assert!(w
-        .grants
-        .covers(HostId(3), RootKind::NfsExport, "/srv/backup", "none"));
-    assert!(!w
-        .grants
-        .covers(HostId(3), RootKind::NfsExport, "/export/data", "none"));
+    let place = |root: &str| browse::Place {
+        host: HostId(3),
+        address: std::net::Ipv4Addr::new(192, 0, 2, 30).into(),
+        port: br(&t).service.port,
+        kind: RootKind::NfsExport,
+        root: root.to_owned(),
+    };
+    assert!(w.grants.login(&place("/srv/backup")).is_some());
+    assert!(w.grants.login(&place("/export/data")).is_none());
     // The view's code names no protocol and no source.
     for file in ["shares.rs", "shares_nodes.rs", "shares_render.rs"] {
         let src = std::fs::read_to_string(

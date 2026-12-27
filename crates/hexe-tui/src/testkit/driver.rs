@@ -434,10 +434,13 @@ impl App {
         self
     }
 
-    /// Applies the rig's notices until none arrives for `quiet`, drawing
-    /// after each batch.
+    /// Applies the rig's notices until none arrives for `quiet` (longer on a
+    /// busy machine, [`super::engine::Quiet`]), drawing after each batch.
+    /// A test that knows what must come waits for that instead
+    /// ([`Self::wait_for_screen`]).
     pub async fn pump(&mut self, rig: &mut RealEngine, quiet: std::time::Duration) -> &mut Self {
-        while let Ok(Some(n)) = tokio::time::timeout(quiet, rig.rx.recv()).await {
+        let quiet = super::engine::Quiet::new(quiet);
+        while let Some(n) = quiet.next(&mut rig.rx).await {
             rig.seen.push(n.clone());
             self.sync_clock();
             app::apply_notices(&mut self.state, n, &mut rig.rx);

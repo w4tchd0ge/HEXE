@@ -4,18 +4,18 @@ expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Jobs ▾ tools  scans                                                      1 job 
-━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-   Status        #▼  Action           Target            UTC      Duration Exit  
- ▸ ✓ done        #9  ffuf             https://app.test… 22:22:22 1m 03s   0     
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-─ Output ───────────────────────────────────────────────────────────────────────
+━ ▸ Output · ffuf ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ‹ Jobs ━
   Output   Results   #9 ffuf · done · 120 lines · https://app.test/FUZZ         
  $ ffuf -u https://app.test/FUZZ -w /lists/common.txt                           
+ row 111 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
+ yyyyyyyyyyyyyyyyyyyy                                                          │
+ row 112 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
+ yyyyyyyyyyyyyyyyyyyy                                                          │
+ row 113 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
+ yyyyyyyyyyyyyyyyyyyy                                                          │
+ row 114 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
+ yyyyyyyyyyyyyyyyyyyy                                                          │
+ row 115 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
  yyyyyyyyyyyyyyyyyyyy                                                          │
  row 116 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
  yyyyyyyyyyyyyyyyyyyy                                                          │
@@ -25,4 +25,4 @@ expression: app.screen()
  yyyyyyyyyyyyyyyyyyyy                                                          │
  row 119 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy│
  yyyyyyyyyyyyyyyyyyyy                                                          █
- 1/1 │ Intercept off  r again · Enter results · n run · ^P palette · Space menu
+ 1/1 │ Intercept off       Esc jobs · r again · n run · ^P palette · Space menu

@@ -128,6 +128,21 @@ fn oracle_minter(inner: &Inner) -> Result<Arc<dyn PayloadMinter>, String> {
     }
 }
 
+/// What [`EngineHandle::ritual_work`] worked out for the Ritual view.
+#[derive(Debug, Clone)]
+pub enum RitualWorked {
+    /// The rows a result table shows, in order, and the run's shapes.
+    Table {
+        /// Row numbers (arrival order) in the order shown.
+        order: Vec<usize>,
+        /// The kinds of answer.
+        shapes: hexe_core::ritual::shapes::Shapes,
+    },
+    /// The lines of a response that differ from the baseline's (`None`:
+    /// too large to compare).
+    Lines(Option<Vec<usize>>),
+}
+
 /// Most attack events folded into one notice.
 pub const MAX_BATCH: usize = 512;
 
@@ -433,6 +448,25 @@ impl EngineHandle {
         request
     }
 
+    /// Runs `work` for the Ritual view on a blocking thread (the order of a
+    /// large result table, a line diff); its answer arrives as
+    /// [`EngineNotice::RitualWorked`] with the returned id. Nothing if the
+    /// work panicked: the view keeps what it shows.
+    pub fn ritual_work(&self, work: impl FnOnce() -> RitualWorked + Send + 'static) -> RequestId {
+        let request = self.next_request();
+        let ui = self.inner.ui.clone();
+        tokio::spawn(async move {
+            match tokio::task::spawn_blocking(work).await {
+                Ok(done) => {
+                    ui.deliver(EngineNotice::RitualWorked { request, done })
+                        .await;
+                }
+                Err(e) => tracing::error!(error = %e, "Ritual: background work failed"),
+            }
+        });
+        request
+    }
+
     fn control(&self, id: RequestId, control: Control) {
         if let Some(Slot::Running(tx)) = self.inner.attacks.lock().get(&id) {
             let _ = tx.send(control);
@@ -586,10 +620,14 @@ fn fold(event: AttackEvent, batch: &mut Pending) -> Option<RitualUpdate> {
         AttackEvent::Paused {
             progress,
             in_flight,
+            reason,
+            may_have_arrived,
         } => {
             return Some(RitualUpdate::Paused {
                 progress,
                 in_flight,
+                reason,
+                may_have_arrived,
             })
         }
         AttackEvent::Resumed => return Some(RitualUpdate::Resumed),
@@ -997,7 +1035,7 @@ mod tests {
         let handle = engine.handle();
         engine.shutdown(Duration::from_secs(3)).await;
         // The UI still reads: the attack must end cancelled, not finish.
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         let end = loop {
             match tokio::time::timeout_at(deadline, rx.recv()).await {
                 Ok(Some(EngineNotice::Ritual {

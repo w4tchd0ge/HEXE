@@ -765,6 +765,11 @@ fn asked_by_row(h: &Handoff, c: &mut Card) {
             Seg::new("asked by  ", Tone::Muted),
             Seg::new(safe(&t.label(), MAX_TITLE), Tone::Text),
         ]));
+    } else if h.asked.as_ref().is_some_and(|a| a.step.is_some()) {
+        c.rows.push(Row::Line(vec![
+            Seg::new("asked by  ", Tone::Muted),
+            Seg::new("the Tier 3 worker", Tone::Text),
+        ]));
     }
 }
 
@@ -963,6 +968,9 @@ fn refusal(h: &Handoff, r: &RefusalPayload) -> Card {
             "Nothing was changed.",
             Tone::Muted,
         )]));
+    }
+    if h.asked.as_ref().is_some_and(|a| a.step.is_some()) {
+        asked_by_row(h, &mut c);
     }
     if h.state == HandoffState::Refused {
         c.buttons = vec![Btn::on(CardButton::Dismiss)];

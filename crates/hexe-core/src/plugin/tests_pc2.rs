@@ -13,6 +13,7 @@ use super::store::{
     parse_store, MAX_STORE_BYTES, MAX_STORE_KEYS, MAX_STORE_VALUE_BYTES, STORE_FILE, STORE_FORMAT,
 };
 use super::surface::{MenuContext, MenuSurface, ObservedExchange, PluginEffect, Selection};
+use super::tests::unhurried;
 use super::view::ViewId;
 use super::{
     plugin_key, Capability, Plugin, PluginContext, PluginError, PluginHost, PluginMeta,
@@ -731,7 +732,7 @@ fn status(model: &super::ViewModel) -> String {
 }
 
 fn script(id: &str, source: &str) -> Arc<dyn Plugin> {
-    load_rhai(meta(id), source, Budget::default()).expect("the script compiles")
+    load_rhai(meta(id), source, unhurried()).expect("the script compiles")
 }
 
 fn inspect(registry: &PluginRegistry) -> Vec<String> {
@@ -1100,6 +1101,83 @@ fn a_secret_handed_over_by_the_host_is_read_and_told_by_key_only() {
     );
     assert!(host.unload("acme.tagger"));
     assert_eq!(h.secret("token"), None);
+}
+
+/// Every secret HEXE holds for the plugin is taken out of a text, the
+/// longest first, so one that contains another is not half left.
+#[test]
+fn redact_takes_out_the_plugins_secrets_longest_first() {
+    use crate::creds::Secret;
+    let mut plugin = Native::new("acme.tagger");
+    let mut long = text("long", "");
+    long.secret = true;
+    plugin.section.fields.push(long);
+    let (registry, _host, kept) = loaded(plugin);
+    let h = handle(&kept);
+    let secret = |key: &str, value: &str| (key.to_owned(), Secret::new(value));
+    registry.set_secrets(
+        "acme-tagger",
+        vec![secret("token", "abc"), secret("long", "abcdef")],
+    );
+    assert_eq!(
+        h.redact("abcdef, abc, plain".to_owned()),
+        "<long>, <token>, plain"
+    );
+}
+
+/// What an Oracle provider script throws is shown on the Oracle tab: the
+/// secret it read is not in it, not even the first line of one.
+#[tokio::test]
+async fn a_secret_in_a_provider_scripts_own_error_is_not_shown() {
+    use crate::creds::Secret;
+    use crate::plugin::access::{DeclaredField, PluginAccess};
+    use crate::plugin::fetch::FetchPolicy;
+    let source = r#"
+fn oracle_providers() { [#{ name: "loop", title: "Loop" }] }
+fn oracle_register(name, cfg, session) { throw "bad key " + setting_secret("token") + " for h" }
+fn oracle_payload(name, cfg, session, id) { id + ".oast.test" }
+fn oracle_poll(name, cfg, session) { () }
+fn oracle_parse(name, cfg, session, response) { [] }
+"#;
+    let registry = PluginRegistry::new();
+    let caps = vec![Capability::OracleProvider, Capability::Secrets];
+    registry.set_access(
+        "acme.loop",
+        PluginAccess::manifest(
+            caps.clone(),
+            caps,
+            Some(DeclaredField::all(&section())),
+            vec!["loop".to_owned()],
+        ),
+    );
+    let plugin = crate::plugin::rhai_bridge::load_rhai_with(
+        meta("acme.loop"),
+        source,
+        unhurried(),
+        Some(section()),
+    )
+    .unwrap();
+    let mut host = PluginHost::new(registry.clone());
+    host.load(plugin).unwrap();
+    registry.set_secrets(
+        "acme-loop",
+        vec![("token".to_owned(), Secret::new("s3cr3t\nsecond"))],
+    );
+    let err = registry
+        .oracle_backend(
+            "acme.loop",
+            "loop",
+            FetchPolicy::new(Arc::new(|_: &str| false)),
+            None,
+            None,
+        )
+        .unwrap()
+        .create_client()
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(err.contains("bad key <token> for h"), "{err}");
 }
 
 #[test]

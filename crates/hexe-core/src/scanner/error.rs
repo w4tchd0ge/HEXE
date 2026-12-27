@@ -100,6 +100,11 @@ pub enum ScanError {
     /// exchange).
     #[error(transparent)]
     Send(#[from] SendError),
+    /// The upstream proxy refused the login, and nobody watches this run
+    /// who could correct it ([`ScanRunner::with_login_pause`](super::ScanRunner::with_login_pause)):
+    /// it stopped at the first refusal.
+    #[error("{0}")]
+    ProxyLogin(String),
     /// The run was cancelled.
     #[error("scan cancelled")]
     Cancelled,
@@ -128,6 +133,21 @@ pub enum ScanError {
     /// depth): refused before anything is sent.
     #[error("check {check} is intrusive · start it from the insertion dropdown with intrusive checks on")]
     Intrusive {
+        /// The check id.
+        check: String,
+    },
+    /// Active checks are off (`[scanner] active_checks = false`): no check
+    /// that sends requests is started, whoever asks. Refused before
+    /// anything is sent.
+    #[error("active checks are off · check {check} was not run · turn them on in Your setup or Settings › Scanner")]
+    ActiveOff {
+        /// The check id.
+        check: String,
+    },
+    /// Intrusive checks are off (`[scanner] intrusive_checks = false`):
+    /// refused before anything is sent.
+    #[error("intrusive checks are off · check {check} was not run · turn them on in Your setup or Settings › Scanner")]
+    IntrusiveOff {
         /// The check id.
         check: String,
     },

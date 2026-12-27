@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/ui/setup_tests.rs
+expression: app.styled()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
+┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 0-2 border_focus@surface | 2-13 accent@surface b | 13-80 border_focus@surface
+┃ HEXE works as it stands. Change what you like; Enter takes it all as shown.  ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃ Nothing on this card sends a request, and Settings changes all of it later.  ┃
+    · 0-2 border_focus@surface | 2-79 text_muted@surface | 79-80 border_focus@surface
+┃                                                                              ┃
+    · 0-80 border_focus@surface
+┃ Look                       │─ Active checks · 51 · off ───────────────────── ┃
+    · 0-2 border_focus@surface | 2-29 text@surface b | 29-32 border@surface | 32-57 text@surface b | 57-79 border@surface | 79-80 border_focus@surface
+┃  Terminal   Other          │ Send test requests to the target. One runs only ┃
+    · 0-3 border_focus@surface | 3-29 text@surface | 29-31 border@surface | 31-79 text@surface | 79-80 border_focus@surface
+┃  Colours    auto (dark)    │ when you start it on a request; out of scope,   ┃
+    · 0-3 border_focus@surface | 3-29 text@surface | 29-31 border@surface | 31-79 text@surface | 79-80 border_focus@surface
+┃  Eye candy  [x] on         │ HEXE asks first.                                ┃
+    · 0-3 border_focus@surface | 3-14 text@surface | 14-18 key@surface b | 18-29 text@surface | 29-31 border@surface | 31-79 text@surface | 79-80 border_focus@surface
+┃                            │ Off: HEXE offers none and starts none, for you  ┃
+    · 0-29 border_focus@surface | 29-31 border@surface | 31-79 text_muted@surface | 79-80 border_focus@surface
+┃ Scanner                    │ or for the Apprentice.                          ┃
+    · 0-2 border_focus@surface | 2-29 text@surface b | 29-31 border@surface | 31-79 text_muted@surface | 79-80 border_focus@surface
+┃  Passive    [x] on      41 │                                                 ┃
+    · 0-3 border_focus@surface | 3-14 text@surface | 14-18 key@surface b | 18-26 text@surface | 26-29 text_muted@surface | 29-79 border@surface | 79-80 border_focus@surface
+┃▸ Active     [ ] off     51 │ / filter the 51 checks                          ┃
+    · 0-1 border_focus@surface | 1-3 accent@selection b | 3-14 selection_fg@selection b | 14-18 key@selection b | 18-29 text_muted@selection | 29-31 border@surface | 31-33 key@surface b | 33-79 text_muted@surface | 79-80 border_focus@surface
+┃  Intrusive  [ ] off     17 │  HIGH Blind injection (out-of-band)             ┃
+    · 0-3 border_focus@surface | 3-26 text_disabled@surface | 26-29 text_muted@surface | 29-32 border@surface | 32-37 severity.high@surface b | 37-79 text@surface | 79-80 border_focus@surface
+┃                            │  HIGH Input breaks into response headers (tem…  ┃
+    · 0-29 border_focus@surface | 29-32 border@surface | 32-37 severity.high@surface b | 37-79 text@surface | 79-80 border_focus@surface
+┃                            │  HIGH Input delays the response (time-based)    ┃
+    · 0-29 border_focus@surface | 29-32 border@surface | 32-37 severity.high@surface b | 37-79 text@surface | 79-80 border_focus@surface
+┃                            │  HIGH Internal-style address answered differe…  ┃
+    · 0-29 border_focus@surface | 29-32 border@surface | 32-37 severity.high@surface b | 37-79 text@surface | 79-80 border_focus@surface
+┃                            │ 1–4 of 51                                       ┃
+    · 0-29 border_focus@surface | 29-31 border@surface | 31-79 text_muted@surface | 79-80 border_focus@surface
+┃                                                                              ┃
+    · 0-80 border_focus@surface
+┃ 41 passive checks on · 51 active off · 17 intrusive off. HEXE's scanner      ┃
+    · 0-2 border_focus@surface | 2-79 text@surface | 79-80 border_focus@surface
+┃ sends nothing.                                                               ┃
+    · 0-2 border_focus@surface | 2-79 text@surface | 79-80 border_focus@surface
+┃ [ Use these ]                                                                ┃
+    · 0-2 border_focus@surface | 2-15 accent_fg@accent b | 15-79 @surface | 79-80 border_focus@surface
+┗ ↑↓ move · Space change · Tab checks · Enter use these · Esc keep defaults ━━━┛
+    · 0-2 border_focus@surface | 2-76 text_muted@surface | 76-80 border_focus@surface
+ Setup │ first start │ Intercept off        Enter use these · Esc keep defaults
+    · 0-1 @surface | 1-7 border@surface b | 7-80 border@surface

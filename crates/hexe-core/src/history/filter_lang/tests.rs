@@ -151,6 +151,26 @@ fn groups_of_and_flatten() {
     assert_eq!(q("((login))").text.as_deref(), Some("login"));
 }
 
+/// Searched-for text that starts with `)` prints quoted: bare, it closed
+/// the group it stands in and the search came back as another one.
+#[test]
+fn text_with_a_closing_parenthesis_in_front_stays_in_its_group() {
+    for (typed, printed) in [
+        ("(host \")host\")", "(host \")host\")"),
+        ("(\")\" a)", "(\")\" a)"),
+        ("(status:404 \")x\") b", "(status:404 \")x\") b"),
+        // Alone it reads the same either way.
+        (")x", "\")x\""),
+    ] {
+        let parsed = parse(typed).unwrap_or_else(|e| panic!("{typed:?}: {e}"));
+        let once = parsed.expr.as_ref().map(Expr::to_string);
+        assert_eq!(once.as_deref(), Some(printed), "{typed:?}");
+        let again = parse(printed).unwrap_or_else(|e| panic!("{printed:?}: {e}"));
+        assert_eq!(again.expr.map(|e| e.to_string()), once, "{typed:?}");
+        assert_eq!(q(printed), q(typed), "{typed:?}");
+    }
+}
+
 #[test]
 fn errors_mark_where_and_say_what() {
     assert_eq!(marked("status:4x9"), "4x9");

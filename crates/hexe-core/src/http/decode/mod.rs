@@ -346,10 +346,14 @@ fn run_layer(
             (DecodeStep::Deflate { zlib }, v, o)
         }
         ContentCoding::Brotli => {
-            let (v, o) = read_capped(
-                brotli_decompressor::Decompressor::new(input, READ_CHUNK),
-                budget,
+            let mut decoder = brotli_decompressor::Decompressor::new(input, READ_CHUNK);
+            // The crate turns "large window" streams on by default. `br`
+            // (RFC 7932) has none, and one can ask for a 1 GiB window.
+            decoder.set_parameter(
+                brotli_decompressor::BrotliDecoderParameter::BROTLI_DECODER_PARAM_LARGE_WINDOW,
+                0,
             );
+            let (v, o) = read_capped(decoder, budget);
             (DecodeStep::Brotli, v, o)
         }
         ContentCoding::Zstd => {

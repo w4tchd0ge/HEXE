@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn a_huge_buffer_is_bounded() {
         let big = vec![b'a'; 10 * 1024 * 1024];
-        let started = std::time::Instant::now();
+        let started = crate::test_clock::Work::start();
         assert_eq!(changed_lines(&big, b"x"), None);
         let many = "x\n".repeat(MAX_MARK_LINES + 1);
         assert_eq!(changed_lines(many.as_bytes(), b"y"), None);
@@ -116,6 +116,6 @@ mod tests {
         let b: String = (0..50_000).map(|i| format!("b{i}\n")).collect();
         let marks = changed_lines(a.as_bytes(), b.as_bytes()).unwrap_or_default();
         assert_eq!(marks.len(), 50_000);
-        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+        assert!(started.cpu() < std::time::Duration::from_secs(5));
     }
 }

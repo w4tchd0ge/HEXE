@@ -36,6 +36,10 @@ pub const MAX_TEXT: usize = 256;
 
 /// `change` column: not drawn any more (gone before the last re-list).
 const HIDDEN: i64 = 4;
+/// Added to `change` for a node set aside because its name is of another
+/// kind now, and for everything under it (RT4): in the store, never drawn
+/// or counted, and back when the name has its old kind again.
+const ASIDE: i64 = 10;
 
 /// The tables (assets migration v-next).
 pub const SCHEMA: &str = "
@@ -395,7 +399,7 @@ pub fn apply(
         let mut stmt = conn.prepare_cached(
             "SELECT n.id, n.name_key, n.kind, n.size, n.mtime_s, n.change, n.last_listing,
                  (SELECT l.identity FROM rt_listings l WHERE l.id = n.last_listing)
-             FROM rt_nodes n WHERE n.parent = ?",
+             FROM rt_nodes n WHERE n.parent = ? AND n.change < 10",
         )?;
         let rows = stmt.query_map([dir], |r| {
             Ok(Known {
@@ -422,9 +426,19 @@ pub fn apply(
         kind,
         baseline: baseline.as_deref() == Some(identity.as_str()),
         complete: listing.outcome == Outcome::Complete && listing.refused == 0,
-        room: room.min(MAX_CHILDREN.saturating_sub(known.len())),
+        // What is gone is a record, not a child: it takes no room here
+        // (only the root's, RT12).
+        room: room.min(
+            MAX_CHILDREN.saturating_sub(
+                known
+                    .iter()
+                    .filter(|k| k.presence == Presence::Live)
+                    .count(),
+            ),
+        ),
     };
     let plan = merge::plan(&known, &listing.entries, mode);
+    let by_id: HashMap<i64, &Known> = known.iter().map(|k| (k.id, k)).collect();
     for step in &plan.steps {
         match *step {
             Step::Insert { entry, new } => {
@@ -459,7 +473,12 @@ pub fn apply(
                 let Some(e) = listing.entries.get(entry) else {
                     continue;
                 };
-                let was = known.iter().find(|k| k.id == id);
+                let was = by_id.get(&id);
+                let id = if retyped {
+                    swap_kind(conn, root, dir, id, &kind.fold(&e.name), e, lid)?
+                } else {
+                    id
+                };
                 let (change, was_size, was_mtime) = match mark {
                     Mark::None => (0, None, None),
                     Mark::New => (1, None, None),
@@ -487,16 +506,6 @@ pub fn apply(
                     interest_code(e.kind, &e.name),
                     id,
                 ])?;
-                if retyped {
-                    conn.prepare_cached("DELETE FROM rt_nodes WHERE parent = ?")?
-                        .execute([id])?;
-                    conn.prepare_cached(
-                        "UPDATE rt_nodes SET listed = NULL, baseline_identity = NULL,
-                             baseline_listing = NULL, listed_mtime_s = NULL, denied = NULL
-                         WHERE id = ?",
-                    )?
-                    .execute([id])?;
-                }
             }
             Step::Gone { id } => {
                 conn.prepare_cached("UPDATE rt_nodes SET change = 2 WHERE id = ?")?
@@ -535,6 +544,58 @@ pub fn apply(
         lid,
     ])?;
     Ok(plan.diff)
+}
+
+/// Adds `by` to `change` of `node` and of everything under it.
+fn shift_change(conn: &Connection, node: i64, by: i64) -> Sql<()> {
+    conn.prepare_cached(
+        "WITH RECURSIVE sub(id) AS (
+             SELECT ?1 UNION ALL SELECT n.id FROM rt_nodes n JOIN sub ON n.parent = sub.id
+         )
+         UPDATE rt_nodes SET change = change + ?2 WHERE id IN (SELECT id FROM sub)",
+    )?
+    .execute(params![node, by])?;
+    Ok(())
+}
+
+/// The name of `node` (key `key` in `dir`) is of another kind now (`e`):
+/// `node` is set aside with everything under it, its listings and
+/// downloads kept, and the node to use for `e` is returned: the one set
+/// aside earlier with that kind, else a new one.
+fn swap_kind(
+    conn: &Connection,
+    root: RootId,
+    dir: i64,
+    node: i64,
+    key: &str,
+    e: &super::model::Entry,
+    lid: i64,
+) -> Sql<i64> {
+    let earlier: Option<i64> = conn
+        .prepare_cached(
+            "SELECT id FROM rt_nodes
+             WHERE parent = ?1 AND kind = ?2 AND change >= 10
+                 AND substr(name_key, 1, length(?3) + 1) = ?3 || '/'
+             ORDER BY last_listing DESC LIMIT 1",
+        )?
+        .query_row(params![dir, e.kind.code(), key], |r| r.get(0))
+        .optional()?;
+    shift_change(conn, node, ASIDE)?;
+    // No name holds a `/`, so the key can clash with no entry.
+    conn.prepare_cached("UPDATE rt_nodes SET name_key = ? WHERE id = ?")?
+        .execute(params![format!("{key}/{node}"), node])?;
+    if let Some(id) = earlier {
+        conn.prepare_cached("UPDATE rt_nodes SET name_key = ? WHERE id = ?")?
+            .execute(params![key, id])?;
+        shift_change(conn, id, -ASIDE)?;
+        return Ok(id);
+    }
+    conn.prepare_cached(
+        "INSERT INTO rt_nodes (root, parent, name, name_key, kind, first_listing, last_listing)
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )?
+    .execute(params![root.0, dir, e.name, key, e.kind.code(), lid, lid])?;
+    Ok(conn.last_insert_rowid())
 }
 
 fn interest_code(kind: EntryKind, name: &str) -> i64 {
@@ -615,7 +676,8 @@ pub fn record_download(
         serde_json::to_string(&d.path).unwrap_or_default(),
         opt_i64(Some(d.len)),
         d.sha256.to_ascii_lowercase(),
-        text(&d.file),
+        // HEXE built it from safe components: whole, or it names nothing.
+        d.file,
         d.identity.as_deref().map(text),
         job.map(|j| j.0),
         at_us,
@@ -628,7 +690,7 @@ const NODE_COLS: &str = "n.id, n.root, n.parent, n.name, n.kind, n.size, n.mtime
     f.tool, f.identity, f.at_us, f.outcome, f.job,
     l.tool, l.identity, l.at_us, l.outcome, l.job,
     o.tool, o.identity, o.at_us, o.outcome, o.job,
-    (SELECT count(*) FROM rt_nodes c WHERE c.parent = n.id AND c.change != 4),
+    (SELECT count(*) FROM rt_nodes c WHERE c.parent = n.id AND c.change < 4),
     d.sha256, d.size, d.file, d.identity, d.at_us";
 
 const NODE_FROM: &str = "rt_nodes n
@@ -673,7 +735,8 @@ fn node_row(r: &Row<'_>) -> Sql<Node> {
         denied: r.get(8)?,
         change: match r.get::<_, i64>(9)? {
             1 => Some(Change::New),
-            2 | HIDDEN => Some(Change::Gone),
+            2 => Some(Change::Gone),
+            c if c >= HIDDEN => Some(Change::Gone),
             3 => Some(Change::Changed),
             _ => None,
         },
@@ -702,7 +765,7 @@ pub fn node(conn: &Connection, id: NodeId) -> Sql<Option<Node>> {
 pub fn children(conn: &Connection, dir: NodeId, offset: usize, limit: usize) -> Sql<Vec<Node>> {
     let mut stmt = conn.prepare_cached(&format!(
         "SELECT {NODE_COLS} FROM {NODE_FROM}
-         WHERE n.parent = ? AND n.change != 4
+         WHERE n.parent = ? AND n.change < 4
          ORDER BY n.kind != 0, n.name_key, n.id LIMIT ? OFFSET ?"
     ))?;
     let rows = stmt.query_map(params![dir.0, as_i64(limit), as_i64(offset)], node_row)?;
@@ -735,9 +798,9 @@ const ROOT_SELECT: &str = "SELECT r.id, r.service, r.kind, r.name, r.share_type,
         r.first_seen_us, r.last_seen_us, t.id,
         (SELECT count(*) FROM rt_nodes n WHERE n.root = r.id AND n.change IN (1, 2, 3)),
         (SELECT count(*) FROM rt_nodes n WHERE n.root = r.id AND n.interest != 0
-             AND n.change NOT IN (2, 4)),
+             AND n.change IN (0, 1, 3)),
         (SELECT count(*) FROM rt_nodes n WHERE n.root = r.id AND n.kind = 0
-             AND n.listed IS NULL AND n.parent IS NOT NULL AND n.change NOT IN (2, 4)),
+             AND n.listed IS NULL AND n.parent IS NOT NULL AND n.change IN (0, 1, 3)),
         t.listed IS NOT NULL
      FROM rt_roots r JOIN rt_nodes t ON t.root = r.id AND t.parent IS NULL";
 
@@ -827,7 +890,7 @@ pub fn flat(conn: &Connection, filter: &Filter, limit: usize) -> Sql<Vec<Hit>> {
         Filter::Interesting(root) => conn
             .prepare_cached(&format!(
                 "SELECT {NODE_COLS} FROM {NODE_FROM}
-                 WHERE n.root = ? AND n.interest != 0 AND n.change NOT IN (2, 4) {order}"
+                 WHERE n.root = ? AND n.interest != 0 AND n.change IN (0, 1, 3) {order}"
             ))?
             .query_map(params![root.0, as_i64(limit)], node_row)?
             .collect::<Sql<_>>()?,
@@ -835,7 +898,7 @@ pub fn flat(conn: &Connection, filter: &Filter, limit: usize) -> Sql<Vec<Hit>> {
             .prepare_cached(&format!(
                 "SELECT {NODE_COLS} FROM {NODE_FROM}
                  WHERE n.root = ? AND n.kind = 0 AND n.listed IS NULL
-                     AND n.parent IS NOT NULL AND n.change NOT IN (2, 4) {order}"
+                     AND n.parent IS NOT NULL AND n.change IN (0, 1, 3) {order}"
             ))?
             .query_map(params![root.0, as_i64(limit)], node_row)?
             .collect::<Sql<_>>()?,
@@ -846,7 +909,7 @@ pub fn flat(conn: &Connection, filter: &Filter, limit: usize) -> Sql<Vec<Hit>> {
             }
             conn.prepare_cached(&format!(
                 "SELECT {NODE_COLS} FROM {NODE_FROM}
-                 WHERE n.parent IS NOT NULL AND n.change != 4
+                 WHERE n.parent IS NOT NULL AND n.change < 4
                      AND n.name_key LIKE ? ESCAPE '\\' {order}"
             ))?
             .query_map(params![like(&q.to_lowercase()), as_i64(limit)], node_row)?

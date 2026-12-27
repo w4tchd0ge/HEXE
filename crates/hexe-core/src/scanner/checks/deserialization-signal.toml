@@ -1,0 +1,72 @@
+# Deserialization signal (SR3, roadmap §5 M3, CWE-502, OWASP Deserialization
+# Cheat Sheet). Active leg; the passive companion `serialized-object-observed`
+# is already built on the base (native builtin, observes traffic, sends
+# nothing) — this check sends format-marker probes.
+#
+# Payload rule (user decision 2026-12-22, coordinator answers 2026-12-23):
+# FORMAT MARKERS ONLY, never a gadget chain and never a real serialized
+# object. The in-box shapes are header fragments of public formats (Java
+# stream magic, .NET BinaryFormatter header, PHP serialized-object header,
+# Python pickle protocol header, Ruby Marshal header) plus plain-text twins
+# of similar length; real serialized objects stay user-supplied:
+# payloads = "@deser.txt" in a project copy. Error-text patterns are sourced
+# from public JDK/.NET/PHP/Python documentation, never from payload
+# repositories.
+#
+# Detection mirrors the family error-dialect configuration (mode "all":
+# signature AND diff) — a lone diff reads WAF block pages and dynamic pages
+# as deserialization. Deviation from the record (which says "or"): the
+# signature member must corroborate. Uniform refusals read quiet — the
+# engine has no per-host refusal grammar yet (same deferral as the LDAP,
+# XPath and CRLF records). No-reflection apps read quiet under these members.
+[check]
+id = "deserialization-signal"
+name = "Serialized object interpreted server-side (template)"
+kind = "single"
+severity = "high"
+tags = ["injection", "deserialization"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "rO0ABQ==",
+  "aced0005",
+  "AAEAAAD/////",
+  "O:8:\"stdClass\":",
+  "gASV",
+  "BAhv",
+  "orange banana notebook",
+  "silver window pencil",
+]
+description = "A format-marker shape sent at this input drew deserializer error text the baseline did not show, and its response diverged from the calibrated controls while plain-text twins did not — the input may reach a deserializer."
+verify = "Confirm the error text comes from a deserializer (not a format validator) and that plain-text twins of similar length answer like the controls; then send your own real serialized objects for the format you suspect (payloads = \"@deser.txt\" in a project copy)."
+remediation = "Never deserialize untrusted data; use opaque tokens or integrity-protected data formats (JSON with HMAC), and validate values against what the field expects."
+references = ["CWE-502"]
+
+# Suggested (listed first) where a serialized-state-ish field name holds:
+# session, token, state, viewstate, data, object, blob, payload … Hints only
+# order the list; they never hide the check.
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:session|token|state|viewstate|data|object|blob|payload|serialized|cookie|hidden|field|value)(?:[_\-.\]]|$))|[a-z0-9](?:Session|Token|State|Viewstate|Data|Object|Blob|Payload|Serialized|Cookie|Hidden|Field|Value)(?:[A-Z]|$)'
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # text the baseline already shows (quoted errors) is not news
+  max_confidence = 0.8       # firm: format validators also error distinctly (see record FP note)
+  case_insensitive = true
+  patterns = [
+    "StreamCorruptedException",   # public JDK java.io class name
+    "invalid stream header",     # public JDK ObjectInputStream error message
+    "SerializationException",    # public .NET System.Runtime.Serialization class name
+    "UnpicklingError",           # public Python pickle exception name
+    "Error at offset",           # public PHP unserialize() warning format
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

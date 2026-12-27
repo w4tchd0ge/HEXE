@@ -36,6 +36,18 @@ acme_txt_file = "/var/lib/hexe-oracle/acme-txt"   # certbot DNS-01 hook file
 [api]
 allow_plain_http = false  # true only behind a TLS-terminating proxy on this host
 
+[responses]
+# Clients may set what their payload links answer (status, headers, body;
+# docs/ORACLE.md "Custom responses"). Unset: only when api_token_file is set.
+# true: also without one, so anyone who reaches the API can host content on
+# this domain. false: never.
+# enabled = true
+max_per_client = 64
+max_total = 10000
+max_body_bytes = 65536        # at most 1048576; each hit keeps what was sent
+max_client_bytes = 4194304    # all responses of one client, as JSON
+max_total_bytes = 67108864
+
 [limits]
 retention_secs = 86400
 max_interactions_per_client = 1000

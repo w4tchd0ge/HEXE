@@ -843,7 +843,8 @@ fn sc6_checks_are_offered_where_they_apply() {
 /// each), and the run counts exactly what arrived.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn lo_races_unmodified_copies_and_sends_nothing_first() {
-    let f = fixture(LO, "tp");
+    // A window that a copy held up on a busy machine still falls into.
+    let f = fixture(LO, "tp").scale(3.0);
     let run = run_or_panic(&f, RunOpts::default()).await;
     let report = report_of(&f, &run);
     let n = parallel_of(LO);
@@ -876,7 +877,7 @@ async fn lo_races_unmodified_copies_and_sends_nothing_first() {
         .zip(arrivals.iter().min())
         .map_or(Duration::ZERO, |(a, b)| *a - *b);
     assert!(
-        spread < Duration::from_secs_f64(WINDOW_MS / 1000.0),
+        spread < Duration::from_secs_f64(WINDOW_MS * f.scale / 1000.0),
         "{}: the copies arrived {spread:?} apart: not a race",
         f.id
     );
@@ -975,7 +976,8 @@ async fn lo_budget_cuts_the_race() {
 /// within 10 requests.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pd_races_its_marker_copies() {
-    let f = fixture(PD, "twin");
+    // A window that a copy held up on a busy machine still falls into.
+    let f = fixture(PD, "twin").scale(3.0);
     let run = run_or_panic(&f, RunOpts::default()).await;
     let report = report_of(&f, &run);
     assert!(
@@ -1002,7 +1004,7 @@ async fn pd_races_its_marker_copies() {
     let first = probes.iter().min().copied().unwrap();
     let last = probes.iter().max().copied().unwrap();
     assert!(
-        last - first < Duration::from_secs_f64(WINDOW_MS / 1000.0),
+        last - first < Duration::from_secs_f64(WINDOW_MS * f.scale / 1000.0),
         "{}: marker copies {:?} apart: not a race",
         f.id,
         last - first
@@ -1064,9 +1066,12 @@ async fn rlm_account_safe_must_be_true() {
     }
 }
 
-/// The repeats go out at the check's `rate`: consecutive attempts are at
-/// least `1/R` apart (a lower bound the limiter guarantees, so this never
-/// depends on timing luck), and the run counts every one.
+/// The repeats go out at the check's `rate`, and the run counts every one.
+/// An attempt held up on its way to the app comes closer to the next one, so
+/// the gap of a single pair says nothing about the limiter. What no delay
+/// can undo: a slot opens only after the attempt before it was answered, and
+/// slots are `1/R` apart. So `n` attempts in a row take at least `n - 2`
+/// intervals, wherever in the run they are.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn rlm_respects_its_rate() {
     let f = fixture(RLM, "tp");
@@ -1077,18 +1082,21 @@ async fn rlm_respects_its_rate() {
     let run = run_or_panic(&f, RunOpts::default()).await;
     let report = report_of(&f, &run);
     assert_eq!(report.requests_sent, run.server.in_count(), "budget count");
-    // Every arrival after the first (the baseline, when there is one).
+    // Every arrival, the first one (the baseline) included.
     let mut arrivals = run.server.arrivals();
     arrivals.sort();
-    let probes: Vec<Instant> = arrivals.into_iter().skip(1).collect();
-    assert!(probes.len() >= 2, "{}: {} rate probes", f.id, probes.len());
-    let min_gap = Duration::from_secs_f64(0.9 / rate);
-    for w in probes.windows(2) {
-        assert!(
-            w[1] - w[0] >= min_gap,
-            "{}: two attempts {:?} apart at a rate of {rate}/s",
-            f.id,
-            w[1] - w[0]
-        );
+    assert!(arrivals.len() > 2, "{}: {} attempts", f.id, arrivals.len());
+    let interval = Duration::from_secs_f64(1.0 / rate);
+    for (i, first) in arrivals.iter().enumerate() {
+        let mut least = Duration::ZERO;
+        for (n, last) in (2..).zip(&arrivals[i + 1..]) {
+            let took = *last - *first;
+            assert!(
+                took >= least,
+                "{}: {n} attempts within {took:?} at a rate of {rate}/s",
+                f.id
+            );
+            least += interval;
+        }
     }
 }

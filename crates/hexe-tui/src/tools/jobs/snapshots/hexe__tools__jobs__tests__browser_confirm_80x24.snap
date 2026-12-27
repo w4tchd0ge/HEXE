@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓findings 0 
  Jobs ▾ too┃  Browser /usr/lib/chromium/chromium · Chromium         ┃    0 jobs 
-─ Jobs ────┃  156.0.8078.79 built on Debian                         ┃un a tool ─
+─ Jobs ────┃  156.0.8078.79 built on Debian                         ┃n a tool ──
            ┃  Proxy 127.0.0.1:41873 (this browser only)             ┃           
            ┃  Profile                                               ┃           
            ┃  /home/u/.local/share/hexe/projects/acme/browser/prof  ┃           
@@ -13,7 +13,7 @@ expression: app.screen()
            ┃  profile only (key pin) · Chromium shows a flag        ┃           
            ┃  warning bar                                           ┃           
            ┃  Outside scope refused (3 include rules)               ┃           
-─ Output ──┃  ! /usr/bin/chromium is a launcher script that adds    ┃───────────
+           ┃  ! /usr/bin/chromium is a launcher script that adds    ┃           
            ┃  flags of its own; HEXE starts the browser binary      ┃           
            ┃  directly                                              ┃           
            ┃  $ /usr/bin/setpriv --pdeathsig KILL --                ┃           

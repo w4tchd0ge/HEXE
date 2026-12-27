@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/field_editor_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Recast ▾ 1 GET /a •  target not set · Ctrl+L or click to set it                
+  ┏ Find ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓t 
+─ ┃ ghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefgh ┃──
+  ┃ i abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi  ┃  
+  ┃ abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi ab ┃  
+  ┃ cdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcd ┃  
+  ┃ efghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdef ┃  
+  ┃ ghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefgh ┃  
+  ┃ i abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi  ┃  
+  ┃ abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi ab ┃  
+  ┃ cdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcd ┃  
+  ┃ efghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdef ┃  
+  ┃ ghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefgh ┃  
+  ┃ i abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi  ┃  
+  ┃                                                                          ┃  
+  ┃ Found exactly as written · Aa in the bar matches case                    ┃  
+  ┃                                                                          ┃  
+  ┃ [ Accept ]  [ Cancel ]                                   1500 characters ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+                                        │                                       
+  Plain  ▾  / ghi abcdefghi   0/0 ‹ ›   │                                       
+            → replace with     Replace  │                                       
+ Recast › Find │ Intercept off                        Enter accept · Esc cancel

@@ -32,7 +32,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{params, OptionalExtension, Transaction};
 
 use super::ffuf::{service_map, ServiceMap};
-use super::results::{canonical_host, host_port, upsert_url, UrlHit};
+use super::results::{canonical_host, host_port, upsert_url, UrlCounts, UrlHit};
 use super::{
     corrupt_owned, find_host, from_json, lock, now_trunc, run_blocking, to_json, to_micros,
     Announce, AssetStore, AssetsResult, Inner,
@@ -290,6 +290,12 @@ fn file(tx: &Transaction<'_>, id: JobId, job: &JobRow) -> AssetsResult<Option<Ma
     let aimed: HashSet<String> = job.hosts.iter().filter_map(|h| canonical_host(h)).collect();
     let mut map = service_map(tx)?;
     let mut t = Tally::default();
+    let mut counts = UrlCounts::new();
+    // Lines left out of a list of hosts or notes are nothing for the Map.
+    let for_map = !job
+        .parsed
+        .iter()
+        .any(|d| matches!(d, Discovery::Host { .. } | Discovery::Note { .. }));
     for d in &job.parsed {
         match d {
             Discovery::Url {
@@ -321,7 +327,7 @@ fn file(tx: &Transaction<'_>, id: JobId, job: &JobRow) -> AssetsResult<Option<Ma
                     content_type: content_type.as_deref(),
                     redirect: redirect.as_deref(),
                 };
-                if !upsert_url(tx, service, &hit, (Some(id.0), None), now_us)? {
+                if !upsert_url(tx, service, &hit, (Some(id.0), None), now_us, &mut counts)? {
                     t.skip(1, None);
                     continue;
                 }
@@ -391,7 +397,7 @@ fn file(tx: &Transaction<'_>, id: JobId, job: &JobRow) -> AssetsResult<Option<Ma
                     t.entry(&h, Some(p));
                 }
             }
-            Discovery::Dropped { count, reason, .. } => {
+            Discovery::Dropped { count, reason, .. } if for_map => {
                 t.relevant = true;
                 match reason {
                     DropReason::Invalid | DropReason::Capped => t.skip(*count, None),
@@ -399,7 +405,8 @@ fn file(tx: &Transaction<'_>, id: JobId, job: &JobRow) -> AssetsResult<Option<Ma
             }
             // MAP-SRC: listings and downloads come only from browse jobs,
             // which are always linked to their service.
-            Discovery::Host { .. }
+            Discovery::Dropped { .. }
+            | Discovery::Host { .. }
             | Discovery::OpenPort { .. }
             | Discovery::Note { .. }
             | Discovery::RemoteListing(_)

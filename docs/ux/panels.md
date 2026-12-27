@@ -101,7 +101,8 @@ today's layout, exactly (PL1 changes nothing visible).
 **Minimum sizes.** Every pane declares a minimum (columns and content rows).
 The hard floor is `MIN_PANE_COLS` 6 and `MIN_PANE_ROWS` 3, a pane never
 shrinks below it and never vanishes. A view may declare more (the lens list
-44 and exchange 36, `shell.md` L2; an editor needs width to be useful).
+44 and exchange 36, `shell.md` L2; Ritual's form 42, `ritual.md` §2; an
+editor needs width to be useful).
 Drags, keys and drops are clamped to the declared minimum; a move that
 cannot satisfy every minimum is refused with the reason (section 6.4).
 
@@ -138,7 +139,7 @@ user layout works **inside** a level. See section 9.
 **Forms of a view.** Some views are laid out differently by width and
 the stored tree is per **form**: `lens` and `lens-narrow` (under 100
 cells, the list-with-peek form). Views that look the same at every width
-(Recast, Dashboard, Extensions) have one form.
+(Recast, Extensions) have one form.
 
 ---
 
@@ -631,7 +632,6 @@ right-click menu, reset, and the mouse/keyboard parity of section 15.
 
 | Line | Panes (ids) | Resize | Move and dock | Notes |
 |---|---|---|---|---|
-| **Dashboard** | `tasks`, `events` | as today | swap; turn; deck | `PaneSet` path migrates unchanged |
 | **Proxy / Logger › lens, under 100** (`lens-narrow` form) | `list`, `peek` | a **gutter is drawn** between list and peek; peek 3 rows to rows minus list 5 | swap (peek above list); dock side by side only where both minimums fit | the peek's request/response parts become panes `peek_request`, `peek_response` of a deck-or-stack with their own ratio |
 | **Proxy / Logger › lens, from 100** (`lens` form) | `list`, `request`, `response` (the exchange column's request over response) | list↔exchange as today; request/response get a **gutter** (today a hard half) and the **turn** | swap list↔exchange; swap request/response; deck them; opened exchange: request↔response | the width ratio is the share beside the rail (section 9) |
 | **Proxy › Intercept** | `message`, `queue` | gutter drawn; the content-sized `Length` becomes a ratio with the content as default | swap, turn, deck | hooks no longer return early off History (PL1) |

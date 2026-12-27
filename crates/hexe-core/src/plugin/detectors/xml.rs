@@ -51,6 +51,11 @@ pub(crate) fn detect(msg: &HttpMessage, _options: DiscoverOptions) -> Vec<Detect
     })
 }
 
+/// Longest point name (the element's, or the element's and the
+/// attribute's) in bytes. A value with a longer one gets no point: the name
+/// is never cut, and it is not copied to find that out.
+const MAX_NAME: usize = 1024;
+
 /// A point found in the body: body-relative range, context, name.
 type Found = (std::ops::Range<usize>, Context, String);
 
@@ -103,6 +108,14 @@ fn walk(body: &[u8]) -> Option<Vec<Found>> {
                 let name_len = e.name().as_ref().len();
                 let element = at..at + name_len;
                 for (attr, value) in attributes(raw, name_len) {
+                    // Checked before the name is built: a long element name
+                    // times many attributes is quadratic.
+                    if found.len() >= MAX_DETECTED_POINTS {
+                        break;
+                    }
+                    if name_len.saturating_add(attr.len()) >= MAX_NAME {
+                        continue;
+                    }
                     let name = format!(
                         "{}@{}",
                         String::from_utf8_lossy(body.get(element.clone()).unwrap_or_default()),
@@ -124,6 +137,9 @@ fn walk(body: &[u8]) -> Option<Vec<Found>> {
                     continue;
                 }
                 let element = open.last()?.clone();
+                if found.len() >= MAX_DETECTED_POINTS || element.len() > MAX_NAME {
+                    continue;
+                }
                 let at = offset(raw)?;
                 let name = String::from_utf8_lossy(body.get(element).unwrap_or_default());
                 push(

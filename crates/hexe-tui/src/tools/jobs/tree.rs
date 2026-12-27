@@ -2,10 +2,12 @@
 //! `docs/arch/semantic-tree.md` §16 WP-T5, schema in `docs/ux/jobs.md`
 //! "Tree schema: the Tools view"): a pure function of the Jobs tool's
 //! state. Under the window root sits `Lens(jobs)`, and under it the Tools
-//! view's `TabPanel` (the Scans view is the Scanner's): the jobs table with
-//! one row per job keyed by [`NodeKey::Job`], HEXE's browser strip, the
-//! Output | Results pane with its find field, and while open the Run a
-//! tool form or the typed Edit command.
+//! view's `TabPanel` (the Scans view is the Scanner's): what runs now, the
+//! chosen host's jobs and scans, one item each keyed by [`NodeKey::Job`] or
+//! [`NodeKey::Scan`] with its buttons, results and links, HEXE's browser
+//! strip, the Output | Results pane with its find field (a scan's requests
+//! while a scan is selected), and while open the Run a tool form or the
+//! typed Edit command. The hosts are the left bar's page (`page.rs`).
 //!
 //! Beside the [`NodeSpec`] the builder returns the resolve table (§7),
 //! which the dispatcher reads and the renderer takes clicks from ([`Ids`]
@@ -20,16 +22,18 @@
 
 use std::borrow::Cow;
 
-use hexe_core::jobs::JobId;
+use hexe_core::history::HistoryId;
 use hexe_core::tree::{
     ActionKind, ActionName, AgentExposure, ContextName, Count, NodeAction, NodeId, NodeKey,
     NodeSpec, NodeState, Role, TreeText,
 };
 
-use super::actions::{JobColumn, JobsCmd};
+use super::actions::JobsCmd;
 use super::browser::{BrowserCmd, Strip};
 use super::form::{FormFocus, RunForm};
+use super::hosts::Item;
 use super::render::{result_text, target_text};
+use super::sections::Fact;
 use super::{status_word, Jobs, Lower, OUTPUT, TABLE};
 use crate::action::Action;
 use crate::keymap::Context;
@@ -41,6 +45,8 @@ use crate::ui::roles::field::with_toggle;
 const SUMMARY_CHARS: u16 = 120;
 /// Most results described at once (a window from the first one drawn).
 const RESULTS_WINDOW: usize = 256;
+/// Most sections described at once (from the first one drawn).
+const ITEMS_WINDOW: usize = 60;
 
 /// One frame's Tools tree and its resolve table.
 #[derive(Debug, Clone)]
@@ -105,14 +111,42 @@ impl Ids {
         Self::table().child(&slot("browser")).child(&slot(which))
     }
 
-    /// The jobs table.
+    /// The list of the chosen host's jobs and scans.
     pub fn rows() -> NodeId {
         Self::table().child(&slot("rows"))
     }
 
-    /// The row of job `id`.
-    pub fn row(id: JobId) -> NodeId {
-        Self::rows().child(&NodeKey::Job(id))
+    /// Result `at` in section `id`.
+    pub fn section_result(id: NodeId, at: usize) -> NodeId {
+        id.child(&slot("result-list"))
+            .child(&NodeKey::Ordinal(u32::try_from(at).unwrap_or(u32::MAX)))
+    }
+
+    /// The host stepper's `prev` or `next`.
+    pub fn host(which: &'static str) -> NodeId {
+        Self::table().child(&slot("host")).child(&slot(which))
+    }
+
+    /// The *Running now* line.
+    pub fn running() -> NodeId {
+        Self::table().child(&slot("running"))
+    }
+
+    /// Its `+N`.
+    pub fn running_more() -> NodeId {
+        Self::running().child(&slot("more"))
+    }
+
+    /// Request `id` of the selected scan.
+    pub fn request(id: HistoryId) -> NodeId {
+        Self::lower()
+            .child(&slot("requests"))
+            .child(&NodeKey::History(id))
+    }
+
+    /// `‹ Jobs` on the opened pane's rule.
+    pub fn back() -> NodeId {
+        Self::lower().child(&slot("back"))
     }
 
     /// The Output | Results pane.
@@ -186,6 +220,26 @@ fn tool_key(id: &str) -> NodeKey {
     }
 }
 
+impl Jobs {
+    /// The tree key of `item`; `None` for a scan the Scanner dropped.
+    pub(super) fn item_key(&self, item: Item) -> Option<NodeKey> {
+        Some(match item {
+            Item::Job(id) => NodeKey::Job(id),
+            Item::Scan(n) => NodeKey::Scan(self.scan_line(n)?.task.id.clone()),
+        })
+    }
+
+    /// The node of `item`'s section.
+    pub(super) fn item_id(&self, item: Item) -> Option<NodeId> {
+        Some(Ids::rows().child(&self.item_key(item)?))
+    }
+
+    /// The node of `item` on the *Running now* line.
+    pub(super) fn running_id(&self, item: Item) -> Option<NodeId> {
+        Some(Ids::running().child(&self.item_key(item)?))
+    }
+}
+
 /// The builder's working state: the resolve table as it grows.
 struct B {
     resolve: Vec<(NodeId, ActionName, Action)>,
@@ -232,7 +286,7 @@ pub(crate) fn build(j: &Jobs, show_focus: bool) -> JobsTree {
         .action(b.cmd(tools_id, JobsCmd::New, ActionKind::Secondary, NEVER));
     let modal = j.form.is_some() || j.editing.is_some();
     let focus = (show_focus && !modal).then(|| j.panes().focus());
-    panel = panel.child(table(j, focus == Some(TABLE), &mut b));
+    panel = panel.child(table(j, focus == Some(TABLE) && !j.keys_on_page(), &mut b));
     panel = panel.child(lower(
         j,
         focus == Some(OUTPUT),
@@ -273,13 +327,10 @@ pub(crate) fn build(j: &Jobs, show_focus: bool) -> JobsTree {
     }
 }
 
-/// The table pane: Run a tool, the browser strip, the job rows.
+/// The jobs pane: what runs now, the chosen host, Run a tool, the browser
+/// strip, the host's jobs and scans.
 fn table(j: &Jobs, focused: bool, b: &mut B) -> NodeSpec {
-    let running = j
-        .rows
-        .iter()
-        .filter(|r| r.state == hexe_core::jobs::JobState::Running)
-        .count();
+    let running = j.by.running.len();
     let mut pane = node(slot("table"), Role::Region, "Jobs");
     if running > 0 {
         pane = pane.value(TreeText::hexe(format!("{running} running")));
@@ -290,6 +341,7 @@ fn table(j: &Jobs, focused: bool, b: &mut B) -> NodeSpec {
         ActionKind::Primary,
         NEVER,
     )));
+    pane = overview(j, pane, b);
     match j.browser.strip() {
         Some(Strip::Running(segs)) => {
             let text: Vec<&str> = segs.iter().map(|s| s.text.as_str()).collect();
@@ -320,69 +372,28 @@ fn table(j: &Jobs, focused: bool, b: &mut B) -> NodeSpec {
         }
         None => {}
     }
-    // The table: a header row (a click sorts, again: reverses), then the
-    // rows from the first one on screen.
-    let header_id = Ids::rows().child(&crate::ui::roles::table::header_key());
-    let columns: Vec<crate::ui::roles::table::HeaderColumn<'_>> = JobColumn::ALL
-        .iter()
-        .map(|c| crate::ui::roles::table::HeaderColumn {
-            key: slot(column_slot(*c)),
-            label: column_header(*c),
-            action: Some(Action::Jobs(JobsCmd::SortBy(*c))),
-            sort: (j.sort.column == *c).then_some(j.sort.dir),
-            hidden: false,
-        })
-        .collect();
-    let header = crate::ui::roles::table::sort_header(header_id, &columns, &mut b.resolve, READ);
+    // The chosen host's sections from the first one on screen, and the
+    // selected one wherever it is.
     let top = j.top();
-    let mut rows = node(slot("rows"), Role::Table, "Jobs")
+    let mut rows = node(slot("rows"), Role::List, "Jobs")
         .context(ctx(Context::List))
         .count(Count {
-            total: j.rows.len() as u64,
+            total: j.by.items.len() as u64,
             first_shown: top as u64,
         })
-        .state(NodeState::FOCUSABLE)
-        .child(header);
+        .state(NodeState::FOCUSABLE);
     if focused && !j.find_editing() {
         rows = rows.state(NodeState::FOCUSED);
     }
-    for r in j.rows.iter().skip(top) {
-        let mut item = NodeSpec::new(
-            NodeKey::Job(r.id),
-            Role::Row,
-            TreeText::hexe(format!("#{}", r.id.0)),
-        )
-        .value(untrusted(&format!(
-            "{} · {}",
-            r.label,
-            target_text(&r.target, &r.hosts)
-        )))
-        .state(NodeState::FOCUSABLE);
-        item.description = Some(TreeText::hexe(status_word(r)));
-        if r.state == hexe_core::jobs::JobState::Running {
-            item = item.state(NodeState::BUSY);
+    for (i, item) in j.by.items.iter().enumerate() {
+        let shown = (top..top.saturating_add(ITEMS_WINDOW)).contains(&i);
+        if shown || j.picked() == Some(*item) {
+            if let Some(n) = section(j, *item, b) {
+                rows = rows.child(n);
+            }
         }
-        if j.selected == Some(r.id) {
-            item = item.state(NodeState::SELECTED);
-        }
-        let cells = [
-            TreeText::hexe(status_word(r)),
-            TreeText::hexe(format!("#{}", r.id.0)),
-            TreeText::target(columns::clean(&r.label)),
-            TreeText::target(columns::clean(&r.target)),
-            TreeText::hexe(r.started.map_or_else(|| "—".to_owned(), columns::clock)),
-            TreeText::hexe(
-                r.duration(j.clock)
-                    .map_or_else(|| "—".to_owned(), super::render::duration_text),
-            ),
-            TreeText::hexe(super::render::exit_text(r)),
-        ];
-        for (c, text) in JobColumn::ALL.into_iter().zip(cells) {
-            item = item.child(node(slot(column_slot(c)), Role::Cell, column_header(c)).value(text));
-        }
-        rows = rows.child(item);
     }
-    if j.rows.is_empty() {
+    if j.by.items.is_empty() {
         rows = rows.child(
             node(slot("empty"), Role::Paragraph, "Empty").value(TreeText::hexe("No jobs yet")),
         );
@@ -390,40 +401,206 @@ fn table(j: &Jobs, focused: bool, b: &mut B) -> NodeSpec {
     pane.child(rows)
 }
 
-/// A column's slot name (its key among the header's and cells' siblings).
-pub(super) fn column_slot(c: JobColumn) -> &'static str {
-    match c {
-        JobColumn::Status => "status",
-        JobColumn::Id => "id",
-        JobColumn::Action => "action",
-        JobColumn::Target => "target",
-        JobColumn::Started => "started",
-        JobColumn::Duration => "duration",
-        JobColumn::Exit => "exit",
+/// *Running now* and the host stepper: what the pane's rule and the line
+/// above it offer.
+fn overview(j: &Jobs, mut pane: NodeSpec, b: &mut B) -> NodeSpec {
+    if !j.by.running.is_empty() {
+        let mut list = node(slot("running"), Role::List, "Running now");
+        for item in &j.by.running {
+            let (Some(key), Some(id)) = (j.item_key(*item), j.running_id(*item)) else {
+                continue;
+            };
+            let cmd = match item {
+                Item::Job(id) => JobsCmd::GoJob(*id),
+                Item::Scan(n) => JobsCmd::GoScan(*n),
+            };
+            list = list.child(
+                NodeSpec::new(key, Role::ListItem, TreeText::hexe("Running"))
+                    .value(untrusted(&j.running_words(*item)))
+                    .state(NodeState::BUSY)
+                    .action(b.cmd(id, cmd, ActionKind::Primary, READ)),
+            );
+        }
+        pane =
+            pane.child(list.child(
+                node(slot("more"), Role::Button, "Next running").action(b.cmd(
+                    Ids::running_more(),
+                    JobsCmd::NextRunning,
+                    ActionKind::Primary,
+                    READ,
+                )),
+            ));
     }
+    if let Some(h) = j.host_at().and_then(|i| j.by.hosts.get(i)) {
+        let mut group = node(slot("host"), Role::Group, "Host")
+            .value(untrusted(h.key.name()))
+            .description(TreeText::hexe(super::page::host_words(h)));
+        if j.by.hosts.len() > 1 {
+            for (k, label, cmd) in [
+                ("prev", "Previous host", JobsCmd::HostPrev),
+                ("next", "Next host", JobsCmd::HostNext),
+            ] {
+                group = group.child(node(slot(k), Role::Button, label).action(b.cmd(
+                    Ids::host(k),
+                    cmd,
+                    ActionKind::Primary,
+                    READ,
+                )));
+            }
+        }
+        pane = pane.child(group);
+    }
+    pane
 }
 
-/// A column's heading; times are UTC, labelled as in Proxy history and
-/// Logger.
-pub(super) fn column_header(c: JobColumn) -> &'static str {
-    match c {
-        JobColumn::Status => "Status",
-        JobColumn::Id => "#",
-        JobColumn::Action => "Action",
-        JobColumn::Target => "Target",
-        JobColumn::Started => "UTC",
-        JobColumn::Duration => "Duration",
-        JobColumn::Exit => "Exit",
+/// One job or scan: its title, what it says, its buttons, results and
+/// links.
+fn section(j: &Jobs, item: Item, b: &mut B) -> Option<NodeSpec> {
+    let (key, id, title) = (j.item_key(item)?, j.item_id(item)?, j.title_of(item)?);
+    let label = match item {
+        Item::Job(id) => format!("Job #{}", id.0),
+        Item::Scan(n) => format!("Scan #{n}"),
+    };
+    let mut n = NodeSpec::new(key, Role::ListItem, TreeText::hexe(label))
+        .value(untrusted(&format!("{} {}", title.name, title.part)))
+        .description(TreeText::hexe(format!("{} · {}", title.word, title.when)))
+        .state(NodeState::FOCUSABLE);
+    if j.by.running.contains(&item) {
+        n = n.state(NodeState::BUSY);
     }
+    if j.picked() == Some(item) {
+        n = n.state(NodeState::SELECTED);
+    }
+    let mut results = node(slot("results"), Role::List, "Results");
+    let mut any = false;
+    for (k, f) in j.facts(item).into_iter().enumerate() {
+        let ord = NodeKey::Ordinal(u32::try_from(k).unwrap_or(u32::MAX));
+        match f {
+            Fact::Buttons(buttons, _) => {
+                for p in buttons {
+                    let bid = id.child(&slot(p.key));
+                    n = n.child(node(slot(p.key), Role::Button, p.label).action(b.act(
+                        bid,
+                        p.action,
+                        ActionKind::Primary,
+                        NEVER,
+                    )));
+                }
+            }
+            Fact::Progress(p) => {
+                n = n.child(
+                    NodeSpec::new(ord, Role::Status, TreeText::hexe("Progress"))
+                        .value(TreeText::hexe(super::sections::progress_words(&p))),
+                );
+            }
+            Fact::Text(text, ..) => {
+                n = n.child(
+                    NodeSpec::new(ord, Role::Paragraph, TreeText::hexe("Note"))
+                        .value(untrusted(&text)),
+                );
+            }
+            Fact::Issue(severity, name) => {
+                n = n.child(
+                    NodeSpec::new(ord, Role::Paragraph, TreeText::hexe("Issue"))
+                        .value(untrusted(&name))
+                        .description(TreeText::hexe(severity.label())),
+                );
+            }
+            Fact::Result { at, fresh, text } => {
+                let Item::Job(job) = item else { continue };
+                any = true;
+                let at32 = u32::try_from(at).unwrap_or(u32::MAX);
+                let mut r = NodeSpec::new(
+                    NodeKey::Ordinal(at32),
+                    Role::ListItem,
+                    TreeText::hexe("Result"),
+                )
+                .value(untrusted(&text))
+                .action(b.cmd(
+                    Ids::section_result(id, at),
+                    JobsCmd::GoResult(job, at32),
+                    ActionKind::Primary,
+                    READ,
+                ));
+                if let Some(new) = fresh {
+                    r = r.description(TreeText::hexe(if new { "new" } else { "known" }));
+                }
+                results = results.child(r);
+            }
+            Fact::Link(k, text, action) => {
+                let lid = id.child(&slot(k));
+                n = n.child(
+                    node(slot(k), Role::Button, "Open")
+                        .value(TreeText::hexe(text))
+                        .action(b.act(lid, action, ActionKind::Primary, READ)),
+                );
+            }
+        }
+    }
+    if any {
+        // A key of its own: the `results` link beside it opens them all.
+        results.key = slot("result-list");
+        n = n.child(results);
+    }
+    Some(n)
+}
+
+/// The pane of the selected scan: the requests it sent.
+fn requests(j: &Jobs, focused: bool, b: &mut B) -> NodeSpec {
+    let q = &j.requests;
+    let mut list = node(slot("requests"), Role::List, "Requests").count(Count {
+        total: q.rows.len() as u64,
+        first_shown: q.top as u64,
+    });
+    for (i, r) in q.rows.iter().enumerate().skip(q.top).take(RESULTS_WINDOW) {
+        let mut n = NodeSpec::new(
+            NodeKey::History(r.id),
+            Role::ListItem,
+            TreeText::hexe(format!("#{}", r.id.0)),
+        )
+        .value(untrusted(&super::requests::request_text(r)))
+        .description(TreeText::hexe(columns::status_text(r)))
+        .state(NodeState::FOCUSABLE)
+        .action(b.act(
+            Ids::request(r.id),
+            super::requests::in_traffic(r.id),
+            ActionKind::Primary,
+            NEVER,
+        ));
+        if i == q.cursor {
+            n = n.state(NodeState::SELECTED);
+        }
+        list = list.child(n);
+    }
+    let mut pane = node(slot("lower"), Role::Region, "Requests").state(NodeState::FOCUSABLE);
+    if focused {
+        pane = pane.state(NodeState::FOCUSED);
+    }
+    pane.child(back(b)).child(list)
+}
+
+/// `‹ Jobs`: from the opened pane back to the sections.
+fn back(b: &mut B) -> NodeSpec {
+    node(slot("back"), Role::Button, "Jobs").action(b.act(
+        Ids::back(),
+        Action::Cancel,
+        ActionKind::Secondary,
+        NEVER,
+    ))
 }
 
 /// The Output | Results pane.
 fn lower(j: &Jobs, focused: bool, can_focus: bool, b: &mut B) -> NodeSpec {
+    if j.by.scan.is_some() {
+        return requests(j, focused, b);
+    }
     let title = match j.lower {
         Lower::Output => "Output",
         Lower::Results => "Results",
     };
-    let mut pane = node(slot("lower"), Role::Region, title).state(NodeState::FOCUSABLE);
+    let mut pane = node(slot("lower"), Role::Region, title)
+        .state(NodeState::FOCUSABLE)
+        .child(back(b));
     // The find field holds the keys while typed in, whichever pane has
     // focus (the view's chain is then `text_input · jobs`).
     let typing = j.find_editing();

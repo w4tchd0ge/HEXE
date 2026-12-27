@@ -6,23 +6,23 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━ ↓ 69 more ━
    Proxy           █│   Context               ‹ Recast ›   [recast] · inherits…█
-   Scope           █│   Search                / an action's title, id or key   █
-   Browser         █│   keymap.toml · 1 override · 0 warnings                  █
-   Display         █│                                                          │
-   Mouse           █│   Bound here ────────────────────────────────────────    │
-   Clipboard       █│   Cast request        •  F9  + add                       │
-   Render          █│   Next request in hi…    Ctrl+Shift+. (kitty)  +2 + add  │
-   Oracle          █│ ▸ Previous request i…   [Ctrl+Shift+, (kitty)] +2 + add  │
-   Apprentice      █│   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    │
-   Scanner         █│   Previous Recast tab    Ctrl+, (kitty)  Alt+,  + add    │
-   Jobs            █│   New Recast tab         Ctrl+N  + add                   │
-   Findings        █│   Close Recast tab       Ctrl+W  Alt+W  + add            │
-   Target          █│   Reopen closed tab      Ctrl+Shift+T (kitty)  +1 + add  │
-   Wordlists       █│   Tab menu…              Shift+F4  + add                 │
-   Startup         █│   Rename Recast tab      F2  + add                       │
-     Tutorial      █│   Duplicate Recast t…    unbound here  + add             │
-   Logging         █│   Restore automatic …    unbound here  + add             │
- ▸ Keymap        •1 │ [recast] "recast.history_prev" ───────────────────────────
- ── read-only ──    │ Previous request in history · Enter changes Ctrl+Shift+, …
-   Editors          │ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                  
+   Upstream proxy  █│   Search                / an action's title, id or key   █
+   Scope           █│   keymap.toml · 1 override · 0 warnings                  █
+   Browser         █│                                                          │
+   Display         █│   Bound here ────────────────────────────────────────    │
+   Mouse           █│   Cast request        •  F9  + add                       │
+   Clipboard       █│   Next request in hi…    Ctrl+Shift+. (kitty)  +2 + add  │
+   Render          █│ ▸ Previous request i…   [Ctrl+Shift+, (kitty)] +2 + add  │
+   Oracle          █│   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    │
+   Apprentice      █│   Previous Recast tab    Ctrl+, (kitty)  Alt+,  + add    │
+   Scanner         █│   New Recast tab         Ctrl+N  + add                   │
+   Jobs            █│   Close Recast tab       Ctrl+W  Alt+W  + add            │
+   Findings        █│   Reopen closed tab      Ctrl+Shift+T (kitty)  +1 + add  │
+   Target          █│   Tab menu…              Shift+F4  + add                 │
+   Wordlists       █│   Rename Recast tab      F2  + add                       │
+   Startup         █│   Duplicate Recast t…    unbound here  + add             │
+     Tutorial       │   Restore automatic …    unbound here  + add             │
+   Logging          │ [recast] "recast.history_prev" ───────────────────────────
+ ▸ Keymap        •1 │ Previous request in history · Enter changes Ctrl+Shift+, …
+ ── read-only ──    │ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                  
  Settings │ Intercept off   Enter change · Del remove · ^P palette · M-; menu

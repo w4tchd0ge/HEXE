@@ -35,6 +35,7 @@ pub use crate::tools::scry::actions::ScryCmd;
 pub use crate::tools::settings::actions::SettingsCmd;
 pub use crate::tools::settings::browser_ext_actions::BrowserExtCmd;
 pub use crate::tools::settings::rules_actions::RulesCmd;
+pub use crate::tools::signals::actions::SignalsCmd;
 use crate::tools::tab::TabId;
 pub use crate::tools::target::actions::TargetCmd;
 pub use crate::tools::transmuter::actions::TransmuterCmd;
@@ -177,6 +178,12 @@ pub enum Action {
     Terminal(crate::onboarding::terminal::TermCmd),
     /// "Your colours": open it, or one of its controls.
     Colours(crate::onboarding::colours::ColCmd),
+    /// "Your setup" (FIRSTRUN): open it, or one of its controls.
+    Setup(crate::setup::SetupCmd),
+    /// The Messages panel: this session's errors and warnings.
+    Messages(crate::messages::MessagesCmd),
+    /// The waiting line: what waits in a project opened again.
+    Waiting(crate::shell::waiting::WaitingCmd),
     /// The tutorial (Q6): start, leave, next, back, skip, show me, take me
     /// back, reset, and the cards' buttons.
     Tutorial(crate::tutorial::TutorialCmd),
@@ -205,6 +212,12 @@ pub enum Action {
     /// role's own action; `Tab` on such a field runs it,
     /// [`crate::dispatch::ROLE_KEYS`]).
     FieldComplete,
+    /// Open the focused one-line text field in the larger editor over the
+    /// view (PT042-A; the role's own action, a double click on the field).
+    FieldExpand,
+    /// Which of a request and its response is shown where only one fits
+    /// (PT042-A P14); where both are, the one with the focus.
+    Message(MessageCmd),
     /// Grow the focused pane (resize the adjacent split boundary).
     PaneGrow,
     /// Shrink the focused pane (resize the adjacent split boundary).
@@ -584,6 +597,8 @@ pub enum Action {
     Oast(OastCmd),
     /// A Canary action (M7: tokens, form toggles, hit pivot).
     Canary(CanaryCmd),
+    /// A command of the Signals view: its list, its returns.
+    Signals(SignalsCmd),
     /// An insertion-mode command (M6: reveal, navigate points, mark, scan).
     Insertion(InsertionCmd),
     /// Open the checks∩context dropdown at point `index` of the active
@@ -782,6 +797,10 @@ pub enum ViewCmd {
     /// (playtest E6, `docs/ux/message-views.md` §1): a view, the stored
     /// bytes stay; again: raw.
     Decoded,
+    /// Show a JSON or XML body indented (P-DE-8,
+    /// `docs/ux/message-views.md` §1.6): the same bytes on other lines, a
+    /// response's codings undone first; again: raw.
+    Pretty,
 }
 
 /// A command of a message pane's find bar (feedback F5 / F5b,
@@ -931,11 +950,12 @@ impl SaveCmd {
     }
 
     /// The `Save to file` submenu of a message pane: the four parts of its
-    /// side.
+    /// side. The whole request is not among them: it has its row beside
+    /// `Copy as` ([`crate::menu::add_save_request`]).
     pub fn menu(response: bool) -> crate::menu::Entry {
         let rows = SaveCmd::all()
             .into_iter()
-            .filter(|c| c.response == response)
+            .filter(|c| c.response == response && *c != crate::menu::SAVE_REQUEST)
             .map(|c| {
                 crate::menu::Item::new(Action::Save(c))
                     .label(match c.part {
@@ -951,10 +971,39 @@ impl SaveCmd {
     }
 }
 
+/// `message.*`: which of a request and its response is shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MessageCmd {
+    /// The other one.
+    Switch,
+    /// The request.
+    Request,
+    /// The response.
+    Response,
+}
+
+impl MessageCmd {
+    /// True when the response is shown next, `response` being shown now.
+    pub fn response(self, response: bool) -> bool {
+        match self {
+            Self::Switch => !response,
+            Self::Request => false,
+            Self::Response => true,
+        }
+    }
+}
+
 impl ViewCmd {
     /// Every bindable command, in palette order.
-    pub fn all() -> [ViewCmd; 5] {
-        [Self::Peek, Self::Brief, Self::Raw, Self::Hex, Self::Decoded]
+    pub fn all() -> [ViewCmd; 6] {
+        [
+            Self::Peek,
+            Self::Brief,
+            Self::Raw,
+            Self::Pretty,
+            Self::Hex,
+            Self::Decoded,
+        ]
     }
 
     /// Keymap id and palette title.
@@ -965,6 +1014,7 @@ impl ViewCmd {
             Self::Raw => ("view.raw", "View: raw"),
             Self::Hex => ("view.hex", "View: hex"),
             Self::Decoded => ("view.decoded", "View: decoded (content coding undone)"),
+            Self::Pretty => ("view.pretty", "View: pretty (JSON and XML indented)"),
         }
     }
 }
@@ -1020,7 +1070,9 @@ impl Conversion {
     }
 }
 
-/// Number of `SelectTab` actions that get their own id (`tab.select.1`..9).
+/// The tab slots `tab.select.1`..9 name. Slot 0 (`tab.select.1`) was the
+/// Dashboard's: no tab is there, the id is read as `messages.show`
+/// (`keymap::legacy`) and is not bindable.
 pub const SELECT_TAB_SLOTS: usize = 9;
 
 const SELECT_TAB_IDS: [&str; SELECT_TAB_SLOTS] = [
@@ -1036,9 +1088,9 @@ const SELECT_TAB_IDS: [&str; SELECT_TAB_SLOTS] = [
 ];
 
 /// Titles of `tab.select.N`, named after the tool in that slot
-/// ([`crate::tools::ToolId::ALL`]; a test keeps the two in sync).
+/// ([`crate::tools::ToolId::tab`]; a test keeps the two in sync).
 const SELECT_TAB_TITLES: [&str; SELECT_TAB_SLOTS] = [
-    "Go to Dashboard",
+    "Go to tab",
     "Go to Proxy",
     "Go to Recast",
     "Go to Ritual",
@@ -1062,7 +1114,8 @@ pub enum RecipePick {
 
 impl Action {
     /// Every bindable action (no runtime payload), in palette order.
-    /// Includes `SelectTab(0..9)`.
+    /// Includes `SelectTab(1..9)`: slot 0 was the Dashboard's and stays
+    /// empty, so every other `tab.select.N` keeps its tool.
     pub fn all() -> Vec<Action> {
         use Action::*;
         let mut v = vec![Quit, CommandPalette, Help];
@@ -1076,6 +1129,17 @@ impl Action {
             crate::onboarding::colours::ColCmd::all()
                 .into_iter()
                 .map(Colours),
+        );
+        v.extend(crate::setup::SetupCmd::all().into_iter().map(Setup));
+        v.extend(
+            crate::messages::MessagesCmd::all()
+                .into_iter()
+                .map(Messages),
+        );
+        v.extend(
+            crate::shell::waiting::WaitingCmd::all()
+                .into_iter()
+                .map(Waiting),
         );
         v.extend(
             crate::tutorial::TutorialCmd::all()
@@ -1094,6 +1158,10 @@ impl Action {
             FocusNext,
             FocusPrev,
             FieldComplete,
+            FieldExpand,
+            Message(MessageCmd::Switch),
+            Message(MessageCmd::Request),
+            Message(MessageCmd::Response),
             PaneGrow,
             PaneShrink,
             SplitToggle,
@@ -1101,7 +1169,7 @@ impl Action {
             TabPrev,
         ]);
         v.extend(
-            (0..SELECT_TAB_SLOTS)
+            (crate::tools::FIRST_BUILTIN_SLOT..SELECT_TAB_SLOTS)
                 .filter_map(TabId::from_slot)
                 .map(SelectTab),
         );
@@ -1197,6 +1265,7 @@ impl Action {
             OastShowStatus,
         ]);
         v.extend(OastCmd::all().into_iter().map(Oast));
+        v.extend(SignalsCmd::all().into_iter().map(Signals));
         v.extend(CanaryCmd::all().into_iter().map(Canary));
         v.extend(InsertionCmd::all().into_iter().map(Insertion));
         // P0.1: Quick Cast sits with the scan-point actions.
@@ -1271,8 +1340,21 @@ impl Action {
     #[allow(dead_code)] // consumed by the keymap editor (J2) and tests
     pub fn is_bindable(&self) -> bool {
         match self {
-            Action::SelectTab(n) => n.slot() < SELECT_TAB_SLOTS,
+            Action::SelectTab(n) => {
+                (crate::tools::FIRST_BUILTIN_SLOT..SELECT_TAB_SLOTS).contains(&n.slot())
+            }
             other => Self::all().contains(other),
+        }
+    }
+
+    /// True when `self` and `other` are one button drawn twice, each time
+    /// for the set it stood for then (`Forward these 44`, then 45): a
+    /// release on the second is a click on the first
+    /// ([`crate::hit::ClickTracker`]).
+    pub fn same_button(&self, other: &Action) -> bool {
+        match (self, other) {
+            (Action::Intercept(a), Action::Intercept(b)) => a.same_button(*b),
+            _ => false,
         }
     }
 
@@ -1309,6 +1391,9 @@ impl Action {
             Walkthrough(c) => c.meta(),
             Terminal(c) => c.meta(),
             Colours(c) => c.meta(),
+            Setup(c) => c.meta(),
+            Messages(c) => c.meta(),
+            Waiting(c) => c.meta(),
             Tutorial(c) => c.meta(),
             ProjectNew => ("app.project_new", "New project…", C::App),
             ProjectOpen => ("app.project_open", "Open project…", C::App),
@@ -1319,6 +1404,16 @@ impl Action {
             FocusNext => ("focus.next", "Focus next pane", C::Navigation),
             FocusPrev => ("focus.prev", "Focus previous pane", C::Navigation),
             FieldComplete => ("field.complete", "Complete path", C::Navigation),
+            FieldExpand => ("field.expand", "Open larger", C::Navigation),
+            Message(MessageCmd::Switch) => (
+                "message.switch",
+                "Switch between request and response",
+                C::Navigation,
+            ),
+            Message(MessageCmd::Request) => ("message.request", "Show the request", C::Navigation),
+            Message(MessageCmd::Response) => {
+                ("message.response", "Show the response", C::Navigation)
+            }
             PaneGrow => ("layout.pane_grow", "Grow focused pane", C::Navigation),
             PaneShrink => ("layout.pane_shrink", "Shrink focused pane", C::Navigation),
             SplitToggle => (
@@ -1554,6 +1649,10 @@ impl Action {
                     C::Canary
                 };
                 (id, title, category)
+            }
+            Signals(c) => {
+                let (id, title) = c.meta();
+                (id, title, if c.is_mouse() { C::Mouse } else { C::Oracle })
             }
             Insertion(c) => {
                 let (id, title) = c.meta();
@@ -1817,7 +1916,14 @@ mod tests {
     #[test]
     fn select_tab_titles_name_the_tool_in_that_slot() {
         use crate::tools::ToolId;
-        for (i, tool) in ToolId::ALL.iter().take(SELECT_TAB_SLOTS).enumerate() {
+        // Slot 0 was the Dashboard's.
+        assert!(!Action::SelectTab(TabId(0)).is_bindable());
+        for (i, tool) in ToolId::ALL
+            .iter()
+            .take(SELECT_TAB_SLOTS - 1)
+            .enumerate()
+            .map(|(i, t)| (i + 1, t))
+        {
             assert_eq!(
                 Action::SelectTab(TabId(i as u32)).title(),
                 format!("Go to {}", tool.title())

@@ -11,9 +11,10 @@ public sources listed in §7 (OWASP WSTG, Cheat Sheet Series and API Security, C
 entries, and public security guidance). No commercial scanner is
 named, quoted, or used as the organizing scheme; coverage is organized by public
 taxonomy (WSTG test ids / CWE), and every check id and name is HEXE's own. HEXE never
-ships working exploit payloads: in-box checks carry canaries and templated probe
-shapes, and real probe strings come from user files (`payloads = "@file"`). No payload
-lists appear in this document.
+ships working exploit payloads: in-box checks carry canaries, templated probe shapes and
+minimal non-destructive syntax-breakers (which cannot widen, alter or damage a query), and
+real exploit strings come from user files (`payloads = "@file"`). No working payload lists
+appear in this document.
 
 ---
 
@@ -195,7 +196,8 @@ One small design record per check ships in `docs/design/scanner/checks/<id>.md`.
 
 | HEXE id | HEXE name | Detects | Technique | Context | Intrusiveness | Engine | Sources |
 |---|---|---|---|---|---|---|---|
-| `command-injection-signal` | OS command interpreted from input | Input reaches an OS command interpreter | sig + time + diff | insertion point | standard | — | S8, S41, S17 |
+| `command-injection-signal` | OS command interpreted from input | Input reaches an OS command interpreter | time + oob + sig | insertion point | standard | oast | S8, S41, S17 |
+| `command-injection-intrusive` | OS command interpreted from input (intrusive) | Aggressive shapes (quote breakout, chaining, Windows waits) reach an OS command interpreter | time + oob + sig | insertion point | intrusive | oast | S8, S41, S17 |
 | `ldap-injection-signal` | LDAP query altered by input | Input changes an LDAP query's meaning | sig + diff | insertion point | standard | — | S5, S18, S36 |
 | `xpath-injection-signal` | XPath query altered by input | Input changes an XPath query's meaning | sig + diff | insertion point | standard | — | S7, S19 |
 | `ssti-expression-eval` | Template expression evaluated server-side | A templated arithmetic canary comes back evaluated | diff | insertion point | standard | — | S10, S34 |
@@ -275,10 +277,56 @@ and templated shapes only, real probes via `@file`).
  `crlf-response-splitting`, `deserialization-signal`. DoD: fixtures incl. error-text
  traps (pages that quote error text must stay quiet — `new_only` signatures);
  wired into `injection-signals`.
+ Progress 2026-12-23: `command-injection-signal`, `ldap-injection-signal` and
+ `xpath-injection-signal` merged on `next/after-0.4.2` (`7060f0334`);
+ `crlf-response-splitting` implemented on `vibe/checks-2` (red → green at base
+ `7060f0334`, family filter `sr3`: 96 passed / 0 failed) with the head-anchoring
+ fix green (red lease `lease-1a2a41f03fc-3444bf` trap_body_reflection false hit →
+ green lease `lease-1a2a42c1e5e-c99bae`); `ssti-expression-eval` record corrected,
+ then split per Review 2 into `ssti-expression-eval` (evaluated-product leg,
+ signature alone) and `ssti-error-signal` (error-text leg, mode all), both green
+ (red lease `lease-1a2a41f03fc-3444bf`: var_big_page/var_fmt_* miss under the
+ pre-split config → green lease `lease-1a2a42c1e5e-c99bae` filter `sr3`:
+ `ok. 161 passed; 0 failed`); `deserialization-signal` active leg green (red
+ unknown-check lease `lease-1a2a43865ff-841156` → green above) — its passive
+ companion `serialized-object-observed` is already built on the base. Whole
+ `hexe-core` suite unfiltered at `71665f724` (lease `lease-1a2a452773f-44c3ce`):
+ exit 0, scanner_gt `ok. 1790 passed; 0 failed`.
+ SR3 rework 2026-12-26 (`feat/sr3-cmdi-rework`): `command-injection-signal`
+ reworked to the 2026-12-26 payload policy (time + OAST + error-lead shapes; the
+ 2026-12-22 benign-syntax build is superseded) and the aggressive variants split
+ into the new `command-injection-intrusive` sibling (`class = intrusive`, gated
+ off by default, refused to the Apprentice). Not wired into any default-on
+ profile. Finding: the x2 time-scale corroboration can't run in an OAST-using
+ check (the runner defers every payload, bypassing the inline `scale_probe`), so
+ the time leg is firm-only and `[check.scale]` is omitted — reported, engine
+ unchanged per the item's rule.
 - **M4 — In-band confirmation family.** `ssrf-internal-reach`, `xxe-file-read`,
  `web-cache-deception`, `negative-value-accepted`, `graphql-get-mutation`.
  DoD: fixtures incl. safe twins (external fetch refused, file not readable, cache
  keyed correctly); wired into `injection-signals` / `api-json` as fits.
+ Progress 2026-12-23 (build-free session, worktree `/mnt/junk/scanner-next`):
+ `negative-value-accepted` coded NOT COMPILED/UNTESTED — intrusive class, fixed
+ numeric shapes `-1`/`0`/`999999999999` (Review 3), required `success_markers`
+ scan-time param, no default profile; red-first procedure in its commit message;
+ `xxe-file-read` coded NOT COMPILED/UNTESTED — made-up canary path entity document
+ plus plain control document, mode all, value-point plumbing (raw-body XML endpoints
+ need an engine send mode — gap in REPORT.md);
+ `web-cache-deception` coded NOT COMPILED/UNTESTED — two steps, one suffixed URL
+ (insertion step + original step with suffix/cookie rewrites), required
+ `personalised_markers` param, mode all (marker + cache-header signatures);
+ no-cache-headers reads not-matched not inconclusive, cross-step reference not
+ expressible (gaps in REPORT.md);
+ `graphql-get-mutation` coded NOT COMPILED/UNTESTED — INTRUSIVE per Elli's
+ 2026-12-22 decision (record said standard), user-supplied mutation document as
+ required param + canary-operation param, re-shape via step rewrites (method →
+ GET, param.append query=document, body emptied), mode all (negated diff vs POST
+ baseline + canary-name signature + negated errors signature); query-only control
+ leg not sent (unjudgeable in-engine — comparator note in REPORT.md);
+ `ssrf-internal-reach` coded NOT COMPILED/UNTESTED — Elli's 2026-12-26 fixed
+ shapes (a = TEST-NET-1 192.0.2.1, b = 127.0.0.1 ports 9/7 only), standard class,
+ boolean-differential pair+diff configuration with default canary controls;
+ validator-distinct-error FP class documented not loosened (REPORT.md).
 - **M5 — Passive additions.** `content-sniffing-allowed`, `mixed-content-observed`,
  `cookie-sent-over-http`, `hsts-weak`, `permissions-policy-missing` (G8 for the two
  pair checks). DoD: live-row and sweep fixtures, per-host dedup asserted, zero
@@ -291,6 +339,13 @@ and templated shapes only, real probes via `@file`).
 - **M7 — Protocol level.** `http-request-smuggling` (G6 pinned-connection send mode),
  intrusive, off by default. DoD: fixtures against a local mock front/back-end pair
  only; budget cap asserted; no external targets in tests.
+ Design pass 2026-12-26 (build-free session, worktree `/mnt/junk/scanner-next`): the
+ record's G6 section now specifies hard pin, exclusivity (connection closed on
+ release, never pooled), framing channel (engine-computed framing never from
+ payload files), raw response-boundary judging (bare 400 = inconclusive), HTTP/1.1-only
+ guard, fixed limits + confirm dialog, CL.TE/TE.CL/TE.TE taxonomy with eight TE.TE
+ header-shape categories — NO CODE (G6 is an engine change; a reviewer reads the
+ design first).
 - **Later / optional:** G5 scan-all (after M2 proves the host/URL checks per-URL),
  G9 backend profile (after M3–M4 show which families matter).
 

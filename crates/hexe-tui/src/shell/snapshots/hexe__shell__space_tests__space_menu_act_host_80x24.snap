@@ -13,7 +13,7 @@ expression: a.screen()
   Go                  Act on www.example  Find                App               
   Traffic       20  ▸ include             / filter            modes…            
   Held           0    exclude             ; search bodies     bench          0  
-  Map            3    o run ▸             . pivot             l dashboard       
+  Map            3    o run ▸             . pivot             l messages        
   Findings            w in Traffic        go to id…           extensions        
   Signals        0                        palette             , settings        
   Jobs           0                        last 5 minutes      variables…        

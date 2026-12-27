@@ -1,2 +1,11 @@
-Lens(signals) "Signals" = "oracle" ctx=oracle #signals
-  Region "Oracle" = "Oracle is off" [focusable, focused] #off
+Lens(signals) "Signals" ctx=oracle #signals
+  TextInput "Filter" = "" [focusable] {signals.search "Filter Signals" primary} #filter
+  Status "Listed" = "reading…" #count
+  Group "Tokens" ctx=payloads #payloads
+    Group "Tokens" ctx=interactions #interactions
+      Group "Tokens" ctx=canary #canary
+        Group "Tokens" ctx=canary_hits #canary_hits
+          Group "Tokens" ctx=canary_forms #canary_forms
+            Group "Tokens" ctx=canary_list #canary_list
+              List "Tokens" [focusable, focused] ctx=list count=0@0 #tokens
+  Status "Signals" = "Reading…" #empty

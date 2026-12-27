@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/signals/tests.rs
+expression: "crate::tree::snapshot(v.tree())"
+---
+Window "HEXE" #root
+  Lens(signals) "Signals" ctx=oracle #signals
+    TextInput "Filter" = "" [focusable] {signals.search "Filter Signals" primary, field.expand "Open larger" secondary} #filter
+    Status "Listed" = "2 hit · 1 waiting" #count
+    Group "Tokens" ctx=payloads #payloads
+      Group "Tokens" ctx=interactions #interactions
+        Group "Tokens" ctx=canary #canary
+          Group "Tokens" ctx=canary_hits #canary_hits
+            Group "Tokens" ctx=canary_forms #canary_forms
+              Group "Tokens" ctx=canary_list #canary_list
+                List "Tokens" [focusable] ctx=list count=3@0 #tokens
+                  ListItem «ssrf1» = "HTTP DNS 203.0.113.7 22:23:32 UTC" — «POST shop.test» [focusable, focused, selected] {mouse.signals_row "Select Signals row" primary} #c58bduhe008dovpvhvugmz6kfa5g00001-11
+                  ListItem «admin-id» = "6 in traffic · 1 DOM  22:02:16 UTC" — «GET shop.test» {mouse.signals_row "Select Signals row" primary} #cnry_7fQ2xZabcd-0
+                  ListItem «c58b…004» = "waiting 39m" — «» {mouse.signals_row "Select Signals row" primary} #c58bduhe008dovpvhvugmz6kfa5g00004-0
+                  Status "Note" = "Sends outside HEXE are not seen" #note-3
+    Region "Planted" = «Planted · #212 · Recast · 22:21:07 UTC · only recorded request» ctx=canary #planted
+      RequestView "Planted" = «POST /api/import HTTP/1.1 · 113» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} ctx=editor entity=request:212 #message
+        TabList "View" #view
+          Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+          Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+          Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
+          Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read, field.expand "Open larger" secondary} ctx=text_input #find
+        Status "Size" = "113 B" #size
+    Region "Came back" = «Came back · 203.0.113.7 · +2m 25s» ctx=canary #back
+      TabList "Returns" #steps
+        Tab "DNS +2m 24s" {mouse.signals_return "Show this return" primary} #return-0
+        Tab "HTTP +2m 25s" [selected] {mouse.signals_return "Show this return" primary} #return-1
+      RequestView "Came back" = «GET /x HTTP/1.1 · 112» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor #message
+        TabList "View" #view
+          Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+          Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+          Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
+          Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read, field.expand "Open larger" secondary} ctx=text_input #find
+        Status "Size" = "112 B" #size
+    Group "Actions" #verbs
+      Button "Edit Oracle's Response" = "The Oracle server has not said yet whether it can" [disabled] {oast.edit_response "Edit Oracle's Response" primary} #edit_response
+      Button "Show in Traffic" {exchange.show_in_traffic "Show this exchange in Traffic" primary} #traffic
+      Button "Send to Recast" {recast.send_to "Send to Recast" primary} #recast
+      Button "Create finding" {findings.create_from "Create finding from this" primary} #finding

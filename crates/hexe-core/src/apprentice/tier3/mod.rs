@@ -78,16 +78,16 @@ pub use planner::{
     planner_offer, run_planner_round, PlannerRound, Situation, StageStop, Tier3Facade,
 };
 pub use policy::{
-    AllowAlways, ApprovalOp, ApprovalRequest, AutonomyPolicy, AutonomyPosture, PolicyDecision,
-    PolicyFacade, PolicyFacades, ProbeDescriptor, ProbeKind, MAX_PENDING_APPROVALS,
+    AllowAlways, Answer, ApprovalOp, ApprovalRequest, AutonomyPolicy, AutonomyPosture,
+    PolicyDecision, PolicyFacade, PolicyFacades, ProbeDescriptor, ProbeKind, MAX_PENDING_APPROVALS,
 };
 pub use remote::{
     authorize_endpoint, EndpointPosture, RemoteRefused, UploadDisclosure, UploadItem,
 };
 pub use store::{
     Activity, ActivityKind, Confidence, Coverage, ExplorationResult, ExplorationStore,
-    ExplorationStoreError, Fact, FactSource, Goal, GoalKind, GoalStatus, Intent, IntentStatus,
-    Provenance,
+    ExplorationStoreError, Fact, FactSource, Goal, GoalAuthor, GoalKind, GoalStatus, Intent,
+    IntentStatus, Provenance,
 };
 pub use tool_run::{approve_in_scope, prepare_worker_tool_run, ToolRunRefusal};
 pub use worker::{run_worker, worker_offer, WorkerParams, WorkerRun, WORKER_MAX_ROUNDS};

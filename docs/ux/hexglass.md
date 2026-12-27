@@ -1076,6 +1076,10 @@ becomes a hit.
 
 ### 10.6 In Signals › canary
 
+> Since 2026-12-22 canaries and Oracle hits share one view, `docs/ux/signals.md`: a
+> sighting is one of its canary's returns (Came back), and pairing is in the menu.
+> The table and tree below describe the view before that.
+
 The hit table's source filter (`{canary.hits.source}`, `t`) gains **`browser DOM`** after
 `apprentice`. With it the table lists the selected canary's sightings, newest first:
 

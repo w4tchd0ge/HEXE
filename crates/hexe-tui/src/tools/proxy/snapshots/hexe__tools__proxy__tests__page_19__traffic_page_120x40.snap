@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/proxy/page_tests.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places     Traffic │ / filter…                                             → Recast → Ritual ● mark note…   20 flows 
+ all  proxy  sockets  │   #▲ Method│Host            │Path                            Status│ Size│Type│ Took│UTC     │  
+                      │▸   4 GET    shop.test        /search?q=hexe                     404  1148 html 34 ms 22:13:24  ▀
+ Hosts              2 │ *  5 POST   shop.test        /                                  302  1185 html 35 ms 22:13:25  ▀
+▸all                  │    6 GET    shop.test        /login?next=/account               200  1222 html 36 ms 22:13:26  ▀
+ shop.test         12 │    7 GET    shop.test        /api/v1/users/42                   200  1259 html 37 ms 22:13:27  ▀
+ a·pi.test          8 │    8 GET    shop.test        /static/app.js                     404  1296 js   38 ms 22:13:28  ▀
+                      │    9 POST   shop.test        /search?q=hexe                     302  1333 html 39 ms 22:13:29  ▀
+ Status               │   10 GET    shop.test        /                                  200  1370 html 40 ms 22:13:30  ▀
+ [ ] 2xx           10 │   11 GET    shop.test        /login?next=/account               200  1407 html 41 ms 22:13:31  ▀
+ [ ] 3xx            5 │   12 GET    shop.test        /api/v1/users/42                   404  1444 html 42 ms 22:13:32  ▀
+ [ ] 4xx            5 │   13 POST   a·pi.test        /static/app.js                     302  1481 js   43 ms 22:13:33  ▀
+ [ ] 5xx            0 │   14 GET    a·pi.test        /search?q=hexe                     200  1518 html 44 ms 22:13:34  ▀
+                      │   15 GET    a·pi.test        /                                  200  1555 html 45 ms 22:13:35  ▀
+ Marks                │   16 GET    a·pi.test        /login?next=/account               404  1592 html 46 ms 22:13:36  ▀
+ [ ] ● marked       1 │   17 POST   a·pi.test        /api/v1/users/42                   302  1629 html 47 ms 22:13:37  ▀
+ [ ] with a note    1 │   18 GET    a·pi.test        /static/app.js                     200  1666 js   48 ms 22:13:38  ▀
+                      │   19 GET    a·pi.test        /search?q=hexe                     200  1703 html 49 ms 22:13:39  ▀
+ Hide                 │   20 GET    a·pi.test        /                                  404  1740 html 50 ms 22:13:40  ▀
+ [ ] static           │─ Request ──────────────────────────────────────│─ Response ─────────────────────────────────────
+ [ ] out of scope     │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                   Loading #4…                  │                   Loading #4…                  
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+  Apprentice        0 │                                                │                                                
+  ○ off               │                                                │                                                
+ Traffic › 4/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu

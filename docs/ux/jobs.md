@@ -16,7 +16,12 @@ exact command. Jobs queue, run in the background within limits
 (`[jobs]` in CONFIG.md) and are stored in the project, so the table
 survives a restart.
 
-## 1. Layout
+> **The layout is by host since [JB] (2026-12-22): section 12.** It replaces
+> the jobs table and the rows split of section 1, the `Enter` toggle and the
+> hints of section 3. What section 1 says about the Output and Results pane,
+> untrusted text and terminal-style output still holds.
+
+## 1. Layout (before [JB])
 
 ```
 ┏ ▸ Jobs · 1 running · 2 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━━┓
@@ -27,7 +32,7 @@ survives a restart.
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ┌ Output ─────────────────────────────────────────────────────────────────┐
 │  Output   Results   #6 nmap · running · 214 lines                       │
-│ $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.7                          │
+│ $ nmap -sV -T4 --top-ports 1000 -v --stats-every 2s -oX … 10.0.0.7      │
 │ Starting Nmap 7.94                                                      │
 │ banner: \x1b]52;c;ZXZpbA==\x07 copied?                                  │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -204,8 +209,8 @@ argv the review dialog and the job row show, like every other argument.
   `tls` row per endpoint, section "TLS results" below).
 - **nmap and subfinder targets (QA-2980).** What the confirmation shows is
   what runs. An nmap target that names a port (`127.0.0.1:18881`,
-  `[::1]:22`) scans that port: the run is `nmap -sV -T4 -p 18881 -oX -
-  127.0.0.1` instead of the top 1000 ports (several targets: every one names
+  `[::1]:22`) scans that port: the run is `nmap -sV -T4 -p 18881 -v
+  --stats-every 2s -oX <file> 127.0.0.1` instead of the top 1000 ports (several targets: every one names
   its port, or none does; a `[tools.nmap] args` that chooses ports itself is
   refused with a port in the target). A URL is refused for nmap (`nmap takes
   host[:port], an IP or a CIDR, not a URL`); subfinder
@@ -896,6 +901,112 @@ The field holds the user's own text. The lines it searches are tool
 output (untrusted, drawn escaped as before); a match changes their style
 only.
 
+## 12. By host [JB]
+
+Design round: `docs/design/jobs-layouts.md`, layout B. Code:
+`tools/jobs/hosts.rs` (grouping), `sections.rs`, `page.rs`, `requests.rs`;
+the Scanner's side is `tools/scanner/feed.rs`. No key is new: every action
+below is an id in `keybindings.md` §3.11.
+
+```
+ Jobs · by host        │ ● Running now  nmap 10.0.0.7 48% · Reflected XSS a.example   +1
+ ← Places              │━ ▸ 10.0.0.7 · 3 jobs · 1 running ━━━━━━━━│─ Output · nmap ────────
+ + Run a tool          │ ▸ ● nmap 10.0.0.7            running     │ Output  Results
+                       │     48% service versions · ETA 0:48      │ $ nmap -sV …
+ ▸ 10.0.0.7      ● 3   │     [ Stop ]                             │ …
+   a.example       2   │                                          │
+   Several hosts   1   │   ✓ ffuf: common paths       done 13:34  │
+   No host         1   │     new   200 /admin                     │
+                       │     known 200 /login                     │
+ Passive checks 4 ›    │     [ Run again… ] [ Show in Map ]       │
+```
+
+### 12.1 The hosts page
+
+The left bar's page while Jobs › tools shows (`side_page`, as in Recast and
+the Map): `← Places`, `+ Run a tool`, the hosts, and one line for the
+passive checks' issues, which opens the Scans view. Each host shows its count
+and `●` while something runs there. Newest activity first; **Several hosts**
+(a job whose targets name more than one host, or a range) and **No host** (a
+job with no target) come last and only exist when they hold something. A host
+name is target-controlled text: escaped, clipped, never a key of a node.
+
+The page is chrome, so nothing depends on it (rule 11): without it the
+pane's rule carries `‹`, `›` and `+ Run a tool`, and `{jobs.host_next}` /
+`{jobs.host_prev}` step the host either way.
+
+### 12.2 Running now
+
+One line above both panes while anything runs and the view has at least 8
+rows: every running job and scan on every host, one entry each. An entry goes
+to its job and picks its host. What does not fit is `+N`, which is
+`{jobs.next_running}`: it steps to the next running one.
+
+### 12.3 Sections
+
+A job or a scan is a section: a title (state glyph, name, what of the host it
+ran on, state and time), then what it has to say:
+
+- **running**: percent, phase and ETA. nmap gives them because the run now
+  has `-v --stats-every 2s -oX <file>`; ffuf as before.
+- **failed**: the last line of stderr, and the signal when one ended the tool;
+  `not installed` and the time limit are said as such.
+- output or results cut at a cap say so, with how many were left out.
+- **done**: up to 8 results in the selected section, 3 in the others, each marked `new` or `known`. `known` means an
+  earlier job or import already had it. No mark means HEXE cannot tell. A
+  link opens the rest.
+- **a scan**: its issues (at most 50 kept) and the requests it sent. One held
+  up by a refused upstream proxy login says `paused` and why.
+- the selected one: its buttons (Stop, Run again…, Copy command, Show in Map or
+  Traffic).
+
+Running ones come first, then the chosen sort (`jobs.sort.*`, palette only:
+there are no headings to click). A job that cannot run again because its
+command held a secret opens the form with its tool and target, as before.
+
+From 110 cells the output stands beside the sections. Below that the pane
+with the focus has the view: `Enter` opens the selected section (results when
+a finished job has some, else its output), `Esc` or `‹ Jobs` goes back.
+`Tab` goes hosts page, sections, output.
+
+### 12.4 Run again asks
+
+*Run again* on a scan asks first: the check, the target, at most how many
+requests it sends, that the target is not in scope when that is so, and that it becomes a new
+scan. The scope is checked after
+the yes, by the same code as before; an excluded target is refused without
+the question. A tool's *Run again* already asked; it now also says that the
+old job and its output stay. While an upstream proxy is set, that question
+says that the tool does not use it (`upstream-proxy.md` §6); a scan's does not,
+because HEXE sends a scan itself, through the proxy.
+
+The line *Waiting for you* (`no-dashboard.md`) opens the newest job the last
+end stopped, on its host. The hosts page marks every host with a stopped job
+(`■N`, cancelled ones too: a clean close stores a running job as cancelled).
+
+### 12.5 A scan's requests
+
+With a scan selected the second pane lists the requests it sent, read from
+Traffic by the scan's session (at most 500, off the UI thread). `Enter` or a
+double click shows one in Traffic. Evidence, the diff and *Create finding*
+stay in the Scans view, one button away.
+
+### 12.6 Not here
+
+- After a restart an earlier scan is still listed with its issue count and its
+  requests, but not its issues' names: `<project>/scanner/issues.jsonl` holds
+  them, the Scans list does not read them back yet (item E4 of the design).
+- The six nmap **service actions** still write XML to stdout: no phase line,
+  raw XML as output.
+
+### Tutorial checklist: by host [JB]
+- Main tutorial:  none (no tutorial step runs an external tool: the example project refuses them)
+- First visit:    the `jobs` tour card says that jobs and scans are grouped by host
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (help and the palette list the new actions; no new chord)
+- Data and test:  not needed; tests in `tools/jobs/{hosts,sections}.rs` and `tools/jobs/tests/`
+
 ## Tree schema: the Tools view [ST5, built]
 
 The Jobs lens's Tools view as a semantic tree (`docs/arch/semantic-tree.md`,
@@ -913,17 +1024,27 @@ layout.
 Window "HEXE"                                                       #root
 └─ Lens(jobs) "Jobs"                                                #jobs
    └─ TabPanel "Tools" ctx=jobs {jobs.new}                          #tools
-      ├─ Region "Jobs" = "2 running"                                #table
+      ├─ Region "Jobs" = "2 running"                                #table   [JB]
+      │  ├─ List "Running now"                                      #running   (while something runs)
+      │  │  ├─ ListItem "Running" = «nmap 10.0.0.7 48%» [busy] {mouse.jobs_go_job | mouse.jobs_go_scan (agent=read)}   #job:6, #scan:<id>
+      │  │  └─ Button "Next running" {jobs.next_running (agent=read)}   #more
+      │  ├─ Group "Host" = «10.0.0.7» — "3 jobs · 1 running"        #host
+      │  │  └─ Button "Previous host" {jobs.host_prev} · "Next host" {jobs.host_next} (agent=read)   #prev, #next   (two hosts or more)
       │  ├─ Button "Run a tool" {jobs.new}                          #run
       │  ├─ Status "Browser" = «● segments» → Button "Refused hosts" {browser.refused_hosts}, Button "Close" {browser.close}   #browser
       │  │    (Alert "Browser" = why it cannot run, when it cannot)
-      │  └─ Table "Jobs" ctx=list count={n, first on screen} [focusable, focused?]   #rows
-      │     ├─ Row "Columns" → ColumnHeader "Status" | "#" | "Action" | "Target" | "UTC" | "Duration" | "Exit" [hidden: shed by the width]   #header/<col>
-      │     │     = "ascending" | "descending" (the sorted one; default `#` descending, newest first) [selected: the sorted one]
-      │     │     {jobs.sort.<column> (agent=read)}
-      │     ├─ Row "#5" = «nmap · 10.0.0.7 (192.0.2.7)» — "running" [selected?, busy?]   #job:5   (from the first row on screen)
-      │     │    └─ Cell per column: "Status" = "running", "#" = "#5", "Action" = «nmap», "Target" = «10.0.0.7», "UTC", "Duration", "Exit"   #status, #id, …
+      │  └─ List "Jobs" ctx=list count={n, first on screen} [focusable, focused?]   #rows   (at most 60 described)
+      │     ├─ ListItem "Job #5" | "Scan #2" = «nmap 10.0.0.7» — "running · 13:40" [selected?, busy?]   #job:5, #scan:<id>
+      │     │  ├─ Status "Progress" = "48% service versions · ETA 0:48"
+      │     │  ├─ Paragraph "Note" = «why it failed, what it sent»
+      │     │  ├─ Paragraph "Issue" = «issue name» — severity
+      │     │  ├─ List "Results" → ListItem "Result" = «result line» — "new" | "known"? {mouse.jobs_go_result (agent=read)}   #result-list/ordinal:i
+      │     │  ├─ Button "Open" = "all 37 results" {…(agent=read)}   #results, #output
+      │     │  └─ Button "Stop" | "Run again…" | "Copy command" | "Show in Map" | "Show in Traffic" | …   #stop, #again, #copy, #map, #traffic, …
       │     └─ Paragraph "Empty" = "No jobs yet"                    #empty
+      ├─ Region "Requests" [focusable, focused?]                    #lower   (a scan is selected)
+      │  ├─ Button "Jobs" {nav.cancel}                              #back
+      │  └─ List "Requests" count={n, first drawn} → ListItem "#812" = «GET /search?q=…» — "200" [selected: the cursor] {pivot: show in Traffic}   #requests/history:812
       ├─ Region "Output" | "Results" [focusable, focused?]          #lower
       │  ├─ TabList "View" → Tab "Output" {jobs.output (agent=read)} | Tab "Results" {jobs.results (agent=read)} [selected]   #view/output, #view/results
       │  ├─ Label "Job" = «#5 nmap · running · target»              #about
@@ -959,8 +1080,15 @@ dispatched action = the keymap's.
 id as jobs arrive above it; results have no id and are `Ordinal`s of the
 shown job's results; a form's tool chip is its tool id.
 
+**The hosts page** hangs under the left bar, not under this view: List "Hosts"
+of ListItems = «host» — "3 jobs · 1 running" {mouse.jobs_host}, keyed by a
+hash of the name; `← Places` {jobs.places}, `Run a tool` {jobs.new}, and
+"Passive checks" when they found something.
+
 **Agent exposure** (`Read`): Output | Results, focusing the find field
-and find next / previous / close. **Never**: Run a tool, the browser's
+and find next / previous / close, going to a job, a host or a result.
+**Never**: every button of a section (Stop, Run again, Copy command, Show
+in …), Run a tool, the browser's
 buttons, Show in Map, the form's controls and its buttons (a run always
 ends in the run confirm, which is outside the agent surface).
 
@@ -968,12 +1096,9 @@ ends in the run confirm, which is outside the agent surface).
 (`HitMap::place_node`, rule 10): Run a tool, the strip's buttons, the view
 tabs, Show in Map, the find row and the form's controls press their
 node's action as the tree resolves it; result rows and panes keep the
-press they had (the result cursor, focus) as their node's gesture. **The
-jobs table is drawn by the `Table` role** (`ui/roles/table.rs`, lane A):
-rows keep `HitTarget::Row` beside their node, the scroll bar is the
-role's; the status cell is the glyph and word in the state's colour
-(bold, the table's status tone), a running job's target keeps its rate /
-ETA tail. The Output log and the result rows are still drawn by the view
+press they had (the result cursor, focus) as their node's gesture. The
+jobs table and its `Table` role went with [JB]; sections keep
+`HitTarget::Row` beside their node. The Output log and the result rows are still drawn by the view
 (no log role yet).
 
 **Wordlist completion (rule 12, 2026-12-20).** The wordlist is a

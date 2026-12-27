@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+assertion_line: 1336
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                         │ Ritual ▾ a.test                                                                                                                                           3 results 
+                                  │─ Template · 2 ¤ ──────────────────────────────────────────────────────────────────────────────────│━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ POST /login                      │  1 POST /login?q=abc HTTP/1.1                                                                     │ ▸Concurrency   8 at once                                        
+                                  │  2 Host: a.test                                                                                   │  Delay         250 ms                                           
+ Points                           │  3 Cookie: s=1                                                                                    │    jitter      0 ms                                             
+  1 user                  2 items │  4 Content-Type: application/x-www-form-urlencoded                                                │                A fixed delay between requests                   
+  2 pass               3 payloads │  5 Content-Length: 15                                                                             │  Timeout       30 s                                             
+  + Add point   Auto points       │  6                                                                                                │  Retries       3                                                
+                                  │  7 user=al&pass=pw                                                                                │  Retry delay   1 s                                              
+ Run                              │                                                                                                   │                [ ] Also retry POST, PATCH, …                    
+  Attack             Combinations │                                                                                                   │ Only GET, HEAD, PUT, DELETE… are resent after a send            
+  Checks             grep Welcome │                                                                                                   │  Redirects     ‹ never ›                                        
+▸ Options       8 at once · delay │                                                                                                   │                [x] Fix Content-Length per payload               
+                                  │                                                                                                   │                [x] Keep connections alive                       
+  ‖ Pause   ■ Cancel              │                                                                                                   │                [x] Send the unmodified request first (baseline) 
+ █████░░░░░  3 of 6               │                                                                                                   │                                                                 
+  Results ›                     3 │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+                                  │                                                                                                   │                                                                 
+  Apprentice                    0 │                                                                                                   │                                                                 
+  ○ off                           │ 141 B │ / find                                                                                    │                                                                 
+ Ritual › Options │ Intercept off                                                                                    M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

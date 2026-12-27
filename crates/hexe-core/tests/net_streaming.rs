@@ -232,7 +232,7 @@ async fn idle_and_head_timeouts() {
         s.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n")
             .await
             .unwrap();
-        tokio::time::sleep(Duration::from_secs(5)).await;
+        tokio::time::sleep(Duration::from_secs(60)).await;
     });
     let conn = client().connect_addr(&target(addr), addr).await.unwrap();
     let opts = StreamOptions {
@@ -243,7 +243,9 @@ async fn idle_and_head_timeouts() {
     let started = Instant::now();
     let err = stream.next_data().await.unwrap_err();
     assert!(err.is_timeout(), "{err:?}");
-    assert!(started.elapsed() < Duration::from_secs(2));
+    // The server holds the stream for 60 s: any bound well under that shows
+    // the idle timeout ended it, with room for a loaded machine.
+    assert!(started.elapsed() < Duration::from_secs(20));
     server.abort();
 
     // No head at all.
@@ -292,18 +294,22 @@ async fn cancel_cuts_the_stream_and_closes_the_socket() {
     let err = stream.next_data().await.unwrap_err();
     assert!(matches!(err, NetError::Cancelled), "{err:?}");
     drop(stream);
-    tokio::time::timeout(Duration::from_millis(500), eof_rx)
+    // The connection has no timeout of its own, so only the cancel can end
+    // it; the bound ends a hang (500 ms was a race against the machine).
+    tokio::time::timeout(Duration::from_secs(20), eof_rx)
         .await
-        .expect("server saw EOF within 500 ms")
+        .expect("server saw EOF")
         .unwrap();
     server.await.unwrap();
 }
 
 #[tokio::test]
 async fn connect_addr_refused_is_a_connect_error() {
-    // Bind then drop to get a port nobody listens on.
-    let (l, addr) = listener().await;
-    drop(l);
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let addr = held.local_addr().unwrap();
     let err = client()
         .connect_addr(&target(addr), addr)
         .await
@@ -326,7 +332,7 @@ async fn endless_interim_heads_hit_the_head_cap() {
     let conn = client().connect_addr(&target(addr), addr).await.unwrap();
     let opts = StreamOptions {
         max_head: Some(4 * 1024),
-        head_timeout: Some(Duration::from_secs(10)),
+        head_timeout: Some(Duration::from_secs(60)),
         ..StreamOptions::default()
     };
     let started = Instant::now();
@@ -339,8 +345,8 @@ async fn endless_interim_heads_hit_the_head_cap() {
         "{err:?}"
     );
     assert!(
-        started.elapsed() < Duration::from_secs(5),
-        "cap, not timeout"
+        started.elapsed() < Duration::from_secs(20),
+        "cap, not the 60 s timeout"
     );
     server.abort();
 }

@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/ui/dim_tests.rs
+assertion_line: 109
 expression: app.styled()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
@@ -10,10 +11,10 @@ expression: app.styled()
     · 0-140 surface_raised
  ← Places                           │ Recast ▾ a.test
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @accent | 38-45 accent_fg@accent b | 45-47 text_muted@surface | 47-140 text@surface
-                                    │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New
-    · 36-37 border | 38-40 @accent | 40-58 accent_fg@accent b | 60-90 text | 111-139 text_muted
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────
-    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-71 border_focus | 72-77 text_muted | 78-79 @selection | 79-83 selection_fg@selection b | 84-87 text_muted | 88-89 border_focus | 89-91 border | 92-100 text_muted | 101-140 border
+                                    │        ▶ Cast         GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New
+    · 36-37 border | 38-45 @accent | 45-58 accent_fg@accent b | 60-90 text | 111-139 text_muted
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ───────────────────────────────────────
+    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-63 border_focus | 64-69 text_muted | 70-71 @selection | 71-75 selection_fg@selection b | 76-87 text_muted | 88-89 border_focus | 89-91 border | 92-100 text_muted | 101-140 border
  1 tab · a.test                     │  1 GET /a HTTP/1.1                                 │
     · 1-15 text_muted | 36-37 border | 39-40 text | 41-44 http.method b | 45-46 plain | 46-47 http.path | 48-56 http.version | 89-90 border
 ▸ 1 GET    /a                       │  2 Host: a.test                                    │

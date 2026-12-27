@@ -6,23 +6,23 @@ expression: app.screen()
  Transmuter ▾ │ panels  recipe · Untitled •       payload-safe  open save share 
 ━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ────────────────────────
  ≡ 1 [x] ✓ Base64 decode         17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=              
+           → {"theme":"light"}          │                                       
 ▸≡ 2 [x] ✓ Find & replace  "lig… 16 B ✕ │                                       
            Find       light             │                                       
            Replace    dark              │                                       
-           Regex      [ ]               │                                       
-           Match ca…  [x]               │                                       
-           Whole wo…  [ ]               │─ Output · 24 B ─────────── text  hex ─
-           Global     [x]               │ eyJ0aGVtZSI6ImRhcmsifQ==              
+           Regex      [ ]               │  24 B │ / find                        
+           Match ca…  [x]               │─ Output · 24 B ───── copy  text  hex ─
+           Whole wo…  [ ]               │ eyJ0aGVtZSI6ImRhcmsifQ==              
+           Global     [x]               │                                       
            Multiline  [ ]               │                                       
            Dot matc…  [ ]               │                                       
            Extended   [ ]               │                                       
            The text or regular expressi…│                                       
+           → {"theme":"dark"}           │                                       
  ≡ 3 [x] ✓ Base64 encode         24 B   │                                       
+           → eyJ0aGVtZSI6ImRhcmsifQ==   │                                       
+ + add step…                            │                                       
                                         │                                       
                                         │                                       
-                                        │                                       
-                                        │                                       
-                                        │                                       
-                                        │                                       
-                                        │                                       
+                                        │  24 B │ / find                        
  Transmuter          ✓ Sent 24 B to Transmuter › recipe · ^G go to · ^P palette

@@ -8,10 +8,17 @@
 //!   `+1 ..= +999`, capped, panic-contained, stopped by its handle.
 //! - [`session`]: the twenty-request browsing session that seeds the
 //!   example project, as data, plus a helper that plays it.
+//! - [`browsing`]: a few hundred more requests and a WebSocket chat, for
+//!   the full example project.
+//! - [`lab`]: that project's made-up network: scans, shares, jobs, and
+//!   what answers there instead of nxc.
 //!
-//! No filesystem access and no outbound connections; the only value that
+//! The shop has no filesystem access and nothing here connects anywhere
+//! but to loopback; the only value that
 //! may vary between runs is the `Date` header, and only when injected.
 
+pub mod browsing;
+pub mod lab;
 pub mod server;
 pub mod session;
 pub mod shop;

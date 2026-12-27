@@ -95,7 +95,7 @@ fn the_drawn_table_places_rows_and_sorts_by_heading() {
     let (screen, hits) = draw(&mut state, 120, 30);
     let header_y = screen
         .lines()
-        .position(|l| l.contains(" Path ") && l.contains("Status"))
+        .position(|l| l.contains("Path ") && l.contains("Status"))
         .unwrap_or_else(|| panic!("no header:\n{screen}"));
     let line = screen.lines().nth(header_y).unwrap_or_default();
     let x = line.find("Status").unwrap_or_default();
@@ -176,4 +176,30 @@ fn a_newest_first_table_marks_the_descending_order() {
         (HistoryColumn::Id, Asc),
         "the Logger and Target's contents keep # ascending"
     );
+}
+
+/// NODASHBOARD-12: the tree offers HEXE's browser only while the screen
+/// does: not while the proxy is stopped.
+#[test]
+fn a_stopped_proxy_offers_no_browser() {
+    use crate::testkit::engine::notices;
+    let mut p = Proxy::default();
+    p.table.on_changed(0, None);
+    let offered = |p: &Proxy| {
+        view_of(p).tree().preorder().any(|n| {
+            n.actions
+                .iter()
+                .any(|a| a.name.as_str() == "browser.launch")
+        })
+    };
+    assert!(offered(&p));
+    let now = Instant::now();
+    p.on_notice(
+        &notices::stopped("127.0.0.1:8080", "port in use"),
+        None,
+        now,
+    );
+    assert!(!offered(&p));
+    p.on_notice(&notices::running("127.0.0.1:8080"), None, now);
+    assert!(offered(&p));
 }

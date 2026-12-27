@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ ‹ back │ #7 · proxy · 13:40:49 UTC
-━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ! ────────────────── raw  decoded  hex  render ─
-  1 POST /upload?name=\xff\xfe\x00 HTTP/1.1                 │  1 HTTP/1.1 200 OK
-  2 Host: 127.0.0.1:9000                                    │  2 Content-Type: application/octet-stream
-  3 X-Bidi: \u{202e}evil\u{202c}                            │  3 Content-Length: 16
-  4 Content-Length: 12                                      │  4
-  5                                                         │  5 00000000  80 a5 ca ef 14 39 5e 83  a8 cd f2 17 3c 61 8›
-  6 00000000  00 01 02 ff fe fd 1b 5b  33 31 6d 07 9b      ›│
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
- 109 B │ / find                                             │ 95 B · 4 ms │ / find
- 14/19 │ Intercept off  1:1   Binary body · hex view          ^R recast · Esc back · ^G go to · ^P palette · M-; menu
+ ← Places     Traffic │ ‹ back │ #7 · 127.0.0.1:9000 · 13:40:49 UTC     → Recast ^R   → Ritual M-I   ● mark h   note… c
+ all  proxy  sockets  │━ ▸ Request ━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ! ─────── raw  decoded  hex  render ─
+                      │  1 POST /upload?name=\xff\xfe\x00 HTTP/1.1     │  1 HTTP/1.1 200 OK
+ Hosts              1 │  2 Host: 127.0.0.1:9000                        │  2 Content-Type: application/octet-stream
+▸all                  │  3 X-Bidi: \u{202e}evil\u{202c}                │  3 Content-Length: 16
+ 127.0.0.1         19 │  4 Content-Length: 12                          │  4
+                      │  5                                             │  5 00000000  80 a5 ca ef 14 39 5e 83  a8 cd f2›
+ Status               │  6 00000000  00 01 02 ff fe fd 1b 5b  33 31 6d›│
+ [ ] 2xx           13 │                                                │
+ [ ] 3xx            1 │                                                │
+ [ ] 4xx            4 │                                                │
+ [ ] 5xx            1 │                                                │
+                      │                                                │
+ Marks                │                                                │
+ [ ] ● marked       2 │                                                │
+ [ ] with a note    1 │                                                │
+                      │                                                │
+ Hide                 │                                                │
+ [x] assets           │                                                │
+ [ ] static           │                                                │
+ [ ] out of scope     │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │ 109 B │ / find                                 │ 95 B · 4 ms │ / find
+ Traffic › 14/19 │ Intercept off  1:1   Binary body · hex v…  ^R recast · Esc back · ^G go to · ^P palette · M-; menu

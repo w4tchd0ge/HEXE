@@ -1,23 +1,22 @@
-//! Oracle tool tests: state against a fake engine, the §14
-//! snapshots, hostile content, and the app-level flows (copy, insert,
-//! indicator, hit toasts, dialogs).
+//! Oracle client tests: state against a fake engine, the server's state on
+//! the context line, and the app-level flows (copy, insert, indicator, hit
+//! toasts, dialogs). What came back is the Signals view's
+//! ([`crate::tools::signals`]).
 
 use std::cell::{Cell, RefCell};
 use std::net::IpAddr;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use hexe_core::http::HttpMessage;
 use hexe_core::oast::{
-    DnsDetails, DnsQueryType, HttpDetails, HttpProtocol, Interaction, InteractionId,
-    InteractionKind, InteractionSummary, OastError, OastQuery, OastSeq, Payload, PayloadId,
-    PayloadRecord, PayloadSummary, PollReport, ServerLocation, SmtpDetails, SmtpProtocol,
-    StoredInteraction,
+    HttpProtocol, Interaction, InteractionId, InteractionKind, InteractionSummary, OastError,
+    OastSeq, Payload, PayloadId, PollReport, ServerLocation,
 };
 
-use super::render::Col;
 use super::*;
+use crate::action::Action;
 use crate::engine::EngineNotice;
 use crate::testkit::{assert_screen, App};
+use crate::tools::signals::Signals;
 
 /// 2026-10-31 00:00:00 UTC.
 const DAY0: u64 = 1_793_404_800;
@@ -43,31 +42,21 @@ fn payload(n: u32, custom: Option<&str>) -> Payload {
 enum Call {
     Generate(Option<String>, Option<String>),
     Poll,
-    Query(OastQuery),
-    Count(OastQuery),
-    Load(OastSeq),
-    Payloads,
-    Records(Vec<PayloadId>),
     Note(PayloadId, Option<String>),
-    Consent(bool),
+    Consent(u64, OastAnswer),
+    AskAgain,
     Reset,
 }
 
 /// A scripted engine: ids count up, payloads come from `pid`.
 #[derive(Default)]
 struct Fake {
-    next: Cell<u64>,
     made: Cell<u32>,
     calls: RefCell<Vec<Call>>,
     refuse: Cell<Option<bool>>,
 }
 
 impl Fake {
-    fn id(&self) -> RequestId {
-        self.next.set(self.next.get() + 1);
-        self.next.get()
-    }
-
     fn calls(&self) -> Vec<Call> {
         self.calls.borrow().clone()
     }
@@ -97,35 +86,32 @@ impl OracleApi for Fake {
     fn poll_now(&self) {
         self.calls.borrow_mut().push(Call::Poll);
     }
-    fn query(&self, q: OastQuery) -> RequestId {
-        self.calls.borrow_mut().push(Call::Query(q));
-        self.id()
-    }
-    fn count(&self, q: OastQuery) -> RequestId {
-        self.calls.borrow_mut().push(Call::Count(q));
-        self.id()
-    }
-    fn load(&self, seq: OastSeq) -> RequestId {
-        self.calls.borrow_mut().push(Call::Load(seq));
-        self.id()
-    }
-    fn payloads(&self) -> RequestId {
-        self.calls.borrow_mut().push(Call::Payloads);
-        self.id()
-    }
-    fn records(&self, ids: Vec<PayloadId>) -> RequestId {
-        self.calls.borrow_mut().push(Call::Records(ids));
-        self.id()
-    }
     fn set_note(&self, id: PayloadId, note: Option<String>) {
         self.calls.borrow_mut().push(Call::Note(id, note));
     }
-    fn consent(&self, accept: bool) {
-        self.calls.borrow_mut().push(Call::Consent(accept));
+    fn consent(&self, id: u64, answer: OastAnswer) {
+        self.calls.borrow_mut().push(Call::Consent(id, answer));
+    }
+    fn ask_again(&self) {
+        self.calls.borrow_mut().push(Call::AskAgain);
     }
     fn reset_client(&self) {
         self.calls.borrow_mut().push(Call::Reset);
     }
+}
+
+/// The number of the questions these tests ask.
+const QUESTION: u64 = 7;
+
+/// The privacy notice for `server`.
+fn asks_server(server: &str) -> EngineNotice {
+    asks(OastAsk::Server {
+        server: server.into(),
+    })
+}
+
+fn asks(ask: OastAsk) -> EngineNotice {
+    EngineNotice::OastConsent { id: QUESTION, ask }
 }
 
 fn setup() -> Setup {
@@ -143,7 +129,6 @@ fn setup() -> Setup {
 fn ready() -> Oracle {
     let mut t = Oracle::with_setup(setup());
     t.health = OastHealth::Ok;
-    t.clock = Some(at(23, 0, 0));
     t.last_ok = Some(at(22, 23, 32));
     t
 }
@@ -164,217 +149,18 @@ fn toasts(cx: &mut ToolCx) -> Vec<String> {
         .collect()
 }
 
-fn summary(
-    seq: i64,
-    kind: InteractionKind,
-    n: u32,
-    custom: Option<&str>,
-    ip: &str,
-    detail: &str,
-    received: SystemTime,
-) -> InteractionSummary {
-    InteractionSummary {
-        seq: OastSeq(seq),
-        id: InteractionId::new(format!("i{seq}")),
-        kind,
-        payload_id: pid(n),
-        custom_data: custom.map(str::to_owned),
-        client_ip: ip.parse::<IpAddr>().unwrap_or_else(|e| panic!("{e}")),
-        client_port: 51544,
-        server_at: received,
-        received_at: received,
-        server: Some(ServerLocation::new("oast.fun")),
-        detail: detail.to_owned(),
-    }
+/// The view over client `t`.
+fn view(t: Oracle) -> Box<Signals> {
+    let mut s = Signals::default();
+    s.oracle = t;
+    Box::new(s)
 }
 
-fn stored(s: &InteractionSummary, f: impl FnOnce(&mut Interaction)) -> StoredInteraction {
-    let mut i = Interaction {
-        id: s.id.clone(),
-        kind: s.kind,
-        at: s.server_at,
-        client_ip: s.client_ip,
-        client_port: s.client_port,
-        dns: None,
-        http: None,
-        smtp: None,
-        payload_id: s.payload_id.clone(),
-        custom_data: s.custom_data.clone(),
-        server: s.server.clone(),
-        provider: None,
-    };
-    f(&mut i);
-    StoredInteraction {
-        seq: s.seq,
-        received_at: s.received_at,
-        interaction: i,
-    }
-}
-
-const HTTP_REQ: &[u8] = b"GET /x HTTP/1.1\r\nHost: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun\r\nUser-Agent: curl/8.5.0\r\nAccept: */*\r\n\r\n";
-const HTTP_RESP: &[u8] =
-    b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nServer: oast.fun\r\n\r\n<html><head></head><body>zaq</body></html>";
-const DIG: &str = ";; opcode: QUERY, status: NOERROR, id: 4242\n;; flags: rd; QUERY: 1, ANSWER: 0\n\n;; QUESTION SECTION:\n;ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun.\tIN\t A\n";
-const SMTP: &str = "220 oast.fun ESMTP\r\nEHLO mail.target.test\r\n250-oast.fun\r\nMAIL FROM:<a@target.test>\r\n250 OK\r\nRCPT TO:<x@c58bduhe008dovpvhvugmz6kfa5g00002.oast.fun>\r\n250 OK\r\n";
-
-/// The four rows of the §14 #4 table: an NS minimisation hit, the real A
-/// hit, an HTTP request and an SMTP session.
-fn rows() -> Vec<InteractionSummary> {
-    vec![
-        summary(
-            10,
-            InteractionKind::Dns,
-            1,
-            None,
-            "192.0.2.53",
-            "NS query",
-            at(22, 23, 30),
-        ),
-        summary(
-            11,
-            InteractionKind::Dns,
-            1,
-            Some("ssrf1"),
-            "192.0.2.53",
-            "A query",
-            at(22, 23, 31),
-        ),
-        summary(
-            12,
-            InteractionKind::Http,
-            1,
-            Some("ssrf1"),
-            "203.0.113.7",
-            "GET /x HTTP/1.1",
-            at(22, 23, 32),
-        ),
-        summary(
-            13,
-            InteractionKind::Smtp,
-            2,
-            None,
-            "2001:db8:85a3::8a2e:370:7334",
-            "220 oast.fun ESMTP",
-            at(22, 23, 40),
-        ),
-    ]
-}
-
-fn details(s: &InteractionSummary) -> StoredInteraction {
-    stored(s, |i| match s.kind {
-        InteractionKind::Dns => {
-            i.dns = Some(DnsDetails {
-                qtype: if s.detail == "NS query" {
-                    DnsQueryType::Ns
-                } else {
-                    DnsQueryType::A
-                },
-                raw_query: DIG.as_bytes().to_vec(),
-            });
-        }
-        InteractionKind::Http => {
-            i.http = Some(HttpDetails {
-                protocol: HttpProtocol::Http,
-                request: HttpMessage::request(HTTP_REQ.to_vec()),
-                response: Some(HttpMessage::response(HTTP_RESP.to_vec())),
-            });
-        }
-        InteractionKind::Smtp => {
-            i.smtp = Some(SmtpDetails {
-                protocol: SmtpProtocol::Smtp,
-                conversation: SMTP.to_owned(),
-            });
-        }
-    })
-}
-
-fn summaries(list: &[(u32, Option<&str>, Option<&str>, u64)]) -> Vec<PayloadSummary> {
-    list.iter()
-        .map(|(n, custom, note, hits)| PayloadSummary {
-            record: PayloadRecord {
-                payload: payload(*n, *custom),
-                created: at(22, 20, u64::from(*n)),
-                note: note.map(str::to_owned),
-            },
-            hits: *hits,
-        })
-        .collect()
-}
-
-/// A ready tool with the rows and two payloads loaded through the fake.
-fn loaded(fake: &Fake) -> Oracle {
-    let mut t = ready();
-    let mut c = cx();
-    t.payloads.reload(Some(fake));
-    let req = fake.next.get();
-    t.notice(
-        &EngineNotice::OastPayloads {
-            request: req,
-            result: Ok(summaries(&[
-                (2, None, Some("Recast #3"), 1),
-                (1, Some("ssrf1"), Some("Copied"), 3),
-            ])),
-        },
-        Some(fake),
-        &mut c,
-    );
-    for r in rows() {
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(r)),
-            Some(fake),
-            &mut c,
-        );
-    }
-    t
-}
-
-/// Selects row `i` and answers its load with the details.
-fn select(t: &mut Oracle, fake: &Fake, i: usize) {
-    let mut c = cx();
-    t.table.select(i);
-    t.after_selection(Some(fake));
-    let seq = t.table.selected().unwrap_or(OastSeq(0));
-    let row = rows().into_iter().find(|r| r.seq == seq);
-    let row = row.unwrap_or_else(|| panic!("no row {seq:?}"));
-    t.notice(
-        &EngineNotice::OastRecord {
-            request: fake.next.get(),
-            result: Ok(Some(Box::new(details(&row)))),
-        },
-        Some(fake),
-        &mut c,
-    );
-}
-
-/// Eye candy: Oracle over the sample hits and, with `extra`, one more
-/// HTTP hit (seq 14), as a new interaction would add it.
-pub(crate) fn eyecandy_oracle(extra: bool) -> Oracle {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    if extra {
-        let r = summary(
-            14,
-            InteractionKind::Http,
-            1,
-            Some("ssrf1"),
-            "203.0.113.9",
-            "GET /callback HTTP/1.1",
-            at(22, 24, 2),
-        );
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(r)),
-            Some(&fake),
-            &mut cx(),
-        );
-    }
-    t
-}
-
-/// The tool installed in an app at `w`x`h`, Oracle active.
+/// The view over `t` in an app at `w`x`h`, Signals active.
 fn app(t: Oracle, w: u16, h: u16) -> App {
     let mut a = App::sized(w, h);
     a.state.oast = t.health.clone();
-    a.install(Box::new(t));
+    a.install(view(t));
     a.state.active = ToolId::Oast.tab();
     a.state.dirty = true;
     a.settle();
@@ -383,148 +169,21 @@ fn app(t: Oracle, w: u16, h: u16) -> App {
     a
 }
 
-/// E6: the app at `w`x`h` with Oracle showing an HTTP interaction's
-/// request in the detail viewer.
-pub(crate) fn http_detail_app(w: u16, h: u16) -> App {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    app(t, w, h)
-}
-
-/// E6: [`http_detail_app`] with the response part in the Render view,
-/// showing `r`.
-pub(crate) fn http_rendering_app(
-    r: std::sync::Arc<hexe_core::render::Rendered>,
-    w: u16,
-    h: u16,
-) -> App {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    t.act(&Action::Oast(OastCmd::ViewNext), Some(&fake), &mut cx());
-    let Some(msg) = t.shown_response().cloned() else {
-        panic!("a response");
-    };
-    t.render
-        .show_for_test(&msg, crate::render_view::State::Ready(r));
-    app(t, w, h)
-}
-
-// ---- state ----------------------------------------------------------------
-
-#[test]
-fn a_hit_adds_a_row_and_follow_keeps_the_newest_in_view() {
-    let fake = Fake::default();
-    let t = loaded(&fake);
-    assert_eq!(t.table.rows().len(), 4);
-    assert!(t.table.follow());
-    assert_eq!(t.table.selected(), None, "a stream of hits selects nothing");
-    assert!(
-        !fake.calls().iter().any(|c| matches!(c, Call::Load(_))),
-        "no record loads without a selection"
-    );
-    assert_eq!(t.table.total(), Some(4));
-    // The payload list counts the hit.
-    let hits: Vec<u64> = t.payloads.rows.iter().map(|p| p.hits).collect();
-    assert_eq!(hits, [2, 6]);
-}
-
-/// §14 #8 / `proxy-history.md` §11 #1: new rows never move the selection;
-/// once the next row would push it out of view, follow stops and the
-/// badge counts.
-#[test]
-fn new_rows_keep_the_selection_and_raise_the_badge() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    t.table.set_view_rows(3);
-    select(&mut t, &fake, 3);
-    assert!(t.table.follow());
-    let mut c = cx();
-    for n in 0..5 {
-        let r = summary(
-            20 + n,
-            InteractionKind::Dns,
-            1,
-            None,
-            "192.0.2.1",
-            "A query",
-            at(22, 30, 0),
-        );
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(r)),
-            Some(&fake),
-            &mut c,
-        );
-    }
-    assert_eq!(t.table.selected(), Some(OastSeq(13)), "selection kept");
-    assert_eq!(t.detail.seq, Some(OastSeq(13)), "detail kept");
-    assert!(!t.table.follow());
-    assert!(t.table.unseen() > 0);
-    let idx = t.table.selected_index().unwrap_or(0);
-    assert!(
-        idx >= t.table.top() && idx < t.table.top() + 3,
-        "still in view"
-    );
-    t.act(&Action::Oast(OastCmd::SelectNewest), Some(&fake), &mut c);
-    assert_eq!(t.table.selected(), Some(OastSeq(24)));
-    assert_eq!(t.table.unseen(), 0);
-    assert!(t.table.follow());
-    assert_eq!(
-        fake.last(|c| matches!(c, Call::Load(_))),
-        Some(Call::Load(OastSeq(24)))
-    );
-}
-
-#[test]
-fn selecting_loads_the_detail_and_http_switches_parts() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(&Action::ScrollDown, Some(&fake), &mut c);
-    assert_eq!(t.table.selected(), Some(OastSeq(10)));
-    assert_eq!(
-        fake.last(|c| matches!(c, Call::Load(_))),
-        Some(Call::Load(OastSeq(10)))
-    );
-    select(&mut t, &fake, 2);
-    assert_eq!(t.detail.part, Some(Part::Request));
-    let shown = |t: &Oracle| {
-        t.detail
-            .editor()
-            .map(|e| e.message().as_bytes().to_vec())
-            .unwrap_or_default()
-    };
-    assert_eq!(shown(&t), HTTP_REQ);
-    t.act(&Action::Oast(OastCmd::ViewNext), Some(&fake), &mut c);
-    assert_eq!(shown(&t), HTTP_RESP);
-    t.act(&Action::Oast(OastCmd::ViewPrev), Some(&fake), &mut c);
-    assert_eq!(shown(&t), HTTP_REQ);
-    // Enter opens the detail; it is a read-only viewer.
-    t.act(&Action::Confirm, Some(&fake), &mut c);
-    assert_eq!(t.focus(), DETAIL);
-    assert!(t
-        .focused_editor()
-        .is_some_and(|f| f.editor.options().read_only));
-    // Ctrl+R preloads Recast aimed at the Oracle server, in a tab
-    // named after the interaction (§4.2 R2).
-    c.take_requests();
-    t.act(&Action::SendToRecast, Some(&fake), &mut c);
-    let seq = t.detail.seq.map(|s| s.0).unwrap_or_default();
-    match c.take_requests().as_slice() {
-        [AppRequest::SendToRecastAs {
-            request,
-            target,
-            title,
-            caution,
-        }] => {
-            assert_eq!(request.as_bytes(), HTTP_REQ);
-            assert_eq!(target.host, "oast.fun");
-            assert_eq!(target.port, 80);
-            assert_eq!(*title, format!("Oracle #{seq}"));
-            assert_eq!(*caution, text::RECAST_CAUTION);
-        }
-        other => panic!("{other:?}"),
+/// HTTP hit `seq`.
+fn hit(seq: i64) -> InteractionSummary {
+    InteractionSummary {
+        no_server_time: false,
+        seq: OastSeq(seq),
+        id: InteractionId::new(format!("i{seq}")),
+        kind: InteractionKind::Http,
+        payload_id: pid(1),
+        custom_data: None,
+        client_ip: IpAddr::from([203, 0, 113, 7]),
+        client_port: 51544,
+        server_at: at(22, 23, 32),
+        received_at: at(22, 23, 32),
+        server: Some(ServerLocation::new("oast.fun")),
+        detail: "GET /x HTTP/1.1".to_owned(),
     }
 }
 
@@ -537,11 +196,21 @@ fn recast_target_is_the_real_server() {
     let mut t = ready();
     t.setup.server_url = "http://Oracle.Internal:8080/".into();
     t.setup.server = "oracle.inte…".into(); // display text, never used
-    let rows = rows();
-    let Some(http) = rows.iter().find(|r| r.kind == InteractionKind::Http) else {
-        panic!("no HTTP row");
+    let mut i = Interaction {
+        no_server_time: false,
+        id: InteractionId::new("i1"),
+        kind: InteractionKind::Http,
+        at: at(22, 23, 32),
+        client_ip: IpAddr::from([203, 0, 113, 7]),
+        client_port: 51544,
+        dns: None,
+        http: None,
+        smtp: None,
+        payload_id: pid(1),
+        custom_data: None,
+        server: None,
+        provider: None,
     };
-    let mut i = details(http).interaction;
     i.server = Some(ServerLocation::new("oracle.internal"));
     let to = t.callback_target(&i, HttpProtocol::Http);
     assert_eq!(
@@ -566,35 +235,12 @@ fn recast_target_is_the_real_server() {
     assert_eq!(t.callback_target(&i, HttpProtocol::Http), None);
 }
 
-/// §4.2 R2 / §16 #3 in the app: Ctrl+R on an HTTP hit opens Recast on a
-/// tab `Oracle #<seq>` aimed at the server, with the caution toast, and
-/// sends nothing.
 #[test]
-fn snapshot_ctrl_r_names_the_recast_tab() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    let seq = t.detail.seq.map(|s| s.0).unwrap_or_default();
-    let mut a = app(t, 100, 30);
-    a.keys("ctrl+r");
-    assert_eq!(a.toast(), "Recast #1 · Send adds a hit from you");
-    a.keys("alt+shift+r");
-    assert_eq!(a.active(), ToolId::Recast);
-    assert!(
-        a.screen().contains(&format!("Oracle #{seq}")),
-        "{}",
-        a.screen()
-    );
-    assert!(a.screen().contains("oast.fun"), "{}", a.screen());
-    assert_screen!(a, "oracle_ctrl_r_recast");
-}
-
-#[test]
-fn copy_makes_a_new_payload_noted_and_shown_in_the_bar() {
+fn copy_makes_a_new_noted_payload() {
     let fake = Fake::default();
     let mut t = ready();
     let mut c = cx();
-    t.act(&Action::Oast(OastCmd::CopyPayload), Some(&fake), &mut c);
+    t.copy_new(None, false, text::COPIED, None, Some(&fake), &mut c);
     let reqs = c.take_requests();
     let copied = reqs.iter().find_map(|r| match r {
         AppRequest::Copy { text, .. } => Some(text.clone()),
@@ -602,123 +248,22 @@ fn copy_makes_a_new_payload_noted_and_shown_in_the_bar() {
     });
     let want = payload(91, None).to_string();
     assert_eq!(copied.as_deref(), Some(want.as_str()));
-    assert_eq!(t.last_copied.as_deref(), Some(want.as_str()));
     assert!(reqs
         .iter()
         .any(|r| matches!(r, AppRequest::Copy { what, .. } if *what == text::COPIED)));
     assert_eq!(fake.calls()[0], Call::Generate(None, Some("Copied".into())));
-    t.act(&Action::Oast(OastCmd::CopyPayloadUrl), Some(&fake), &mut c);
-    assert_eq!(
-        t.last_copied.as_deref(),
-        Some(format!("http://{}", payload(92, None)).as_str())
-    );
+    t.copy_new(None, true, text::COPIED_URL, None, Some(&fake), &mut c);
     assert!(fake
         .calls()
         .contains(&Call::Generate(None, Some("Copied as URL".into()))));
     assert_eq!(toasts(&mut c), [format!("Copied {}", text::COPIED_URL)]);
     // No client yet / off: nothing copied, says why.
     fake.refuse.set(Some(false));
-    t.act(&Action::Oast(OastCmd::CopyPayload), Some(&fake), &mut c);
+    t.copy_new(None, false, text::COPIED, None, Some(&fake), &mut c);
     assert_eq!(toasts(&mut c), [text::NOT_READY_COPY]);
     fake.refuse.set(Some(true));
-    t.act(&Action::Oast(OastCmd::CopyPayload), Some(&fake), &mut c);
+    t.copy_new(None, false, text::COPIED, None, Some(&fake), &mut c);
     assert_eq!(toasts(&mut c), [crate::engine::OAST_OFF]);
-}
-
-/// UA2 (ORACLE-01): Show Oracle payloads while Oracle is off says why
-/// instead of doing nothing.
-#[test]
-fn show_payloads_while_off_says_oracle_is_off() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    t.health = OastHealth::Off;
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-    assert_eq!(t.view, View::Interactions);
-    assert_eq!(toasts(&mut c), [crate::engine::OAST_OFF]);
-}
-
-#[test]
-fn custom_data_field_validates_and_copies() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-    assert_eq!(t.view, View::Payloads);
-    t.act(
-        &Action::Oast(OastCmd::CopyPayloadCustom),
-        Some(&fake),
-        &mut c,
-    );
-    assert_eq!(t.focus_chain()[0], Context::TextInput);
-    for ch in "SSRF-2".chars() {
-        let chord = KeyChord::new(Mods::NONE, Key::Char(ch));
-        t.act(&Action::Key(chord), Some(&fake), &mut c);
-    }
-    assert!(!t.field.as_ref().is_some_and(Field::valid));
-    let enter = Action::Key(KeyChord::new(Mods::NONE, Key::Enter));
-    t.act(&enter, Some(&fake), &mut c);
-    assert!(t.field.is_some(), "Enter does nothing while invalid");
-    assert!(!fake.calls().iter().any(|c| matches!(c, Call::Generate(..))));
-    for _ in 0..2 {
-        let bs = Action::Key(KeyChord::new(Mods::NONE, Key::Backspace));
-        t.act(&bs, Some(&fake), &mut c);
-    }
-    t.act(&enter, Some(&fake), &mut c);
-    assert!(t.field.is_none());
-    assert!(fake
-        .calls()
-        .contains(&Call::Generate(Some("ssrf".into()), Some("Copied".into()))));
-    // Esc (the payloads binding) cancels an open field rather than leaving.
-    t.act(
-        &Action::Oast(OastCmd::CopyPayloadCustom),
-        Some(&fake),
-        &mut c,
-    );
-    t.act(
-        &Action::Oast(OastCmd::ShowInteractions),
-        Some(&fake),
-        &mut c,
-    );
-    assert!(t.field.is_none());
-    assert_eq!(t.view, View::Payloads);
-}
-
-#[test]
-fn notes_are_edited_and_saved_through_the_engine() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-    t.act(&Action::Oast(OastCmd::PayloadNote), Some(&fake), &mut c);
-    assert_eq!(t.field.as_ref().map(|f| f.text.text()), Some("Recast #3"));
-    for _ in 0.."Recast #3".len() {
-        let bs = Action::Key(KeyChord::new(Mods::NONE, Key::Backspace));
-        t.act(&bs, Some(&fake), &mut c);
-    }
-    t.act(
-        &Action::Paste("staging webhook".into()),
-        Some(&fake),
-        &mut c,
-    );
-    t.act(&Action::Confirm, Some(&fake), &mut c);
-    assert_eq!(
-        fake.last(|c| matches!(c, Call::Note(..))),
-        Some(Call::Note(pid(2), Some("staging webhook".into())))
-    );
-    assert_eq!(
-        t.notes.get(&pid(2)).map(String::as_str),
-        Some("staging webhook")
-    );
-    assert_eq!(
-        t.payloads.rows[0].record.note.as_deref(),
-        Some("staging webhook")
-    );
-    // Enter on a payload shows its interactions.
-    t.act(&Action::Oast(OastCmd::FilterPayload), Some(&fake), &mut c);
-    assert_eq!(t.view, View::Interactions);
-    assert_eq!(t.table.filter().payload, Some(pid(2)));
-    assert_eq!(t.table.rows().len(), 1);
 }
 
 #[test]
@@ -726,8 +271,8 @@ fn poll_now_reports_its_outcome_once() {
     let fake = Fake::default();
     let mut t = ready();
     let mut c = cx();
-    t.act(&Action::OastPollNow, Some(&fake), &mut c);
-    t.act(&Action::OastPollNow, Some(&fake), &mut c);
+    t.poll_now(Some(&fake), &mut c);
+    t.poll_now(Some(&fake), &mut c);
     assert_eq!(fake.calls(), [Call::Poll], "one poll in flight");
     assert!(t.polling);
     let report = |ok: bool, new: usize, requested: bool| {
@@ -741,16 +286,16 @@ fn poll_now_reports_its_outcome_once() {
             error: (!ok).then(|| "refused".to_owned()),
         })
     };
-    t.notice(&report(true, 0, false), Some(&fake), &mut c);
+    t.notice(&report(true, 0, false), &mut c);
     assert!(toasts(&mut c).is_empty(), "a scheduled poll is silent");
-    t.notice(&report(true, 0, true), Some(&fake), &mut c);
+    t.notice(&report(true, 0, true), &mut c);
     assert_eq!(toasts(&mut c), [text::POLLED_NONE]);
     assert_eq!(t.last_ok, Some(at(22, 24, 0)));
-    t.act(&Action::OastPollNow, Some(&fake), &mut c);
-    t.notice(&report(false, 0, true), Some(&fake), &mut c);
+    t.poll_now(Some(&fake), &mut c);
+    t.notice(&report(false, 0, true), &mut c);
     assert_eq!(toasts(&mut c), [text::POLL_FAILED]);
-    t.act(&Action::OastPollNow, Some(&fake), &mut c);
-    t.notice(&report(true, 3, true), Some(&fake), &mut c);
+    t.poll_now(Some(&fake), &mut c);
+    t.notice(&report(true, 3, true), &mut c);
     assert!(toasts(&mut c).is_empty(), "hits need no toast here");
 }
 
@@ -759,13 +304,7 @@ fn the_privacy_notice_gates_registration() {
     let fake = Fake::default();
     let mut t = Oracle::with_setup(setup());
     let mut c = cx();
-    t.notice(
-        &EngineNotice::OastConsent {
-            server: "https://oast.fun".into(),
-        },
-        Some(&fake),
-        &mut c,
-    );
+    t.notice(&asks_server("https://oast.fun"), &mut c);
     let dialog = match c.take_requests().as_slice() {
         [AppRequest::ConfirmWhenFree(d)] => (**d).clone(),
         other => panic!("{other:?}"),
@@ -779,24 +318,17 @@ fn the_privacy_notice_gates_registration() {
     assert!(dialog.message[0].contains("(public interactsh server)"));
     assert!(dialog.message[1].contains("Self-host for sensitive engagements."));
     t.answer(dialog.id, true, Some(&fake));
-    assert_eq!(fake.calls(), [Call::Consent(true)]);
+    assert_eq!(fake.calls(), [Call::Consent(QUESTION, OastAnswer::Yes)]);
     // Declining keeps it off for the session.
     let mut t = Oracle::with_setup(setup());
-    t.notice(
-        &EngineNotice::OastConsent {
-            server: "https://oracle.internal".into(),
-        },
-        Some(&fake),
-        &mut c,
-    );
+    t.notice(&asks_server("https://oracle.internal"), &mut c);
     t.answer(when_free(&mut c).id, false, Some(&fake));
-    t.notice(
-        &EngineNotice::OastStatus(OastHealth::Off),
-        Some(&fake),
-        &mut c,
-    );
+    t.notice(&EngineNotice::OastStatus(OastHealth::Off), &mut c);
     assert!(t.declined && t.is_off());
-    assert_eq!(fake.last(|_| true), Some(Call::Consent(false)));
+    assert_eq!(
+        fake.last(|_| true),
+        Some(Call::Consent(QUESTION, OastAnswer::No))
+    );
     let own = Oracle::consent_dialog("https://oracle.internal");
     assert!(own.message[0].contains("(your server)"));
     assert!(own.message[1].starts_with("The server's operator sees every hit"));
@@ -805,16 +337,205 @@ fn the_privacy_notice_gates_registration() {
 }
 
 /// A plugin provider's notice names the plugin and every granted host in
-/// full, never cut (QA-3010).
+/// full, counted, never cut (QA-3010).
 #[test]
 fn a_provider_notice_names_the_plugin_and_its_hosts_whole() {
-    let d = Oracle::consent_dialog("◇ example.line-oast (127.0.0.1, oast.example.org)");
+    let hosts = ["127.0.0.1".to_owned(), "oast.example.org".to_owned()];
+    let d = Oracle::provider_dialog("example.line-oast", &hosts, &[]);
     assert_eq!(
         d.message[0],
-        "Server: ◇ example.line-oast (127.0.0.1, oast.example.org)"
+        "Server: ◇ example.line-oast · 2 hosts: 127.0.0.1, oast.example.org"
     );
     assert!(d.message[1].starts_with("The server's operator sees every hit"));
     assert!(!d.message[1].contains("Self-host"));
+}
+
+/// QA-3017: the question about a host granted later names it first and
+/// whole, however long the list, and keeps the safe default.
+#[test]
+fn a_new_host_notice_names_the_new_host_whole() {
+    let long = format!("{}.example", vec!["a".repeat(60); 3].join("."));
+    let hosts = vec!["127.0.0.1".to_owned(), "b.example".into(), long.clone()];
+    let mut a = app(Oracle::with_setup(setup()), 80, 24);
+    a.notice(asks(OastAsk::Provider {
+        plugin: "example.line-oast".into(),
+        hosts: hosts.clone(),
+        new_hosts: vec!["b.example".into()],
+    }));
+    assert!(
+        a.screen().contains("Let Oracle use a new host?"),
+        "{}",
+        a.screen()
+    );
+    assert_dialog_uncut(&a, "New host (1 of 3): b.example");
+    let new = ["b.example".to_owned(), long.clone()];
+    let d = Oracle::provider_dialog("example.line-oast", &hosts, &new);
+    assert_eq!(
+        d.message[0],
+        format!("New hosts (2 of 3): b.example, {long}")
+    );
+    assert_eq!(
+        d.message[2],
+        "Server: ◇ example.line-oast · agreed before: 127.0.0.1"
+    );
+    assert_eq!(d.selected, crate::dialog::Button::Cancel);
+    assert!(!d.accelerators && d.grace == CONSENT_GRACE);
+}
+
+/// Review of QA-3017: with more host names than fit 80x24 the notice says
+/// how many there are, scrolls, and takes no yes before every one of them
+/// was on screen.
+#[test]
+fn a_notice_with_many_long_hosts_is_read_to_the_end_before_a_yes() {
+    let host = |c: char| {
+        let label = c.to_string().repeat(60);
+        format!("{label}.{label}.{label}.{label}.example")
+    };
+    let hosts: Vec<String> = ('a'..='h').map(host).collect();
+    let mut a = app(Oracle::with_setup(setup()), 80, 24);
+    a.notice(asks(OastAsk::Provider {
+        plugin: "example.line-oast".into(),
+        hosts: hosts.clone(),
+        new_hosts: Vec::new(),
+    }));
+    a.tick(1000);
+    let mut seen = a.screen();
+    assert!(seen.contains("8 hosts:"), "{}", a.screen());
+    assert!(!seen.contains("hhhh"), "{}", a.screen());
+    assert!(
+        seen.contains("read to the end to say yes"),
+        "{}",
+        a.screen()
+    );
+    assert!(seen.contains("[ Turn on ]"), "{}", a.screen());
+    assert_screen!(a, "oracle_consent_many_hosts");
+    // Tab, Enter is a yes; it reads on instead until the end was shown.
+    a.keys("tab");
+    let mut presses = 0;
+    while a.screen().contains("read to the end to say yes") {
+        a.keys("enter");
+        assert!(a.state.overlay.is_some(), "answered unread");
+        seen.push_str(&a.screen());
+        presses += 1;
+        assert!(presses < 20, "{}", a.screen());
+    }
+    assert!(presses > 0);
+    for c in 'a'..='h' {
+        assert!(seen.contains(&c.to_string().repeat(50)), "{c} not shown");
+    }
+    assert!(seen.contains("SMTP"), "{seen}");
+    a.keys("enter");
+    assert!(a.state.overlay.is_none(), "{}", a.screen());
+}
+
+/// QA-3105: a client that came with the project: off, which loses
+/// nothing, is the default; the text says what each choice does to placed
+/// payloads, and the old one takes a second yes that no letter gives.
+#[test]
+fn a_projects_own_identity_is_asked_about_before_it_is_used() {
+    let fake = Fake::default();
+    let mut a = app(Oracle::with_setup(setup()), 80, 24);
+    a.notice(asks(OastAsk::Identity));
+    assert_screen!(a, "oracle_identity");
+    let body = dialog_body(&a);
+    for b in [
+        "[ New identity ]",
+        "[ Old identity… ]",
+        "[ Keep it off ]",
+        "Old identity: they keep reporting",
+        "New identity: they stop reporting",
+        "Keep it off: nothing changes",
+    ] {
+        assert!(body.contains(b), "{b}:\n{}", a.screen());
+    }
+
+    let mut t = Oracle::with_setup(setup());
+    let mut c = cx();
+    let mut open = |t: &mut Oracle| {
+        t.notice(&asks(OastAsk::Identity), &mut c);
+        when_free(&mut c)
+    };
+    let d = open(&mut t);
+    assert_eq!(d.selected, crate::dialog::Button::Cancel);
+    assert!(!d.accelerators && d.grace == CONSENT_GRACE);
+    assert!(t.answer(d.id, true, Some(&fake)).is_none());
+    let d = open(&mut t);
+    assert!(t.answer(d.id, false, Some(&fake)).is_none());
+    // The old one: asked again, defaults to going back, which it does.
+    let d = open(&mut t);
+    let sure = t.answer_extra(d.id).unwrap_or_else(|| panic!("no dialog"));
+    assert_eq!(sure.selected, crate::dialog::Button::Cancel);
+    assert!(!sure.accelerators && sure.extras.is_empty());
+    let back = t
+        .answer(sure.id, false, Some(&fake))
+        .unwrap_or_else(|| panic!("no way back"));
+    assert_eq!(back.title, d.title);
+    let sure = t
+        .answer_extra(back.id)
+        .unwrap_or_else(|| panic!("no dialog"));
+    assert!(t.answer(sure.id, true, Some(&fake)).is_none());
+    assert_eq!(
+        fake.calls(),
+        [OastAnswer::Yes, OastAnswer::No, OastAnswer::KeepIdentity]
+            .map(|answer| Call::Consent(QUESTION, answer))
+    );
+}
+
+/// After a no every Oracle action says so, and the question can be asked
+/// again. (The view's side: `crate::tools::signals`.)
+#[test]
+fn the_off_view_after_a_no_says_why_and_asks_again() {
+    let fake = Fake::default();
+    let mut t = Oracle::with_setup(setup());
+    let mut c = cx();
+    t.notice(&asks(OastAsk::Identity), &mut c);
+    t.answer(when_free(&mut c).id, false, None);
+    t.notice(&EngineNotice::OastStatus(OastHealth::Off), &mut c);
+    assert_eq!(t.last_ask, Some(OastAsk::Identity));
+    t.poll_now(Some(&fake), &mut c);
+    t.new_client(&mut c);
+    t.copy_new(None, false, text::COPIED, None, Some(&fake), &mut c);
+    assert_eq!(toasts(&mut c), [text::KEPT_OFF; 3]);
+    assert!(fake.calls().is_empty());
+    t.ask_again(Some(&fake), &mut c);
+    assert_eq!(fake.calls(), [Call::AskAgain]);
+    // Off by configuration has nothing to ask.
+    let mut t = Oracle::with_setup(setup());
+    t.health = OastHealth::Off;
+    t.ask_again(Some(&fake), &mut c);
+    assert_eq!(fake.calls().len(), 1);
+    assert_eq!(toasts(&mut c), [crate::engine::OAST_OFF]);
+    // Oracle came back by itself: nothing to answer.
+    t.declined = true;
+    t.notice(&EngineNotice::OastStatus(OastHealth::Ok), &mut c);
+    assert!(!t.declined);
+    t.ask_again(Some(&fake), &mut c);
+    assert_eq!(toasts(&mut c), [text::NOTHING_TO_ASK]);
+}
+
+/// A newer question replaces an open one: the answer to the old dialog
+/// reaches nothing, and the answer to the new one carries its number.
+#[test]
+fn a_newer_question_replaces_the_open_one() {
+    let fake = Fake::default();
+    let mut t = Oracle::with_setup(setup());
+    let mut c = cx();
+    t.notice(&asks_server("https://oast.fun"), &mut c);
+    let old = when_free(&mut c);
+    let newer = EngineNotice::OastConsent {
+        id: QUESTION + 1,
+        ask: OastAsk::Provider {
+            plugin: "example.line-oast".into(),
+            hosts: vec!["b.example".into()],
+            new_hosts: Vec::new(),
+        },
+    };
+    t.notice(&newer, &mut c);
+    let new = when_free(&mut c);
+    t.answer(old.id, true, Some(&fake));
+    assert!(fake.calls().is_empty(), "{:?}", fake.calls());
+    t.answer(new.id, true, Some(&fake));
+    assert_eq!(fake.calls(), [Call::Consent(QUESTION + 1, OastAnswer::Yes)]);
 }
 
 /// The one `ConfirmWhenFree` dialog `c` holds (and nothing else).
@@ -833,7 +554,7 @@ fn start_new_client_is_destructive_and_defaults_to_cancel() {
     let fake = Fake::default();
     let mut t = ready();
     let mut c = cx();
-    t.act(&Action::OastNewClient, Some(&fake), &mut c);
+    t.new_client(&mut c);
     let d = when_free(&mut c);
     assert!(d.destructive);
     assert_eq!(d.selected, crate::dialog::Button::Cancel);
@@ -858,19 +579,17 @@ fn start_new_client_is_destructive_and_defaults_to_cancel() {
         "Enter keeps the current client"
     );
     // A second request while it is open or queued asks nothing more.
-    t.act(&Action::OastNewClient, Some(&fake), &mut c);
+    t.new_client(&mut c);
     assert!(c.take_requests().is_empty());
     t.answer(d.id, false, Some(&fake));
     assert!(fake.calls().is_empty());
-    t.last_copied = Some("old.oast.fun".into());
-    t.act(&Action::OastNewClient, Some(&fake), &mut c);
+    t.new_client(&mut c);
     let id = when_free(&mut c).id;
     // The first dialog's id answers nothing any more.
     t.answer(d.id, true, Some(&fake));
     assert!(fake.calls().is_empty());
     t.answer(id, true, Some(&fake));
     assert_eq!(fake.calls(), [Call::Reset]);
-    assert_eq!(t.last_copied, None, "old payloads stop reporting");
     // QA-27: an unusable saved client asks too (old payloads stop
     // reporting either way); nothing resets before the answer.
     fake.clear();
@@ -879,7 +598,7 @@ fn start_new_client_is_destructive_and_defaults_to_cancel() {
         reason: "saved client mismatch".into(),
         new_client: true,
     };
-    t.act(&Action::OastNewClient, Some(&fake), &mut c);
+    t.new_client(&mut c);
     let d = match c.take_requests().as_slice() {
         [AppRequest::ConfirmWhenFree(d)] => (**d).clone(),
         other => panic!("{other:?}"),
@@ -942,12 +661,10 @@ fn qa_queued_dialogs_get_their_own_answers() {
     let fake = Fake::default();
     let mut t = ready();
     let mut c = cx();
-    t.act(&Action::OastNewClient, Some(&fake), &mut c);
-    let consent = EngineNotice::OastConsent {
-        server: "https://oast.fun".into(),
-    };
-    t.notice(&consent, Some(&fake), &mut c);
-    t.notice(&consent, Some(&fake), &mut c);
+    t.new_client(&mut c);
+    let consent = asks_server("https://oast.fun");
+    t.notice(&consent, &mut c);
+    t.notice(&consent, &mut c);
     let reqs = c.take_requests();
     let ids: Vec<crate::dialog::DialogId> = reqs
         .iter()
@@ -961,9 +678,12 @@ fn qa_queued_dialogs_get_their_own_answers() {
     };
     // Answered out of turn: each answer still reaches its own question.
     t.answer(*notice, false, Some(&fake));
-    assert_eq!(fake.calls(), [Call::Consent(false)]);
+    assert_eq!(fake.calls(), [Call::Consent(QUESTION, OastAnswer::No)]);
     t.answer(*new_client, true, Some(&fake));
-    assert_eq!(fake.calls(), [Call::Consent(false), Call::Reset]);
+    assert_eq!(
+        fake.calls(),
+        [Call::Consent(QUESTION, OastAnswer::No), Call::Reset]
+    );
     t.answer(*notice, true, Some(&fake));
     assert_eq!(fake.calls().len(), 2, "answered once only");
 }
@@ -975,7 +695,7 @@ fn qa_queued_dialogs_get_their_own_answers() {
 fn qa_deferred_dialogs_open_in_turn_after_the_overlay() {
     let mut a = App::sized(80, 24);
     a.state.oast = OastHealth::Starting;
-    a.install(Box::new(Oracle::with_setup(setup())));
+    a.install(view(Oracle::with_setup(setup())));
     a.keys("ctrl+shift+p");
     assert!(matches!(
         a.state.overlay,
@@ -1012,278 +732,6 @@ fn qa_deferred_dialogs_open_in_turn_after_the_overlay() {
 }
 
 #[test]
-fn filters_query_the_store_and_filter_live_rows() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    fake.clear();
-    t.act(
-        &Action::Oast(OastCmd::FilterKind(InteractionKind::Dns)),
-        Some(&fake),
-        &mut c,
-    );
-    assert_eq!(t.table.rows().len(), 2);
-    let q = fake.last(|c| matches!(c, Call::Query(_)));
-    assert!(matches!(q, Some(Call::Query(q)) if q.kind == Some(InteractionKind::Dns)));
-    t.act(
-        &Action::Oast(OastCmd::FilterKind(InteractionKind::Http)),
-        Some(&fake),
-        &mut c,
-    );
-    // Two kinds: the store query has none, two counts are summed.
-    let q = fake.last(|c| matches!(c, Call::Query(_)));
-    assert!(matches!(q, Some(Call::Query(q)) if q.kind.is_none()));
-    let counts = fake
-        .calls()
-        .iter()
-        .rev()
-        .take_while(|c| !matches!(c, Call::Query(_)))
-        .filter(|c| matches!(c, Call::Count(q) if q.kind.is_some()))
-        .count();
-    assert_eq!(counts, 2);
-    // A live SMTP hit is filtered out; a DNS one is shown.
-    let smtp = summary(
-        30,
-        InteractionKind::Smtp,
-        1,
-        None,
-        "192.0.2.9",
-        "220 x",
-        at(23, 0, 0),
-    );
-    let dns = summary(
-        31,
-        InteractionKind::Dns,
-        1,
-        None,
-        "192.0.2.9",
-        "A query",
-        at(23, 0, 1),
-    );
-    let page = fake.next.get() - 3;
-    t.notice(
-        &EngineNotice::OastPage {
-            request: page,
-            result: Ok(Vec::new()),
-        },
-        Some(&fake),
-        &mut c,
-    );
-    t.notice(
-        &EngineNotice::OastInteraction(Box::new(smtp)),
-        Some(&fake),
-        &mut c,
-    );
-    t.notice(
-        &EngineNotice::OastInteraction(Box::new(dns)),
-        Some(&fake),
-        &mut c,
-    );
-    let seqs: Vec<i64> = t.table.rows().iter().map(|r| r.seq.0).collect();
-    assert_eq!(seqs, [31]);
-    t.act(&Action::Oast(OastCmd::FilterClear), Some(&fake), &mut c);
-    assert!(!t.table.filter().active());
-}
-
-#[test]
-fn a_page_merges_hits_that_arrived_while_it_was_in_flight() {
-    let fake = Fake::default();
-    let mut t = ready();
-    let mut c = cx();
-    t.table.requery(Some(&fake));
-    let page = 1;
-    // Arrived after the page was read (seq 3) and before (seq 2).
-    for (seq, sec) in [(2, 1), (3, 2)] {
-        let r = summary(
-            seq,
-            InteractionKind::Dns,
-            1,
-            None,
-            "192.0.2.1",
-            "A query",
-            at(1, 0, sec),
-        );
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(r)),
-            Some(&fake),
-            &mut c,
-        );
-    }
-    let in_page = vec![
-        summary(
-            2,
-            InteractionKind::Dns,
-            1,
-            None,
-            "192.0.2.1",
-            "A query",
-            at(1, 0, 1),
-        ),
-        summary(
-            1,
-            InteractionKind::Dns,
-            1,
-            None,
-            "192.0.2.1",
-            "A query",
-            at(1, 0, 0),
-        ),
-    ];
-    t.notice(
-        &EngineNotice::OastPage {
-            request: page,
-            result: Ok(in_page),
-        },
-        Some(&fake),
-        &mut c,
-    );
-    let seqs: Vec<i64> = t.table.rows().iter().map(|r| r.seq.0).collect();
-    assert_eq!(seqs, [1, 2, 3], "no duplicate, none lost");
-}
-
-/// QA K5: the table holds at most `CAP` rows however hits arrive: live,
-/// or buffered behind a page that is slow to answer (the buffer is
-/// bounded too, and keeps the newest).
-#[test]
-fn qa_table_and_its_in_flight_buffer_stay_capped() {
-    let fake = Fake::default();
-    let mut t = ready();
-    let mut c = cx();
-    let n = i64::try_from(table::CAP).unwrap_or(0) + 50;
-    let hit = |seq: i64| {
-        summary(
-            seq,
-            InteractionKind::Dns,
-            1,
-            None,
-            "192.0.2.1",
-            "A query",
-            at(1, 0, 0),
-        )
-    };
-    for seq in 1..=n {
-        t.table.on_added(&hit(seq));
-    }
-    assert_eq!(t.table.rows().len(), table::CAP);
-    assert_eq!(t.table.rows().back().map(|r| r.seq.0), Some(n));
-    // Behind a page in flight.
-    let mut t = ready();
-    t.table.requery(Some(&fake));
-    let page = 1;
-    for seq in 1..=n {
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(hit(seq))),
-            Some(&fake),
-            &mut c,
-        );
-    }
-    t.notice(
-        &EngineNotice::OastPage {
-            request: page,
-            result: Ok(Vec::new()),
-        },
-        Some(&fake),
-        &mut c,
-    );
-    assert_eq!(t.table.rows().len(), table::CAP);
-    assert_eq!(t.table.rows().front().map(|r| r.seq.0), Some(51));
-    assert_eq!(t.table.rows().back().map(|r| r.seq.0), Some(n));
-}
-
-/// Roles-tables (docs/design/roles/tables.md §2.1): the interactions table
-/// sorts by the column a header click runs — again on the same column
-/// reverses — the selection (an arrival number) survives the re-order, and
-/// a live hit lands at its sorted position. The default arrival sort keeps
-/// today's order; Note is display-only.
-#[test]
-fn the_interactions_table_sorts_by_column_and_keeps_the_selection() {
-    let mut t = ready();
-    let hit = |seq: i64, kind: InteractionKind, detail: &str| {
-        summary(seq, kind, 1, None, "192.0.2.1", detail, at(1, 0, 0))
-    };
-    for (seq, kind, detail) in [
-        (1, InteractionKind::Dns, "b query"),
-        (2, InteractionKind::Http, "a request"),
-        (3, InteractionKind::Dns, "a query"),
-    ] {
-        t.table.on_added(&hit(seq, kind, detail));
-    }
-    let seqs = |t: &Oracle| t.table.rows().iter().map(|r| r.seq.0).collect::<Vec<_>>();
-    assert_eq!(seqs(&t), [1, 2, 3], "arrival order by default");
-
-    // Select #2, then sort by Type: Dns (rank 0) before Http (rank 1),
-    // stable within a kind.
-    t.table.select(1);
-    assert!(t.table.sort_by(Col::Type));
-    assert_eq!(seqs(&t), [1, 3, 2]);
-    assert_eq!(
-        t.table.selected(),
-        Some(OastSeq(2)),
-        "the selection survives"
-    );
-
-    // The same column again reverses.
-    assert!(t.table.sort_by(Col::Type));
-    assert_eq!(seqs(&t), [2, 1, 3]);
-    assert_eq!(t.table.selected(), Some(OastSeq(2)));
-
-    // A new column starts ascending: back to the arrival order.
-    assert!(t.table.sort_by(Col::Seq));
-    assert_eq!(seqs(&t), [1, 2, 3]);
-
-    // A live hit appends under the arrival sort…
-    t.table.on_added(&hit(4, InteractionKind::Dns, "c query"));
-    assert_eq!(seqs(&t), [1, 2, 3, 4]);
-
-    // …and lands at its sorted position under another sort.
-    assert!(t.table.sort_by(Col::Detail));
-    assert_eq!(
-        seqs(&t),
-        [3, 2, 1, 4],
-        "a query, a request, b query, c query"
-    );
-    assert_eq!(t.table.selected(), Some(OastSeq(2)));
-    t.table.on_added(&hit(5, InteractionKind::Dns, "aa query"));
-    assert_eq!(
-        seqs(&t),
-        [3, 2, 5, 1, 4],
-        "the hit lands at its sorted place"
-    );
-    assert_eq!(t.table.selected(), Some(OastSeq(2)));
-
-    // Note is display-only.
-    assert!(!t.table.sort_by(Col::Note));
-}
-
-/// Roles-tables: a press on a sortable header heading is a node whose
-/// press sorts by that column (again: reverses) — the click the tree
-/// offers, run through the app's own mouse handling.
-#[test]
-fn a_header_press_sorts_the_interactions_table() {
-    let mut a = http_detail_app(120, 40);
-    let utc = Action::Oast(OastCmd::SortBy(Col::Utc));
-    let (x, y) = a.find(|t| matches!(t, HitTarget::Button(b) if **b == utc));
-    assert!(
-        a.hits().node_at(x, y).is_some(),
-        "the UTC heading is a node"
-    );
-    let line_of = |a: &App, text: &str| {
-        a.screen()
-            .lines()
-            .position(|l| l.contains(text))
-            .unwrap_or_else(|| panic!("{text} on screen:\n{}", a.screen()))
-    };
-    let (ns, smtp) = (line_of(&a, "NS query"), line_of(&a, "220 oast.fun ESMTP"));
-    assert!(ns < smtp, "arrival order by default");
-    // A press sorts ascending (the arrival order here); a second press on
-    // the same heading reverses it.
-    a.click(x, y);
-    a.click(x, y);
-    let (ns, smtp) = (line_of(&a, "NS query"), line_of(&a, "220 oast.fun ESMTP"));
-    assert!(smtp < ns, "descending after the second press");
-}
-
-#[test]
 fn hit_toasts_coalesce_and_go_quiet_for_a_minute() {
     let mut h = HitToasts::default();
     let t0 = Instant::now();
@@ -1301,16 +749,6 @@ fn hit_toasts_coalesce_and_go_quiet_for_a_minute() {
         h.hit(t0 + Duration::from_secs(65), false, 1),
         Some((1, true))
     );
-}
-
-#[test]
-fn ns_minimisation_rows_are_recognised() {
-    let r = rows();
-    assert!(is_ns_minimisation(&r[0]));
-    assert!(!is_ns_minimisation(&r[1]));
-    let mut with_custom = r[0].clone();
-    with_custom.custom_data = Some("x".into());
-    assert!(!is_ns_minimisation(&with_custom));
 }
 
 #[test]
@@ -1336,352 +774,14 @@ fn startup_warnings_name_each_insecure_setting() {
     assert_eq!(s.server, "oracle.example:8080");
 }
 
-// ---- snapshots (§14) ----------------------------------------------------------
-
-#[test]
-fn snapshot_off() {
-    for (w, h) in [(80, 24), (60, 16), (200, 60)] {
-        let mut a = App::sized(w, h);
-        a.state.config_dir = "~/.config/hexe".into();
-        a.state.active = ToolId::Oast.tab();
-        a.state.dirty = true;
-        a.settle();
-        assert_screen!(a, "oracle_off");
-    }
-    let mut t = Oracle::with_setup(setup());
-    t.declined = true;
-    t.health = OastHealth::Off;
-    let a = app(t, 80, 24);
-    assert!(a.screen().contains("Turned off for this session"));
-}
-
-#[test]
-fn snapshot_starting_and_stopped() {
-    let t = Oracle::with_setup(setup());
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_starting");
-    let mut t = Oracle::with_setup(setup());
-    t.health = OastHealth::Stopped {
-        reason: "saved client mismatch".into(),
-        new_client: true,
-    };
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_stopped_new_client");
-    // The crumb's short form at 80 columns (QA-2758).
-    let (x, y) = a.find_text("[ New client ]");
-    assert!(matches!(
-        a.hits().hit(x + 2, y),
-        Some(HitTarget::Button(b)) if b.as_ref() == &Action::OastNewClient
-    ));
-}
-
-#[test]
-fn snapshot_ok_empty_states() {
-    let fake = Fake::default();
-    let mut t = ready();
-    t.payloads.loaded = true;
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_no_payloads");
-    let mut t = ready();
-    t.payloads.reload(Some(&fake));
-    t.notice(
-        &EngineNotice::OastPayloads {
-            request: fake.next.get(),
-            result: Ok(summaries(&[
-                (2, None, Some("Copied"), 0),
-                (1, None, None, 0),
-            ])),
-        },
-        Some(&fake),
-        &mut cx(),
-    );
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_no_interactions");
-}
-
-#[test]
-fn snapshot_table_with_http_request_and_response() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    let mut a = app(t, 80, 24);
-    assert_screen!(a, "oracle_table_http_request");
-    // The NS row is muted (theme token), the selected row is not.
-    let styled = a.styled();
-    assert!(styled.contains("text_muted"), "{styled}");
-    let (x, y) = a.find_text(" Response ");
-    a.click(x + 1, y);
-    assert_screen!(a, "oracle_table_http_response");
-    for (w, h) in [(200, 60)] {
-        let mut t = loaded(&fake);
-        select(&mut t, &fake, 2);
-        let a = app(t, w, h);
-        assert_screen!(a, "oracle_table_http_request");
-    }
-}
-
-/// A6: the Oracle table in 16 colours (traced tokens, reverse
-/// states) and with no colour at all; the selected row is reverse video and
-/// keeps its `▸` marker.
-#[test]
-fn styled_table_low_colour() {
-    use crate::theme::{Depth, Theme, Variant};
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    let mut a = app(t, 80, 24);
-    insta::assert_snapshot!("oracle_table_80x24_c16", a.styled_at(Depth::C16));
-    let none = a.styled_with(Theme::builtin(Variant::Dark, Depth::None));
-    let row = none
-        .lines()
-        .position(|l| l.starts_with("▸ "))
-        .and_then(|i| none.lines().nth(i + 1))
-        .unwrap_or_default();
-    assert!(row.contains("default r"), "{none}");
-    insta::assert_snapshot!("oracle_table_80x24_no_color", none);
-}
-
-#[test]
-fn snapshot_dns_smtp_and_binary_details() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 1);
-    assert_screen!(app(t, 80, 24), "oracle_detail_dns_text");
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 3);
-    assert_screen!(app(t, 80, 24), "oracle_detail_smtp");
-    let mut t = loaded(&fake);
-    t.table.select(1);
-    t.after_selection(Some(&fake));
-    let bin = stored(&rows()[1], |i| {
-        i.dns = Some(DnsDetails {
-            qtype: DnsQueryType::A,
-            raw_query: vec![
-                0x10, 0x92, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, b's',
-                b's', b'r', b'f', b'1', 0x00, 0x00, 0x01, 0x00, 0x01,
-            ],
-        });
-    });
-    t.notice(
-        &EngineNotice::OastRecord {
-            request: fake.next.get(),
-            result: Ok(Some(Box::new(bin))),
-        },
-        Some(&fake),
-        &mut cx(),
-    );
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_detail_dns_binary");
-    assert!(a.screen().contains("00000000"), "hex view:\n{}", a.screen());
-}
-
-#[test]
-fn snapshot_narrow_tables() {
-    let fake = Fake::default();
-    for (w, h) in [(72, 24), (60, 16)] {
-        let mut t = loaded(&fake);
-        select(&mut t, &fake, 2);
-        let a = app(t, w, h);
-        assert_screen!(a, "oracle_table_narrow");
-    }
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    let a = app(t, 60, 16);
-    assert!(
-        !a.screen().contains("Copy new"),
-        "no payload bar at 16 rows"
-    );
-}
-
-#[test]
-fn snapshot_wide_table_with_dates() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    t.clock = Some(at(24 * 3, 0, 0));
-    select(&mut t, &fake, 2);
-    let a = app(t, 200, 60);
-    assert_screen!(a, "oracle_table_dates");
-    let s = a.screen();
-    for col in [
-        "#",
-        "Note",
-        "Client IP",
-        "Custom",
-        "10-31 22:23:32",
-        "Recast #3",
-    ] {
-        assert!(s.contains(col), "{col} missing:\n{s}");
-    }
-}
-
-#[test]
-fn snapshot_badge_with_a_kept_selection() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 0);
-    let mut c = cx();
-    for n in 0..12 {
-        let r = summary(
-            40 + n,
-            InteractionKind::Dns,
-            1,
-            Some("ssrf1"),
-            "192.0.2.53",
-            "AAAA query",
-            at(22, 40, u64::try_from(n).unwrap_or(0)),
-        );
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(r)),
-            Some(&fake),
-            &mut c,
-        );
-    }
-    let mut a = app(t, 80, 24);
-    assert_screen!(a, "oracle_badge");
-    assert!(a.screen().contains("new ↓"));
-    // The badge selects the newest.
-    let (x, y) = a.find_text("new ↓");
-    a.click(x, y);
-    assert!(a.screen().contains("Interaction #51"), "{}", a.screen());
-}
-
-#[test]
-fn snapshot_chips_and_no_match() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(
-        &Action::Oast(OastCmd::FilterKind(InteractionKind::Http)),
-        Some(&fake),
-        &mut c,
-    );
-    t.table.set_payload(Some(pid(1)), Some(&fake));
-    assert_screen!(app(t, 80, 24), "oracle_chips");
-    let mut t = loaded(&fake);
-    t.table.set_payload(Some(pid(3)), Some(&fake));
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_no_match");
-    assert!(a.screen().contains("No matching interactions"));
-}
-
-#[test]
-fn snapshot_unreachable_with_and_without_rows() {
-    let fake = Fake::default();
-    let down = OastHealth::Unreachable {
-        since: at(22, 10, 5),
-        error: "oracle server unreachable: connect timed out".into(),
-        client: true,
-    };
-    let mut t = loaded(&fake);
-    t.health = down.clone();
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_unreachable_rows");
-    let mut t = ready();
-    t.health = down;
-    t.payloads.loaded = true;
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_unreachable_empty");
-    assert!(a.screen().contains("[ Retry now ]"));
-}
-
-#[test]
-fn snapshot_payloads_view_and_custom_field() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-    t.notice(
-        &EngineNotice::OastPayloads {
-            request: fake.next.get(),
-            result: Ok(summaries(&[
-                (2, None, Some("Recast #3"), 1),
-                (1, Some("ssrf1"), Some("Copied"), 3),
-            ])),
-        },
-        Some(&fake),
-        &mut c,
-    );
-    t.act(
-        &Action::Oast(OastCmd::CopyPayloadCustom),
-        Some(&fake),
-        &mut c,
-    );
-    t.act(&Action::Paste("bad-data".into()), Some(&fake), &mut c);
-    let a = app(t, 80, 24);
-    assert_screen!(a, "oracle_payloads_field");
-    assert!(a.screen().contains(text::CUSTOM_INVALID));
-}
-
-/// §14 #12: server text with ESC, U+202E, U+200B and a combining mark is
-/// `·` in cells and escaped in the viewer; no raw control reaches the
-/// buffer.
-#[test]
-fn hostile_content_never_reaches_the_terminal_raw() {
-    let fake = Fake::default();
-    let mut t = ready();
-    let nasty = "x\u{1b}[2J\u{202e}evil\u{200b}e\u{301}";
-    let mut r = summary(
-        1,
-        InteractionKind::Smtp,
-        1,
-        Some(nasty),
-        "192.0.2.66",
-        nasty,
-        at(22, 0, 0),
-    );
-    r.detail = format!("220 {nasty}");
-    let mut c = cx();
-    t.notice(
-        &EngineNotice::OastInteraction(Box::new(r.clone())),
-        Some(&fake),
-        &mut c,
-    );
-    t.notes.insert(pid(1), format!("note{nasty}"));
-    t.table.select(0);
-    t.after_selection(Some(&fake));
-    let rec = stored(&r, |i| {
-        i.smtp = Some(SmtpDetails {
-            protocol: SmtpProtocol::Smtp,
-            conversation: format!("220 {nasty}\r\nEHLO a\r\n"),
-        });
-    });
-    t.notice(
-        &EngineNotice::OastRecord {
-            request: fake.next.get(),
-            result: Ok(Some(Box::new(rec))),
-        },
-        Some(&fake),
-        &mut cx(),
-    );
-    t.health = OastHealth::Unreachable {
-        since: at(22, 0, 0),
-        error: format!("bad {nasty}"),
-        client: true,
-    };
-    let a = app(t, 200, 60);
-    let screen = a.screen();
-    for cell in a.buffer().content() {
-        for ch in cell.symbol().chars() {
-            assert!(
-                !ch.is_control()
-                    && !matches!(ch, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{200b}'..='\u{200f}' | '\u{301}'),
-                "raw {ch:?} reached the buffer"
-            );
-        }
-    }
-    assert!(screen.contains("x·[2J·evil·e·"), "{screen}");
-    assert!(screen.contains("\\u{202e}"), "viewer escapes:\n{screen}");
-    assert_screen!(a, "oracle_hostile");
-}
-
 #[test]
 fn snapshot_status_bar_indicator_and_hit_toast() {
     for (w, h) in [(80, 24), (60, 16)] {
         let mut a = App::sized(w, h);
         a.state.oast = OastHealth::Ok;
         a.state.oast_away = None;
-        for r in rows().into_iter().take(3) {
-            a.notice(EngineNotice::OastInteraction(Box::new(r)));
+        for seq in 1..=3 {
+            a.notice(EngineNotice::OastInteraction(Box::new(hit(seq))));
         }
         assert_eq!(a.state.oast_unseen, 3);
         assert_eq!(a.toast(), "3 Oracle hits · Alt+Shift+C shows it");
@@ -1700,9 +800,7 @@ fn snapshot_status_bar_indicator_and_hit_toast() {
 #[test]
 fn snapshot_privacy_dialogs_and_plain_http_marker() {
     let mut a = app(Oracle::with_setup(setup()), 80, 24);
-    a.notice(EngineNotice::OastConsent {
-        server: "https://oast.fun".into(),
-    });
+    a.notice(asks_server("https://oast.fun"));
     assert_screen!(a, "oracle_consent_public");
     // The lens status line names the lens, then the dialog.
     assert!(a.screen().contains("Signals › Turn on Oracle?"));
@@ -1714,12 +812,10 @@ fn snapshot_privacy_dialogs_and_plain_http_marker() {
     let mut t = ready();
     t.setup = own;
     let mut a = app(t, 80, 24);
-    // The lens context line keeps the marker in its short form (QA-2758).
-    assert!(a.screen().contains("! http"), "{}", a.screen());
+    // The context line keeps the marker (QA-2758).
+    assert!(a.screen().contains("! plain http"), "{}", a.screen());
     assert_screen!(a, "oracle_plain_http");
-    a.notice(EngineNotice::OastConsent {
-        server: "http://oracle.example:8080".into(),
-    });
+    a.notice(asks_server("http://oracle.example:8080"));
     assert_screen!(a, "oracle_consent_own");
     assert_dialog_uncut(&a, "The server's operator sees every hit");
     assert!(!dialog_body(&a).contains("Self-host"), "{}", a.screen());
@@ -1801,7 +897,9 @@ fn qa_insecure_markers_survive_narrow_headers() {
             .map(str::to_owned)
             .unwrap_or_default();
         // ST0 (U4): tightened (`!http !no cert`) before the button goes.
-        let both = (header.contains("! http") || header.contains("!http"))
+        let both = (header.contains("! plain http")
+            || header.contains("! http")
+            || header.contains("!http"))
             && (header.contains("! no cert") || header.contains("!no cert"));
         // At 60 columns only the combined word fits next to the state.
         assert!(
@@ -1898,13 +996,11 @@ fn the_oracle_header_at_80_and_60_columns() {
             .unwrap_or_default()
             .to_owned()
     };
-    // Both markers named outrank the button (§12.1): at 80 `[ Retry ]`
-    // does not fit beside them even tightened (38 cells, 37 free; the
-    // crumb's click still retries).
+    // Signals has no view tabs on this line: at 80 the server, both markers
+    // in full and `[ Retry ]` fit.
     let line = at80("insecure unreachable");
-    assert!(line.contains("! http ! no cert ✗ unreachable"), "{line}");
-    // Where the tightened markers buy the room (96 columns) the server
-    // name and `[ Retry ]` stay beside both markers.
+    let full = "oast.invalid:9 ! plain http ! no cert check ✗ unreachable [ Retry ]";
+    assert!(line.contains(full), "{line}");
     let wide = app(insecure_down(), 96, 30);
     let line = wide
         .screen()
@@ -1912,34 +1008,14 @@ fn the_oracle_header_at_80_and_60_columns() {
         .nth(wide.below_bar(1))
         .unwrap_or_default()
         .to_owned();
-    assert!(
-        line.contains("oast.invalid:9 !http !no cert ✗ unreachable [ Retry ]"),
-        "{line}"
-    );
+    let wider = "oast.invalid:9 ! plain http ! no cert check ✗ unreachable [ Retry now ]";
+    assert!(line.contains(wider), "{line}");
     // Without markers the server and `[ Retry ]` both stay at 80.
     let line = at80("unreachable");
     assert!(line.contains("oast.fun ✗ unreachable"), "{line}");
     assert!(line.contains("[ Retry"), "{line}");
     insta::assert_snapshot!("oracle_header_80_and_60", table);
 }
-
-impl App {
-    /// Applies the rig's notices until Oracle reports `Ok`.
-    async fn wait_for_health(&mut self, rig: &mut crate::testkit::RealEngine) {
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
-        while self.state.oast != OastHealth::Ok {
-            match tokio::time::timeout_at(deadline, rig.rx.recv()).await {
-                Ok(Some(n)) => {
-                    crate::app::apply_notices(&mut self.state, n, &mut rig.rx);
-                    self.settle();
-                }
-                other => panic!("no Ok health: {other:?}"),
-            }
-        }
-    }
-}
-
-// ---- app-level flows -----------------------------------------------------------
 
 #[test]
 fn alt_c_without_a_client_says_why_from_any_tool() {
@@ -1948,7 +1024,7 @@ fn alt_c_without_a_client_says_why_from_any_tool() {
     assert_eq!(a.toast(), crate::engine::OAST_OFF);
     let mut a = App::sized(80, 24);
     a.state.oast = OastHealth::Starting;
-    a.install(Box::new(Oracle::with_setup(setup())));
+    a.install(view(Oracle::with_setup(setup())));
     a.state.active = ToolId::Proxy.tab();
     a.keys("alt+c");
     assert_eq!(a.toast(), text::NOT_READY_COPY);
@@ -1963,7 +1039,7 @@ fn insert_without_an_editor_and_read_only_fall_through() {
     a.state.oast = OastHealth::Ok;
     let mut t = ready();
     t.health = OastHealth::Ok;
-    a.install(Box::new(t));
+    a.install(view(t));
     a.state.active = ToolId::Proxy.tab();
     // From the palette (a list has focus): it says how to copy.
     a.keys("ctrl+shift+p");
@@ -1982,7 +1058,7 @@ fn qa_alt_c_copies_where_no_editor_has_focus() {
     for tool in [ToolId::Recast, ToolId::Ritual] {
         let mut a = App::sized(100, 30);
         a.state.oast = OastHealth::Ok;
-        a.install(Box::new(ready()));
+        a.install(view(ready()));
         a.state.active = tool.tab();
         a.state.dirty = true;
         a.settle();
@@ -2009,23 +1085,6 @@ fn qa_alt_c_copies_where_no_editor_has_focus() {
     }
 }
 
-/// QA-28: the payload bar names Alt+C with the read-only detail focused.
-#[test]
-fn qa_payload_bar_names_the_key_from_the_detail_pane() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    select(&mut t, &fake, 2);
-    t.act(&Action::Confirm, Some(&fake), &mut cx());
-    assert_eq!(t.focus(), DETAIL);
-    t.last_copied = None;
-    let a = app(t, 100, 30);
-    assert!(
-        a.screen().contains("none yet · Alt+C copies a new one"),
-        "{}",
-        a.screen()
-    );
-}
-
 /// K6 end to end in the app with a real engine (MemoryBackend): insert at
 /// the caret, replace a selection, each one undo step, read-only copies.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -2046,7 +1105,7 @@ async fn k6_insert_in_recast_is_one_undo_step() {
     .await;
     let mut a = App::sized(100, 30);
     a.state.oast = OastHealth::Starting;
-    a.install(Box::new(Oracle::with_setup(setup())));
+    a.install(view(Oracle::with_setup(setup())));
     a.attach(&rig);
     a.wait_for_health(&mut rig).await;
     a.keys("alt+shift+r ctrl+n");
@@ -2154,7 +1213,7 @@ async fn qa_consent_dialog_cannot_be_accepted_by_a_stray_key() {
     .await;
     let mut a = App::sized(100, 30);
     a.state.oast = OastHealth::Starting;
-    a.install(Box::new(Oracle::with_setup(setup())));
+    a.install(view(Oracle::with_setup(setup())));
     a.attach(&rig);
     a.keys("alt+shift+r ctrl+n");
     a.type_text("GET / HTTP/1.1\r\n");
@@ -2176,377 +1235,15 @@ async fn qa_consent_dialog_cannot_be_accepted_by_a_stray_key() {
     assert!(open(&a), "letters do not answer");
     a.keys("enter");
     assert!(!open(&a));
-    a.pump(&mut rig, Duration::from_millis(300)).await;
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if a.state.oast == OastHealth::Off {
+            break;
+        }
+        a.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     assert_eq!(a.state.oast, OastHealth::Off, "Enter on open keeps it off");
     assert_eq!(focused_text(&a), typed);
     rig.shutdown(Duration::from_secs(3)).await;
-}
-
-/// The whole flow against the interactsh mock: consent, registration, copy,
-/// hits, the table and the detail.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn end_to_end_with_the_interactsh_mock() {
-    use crate::engine::{OastBackendChoice, OastOptions};
-    use crate::testkit::RealEngine;
-    use hexe_core::oast::testing::MockInteractsh;
-    let mock = MockInteractsh::start(None).await;
-    let mut rig = RealEngine::start_with(crate::engine::notice::UI_CHANNEL_CAPACITY, |o| {
-        o.oracle = Some(OastOptions {
-            backend: OastBackendChoice::Interactsh(mock.config()),
-            poll: hexe_core::oast::PollerConfig {
-                interval: Duration::from_secs(3600),
-                max_backoff: Duration::from_secs(3600),
-            },
-            consent: Some("https://oast.test".into()),
-        });
-    })
-    .await;
-    let mut a = App::sized(120, 40);
-    a.state.oast = OastHealth::Starting;
-    a.install(Box::new(Oracle::with_setup(Setup {
-        server_url: "https://oast.test".into(),
-        server: "oast.test".into(),
-        ..setup()
-    })));
-    a.attach(&rig);
-    a.wait_for_screen(&mut rig, "Turn on Oracle?").await;
-    assert_eq!(mock.registrations(), 0, "nothing registers before consent");
-    // R1: after the grace, Tab to `Turn on`, then Enter.
-    a.tick(1000);
-    a.keys("tab enter alt+shift+c");
-    a.wait_for_screen(&mut rig, "oast.test ✓").await;
-    assert_eq!(mock.registrations(), 1);
-    a.keys("alt+c");
-    let p = a.state.clipboard.internal().unwrap_or_default().to_owned();
-    assert!(p.ends_with(".oast.test"), "{p}");
-    assert!(a.screen().contains(&p), "payload bar:\n{}", a.screen());
-    let (id, custom) = hexe_core::oast::Payload::parse_any(&p).unwrap_or_else(|| panic!("{p}"));
-    let payload = Payload::new(
-        id,
-        custom.as_deref(),
-        Some(ServerLocation::new("oast.test")),
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
-    assert!(mock.dns_hit(&payload, "A"));
-    assert!(mock.http_hit(&payload));
-    a.keys("f5");
-    a.wait_for_screen(&mut rig, "GET /ssrf?x=1").await;
-    a.keys("end");
-    a.wait_for_screen(&mut rig, " Response ").await;
-    assert!(
-        a.screen().contains("Interaction #2 · HTTP"),
-        "{}",
-        a.screen()
-    );
-    assert!(a.screen().contains("Payloads 1"), "{}", a.screen());
-    rig.shutdown(Duration::from_secs(3)).await;
-}
-
-// ---- context menu (E3) ------------------------------------------------------
-
-#[test]
-fn the_menu_offers_the_copy_variants_and_every_item_is_in_the_palette() {
-    use crate::menu::MenuTarget;
-    let mut t = ready();
-    let m = t
-        .context_menu(&MenuTarget::Keyboard)
-        .unwrap_or_else(|| panic!("menu"));
-    crate::menu::tests::assert_in_palette(&m);
-    assert_eq!(
-        m.item(&Action::Copy).and_then(|i| i.disabled),
-        Some("no interaction selected")
-    );
-    for c in [
-        OastCmd::CopyPayload,
-        OastCmd::CopyPayloadUrl,
-        OastCmd::CopyPayloadCustom,
-    ] {
-        assert_eq!(m.item(&Action::Oast(c)).and_then(|i| i.disabled), None);
-    }
-    assert!(m.item(&Action::OastPollNow).is_some());
-    // The Payloads view has the note item and no Poll now.
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), None, &mut c);
-    let m = t
-        .context_menu(&MenuTarget::Keyboard)
-        .unwrap_or_else(|| panic!("menu"));
-    crate::menu::tests::assert_in_palette(&m);
-    assert!(m.item(&Action::Oast(OastCmd::PayloadNote)).is_some());
-    assert!(m.item(&Action::OastPollNow).is_none());
-}
-
-/// No cell of `a` holds a control, bidi, zero-width or combining char.
-fn assert_no_raw_cells(a: &App, what: &str) {
-    for cell in a.buffer().content() {
-        for ch in cell.symbol().chars() {
-            assert!(
-                !ch.is_control()
-                    && !matches!(
-                        ch,
-                        '\u{202a}'..='\u{202e}'
-                            | '\u{2066}'..='\u{2069}'
-                            | '\u{200b}'..='\u{200f}'
-                            | '\u{61c}'
-                            | '\u{feff}'
-                            | '\u{301}'
-                    ),
-                "{what}: raw {ch:?} reached the buffer"
-            );
-        }
-    }
-}
-
-/// QA K5: the hostile vectors beyond §14 #12 (an OSC 52 clipboard write,
-/// the isolate / ALM / BOM controls, NUL, a 100k-char custom data) on
-/// every surface: table, facts row, notes, both HTTP parts of the viewer,
-/// the error border, the payload list, its note field and the payload bar.
-/// No toast the tool raises carries any of it.
-#[test]
-fn qa_hostile_vectors_on_every_surface() {
-    let osc52 = "\u{1b}]52;c;ZXZpbA==\u{7}";
-    let bidi = "\u{2067}\u{61c}\u{200e}\u{2066}\u{feff}";
-    let nasty = format!("p{osc52}q{bidi}r\0s");
-    let big = format!("{nasty}{}", "A".repeat(100_000));
-    let fake = Fake::default();
-    let mut t = ready();
-    let mut c = cx();
-    let mut r = summary(
-        1,
-        InteractionKind::Http,
-        1,
-        Some(&big),
-        "192.0.2.66",
-        &nasty,
-        at(22, 0, 0),
-    );
-    r.detail = big.clone();
-    t.notice(
-        &EngineNotice::OastInteraction(Box::new(r.clone())),
-        Some(&fake),
-        &mut c,
-    );
-    t.notes.insert(pid(1), big.clone());
-    t.full.insert(pid(1), big.clone());
-    t.table.select(0);
-    t.after_selection(Some(&fake));
-    let req = format!("GET /{nasty} HTTP/1.1\r\nHost: {nasty}\r\nX: {big}\r\n\r\n");
-    let rec = stored(&r, |i| {
-        i.http = Some(HttpDetails {
-            protocol: HttpProtocol::Http,
-            request: HttpMessage::request(req.into_bytes()),
-            response: Some(HttpMessage::response(
-                format!("HTTP/1.1 200 OK\r\nServer: {nasty}\r\n\r\n{big}").into_bytes(),
-            )),
-        });
-    });
-    t.notice(
-        &EngineNotice::OastRecord {
-            request: fake.next.get(),
-            result: Ok(Some(Box::new(rec))),
-        },
-        Some(&fake),
-        &mut c,
-    );
-    t.health = OastHealth::Unreachable {
-        since: at(22, 0, 0),
-        error: big.clone(),
-        client: true,
-    };
-    t.last_copied = Some(big.clone());
-    for text in toasts(&mut c) {
-        assert!(!text.contains("ZXZpbA"), "toast {text:?}");
-    }
-    let mut a = app(t, 200, 60);
-    assert_no_raw_cells(&a, "interactions");
-    assert!(a.screen().contains("p·]52;c;ZXZpbA==·q"), "{}", a.screen());
-    // The detail pane, response part.
-    a.act(Action::FocusNext);
-    a.act(Action::Oast(OastCmd::ViewNext));
-    a.state.dirty = true;
-    a.settle();
-    assert!(a.screen().contains(" Response "), "{}", a.screen());
-    assert_no_raw_cells(&a, "response");
-    assert!(!a.toast().contains("ZXZpbA"), "{}", a.toast());
-
-    // The payload list: a hostile note, the note field, the payload bar.
-    let mut t = loaded(&fake);
-    t.view = View::Payloads;
-    t.payloads.rows = summaries(&[(1, None, None, 1)])
-        .into_iter()
-        .map(|mut s| {
-            s.record.note = Some(big.clone());
-            s
-        })
-        .collect();
-    t.payloads.loaded = true;
-    t.last_copied = Some(big.clone());
-    t.field = Some(Field {
-        kind: FieldKind::Note(pid(1)),
-        text: big.as_str().into(),
-    });
-    for (w, h) in [(200, 60), (60, 16)] {
-        let mut t2 = loaded(&fake);
-        t2.view = View::Payloads;
-        t2.payloads.rows.clone_from(&t.payloads.rows);
-        t2.payloads.loaded = true;
-        t2.last_copied.clone_from(&t.last_copied);
-        t2.field.clone_from(&t.field);
-        let a = app(t2, w, h);
-        assert_no_raw_cells(&a, "payloads");
-    }
-}
-
-/// QA K5: a pasted note keeps no control characters, and the field caps
-/// what a 100k paste brings in.
-#[test]
-fn qa_note_field_drops_controls_and_caps_a_huge_paste() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-    t.act(&Action::Oast(OastCmd::PayloadNote), Some(&fake), &mut c);
-    let paste = format!("a\u{1b}]52;c;x\u{7}\0b{}", "z".repeat(100_000));
-    t.act(&Action::Paste(paste), Some(&fake), &mut c);
-    let text = t.field.as_ref().map(|f| f.text.clone()).unwrap_or_default();
-    assert!(!text.chars().any(char::is_control), "{text:?}");
-    assert!(text.chars().count() <= MAX_NOTE, "{}", text.len());
-}
-
-/// QA-111: the payload list holds the newest 500 payloads; an interaction
-/// on an older one (an early request of a 3,000-request Ritual attack)
-/// still shows its note: the tool looks the payload up by id, once.
-#[test]
-fn qa_notes_of_payloads_older_than_the_list_resolve_by_id() {
-    let fake = Fake::default();
-    let mut t = ready();
-    let mut c = cx();
-    t.payloads.reload(Some(&fake));
-    let req = fake.next.get();
-    let page: Vec<(u32, Option<&str>, Option<&str>, u64)> = (1000..1500)
-        .map(|n| (n, None, Some("Ritual #1"), 0))
-        .collect();
-    t.notice(
-        &EngineNotice::OastPayloads {
-            request: req,
-            result: Ok(summaries(&page)),
-        },
-        Some(&fake),
-        &mut c,
-    );
-    assert_eq!(t.payloads.rows.len(), 500);
-    // A full page says there are older ones (not a silent `500`).
-    assert_eq!(t.payloads.count_label(), "500+");
-    fake.clear();
-    // Hits on payload 3 (outside the page) and on one from the page.
-    let hit = |seq: i64, n: u32| {
-        summary(
-            seq,
-            InteractionKind::Dns,
-            n,
-            None,
-            "192.0.2.53",
-            "A query",
-            at(22, 30, 0),
-        )
-    };
-    for s in [hit(20, 3), hit(21, 1200)] {
-        t.notice(
-            &EngineNotice::OastInteraction(Box::new(s)),
-            Some(&fake),
-            &mut c,
-        );
-    }
-    assert_eq!(fake.calls(), [Call::Records(vec![pid(3)])]);
-    // A second hit on it while the lookup is out asks nothing more.
-    t.notice(
-        &EngineNotice::OastInteraction(Box::new(hit(22, 3))),
-        Some(&fake),
-        &mut c,
-    );
-    assert_eq!(fake.calls().len(), 1);
-    let answer = EngineNotice::OastPayloadRecords {
-        request: fake.next.get(),
-        result: Ok(vec![PayloadRecord {
-            payload: payload(3, None),
-            created: at(22, 0, 0),
-            note: Some("Ritual #1 · request 3".to_owned()),
-        }]),
-    };
-    t.notice(&answer, Some(&fake), &mut c);
-    assert_eq!(
-        t.notes.get(&pid(3)).map(String::as_str),
-        Some("Ritual #1 · request 3")
-    );
-    assert!(t.full.contains_key(&pid(3)));
-    // Known now: further hits and a stale answer ask nothing.
-    t.notice(
-        &EngineNotice::OastInteraction(Box::new(hit(23, 3))),
-        Some(&fake),
-        &mut c,
-    );
-    t.notice(&answer, Some(&fake), &mut c);
-    assert_eq!(fake.calls().len(), 1);
-    // The Note column shows it.
-    let a = app(t, 200, 40);
-    let screen = a.screen();
-    assert!(screen.contains("Ritual #1 · request 3"), "{screen}");
-    assert!(screen.contains("Payloads 500+"), "{screen}");
-}
-/// E8: Oracle's one-line fields (custom data, payload note) use the shared
-/// input: word delete back and forward, select all, the field's own cap.
-#[test]
-fn e8_the_field_has_the_word_keys_and_select_all() {
-    let fake = Fake::default();
-    let mut t = loaded(&fake);
-    let mut c = cx();
-    t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-    t.act(
-        &Action::Oast(OastCmd::CopyPayloadCustom),
-        Some(&fake),
-        &mut c,
-    );
-    let ctrl = Mods {
-        ctrl: true,
-        ..Mods::NONE
-    };
-    let mut script: Vec<(Mods, Key)> = "one two.three"
-        .chars()
-        .map(|ch| (Mods::NONE, Key::Char(ch)))
-        .collect();
-    script.push((ctrl, Key::Backspace));
-    let mut seen = Vec::new();
-    let mut run = |script: &[(Mods, Key)], seen: &mut Vec<String>| {
-        for (mods, key) in script {
-            t.act(
-                &Action::Key(KeyChord::new(*mods, *key)),
-                Some(&fake),
-                &mut c,
-            );
-        }
-        seen.push(
-            t.field
-                .as_ref()
-                .map(|f| f.text.to_string())
-                .unwrap_or_default(),
-        );
-    };
-    run(&script, &mut seen);
-    run(&[(ctrl, Key::Left), (ctrl, Key::Delete)], &mut seen);
-    run(
-        &[(ctrl, Key::Char('a')), (Mods::NONE, Key::Char('x'))],
-        &mut seen,
-    );
-    run(
-        &[(ctrl, Key::Char('a')), (Mods::NONE, Key::Backspace)],
-        &mut seen,
-    );
-    assert_eq!(seen, ["one two.", "one .", "x", ""]);
-    // The cap is the field's own.
-    t.act(&Action::Paste("y".repeat(10_000)), Some(&fake), &mut c);
-    assert_eq!(
-        t.field.as_ref().map(|f| f.text.chars().count()),
-        Some(MAX_CUSTOM * 4)
-    );
 }
 
 /// PC7 (§19): a plugin provider that cannot run leaves Oracle off with the
@@ -2574,129 +1271,48 @@ fn snapshot_provider_off_with_the_reason() {
         reason: "◇ example.line-oast is not loaded".into(),
         new_client: false,
     };
-    let a = app(t, 80, 24);
+    let mut a = app(t, 80, 24);
+    // The stored tokens were read: there are none.
+    let t = a.state.tools[ToolId::Oast.index()].as_any_mut();
+    let Some(t) = t.and_then(|t| t.downcast_mut::<Signals>()) else {
+        panic!("not Signals");
+    };
+    t.set_loaded_for_test();
+    a.state.dirty = true;
+    a.settle();
     let screen = a.screen();
     assert!(screen.contains("Oracle stopped"), "{screen}");
     assert!(
         screen.contains("◇ example.line-oast is not loaded"),
         "{screen}"
     );
+    // QA-3011: the header names the plugin once, with the whole reason.
+    let header = a
+        .screen()
+        .lines()
+        .nth(a.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
+    assert!(
+        header.contains("✗ stopped · ◇ example.line-oast is not loaded"),
+        "{header}"
+    );
+    assert_eq!(header.matches("example.line-oast").count(), 1, "{header}");
     assert_screen!(a, "oracle_provider_off");
 }
 
-/// ST5 lane C: Signals › oracle on the semantic tree (`tree.rs`, schema
-/// in `docs/ux/oracle.md` §20): the chain is the pane chain in
-/// every state, the snapshot, and the drawn controls are nodes.
-mod oracle_tree {
-    use super::*;
-    use crate::dispatch::View as TreeView;
-    use crate::tools::ToolView as _;
-
-    fn view_of(t: &Oracle) -> TreeView {
-        TreeView::ported(t.tree())
-    }
-
-    fn check(t: &Oracle, what: &str) {
-        let v = view_of(t);
-        assert_eq!(v.tree().problems(), [], "{what}: build problems");
-        assert_eq!(v.chain(), t.focus_chain(), "{what}");
-    }
-
-    /// Behaviour unchanged: the tree's focus path gives the pane chain.
-    #[test]
-    fn the_chain_is_the_pane_chain_in_every_state() {
-        let fake = Fake::default();
-        let mut t = loaded(&fake);
-        check(&t, "table");
-        select(&mut t, &fake, 2);
-        t.interaction_panes.set_focus(DETAIL);
-        check(&t, "detail");
-        let mut c = cx();
-        t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
-        check(&t, "payloads");
-        t.act(
-            &Action::Oast(OastCmd::CopyPayloadCustom),
-            Some(&fake),
-            &mut c,
-        );
-        check(&t, "custom field");
-        check(&Oracle::default(), "off");
-        check(&ready(), "no rows");
-    }
-
-    /// No Oracle action is offered to agents, except how the shown
-    /// message is viewed (the message role's switch: `read`, §12) and a
-    /// sort, which only reorders what the view shows (roles-tables: `read`).
-    #[test]
-    fn nothing_is_an_agents() {
-        let fake = Fake::default();
-        let mut t = loaded(&fake);
-        select(&mut t, &fake, 2);
-        let v = view_of(&t);
-        let (mut views, mut sorts) = (0, 0);
-        for n in v.tree().preorder() {
-            for a in &n.actions {
-                if n.role == hexe_core::tree::Role::Tab && a.name.as_str().starts_with("view.") {
-                    assert_eq!(a.agent, hexe_core::tree::AgentExposure::Read, "{n:?}");
-                    views += 1;
-                    continue;
+impl App {
+    /// Applies the rig's notices until Oracle reports `Ok`.
+    async fn wait_for_health(&mut self, rig: &mut crate::testkit::RealEngine) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+        while self.state.oast != OastHealth::Ok {
+            match tokio::time::timeout_at(deadline, rig.rx.recv()).await {
+                Ok(Some(n)) => {
+                    crate::app::apply_notices(&mut self.state, n, &mut rig.rx);
+                    self.settle();
                 }
-                if matches!(
-                    v.resolve(n.id, a.name.as_str()),
-                    Some(Action::Oast(OastCmd::SortBy(_)))
-                ) {
-                    assert_eq!(a.agent, hexe_core::tree::AgentExposure::Read, "{n:?}");
-                    sorts += 1;
-                    continue;
-                }
-                // The message role's bottom bar: find is `read`.
-                if crate::ui::roles::message::find::agent_readable(a.name.as_str()) {
-                    continue;
-                }
-                assert_eq!(a.agent, hexe_core::tree::AgentExposure::Never, "{n:?}");
+                other => panic!("no Ok health: {other:?}"),
             }
         }
-        assert!(
-            views >= 2,
-            "the selected interaction's view switch is in the tree"
-        );
-        assert!(sorts >= 2, "the sortable headings are in the tree");
-    }
-
-    /// Every verb the shown interaction's nodes offer is one Oracle takes.
-    #[test]
-    fn the_interaction_viewers_verbs_are_handled() {
-        let fake = Fake::default();
-        let mut t = loaded(&fake);
-        select(&mut t, &fake, 2);
-        t.panes_mut_ref().set_focus(DETAIL);
-        crate::ui::roles::message::tests::verbs_are_handled(&mut t);
-    }
-
-    /// The tree with the rows loaded and an HTTP interaction shown.
-    #[test]
-    fn tree_snapshot() {
-        let fake = Fake::default();
-        let mut t = loaded(&fake);
-        select(&mut t, &fake, 2);
-        let v = view_of(&t);
-        insta::assert_snapshot!("tree__signals__oracle", crate::tree::snapshot(v.tree()));
-    }
-
-    /// The chips, the copy button, the part tabs and the rows drawn are
-    /// nodes; a chip's press is its filter.
-    #[test]
-    fn the_drawn_controls_are_nodes() {
-        let a = http_detail_app(120, 40);
-        for want in [
-            Action::Oast(OastCmd::FilterKind(InteractionKind::Dns)),
-            Action::Oast(OastCmd::CopyPayload),
-            Action::Oast(OastCmd::ViewNext),
-        ] {
-            let (x, y) = a.find(|t| matches!(t, HitTarget::Button(b) if **b == want));
-            assert!(a.hits().node_at(x, y).is_some(), "{want:?} is a node");
-        }
-        let (x, y) = a.find(|t| matches!(t, HitTarget::Row { .. }));
-        assert!(a.hits().node_at(x, y).is_some(), "a row is a node");
     }
 }

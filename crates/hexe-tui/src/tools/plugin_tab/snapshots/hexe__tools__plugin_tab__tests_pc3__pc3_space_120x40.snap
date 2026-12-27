@@ -5,26 +5,26 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                      No request selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
+                      │                                                                                                 
+ Hosts                │                                                                                                 
+▸all                  │                                                                                                 
+                      │                                                                                                 
+ Status               │                                                                                                 
+ [ ] 2xx              │                                         No traffic yet                                          
+ [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
+                      │                                    CA file: not created yet                                     
+ Marks                │                                                                                                 
+ [ ] ● marked         │                                                                                                 
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act · nothing selected   Find                     App                                        
 ▸ Traffic                  recast                   / filter                 modes…                                     
   Held                0    ritual                   ; search bodies          bench               0                      
-  Map                 0    pick scan points…        . pivot                  l dashboard            ────────────────────
-  Findings                 z cast…      pick one    go to id…                extensions                                 
+  Map                 0    pick scan points…        . pivot                  l messages                                 
+  Findings                 z cast…      pick one    go to id…                extensions             ────────────────────
   Signals             0    d compare with…          palette                  , settings                                 
   Jobs                0    x transmute…             last 5 minutes           variables…                                 
   Apprentice          0    v pipe…      pick one    newest 500               hooks…                                     
@@ -32,8 +32,8 @@ expression: app.screen()
                            make a finding                                    ? keys                                     
                                                                              quit                                       
                                                                                                                         
-                                                                             Traffic                                    
-                                                                             peek                                       
+                                                                             Traffic                lected              
+                                                                             peek                   Traffic             
                                                                              mark response as A                         
                                                                              compare with A                             
                                                                                                                         

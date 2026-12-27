@@ -260,6 +260,10 @@ pub struct Look {
     pub lead: u16,
     /// The drawn columns, one per visible `ColumnHeader`, in order.
     pub columns: Vec<ColumnLook>,
+    /// Columns whose width the user sets: `(index in columns, boundary)`.
+    /// The right edge of each is drawn in the header and drags like a
+    /// split ([`HitTarget::PaneGutter`] of [`Look::owner`]).
+    pub edges: Vec<(usize, usize)>,
     /// A cell's own tone, by cell node.
     pub tones: HashMap<NodeId, Tone>,
     /// A cell's text fitted by the layout, by cell node (else its value).
@@ -341,6 +345,7 @@ pub fn draw(
             columns: &look.columns,
         };
         draw_header(tree, h, layout, actions, header_rect, frame, hits, theme);
+        draw_edges(look, layout, header_rect, frame, hits, theme);
     }
     if look.anchors {
         hits.name(body, crate::tutorial::anchor::Region::List);
@@ -536,7 +541,15 @@ pub fn draw_header(
         } else {
             x
         };
-        let room = if right { x + w - start } else { w };
+        // The arrow of a heading as wide as its column (`Type`) stands in
+        // the gap after it: the sort is always named (QA-2755).
+        let room = if right {
+            x + w - start
+        } else if is_sorted && n == w + 1 {
+            n
+        } else {
+            w
+        };
         for (k, ch) in label.iter().take(room.min(n)).enumerate() {
             if let Some(slot) = cell.get_mut(start + k) {
                 *slot = *ch;
@@ -590,6 +603,36 @@ pub fn draw_header(
         let spot = Rect::new(rect.x + from, rect.y, to - from, 1);
         let gesture = crate::dispatch::gesture(node, *actions, false);
         hits.place_node(spot, node.id, Part::Header, gesture);
+    }
+}
+
+/// The edges of the columns the user can size ([`Look::edges`]): a `│` in
+/// the gap after each, in the header row alone, on top of the headings'
+/// own targets. A gap a heading reaches into keeps the heading.
+fn draw_edges(
+    look: &Look,
+    layout: HeaderLayout<'_>,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let Some((tool, _)) = look.owner else { return };
+    let mut x = layout.lead;
+    for (i, col) in layout.columns.iter().enumerate() {
+        x = x.saturating_add(col.width);
+        let edge = look.edges.iter().find(|(c, _)| *c == i);
+        if let Some((_, boundary)) = edge.filter(|_| x < rect.width) {
+            let at = Rect::new(rect.x + x, rect.y, 1, 1);
+            let cell = frame.buffer_mut().cell_mut((at.x, at.y));
+            if let Some(cell) = cell.filter(|c| c.symbol() == " ") {
+                cell.set_symbol("│");
+                cell.set_style(Style::default().fg(theme.border));
+                let boundary = *boundary;
+                hits.push(at, HitTarget::PaneGutter { tool, boundary });
+            }
+        }
+        x = x.saturating_add(layout.gap);
     }
 }
 

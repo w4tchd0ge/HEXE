@@ -7,6 +7,20 @@ Code: `crates/hexe-tui/src/onboarding.rs` (state, content, input) and
 
 ## 1. When it shows
 
+> **[FIRSTRUN, user decision 2026-12-22] The order since 0.4.2.** (1) the
+> authorized-use statement, (2) **Your setup** (`first-run.md`: one card with
+> the terminal, the colours, eye candy and the scanner's passive, active and
+> intrusive checks), (3) the tutorial question, (4) the certificate and proxy
+> steps as below. **Your terminal (§6) and Your colours (§7) no longer open by
+> themselves**: they are the first two rows of Your setup, open from there
+> (and come back to it), and are reopened later with `terminal.choose` and
+> `theme.choose` exactly as §6.4 and §7 say. Accepting Your setup writes
+> `[startup] terminal_seen` too (the detected terminal is taken as it
+> stands). The cards themselves are unchanged; what §6.3 and §7 say about
+> "the first start" (`first_start`, `[ Skip ]`, `Terminal │ first start`)
+> describes a state the chain no longer reaches and the code keeps for
+> tests. The note below is the order before 0.4.2.
+
 > **[Q9, Q6-spec, 2026-11-18; Your colours 2026-11-28] Order at first start.**
 > (1) the authorized-use statement (this walkthrough's step 1), (2) **Your
 > terminal** (§6: HEXE shows the environment it detected, the user can pick
@@ -224,7 +238,7 @@ login forwards `TERM` but usually not `TERM_PROGRAM`), so detection is
 | Terminal.app | `TERM_PROGRAM=Apple_Terminal` | read today (macOS note) |
 | Windows Terminal | `WT_SESSION` | **new read** (also forwarded into WSL) |
 | GNOME Terminal / VTE | `VTE_VERSION` | **new read** (other VTE terminals match too; labelled `GNOME / VTE`) |
-| Konsole | `KONSOLE_VERSION` | **new read** |
+| Konsole | `KONSOLE_VERSION`; `HEXE_KEYS=csi-u` for HEXE's own profile | **new read** |
 | xterm | `XTERM_VERSION` | **new read** |
 | Linux console | `TERM=linux` | read today (plain glyphs) |
 | **inside tmux** (a modifier, not an environment) | `TERM` starting `tmux`, or `TERM_PROGRAM=tmux` | detected today (`GraphicsEnv::tmux`) |
@@ -249,7 +263,7 @@ detection.
 | The profile sets | Where it lands | Examples |
 |---|---|---|
 | which chords count as deliverable, so which one a hint or placeholder shows **first** | the labeler (`keybindings.md` §3, the live-key rule `tour.md` §6.3) | a terminal without the kitty keyboard protocol sends `ctrl+shift+letter` as `ctrl+letter`: the fallback chord is shown first |
-| the kitty keyboard protocol expectation | the startup push (still gated by the probe, below) | kitty, WezTerm, Ghostty, foot, recent Alacritty, iTerm2 (when enabled) expect it; Terminal.app, GNOME/VTE, Konsole, xterm, Linux console do not |
+| the kitty keyboard protocol expectation | the startup push (still gated by the probe, below) | kitty, WezTerm, Ghostty, foot, recent Alacritty, iTerm2 (when enabled) expect it; Terminal.app, GNOME/VTE, Konsole before 26.08, xterm, Linux console do not |
 | the graphics protocol suggested for Render | `[render] protocol = "auto"` | kitty: kitty; WezTerm and iTerm2: iTerm2; foot, a Sixel-built xterm, and Konsole or Windows Terminal where the probe confirms: Sixel; everything else: half blocks |
 | the glyph set | `[ui] glyphs = "auto"` | Linux console: plain; the rest: Unicode |
 | the colour depth | `[ui] color = "auto"` | kitty, WezTerm, Ghostty, Alacritty, foot, iTerm2, Windows Terminal, GNOME, Konsole: truecolor; xterm and Terminal.app: 256; Linux console: 16 |
@@ -282,6 +296,23 @@ guess.**
 
 *Reason:* a stated choice must not be overridden by a guess; but a guess about
 what the terminal *can do* must not become something HEXE sends it blind.
+
+**Konsole (KONSOLE, 2026-12-22): the terminal HEXE documents and tests as its
+reference, through HEXE's own profile.** Stock Konsole before 26.08 answers no
+keyboard query, so its row keeps the fallback chords. In HEXE's profile the key
+table sends the kitty-only chords as `CSI … u` and the environment holds
+`HEXE_KEYS=csi-u` (a tenth plain read). `TerminalState::csi_u_keys` then counts
+those chords as deliverable, without pushing any flags, only when Konsole is the
+one terminal the environment points at and no multiplexer is in effect: the
+variable is inherited by a terminal opened from that window. The labeler puts
+the chords Konsole's default shortcuts take last, marked `(konsole)`
+(`terminal::profile::konsole_grabs`), unless `HEXE_LAUNCHED=1`. From 26.08 the
+probe answers and nothing here is needed for the keys.
+
+*Hook wanted in the step (not built; the step is being reworked):* on the
+Konsole row, when `csi_u_keys()` is false and the probe said no, one line and a
+button that runs `hexe konsole install`'s `apply` with a confirm that lists the
+files, or names the command `hexe launch --term konsole`.
 
 ### 6.3 The step
 
@@ -507,6 +538,9 @@ colours… ]` under the `Accent` row); no default chord (`keybindings.md`
 - Data and test:  not needed (a first-start card, not a tutorial step); tests: presets and custom accents meet contrast in every palette, precedence, live preview and Esc restore, Use writes both keys and Skip writes nothing (temp config dir), first-start order, not shown without a config dir / for `--temp` / once set, snapshots at 80×24, 120×40, 60×16 in colour, 16 colours and `none`
 
 ## Tutorial checklist
+
+(Your setup has its own, in `first-run.md`.)
+
 - Main tutorial:  none (the step comes before the tutorial question; the tutorial reads every key from the live keymap, which this step informs)
 - First visit:    none
 - Live tip:       the choice contradicts a definite probe answer → `Your terminal did not confirm <what> · showing alternate keys first · {terminal.choose} changes it`

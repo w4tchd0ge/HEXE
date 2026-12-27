@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/shelf_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Transmuter ▾ │ panels  recipe · Untitled •       payload-safe  open save share 
+━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ────────────────────────
+ ≡ 1 [x] ✗ Base64 decode        error   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbi
+           ✗ invalid base64: Invalid sy…│ J9Cg%3D%3D                            
+▸≡ 2 [x] · Hex decode         not run ✕ │                                       
+ + add step…                            │                                       
+                                        │                                       
+                                        │  48 B │ / find                        
+                                        │─ Output · stopped at step 1 ──────────
+                                        │ ✗ Step 1 · Base64 decode: invalid bas…
+                                        │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbi
+                                        │ J9Cg%3D%3D                            
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │  48 B │ / find                        
+ Transmuter │ Intercept off     Enter edit · ^G go to · ^P palette · Space menu

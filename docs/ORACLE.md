@@ -70,6 +70,34 @@ server nor stop your client from reading them. A hit proves that
 what. The scanner's evidence keeps both, and its out-of-band check asks you
 to verify the source before promoting an issue to a finding.
 
+**A custom response is content on your domain.** With a `hexe-oracle` server
+you can decide what a payload link answers (see
+[Custom responses](#custom-responses)): whoever opens the link gets that
+status, those headers and that body from your server. So the server is
+strict about who may set one and where it is served:
+
+- It is off unless an access token is configured or `[responses] enabled =
+  true` says so. Without a token anyone who reaches the API can register, and
+  could then host a phishing page or a script under your name.
+- Setting one needs the client's key **and** the access token. The key alone
+  is not enough: a client that registered while the server was open keeps its
+  registration when you add a token later.
+- A response saved without the current token is not served, so adding or
+  changing the token stops everything saved before. hexe sends its own again
+  once its `[oracle] token` is right. The files stay on disk until then, so a
+  mistake in the token file costs nothing.
+- It is served only on the payload's own host (`<payload>.oast.example.com`
+  and names below it), never on the domain itself, `www` or the API's name,
+  and never for a path under `/_oracle/`, however it is spelled. A payload
+  that appears only in the path, the body or another header gets the default
+  response.
+- It cannot set the headers that frame a message, cookies for the whole
+  domain (`Set-Cookie` with `Domain`) or `Clear-Site-Data`.
+
+A response can still be a script, and a script on a payload host can set
+cookies for the whole domain by itself. Give the server a domain of its own,
+as this guide does, and run nothing else under it.
+
 **A miss proves nothing.** Egress filtering, a resolver that caches, a queue
 that sends mail an hour later all look like "no interaction". The scanner
 reports a miss as *inconclusive*, never as "not vulnerable".
@@ -265,34 +293,34 @@ the API is reached under another name or port than the server's `domain` (the
 host also runs other services, a TLS reverse proxy forwards `/_oracle/` to
 hexe-oracle, or you use its IP), set `payload_domain` to that `domain`.
 
-Example: the server's config says `domain = "coven.hexe-proxy.com"`, and its
-API is reached at `https://oracle.hexe-proxy.com:8443`:
+Example: the server's config says `domain = "oast.example.com"`, and its
+API is reached at `https://oracle.example.com:8443`:
 
 ```toml
 # ~/.config/hexe/config.toml
 [oracle]
 backend = "hexe-oracle"
-server_url = "https://oracle.hexe-proxy.com:8443"   # where hexe registers and polls
-payload_domain = "coven.hexe-proxy.com"            # the server's `domain`
+server_url = "https://oracle.example.com:8443"   # where hexe registers and polls
+payload_domain = "oast.example.com"              # the server's `domain`
 token = "<the content of /etc/hexe-oracle/token>"
 ```
 
-Payloads then read `<id>.coven.hexe-proxy.com`. The payload domain still needs
-its delegation (step 1) at the DNS provider of `hexe-proxy.com`; the API name
+Payloads then read `<id>.oast.example.com`. The payload domain still needs
+its delegation (step 1) at the DNS provider of `example.com`; the API name
 is an ordinary record of the parent zone, outside the delegated one:
 
 ```text
-coven.hexe-proxy.com.      NS   ns1.coven.hexe-proxy.com.
-coven.hexe-proxy.com.      NS   ns2.coven.hexe-proxy.com.
-ns1.coven.hexe-proxy.com.  A    203.0.113.10      ; glue: the server's address
-ns2.coven.hexe-proxy.com.  A    203.0.113.10
-oracle.hexe-proxy.com.     A    203.0.113.10      ; the API name (not delegated)
+oast.example.com.      NS   ns1.oast.example.com.
+oast.example.com.      NS   ns2.oast.example.com.
+ns1.oast.example.com.  A    203.0.113.10      ; glue: the server's address
+ns2.oast.example.com.  A    203.0.113.10
+oracle.example.com.    A    203.0.113.10      ; the API name (not delegated)
 ```
 
 - `payload_domain` must be the server's `domain` exactly; under any other
   name the hits never reach the server.
 - The certificate served at `server_url` must cover the API name
-  (`oracle.hexe-proxy.com`), not only `coven.hexe-proxy.com`.
+  (`oracle.example.com`), not only `oast.example.com`.
 - Callbacks go to `public_ipv4` on the ports of step 3 (80, 443, 25, 465):
   those must reach hexe-oracle, not another service on the host, or HTTP and
   SMTP hits are lost (DNS hits are still recorded).
@@ -327,6 +355,22 @@ they received, so an answer lost in transit is delivered again. Defaults
 | `max_smtp_bytes` | `262144` | longer transcripts are cut; at most 4 MiB |
 | `idle_timeout_secs` / `session_timeout_secs` | `30` / `120` | per TCP connection |
 
+Custom responses have limits of their own (`[responses]`):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | unset | unset: only with `api_token_file`; `true`: also without; `false`: never |
+| `max_per_client` | `64` | links with a custom response per client (one hexe project is one client) |
+| `max_total` | `10000` | across all clients |
+| `max_body_bytes` | `65536` | one body; at most 1 MiB |
+| `max_client_bytes` | `4194304` | all responses of one client, as JSON; at most 8 MiB |
+| `max_total_bytes` | `67108864` | across all clients |
+
+They are stored in `<state_dir>/responses/`, one file per client (mode
+`0600`), survive a restart and are removed when the client deregisters or its
+registration expires. `max_body_bytes` is small on purpose: every recorded
+hit keeps the response that was sent, on the server and in the hexe project.
+
 "Per source address" means per IPv4 address or per IPv6 `/64`. One poll
 answer holds at most 500 interactions and about 8 MiB; `more` says another
 page is waiting (hexe fetches up to ten pages per poll). The 4 MiB caps keep
@@ -340,10 +384,12 @@ that is not a payload host) and answer JSON. The client key travels as
 
 | Method and path | Answer |
 |---|---|
-| `GET health` | `{"service","version","domain"}`; no key needed |
+| `GET health` | `{"service","version","domain","features","oracle_responses"}`; no key needed |
 | `POST register` | `{"correlation_id","domain","boot"}`; needs `X-Hexe-Oracle-Token` when the server has a token |
 | `GET poll?after=<n>&boot=<run>` | `{"boot","interactions":[…],"next","more","dropped"}`; `after` acknowledges everything up to it |
-| `POST deregister` | `{"ok":true}`; forgets the client and its interactions |
+| `POST deregister` | `{"ok":true}`; forgets the client, its interactions and its custom responses |
+| `GET responses` | the client's custom responses, version in `ETag` |
+| `PUT responses` | the same after replacing them; needs `If-Match` and, when the server has a token, `X-Hexe-Oracle-Token` |
 
 Errors are `{"error": "…"}` with 401 (no or wrong key / token), 403
 (cleartext HTTP), 404 (`unknown client`: register again), 429 (rate
@@ -352,6 +398,79 @@ limited) or 507 (registration table full). Each interaction has a stable
 addressed to, and `kind` = `dns` (`qtype`, base64 `raw` packet), `http`
 (`tls`, base64 `request` and `response`) or `smtp` (`tls` = `none` /
 `starttls` / `implicit`, `transcript`).
+
+## Custom responses
+
+In hexe: select the payload in Signals and press `Edit Oracle's Response`
+(`docs/ux/signals.md` §12). This section is the protocol underneath, for
+scripts and other clients.
+
+**Is it there?** `health` lists the features of the server, and only that list
+counts, not the name or the version:
+
+```json
+{"service":"hexe-oracle","version":"0.4.2","domain":"oast.example.com",
+ "features":["oracle_responses"],"oracle_responses":{"enabled":true,"why":null}}
+```
+
+The object `oracle_responses` is an addition of hexe-oracle. When the feature
+is not in the list it says why: `switched_off` or `no_access_token`. A server
+that does not know the feature has neither.
+
+**The document.** A client has one ordered list of rules. `GET` reads it, `PUT`
+replaces the whole list:
+
+```sh
+KEY=...; TOKEN=...; API=https://oast.example.com/_oracle/v1
+curl -s -H "Authorization: Bearer $KEY" $API/responses
+curl -s -X PUT -H "Authorization: Bearer $KEY" -H "X-Hexe-Oracle-Token: $TOKEN" \
+  -H 'If-Match: "3"' --data-binary @rules.json $API/responses
+```
+
+```json
+{"client":"tgotmf65fp8pejga6360","version":3,
+ "rules":[{"id":"abcdefghijklm",
+           "match":{"payload_id":"abcdefghijklm","custom":null,"host":null,"method":null,"path":null},
+           "response":{"status":302,"reason":null,"content_type":"text/plain",
+                       "headers":[{"name":"Location","value":"https://example.org/landing"}],
+                       "body":"bW92ZWQK"}}],
+ "updated_by":null,"updated_at":"2026-12-07T10:00:00Z"}
+```
+
+- **`PUT`** takes an object with `rules`; other fields are ignored. It needs
+  `If-Match: "<version>"` with the version that was read: a list that changed
+  since is not overwritten (`409`). A client that never had a list is at
+  version 0. Every successful `PUT` adds 1, also with an empty list, which
+  removes all rules.
+- **A rule** has an `id` (1 to 32 of `a-z0-9_-`, unique in the list), `match`
+  and `response`. The first rule that matches a request answers it.
+- **`match.payload_id`** is the payload without its first 20 characters, the
+  correlation id: `tgotmf65fp8pejga6360abcdefghijklm` gives `abcdefghijklm`.
+- **`response`**: `status` 200 to 599; `reason`, or `null` for the standard
+  phrase; `content_type`, not empty; `headers`, a list of `name` and `value`
+  that may be empty; `body` in base64, `""` for none.
+- **What is sent** is the status, `Content-Type`, the headers in order,
+  `Content-Length` and `Connection: close`. Nothing else is added. `HEAD` gets
+  the head alone; 204, 205 and 304 never have a body. The recorded interaction
+  holds the bytes that were sent.
+- **Refused**: control characters; `Content-Length`, `Transfer-Encoding`,
+  `Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`, `Upgrade`;
+  `Content-Type` among the headers; `Clear-Site-Data`; `Set-Cookie` with
+  `Domain`; more than 32 headers, a name over 64 or a value over 4096 bytes.
+- **Not supported yet, and refused rather than ignored**: `match` on `custom`,
+  `host`, `method` or `path`; patterns (`*`, `?`) or no value in `payload_id`;
+  `"template": true` (placeholders).
+
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `invalid_json`, `invalid_if_match` | not JSON; `If-Match` is not one quoted version |
+| 401 | `invalid_token` | the access token is missing or wrong |
+| 403 | `responses_off` | switched off on this server |
+| 404 | | unknown client: register first |
+| 409 | `version_conflict` | the list changed; its version is in `ETag` |
+| 411, 428 | `length_required`, `precondition_required` | no `Content-Length`; no `If-Match` |
+| 413, 507 | `payload_too_large`, `quota_exceeded` | over a limit; `details` has `limit` (a key of `[responses]`) and `cap` |
+| 422 | `invalid_request` | `details` has `rule_index`, `field` and `reason` |
 
 ## What is not there
 
@@ -365,8 +484,10 @@ Say it plainly, so nobody deploys expecting it:
 - **DNS is the minimum an OAST server needs:** no EDNS (UDP answers stay at
   512 bytes), no DNSSEC, no zone transfers, no `PTR`, `SRV` or `CAA` data
   (those types get an empty answer with the SOA).
-- **HTTP is HTTP/1 only**, one request per connection, always answered with
-  the same `200 hexe-oracle`; there is no way to serve custom content.
+- **HTTP is HTTP/1 only**, one request per connection. A link answers the
+  same `200 hexe-oracle` until you set a custom response for it.
+- **One custom response per link**: not by path or method, no placeholders, no
+  delay, and none for DNS or SMTP, which always answer the same.
 - **No other protocols** (interactsh's LDAP, FTP, SMB and responder
   listeners have no counterpart here).
 - **No Settings health-check button in hexe yet** (K7 follow-up); use
@@ -383,6 +504,14 @@ its token in `[oracle] token`. A self-signed certificate needs
 `accept_invalid_certs = true` (hexe marks that setting as insecure: anyone on
 the path can then read and change your interactions). See
 [CONFIG.md](CONFIG.md#oast-interactsh-servers) for the live test.
+
+## Going back to an old identity
+
+`New identity` and `Start a new Oracle client` can leave the client before it in
+the project folder as `oast/client-<time>.json.bak`. To use it again: close
+hexe, move `oast/client.json` aside, rename the backup to `client.json`, open
+the project and choose `Old identity…`. Hits still held by the server arrive
+then.
 
 ## Using a plugin's provider
 
@@ -426,6 +555,10 @@ nothing.
   hexe sees.
 - **`server rejected the credentials`:** the `token` does not match the
   server's `api_token_file`.
+- **A custom response is not live, `The server wants an access token` or
+  `The server refused the access token`:** set `[oracle] token` (Settings ›
+  Oracle). Registering needed the token once; saving a response needs it every
+  time.
 - **HTTPS hits missing:** the certificate does not cover `*.<domain>`.
 - **Port 53 already in use:** a local resolver (systemd-resolved) holds
   `127.0.0.53:53`; bind `dns` to the public address instead of `0.0.0.0`.

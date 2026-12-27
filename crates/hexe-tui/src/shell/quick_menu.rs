@@ -255,9 +255,10 @@ impl ShellCmd {
                 use crate::tools::recast::layout::RecastLayout as L;
                 match l {
                     None => ("recast.layout_next", "Recast layout: next"),
-                    Some(L::Auto) => ("recast.layout_auto", "Recast layout: auto (by width)"),
+                    Some(L::Auto) => ("recast.layout_auto", "Recast layout: auto (by size)"),
                     Some(L::Side) => ("recast.layout_side", "Recast layout: side by side"),
                     Some(L::Stacked) => ("recast.layout_stacked", "Recast layout: stacked"),
+                    Some(L::Single) => ("recast.layout_single", "Recast layout: one at a time"),
                 }
             }
         };
@@ -774,6 +775,22 @@ pub fn space_short_name(name: &str) -> Option<&'static str> {
     })
 }
 
+/// The navigation menu's rows for this session: the messages, and what
+/// waits while something does (`docs/ux/no-dashboard.md`).
+pub fn go_session_rows(waits: bool) -> Vec<(Action, &'static str)> {
+    let mut rows = vec![(
+        Action::Messages(crate::messages::MessagesCmd::Show),
+        "Messages",
+    )];
+    if waits {
+        rows.push((
+            Action::Waiting(crate::shell::waiting::WaitingCmd::Show),
+            "What waits",
+        ));
+    }
+    rows
+}
+
 /// The Space menu's Find group (U6, L11, L17 item 1).
 pub fn space_find_rows() -> Vec<(Action, &'static str)> {
     vec![
@@ -795,11 +812,15 @@ pub fn space_find_rows() -> Vec<(Action, &'static str)> {
     ]
 }
 
+/// The Space menu's row of the Messages panel.
+const MESSAGES_ROW: Action = Action::Messages(crate::messages::MessagesCmd::Show);
+
 /// The Space menu's App group (U6, L11, L13, L17 item 3).
 pub fn space_app_rows() -> Vec<(Action, &'static str)> {
-    let mut rows = vec![(Action::Shell(ShellCmd::BenchShow), "bench")];
-    // The tabs' Space-menu rows (`event log`).
-    rows.extend(tab_rows(GoList::AppLens));
+    let mut rows = vec![
+        (Action::Shell(ShellCmd::BenchShow), "bench"),
+        (MESSAGES_ROW, "messages"),
+    ];
     // The tabs' own rows (`extensions`, `settings`).
     rows.extend(tab_rows(GoList::App));
     rows.extend([
@@ -859,7 +880,7 @@ pub fn share_a_menu(context: Context, a: &str, b: &str) -> bool {
     let (lens, classic) = match context {
         Context::GoMenu => (ids(go_lens_rows()), ids(go_tool_rows())),
         // QA-2105: the Space menu's Go group follows the shell too, and
-        // only the lens shell has its `bench` and `event log` rows.
+        // only the lens shell has its `bench` and `messages` rows.
         Context::Leader => {
             let mut lens = ids(go_lens_rows());
             lens.extend(ids(space_app_rows()));
@@ -867,11 +888,10 @@ pub fn share_a_menu(context: Context, a: &str, b: &str) -> bool {
             // Map's surface tree).
             lens.extend(MAP_ACT_IDS);
             // The classic Space group: the App rows less the drawn-only
-            // `bench`, `event log` and `projects…`.
+            // `bench`, `messages` and `projects…`.
             let mut classic = ids(go_tool_rows());
-            let drawn_only = ids(tab_rows(GoList::AppLens));
             classic.extend(ids(space_app_rows()).into_iter().filter(|id| {
-                !drawn_only.contains(id)
+                *id != MESSAGES_ROW.id()
                     && *id != Action::Shell(ShellCmd::BenchShow).id()
                     && *id != Action::Shell(ShellCmd::Projects).id()
             }));

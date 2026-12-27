@@ -2,7 +2,7 @@
  [0m[90mintercept off │ held [0m0                      0.0[0m[90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[0m                                   [0m[90mfindings [0m0 [0m
 [90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
 [1;96m ← [0mPlaces                           [0m[90m│[0m[1;7;96m Recast [0m[90m▾[0m http 127.0.0.1:9000                                                      [0m
-                                    [0m[90m│[0m [0m[1;7;96m  ▶ Cast ^Space  [0m  POST ▾  redirects off  → Ritual   [0m[90mGroup…[0m  [0m[90mCast Settings[0m  [0m[90m+ New[0m [0m
+                                    [0m[90m│[0m [0m[1;7;96m  ▶ Cast  [0m  POST ▾  redirects off  → Ritual          [0m[90mGroup…[0m  [0m[90mCast Settings[0m  [0m[90m+ New[0m [0m
 [90m / search tabs[0m                      [0m[90m│[0m[96m━[0m[1;96m ▸ Request [0m[96m━━━━━━━━━━━━[0m[90m brief [0m[1;4m raw [0m[90m hex [0m[96m━[0m[90m│─[0m Response [0m[90m─────────────────────────────[0m
 [90m 1 tab · http 127.0.0.1:9000[0m        [0m[90m│[0m  1 [0m[1;95mPOST[0m /[0m[4mapi[0m/[0m[4mv1[0m/[0m[4;7mcart[0m [0m[90mHTTP/1.1[0m            [0m[90m│[0m                                        [0m
 [90m▸[0m[1m 1[0m [0m[1mPOST   [0m/api/v1/cart             [0m[90m│  2[0m [0m[94mHost[0m[90m: [0m[4m127.0.0.1:9000[0m                  [0m[90m│[0m                                        [0m

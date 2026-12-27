@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe · Untitled •                                               payload-safe  open save share 
-─ Operations · 146 ────────────────────────│─ Input · 24 B ─────────────────────────────────────────────────────────────
- ›                                         │ eyJ0aGVtZSI6ImxpZ2h0In0=                                                   
- Text                                   15 │                                                                            
-▸ Find & replace                           │                                                                            
-  Upper case                               │                                                                            
-  Lower case                               │                                                                            
-  Filter                                   │                                                                            
-  Sort                                     │                                                                            
- ───────────────────────────────────────── │                                                                            
- Find & replace · Replace text or regex ma…│                                                                            
- find · replace · regex off · match case o…│                                                                            
- Enter add · Esc back                      │                                                                            
-━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━│                                                                            
- ≡ 1 [x] ✓ Base64 decode            17 B   │                                                                            
-▸≡ 2 [x] ✓ Find & replace  "light"… 16 B ✕ │─ Output · 24 B ──────────────────────────────────────────────── text  hex ─
-           Find        light               │ eyJ0aGVtZSI6ImRhcmsifQ==                                                   
-           Replace     dark                │                                                                            
-           Regex       [ ]                 │                                                                            
-           Match case  [x]                 │                                                                            
-           Whole word  [ ]                 │                                                                            
-           Global      [x]                 │                                                                            
-           Multiline   [ ]                 │                                                                            
-           Dot match…  [ ]                 │                                                                            
-           Extended    [ ]                 │                                                                            
-           The text or regular expression …│                                                                            
- ≡ 3 [x] ✓ Base64 encode            24 B   │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share 
+                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ─────────────────────────────────
+  Operations · 146            │ ≡ 1 [x] ✓ Base64 decode         17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                       
+ › search                     │           → {"theme":"light"}          │                                                
+                              │▸≡ 2 [x] ✓ Find & replace  "lig… 16 B ✕ │                                                
+ Favourites                12 │           Find       light             │                                                
+▸ URL decode                ★ │           Replace    dark              │                                                
+  Base64 decode             ★ │           Regex      [ ]               │                                                
+  Hex decode                ★ │           Match ca…  [x]               │                                                
+  HTML decode               ★ │           Whole wo…  [ ]               │                                                
+  JWT decode                ★ │           Global     [x]               │                                                
+  JSON beautify             ★ │           Multiline  [ ]               │                                                
+  Gzip decompress           ★ │           Dot matc…  [ ]               │                                                
+  URL encode                ★ │           Extended   [ ]               │  24 B │ / find                                 
+  Base64 encode             ★ │           The text or regular expressi…│─ Output · 24 B ────────────── copy  text  hex ─
+  Hex encode                ★ │           → {"theme":"dark"}           │ eyJ0aGVtZSI6ImRhcmsifQ==                       
+  Find & replace            ★ │ ≡ 3 [x] ✓ Base64 encode         24 B   │                                                
+  SHA-256                   ★ │           → eyJ0aGVtZSI6ImRhcmsifQ==   │                                                
+ Text                      15 │                                        │                                                
+  Find & replace            ★ │                                        │                                                
+  Upper case                  │                                        │                                                
+  Lower case                  │                                        │                                                
+  Filter                      │                                        │                                                
+  Sort                        │                                        │                                                
+  Unique                      │                                        │                                                
+  Reverse                     │                                        │                                                
+  Head                        │                                        │                                                
+  Tail                        │                                        │                                                
+  Split                       │                                        │                                                
+ ──────────────────────────── │                                        │                                                
+ URL decode                   │                                        │                                                
+ Decode percent-encoding      │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │  24 B │ / find                                 
  Transmuter │ Intercept off                     ✓ Sent 24 B to Transmuter › recipe · ^G go to · ^P palette · M-; menu

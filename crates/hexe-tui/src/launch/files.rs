@@ -31,7 +31,7 @@ const WEZTERM_USER: &str = "__HEXE_USER_CONFIG__";
 const WEZTERM_LOCAL: &str = "__HEXE_LOCAL_CONFIG__";
 
 /// The first line of every written file.
-const HEADER: &str = "Written by `hexe launch` on every start: changes here are lost.";
+pub(super) const HEADER: &str = "Written by `hexe launch` on every start: changes here are lost.";
 
 /// The file name HEXE writes for `term`.
 pub fn file_name(term: Terminal) -> &'static str {
@@ -39,6 +39,7 @@ pub fn file_name(term: Terminal) -> &'static str {
         Terminal::Kitty => "kitty.conf",
         Terminal::Wezterm => "wezterm.lua",
         Terminal::Ghostty => "ghostty.conf",
+        Terminal::Konsole => "HEXE.profile",
     }
 }
 
@@ -48,6 +49,7 @@ pub fn local_name(term: Terminal) -> &'static str {
         Terminal::Kitty => "kitty.local.conf",
         Terminal::Wezterm => "wezterm.local.lua",
         Terminal::Ghostty => "ghostty.local.conf",
+        Terminal::Konsole => "konsole.local.profile",
     }
 }
 
@@ -167,6 +169,8 @@ pub fn render(term: Terminal, user_style: bool, paths: &StylePaths) -> Result<St
                 .join(&user);
             Ok(format!("-- {HEADER}\n{body}"))
         }
+        // More than one file: `konsole::write` writes them.
+        Terminal::Konsole => Ok(super::konsole::profile(None, &[])),
         Terminal::Ghostty => Ok(format!(
             "# {HEADER}\n{GHOSTTY_BODY}# Your overrides, last (`?`: optional).\nconfig-file = {}\n",
             ghostty_path(&local)?
@@ -175,7 +179,7 @@ pub fn render(term: Terminal, user_style: bool, paths: &StylePaths) -> Result<St
 }
 
 /// `p` as UTF-8 without control characters, or why not.
-fn plain(p: &Path) -> Result<&str, LaunchError> {
+pub(super) fn plain(p: &Path) -> Result<&str, LaunchError> {
     let text = p
         .to_str()
         .ok_or_else(|| LaunchError::UnsafePath(p.to_path_buf(), "not UTF-8"))?;
@@ -256,30 +260,42 @@ fn path_bytes(p: &Path) -> std::borrow::Cow<'_, [u8]> {
     std::borrow::Cow::Owned(p.to_string_lossy().into_owned().into_bytes())
 }
 
-/// Writes `text` as `term`'s config in `dir` (created 0700), atomically,
-/// 0600, overwriting the last launch's file. A symlink (the directory or
-/// the file) is refused, never written through or replaced. Returns the
+/// Writes `text` as `term`'s config in `dir` ([`write_in`]). Returns the
 /// file's path.
 pub fn write(dir: &Path, term: Terminal, text: &str) -> Result<PathBuf, LaunchError> {
-    let write_err = |p: &Path, e: io::Error| LaunchError::Write(p.to_path_buf(), e);
+    write_in(dir, file_name(term), text)
+}
+
+/// `dir` as an owner-only directory (0700), created if missing. A symlink
+/// or anything but a directory is refused.
+pub(super) fn private_dir(dir: &Path) -> Result<(), LaunchError> {
+    let write_err = |e: io::Error| LaunchError::Write(dir.to_path_buf(), e);
     match fs::symlink_metadata(dir) {
         Ok(m) if m.file_type().is_symlink() || !m.is_dir() => {
             return Err(LaunchError::NotOurs(dir.to_path_buf()));
         }
         Ok(_) => {}
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            fsutil::create_private_dir_all(dir).map_err(|e| write_err(dir, e))?;
+            fsutil::create_private_dir_all(dir).map_err(write_err)?;
         }
-        Err(e) => return Err(write_err(dir, e)),
+        Err(e) => return Err(write_err(e)),
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         // An existing directory is tightened to owner-only too.
-        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))
-            .map_err(|e| write_err(dir, e))?;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700)).map_err(write_err)?;
     }
-    let file = dir.join(file_name(term));
+    Ok(())
+}
+
+/// Writes `text` as `name` in `dir` ([`private_dir`]), atomically, 0600,
+/// overwriting the last launch's file. A symlink (the directory or the
+/// file) is refused, never written through or replaced.
+pub(super) fn write_in(dir: &Path, name: &str, text: &str) -> Result<PathBuf, LaunchError> {
+    let write_err = |p: &Path, e: io::Error| LaunchError::Write(p.to_path_buf(), e);
+    private_dir(dir)?;
+    let file = dir.join(name);
     match fs::symlink_metadata(&file) {
         Ok(m) if m.file_type().is_symlink() || !m.is_file() => {
             return Err(LaunchError::NotOurs(file));

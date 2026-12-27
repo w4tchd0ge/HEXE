@@ -343,7 +343,7 @@ impl RuleForm {
         }
     }
 
-    fn input_mut(&mut self, f: Field) -> Option<&mut LineInput> {
+    pub(super) fn input_mut(&mut self, f: Field) -> Option<&mut LineInput> {
         match f {
             Field::Protocol => None,
             other => self.inputs.get_mut(other.index() - 1),

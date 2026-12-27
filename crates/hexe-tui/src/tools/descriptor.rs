@@ -165,8 +165,6 @@ pub enum GoList {
     Pages,
     /// The Space menu's App group (both shells).
     App,
-    /// The Space menu's App group, lens shell only (before [`GoList::App`]).
-    AppLens,
     /// The lens menu's places: the tabs with no lens (shell.md L13). The
     /// row reads `Go to <label>`.
     Place,
@@ -340,7 +338,9 @@ mod tests {
             assert_eq!(TabKey::Builtin(tool).to_string(), key);
             assert!(!tool.title().is_empty());
         }
-        assert!(tabs.desc(ToolId::ALL.len()).is_none());
+        assert!(tabs
+            .desc(ToolId::ALL.len() + crate::tools::FIRST_BUILTIN_SLOT)
+            .is_none());
     }
 
     #[test]
@@ -403,13 +403,7 @@ mod tests {
 
     #[test]
     fn rows_sort_by_rank_then_tab_order_and_menu_rows_are_bindable() {
-        for l in [
-            GoList::Tabs,
-            GoList::Pages,
-            GoList::App,
-            GoList::AppLens,
-            GoList::Place,
-        ] {
+        for l in [GoList::Tabs, GoList::Pages, GoList::App, GoList::Place] {
             let rows = go_rows(l);
             assert!(!rows.is_empty(), "{l:?}");
             for pair in rows.windows(2) {

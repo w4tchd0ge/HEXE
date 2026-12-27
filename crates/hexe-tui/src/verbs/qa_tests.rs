@@ -43,7 +43,7 @@ async fn pipe(app: &mut App, rig: &mut crate::testkit::engine::RealEngine, comma
     app.act(Action::PipeToShell);
     app.type_text(command);
     app.keys("enter");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if matches!(app.state.overlay, Some(Overlay::Dialog(_))) {
             return;
         }
@@ -158,7 +158,7 @@ async fn a_reload_of_a_broken_variables_file_says_which_and_why() {
     std::fs::write(&path, "[vars]\nkeep = \"me\"\noops = 1\n").expect("write");
     app.act(Action::VarsShow);
     app.keys("r");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if matches!(app.state.overlay, Some(Overlay::Dialog(_))) && app.state.vars_reopen.is_none()
         {
             break;
@@ -189,7 +189,7 @@ async fn a_reload_of_a_broken_variables_file_says_which_and_why() {
     // Fixed and reloaded: the plain toast again, no warning row.
     std::fs::write(&path, "[vars]\nkeep = \"me\"\n").expect("fix");
     app.keys("r");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if matches!(app.state.overlay, Some(Overlay::Dialog(_))) && app.state.vars_reopen.is_none()
         {
             break;

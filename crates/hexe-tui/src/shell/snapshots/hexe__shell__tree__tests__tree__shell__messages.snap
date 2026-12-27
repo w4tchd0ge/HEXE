@@ -1,0 +1,10 @@
+---
+source: crates/hexe-tui/src/shell/tree_tests.rs
+expression: "own(&app, \"#messages-panel\")"
+---
+  Region "Messages" #messages-panel
+    List "Messages" ctx=list #list
+      ListItem «Cannot save the project: disk full» = "14:00 error" [selected] #message-1
+    Button "Show log file" {messages.show_log "Messages: show the log file" secondary} #log
+    Button "Copy" {messages.copy "Messages: copy the selected one" secondary} #copy
+    Button "Close" {messages.close "Messages: close" secondary} #close

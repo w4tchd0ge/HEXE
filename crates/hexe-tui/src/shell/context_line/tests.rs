@@ -533,7 +533,7 @@ fn no_tabs_shows_new_tab() {
 #[test]
 fn tiny_widths_never_panic() {
     let th = theme();
-    for line in [traffic(), recast(5), ContextLine::chip("Dashboard")] {
+    for line in [traffic(), recast(5), ContextLine::chip("Extensions")] {
         for w in 0..30u16 {
             let mut buf = Buffer::empty(Rect::new(0, 0, w.max(1), 1));
             let mut hits = HitMap::new();
@@ -700,4 +700,84 @@ fn the_status_chips_outlast_crumbs_and_the_idle_prompt() {
         assert!(s.contains("● 4xx"), "{w}: {s}");
         assert!(s.contains("clear"), "{w}: {s}");
     }
+}
+
+/// P-DE-16: switching a filter on moves none of the chips: each is as wide
+/// off as on, `clear` comes before them, and the count has room to grow.
+#[test]
+fn a_chip_keeps_its_place_when_it_is_switched_on() {
+    let line = |on: Option<usize>| {
+        let mut line = traffic();
+        line.steady = true;
+        line.crumbs.clear();
+        line.chips = ["2xx", "3xx", "4xx", "5xx"]
+            .iter()
+            .enumerate()
+            .map(|(i, l)| QuickChip::filter(*l, on == Some(i), Action::Search))
+            .collect();
+        if on.is_some() {
+            line.chips
+                .push(QuickChip::command("clear", Action::Search).passing());
+            line.count = Some(Count {
+                shown: 4,
+                total: Some(20),
+                noun: "flows",
+            });
+        }
+        line
+    };
+    let places = |on| {
+        let s = at(&line(on), 160);
+        ["2xx", "3xx", "4xx", "5xx"].map(|l| s.find(l).map(|b| s[..b].chars().count()))
+    };
+    let off = places(None);
+    assert!(off.iter().all(Option::is_some), "{off:?}");
+    for i in 0..4 {
+        assert_eq!(places(Some(i)), off, "chip {i}");
+    }
+    let s = at(&line(Some(0)), 160);
+    assert!(s.find("clear") < s.find("● 2xx"), "{s}");
+}
+
+/// TRAFFICVIEW-2: a held crumb (`2 hosts ▾`) outlasts the chips' counts,
+/// every idle chip and the tail of an active filter text; the other crumbs
+/// go first, as before.
+#[test]
+fn a_held_crumb_outlasts_the_idle_chips() {
+    let mut line = traffic();
+    line.crumbs[0].text = "2 hosts ▾".into();
+    line.crumbs_held = 1;
+    line.steady = true;
+    for c in &mut line.chips {
+        c.count = Some("1234".into());
+    }
+    line.count = Some(Count::of(2468, "flows"));
+    let s = at(&line, 80);
+    assert!(s.contains("2 hosts ▾"), "{s}");
+    assert!(s.contains("4xx") && !s.contains("GET"), "{s}");
+    line.filter = Some(FilterSlot::Active {
+        key: "/".into(),
+        text: "host:a-rather-long-name.shop.test".into(),
+    });
+    line.chips
+        .push(QuickChip::command("clear", Action::Search).passing());
+    line.count = Some(Count {
+        shown: 1234,
+        total: Some(2468),
+        noun: "flows",
+    });
+    let s = at(&line, 80);
+    assert!(s.contains("2 hosts ▾"), "{s}");
+    assert!(s.contains("clear") && s.contains("host:"), "{s}");
+    // Not held: the crumb goes before the chips.
+    line.crumbs_held = 0;
+    assert!(!at(&line, 80).contains("hosts ▾"), "{}", at(&line, 80));
+}
+
+/// The room for the mark is Traffic's alone: elsewhere an idle chip is as
+/// wide as its label.
+#[test]
+fn a_line_that_is_not_steady_keeps_its_chips_tight() {
+    let s = at(&traffic(), 160);
+    assert!(s.contains("2xx 3xx 4xx 5xx"), "{s}");
 }

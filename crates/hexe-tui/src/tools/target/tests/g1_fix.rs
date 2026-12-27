@@ -433,3 +433,24 @@ fn the_scope_chips_answer_when_they_change_nothing() {
     p.handle_with(&toggle, Some(&api), &mut cx);
     assert!(toasts(&cx.take_requests()).is_empty());
 }
+
+/// CRASHSCREEN-1: the first include lets tools run against the host without
+/// asking, so its question shows who owns a long one.
+#[test]
+fn the_first_include_keeps_the_owner_of_a_long_host() {
+    let host = "accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test";
+    let api = Fake::default();
+    let rows = [row(1, Scheme::Https, host, 443, "/")];
+    let mut t = Target::default();
+    t.tree.set_map(map_of(&rows, &everything()));
+    select(&mut t, &format!("https://{host}"));
+    let reqs = act(&mut t, &api, Action::Target(TargetCmd::IncludeHost));
+    let [AppRequest::Confirm(d)] = reqs.as_slice() else {
+        panic!("{reqs:?}")
+    };
+    assert_eq!(d.title, START);
+    let mut app = App::sized(120, 40);
+    app.request(AppRequest::Confirm(d.clone()));
+    let screen = app.screen();
+    assert!(screen.contains("evil.test"), "{screen}");
+}

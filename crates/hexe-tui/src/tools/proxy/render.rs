@@ -29,6 +29,7 @@ use super::actions::{FilterToggle, HistoryAction, StatusClass};
 use super::columns::{self};
 use super::{Input, Proxy, View, HISTORY, PANES, REQUEST, RESPONSE};
 use crate::action::Action;
+use crate::editor::Editor;
 use crate::hit::HitMap;
 use crate::keymap::Context;
 use crate::shell::context_line::{
@@ -41,10 +42,11 @@ use crate::tools::{fill_marked, Filled, RenderCx, ToolView};
 
 /// The context line's quick filters (lens, mocks 1 and 3): the status
 /// group, `static`, `scope`, `assets` (the hide list, B8), then `params`
-/// and `mime:` while they are set. `assets` stands after `scope`: idle
+/// `mime:`, `since:`, `last:`, `marked` and `with a note` while they are
+/// set. `assets` stands after `scope`: idle
 /// lasting chips give way in line order, and the chip that turns the
 /// default filter back on must be the last of them to go.
-const LENS_CHIPS: [FilterToggle; 11] = [
+const LENS_CHIPS: [FilterToggle; 13] = [
     FilterToggle::Status(StatusClass::Success),
     FilterToggle::Status(StatusClass::Redirect),
     FilterToggle::Status(StatusClass::ClientError),
@@ -56,6 +58,8 @@ const LENS_CHIPS: [FilterToggle; 11] = [
     FilterToggle::MimeNext,
     FilterToggle::Since,
     FilterToggle::Last,
+    FilterToggle::Marked,
+    FilterToggle::Noted,
 ];
 
 /// Chips in the status group (2 spaces after it).
@@ -71,15 +75,26 @@ pub(super) fn context_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
     match p.view {
         View::Intercept => {
             let mut line = ContextLine::lens(Lens::Held, None);
-            line.crumbs.push(Crumb {
-                text: format!("proxy {}", columns::clean(cx.values.listener)),
-                action: None,
-            });
-            let n = p.intercept.queue().len() as u64;
-            line.count = Some(Count::of(n, "pending"));
+            // Where the shown message goes; with nothing held, where the
+            // proxy listens. How many are held is the top bar's to say.
+            let text = match p.intercept.current_summary() {
+                // Cut: the line drops a crumb that does not fit whole.
+                Some(s) => columns::fit(&columns::clean(&s.target.to_string()), 48),
+                None => format!("proxy {}", columns::clean(cx.values.listener)),
+            };
+            line.crumbs.push(Crumb { text, action: None });
             line
         }
-        View::WebSockets => super::websockets::context_line(&p.ws, cx),
+        View::WebSockets => {
+            let mut line = super::websockets::context_line(&p.ws, cx);
+            if cx.side_page {
+                line.switcher = None;
+                line.rail = true;
+            }
+            line.chips
+                .extend(super::page::back_chip(&p.traffic.page, cx.level));
+            line
+        }
         View::History => history_line(p, cx),
     }
 }
@@ -94,47 +109,16 @@ fn lens_chip_label(f: &super::filter::HistoryFilter, c: FilterToggle) -> String 
     }
 }
 
-/// What the hide list hides (QA-2901: `assets hides 1: images, media,
-/// CSS, fonts, source maps`), unfitted; `None` while it hides nothing. The
-/// list's layout decides whether it has a row
-/// ([`crate::tools::traffic_view`]).
-pub(super) fn hide_text(p: &Proxy) -> Option<String> {
-    let t = &p.table;
-    let f = &t.filter;
-    if !f.hides() {
-        return None;
-    }
-    // The count is the list's own only while nothing else narrows it.
-    let hidden = match (t.matched(), t.total()) {
-        (Some(n), Some(m)) if !f.narrowed_by_hand() => m.saturating_sub(n),
-        _ => 0,
-    };
-    // Sized for the 62-cell list: the count leads, so a cut takes the
-    // last class name, never the number.
-    Some(if hidden > 0 {
-        format!(" assets hides {hidden}: {}", f.hide_text())
-    } else {
-        format!(" assets hides {}", f.hide_text())
-    })
-}
-
-/// QA-2901 (tests): the hide note of `p`'s list in `list`
-/// ([`crate::tools::traffic_view::hide_note`]).
-#[cfg(test)]
-pub(super) fn hide_note(
-    p: &Proxy,
-    empty: bool,
-    frame_cols: u16,
-    list: Rect,
-) -> Option<(String, Rect, Rect)> {
-    crate::tools::traffic_view::hide_note(hide_text(p), empty, frame_cols, list)
-}
-
 /// Traffic › `proxy`.
 fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
     let mut line = ContextLine::lens(Lens::Traffic, Some(LensView::Proxy));
     // U3: the folded constant columns (from the cached facets).
-    line.crumbs = super::lens_list::crumbs(&p.folds());
+    (line.crumbs, line.crumbs_held) = super::page::line_crumbs(&p.table, &p.folds(), cx.side_page);
+    if cx.side_page {
+        // §19: the page has the views and the chips that filter.
+        line.switcher = None;
+        line.rail = true;
+    }
     let chain = p.pane_chain(HISTORY);
     let key = cx
         .labels
@@ -170,6 +154,7 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
         },
         None => FilterSlot::Idle { key },
     });
+    line.steady = true;
     line.chips = LENS_CHIPS
         .iter()
         // `params`, `mime:`, `since:` and `last:` are chips only while
@@ -183,17 +168,24 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
                     | FilterToggle::MimeNext
                     | FilterToggle::Since
                     | FilterToggle::Last
+                    | FilterToggle::Marked
+                    | FilterToggle::Noted
             ) || filter.is_on(**c)
         })
+        .filter(|c| !cx.side_page || !super::page::has(**c))
         // B8: no hide list (an empty `[proxy] history_hide`), no chip.
         .filter(|c| **c != FilterToggle::HideList || !filter.hide.is_empty())
         .enumerate()
         .map(|(i, c)| {
-            let chip = QuickChip::filter(
+            let mut chip = QuickChip::filter(
                 lens_chip_label(filter, *c),
                 filter.is_on(*c),
                 Action::History(HistoryAction::Filter(*c)),
             );
+            chip.count = super::page::chip_rows(*c, &p.table);
+            if cx.side_page {
+                return chip.lasting();
+            }
             // Two cells after the status group (mock 3: `5xx  static`).
             // `static`, `scope` (and a set `params` / `mime:`) are state
             // the status chips do not carry: they outlast the status group
@@ -208,10 +200,18 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
     // B8: the hide list alone (on from the start) brings no `clear`: its
     // own chip turns it off. `clear` still turns it off with the rest.
     if filter.narrowed_by_hand() {
-        line.chips.push(QuickChip::command(
-            chip_label(filter, FilterToggle::Clear),
-            Action::History(HistoryAction::Filter(FilterToggle::Clear)),
-        ));
+        line.chips.push(
+            QuickChip::command(
+                chip_label(filter, FilterToggle::Clear),
+                Action::History(HistoryAction::Filter(FilterToggle::Clear)),
+            )
+            .passing(),
+        );
+    }
+    line.chips
+        .extend(super::page::back_chip(&p.traffic.page, cx.level));
+    if cx.side_page && p.traffic.pair_shown() && p.table.selected_id().is_some() {
+        line.chips.extend(super::page::word_chips(&p.table));
     }
     let t = &p.table;
     let unseen = t.unseen();
@@ -280,17 +280,16 @@ fn render_history_view(
     cx: &RenderCx,
 ) {
     let (_, body) = Proxy::split(area);
-    let rects = p.lens_rects_at(area, cx.level);
+    let rects = p.lens_rects_at(area, cx.level, cx.side_page);
     let src = p.traffic_src(index);
     let list = list_look(p, cx);
-    let m =
-        crate::tools::traffic_view::model(&src, list, area, body, rects, frame.area().width, cx);
+    let m = crate::tools::traffic_view::model(&src, list, area, body, rects, cx);
     crate::tools::traffic_view::draw(&m, frame, hits, cx);
 }
 
 /// The list's texts for this frame: the onboarding lines while nothing is
 /// recorded, the body's lines instead of rows, the filter note and what
-/// the hide list hides.
+/// the empty panes say.
 fn list_look(p: &Proxy, cx: &RenderCx) -> crate::tools::traffic_view::ListLook {
     let chain = p.pane_chain(HISTORY);
     let t = &p.table;
@@ -300,7 +299,7 @@ fn list_look(p: &Proxy, cx: &RenderCx) -> crate::tools::traffic_view::ListLook {
         let mut lines: Vec<Filled> = match cx.values.proxy_down {
             // CQ-3: a stopped proxy owns no address to point a browser at
             // (another program, or another hexe, may hold that port).
-            Some(why) => super::stopped_lines(why, cx.values.listener),
+            Some(why) => super::stopped_lines(why, cx.values.listener, cx.values.ca_path),
             None => PANES[HISTORY]
                 .empty
                 .iter()
@@ -320,7 +319,6 @@ fn list_look(p: &Proxy, cx: &RenderCx) -> crate::tools::traffic_view::ListLook {
         onboarding,
         empty: body_empty_lines(p, cx, &chain),
         filter_note,
-        hide: hide_text(p),
         pane_empty: [PANES[REQUEST].empty, PANES[RESPONSE].empty],
     }
 }
@@ -429,6 +427,8 @@ pub(crate) fn chip_label(f: &super::filter::HistoryFilter, c: FilterToggle) -> S
         FilterToggle::MimeNext | FilterToggle::Since | FilterToggle::Last => {
             f.value_label(c).unwrap_or_default()
         }
+        FilterToggle::Marked => "marked".into(),
+        FilterToggle::Noted => "with a note".into(),
         FilterToggle::Clear => "clear".into(),
         FilterToggle::Reset => "reset".into(),
     }
@@ -457,19 +457,23 @@ pub(super) fn enrich_summary(enrich: &hexe_core::graph::view::EntityEnrichment) 
     format!("derived · {joined}")
 }
 
-/// The lens rule's note on a message shown cut to [`super::VIEW_LIMIT`]
+/// The lens rule's note on a message whose viewer `ed` holds a part of it
 /// (QA-2751; the size is in the rule's meta already).
-pub(crate) fn truncation_note(len: usize) -> Option<String> {
-    (len > super::VIEW_LIMIT)
-        .then(|| format!("Showing first {}", columns::size(super::VIEW_LIMIT as u64)))
+pub(crate) fn truncation_note(ed: &Editor) -> Option<String> {
+    let shown = ed.message();
+    // The decoded view's own label says where it is cut.
+    (shown.is_cut() && !shown.body_is_decoded())
+        .then(|| format!("Showing first {}", columns::size(shown.len() as u64)))
 }
 
-/// The border caveat of a message shown cut to [`super::VIEW_LIMIT`].
-pub(crate) fn truncation_caveat(len: usize) -> Option<String> {
-    (len > super::VIEW_LIMIT).then(|| {
+/// The border caveat of a message of `len` bytes whose viewer `ed` holds a
+/// part of it.
+pub(crate) fn truncation_caveat(ed: &Editor, len: usize) -> Option<String> {
+    let shown = ed.message();
+    (shown.is_cut() && !shown.body_is_decoded()).then(|| {
         format!(
             "Showing first {} of {}",
-            columns::size(super::VIEW_LIMIT as u64),
+            columns::size(shown.len() as u64),
             columns::size(len as u64)
         )
     })

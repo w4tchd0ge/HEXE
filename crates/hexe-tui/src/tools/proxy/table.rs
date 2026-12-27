@@ -65,8 +65,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use hexe_core::history::{
-    HistoryBase, HistoryCursor, HistoryFacets, HistoryId, HistoryQuery, HistorySummary,
-    HistoryTally, SortColumn, SortDir,
+    HistoryBase, HistoryCursor, HistoryFacets, HistoryId, HistoryOutcome, HistoryQuery,
+    HistorySummary, HistoryTally, SortColumn, SortDir,
 };
 use hexe_core::net::Scheme;
 
@@ -233,6 +233,10 @@ pub struct HistoryTable {
     /// The last facets answer for this filter and sort; kept while a newer
     /// one is read, so the picture never flashes.
     facets: Option<Arc<HistoryFacets>>,
+    /// The filter those facets were read for (its sort does not matter).
+    facets_of: Option<HistoryQuery>,
+    /// The facets' counts are this filter's ([`Self::counts_exact`]).
+    counts_exact: bool,
     /// The facet request in flight, with the generation it was asked for
     /// and when.
     facet_req: Option<(RequestId, u64, Instant)>,
@@ -345,6 +349,8 @@ impl Default for HistoryTable {
             store_total: None,
             facets_wanted: false,
             facets: None,
+            facets_of: None,
+            counts_exact: false,
             facet_req: None,
             facet_cost: Duration::ZERO,
             facet_dirty: false,
@@ -427,6 +433,14 @@ impl HistoryTable {
         }
     }
 
+    /// CQ-5: true if `shown`, the exchange read for the selected row, was
+    /// read before its end came (the load overtook it): read it again.
+    pub fn ended_since(&self, shown: &HistorySummary) -> bool {
+        let pending = |s: &HistorySummary| s.outcome == HistoryOutcome::Pending;
+        let row = self.selected_row().filter(|r| r.id == shown.id);
+        pending(shown) && row.is_some_and(|r| !pending(r))
+    }
+
     /// Whether the view follows new rows.
     #[allow(dead_code)] // state tests
     pub fn follow(&self) -> bool {
@@ -488,6 +502,28 @@ impl HistoryTable {
         self.facets.as_deref()
     }
 
+    /// True while the counts per choice may be shown as numbers: they were
+    /// read for the filter that is on now, and it has no `last:` (its
+    /// window moves with every other choice, so no number holds).
+    pub fn counts_exact(&self) -> bool {
+        self.counts_exact
+    }
+
+    /// Settles [`Self::counts_exact`] after the filter or the facets
+    /// changed.
+    fn settle_counts(&mut self) {
+        let q = self.filter_only();
+        self.counts_exact = q.last.is_none() && self.facets_of.as_ref() == Some(&q);
+    }
+
+    /// This table's query without its sort.
+    fn filter_only(&self) -> HistoryQuery {
+        HistoryQuery {
+            sort: HistoryQuery::default().sort,
+            ..self.base_query()
+        }
+    }
+
     /// True once the list has been drawn (facets are wanted from then on).
     #[allow(dead_code)] // state tests
     pub fn facets_wanted(&self) -> bool {
@@ -513,6 +549,8 @@ impl HistoryTable {
     #[cfg(test)]
     pub fn set_facets_for_test(&mut self, f: HistoryFacets) {
         self.facets = Some(Arc::new(f));
+        self.facets_of = Some(self.filter_only());
+        self.settle_counts();
     }
 
     /// Asks for facets now. A pass in flight for the same filter and sort
@@ -585,6 +623,12 @@ impl HistoryTable {
         self.facet_cost = d;
     }
 
+    /// The cached rows and the anchor, to be changed (tests).
+    #[cfg(test)]
+    pub fn rows_for_test(&mut self) -> impl Iterator<Item = &mut HistorySummary> {
+        self.rows.iter_mut().chain(self.anchor.as_mut())
+    }
+
     /// Rows came or went: read the facets again after [`Self::facet_interval`].
     fn facets_changed(&mut self, now: Instant) {
         if !self.facets_wanted {
@@ -612,7 +656,11 @@ impl HistoryTable {
         self.facet_req = None;
         self.facet_cost = asked.elapsed();
         match result {
-            Ok(f) if gen == self.gen => self.facets = Some(Arc::clone(f)),
+            Ok(f) if gen == self.gen => {
+                self.facets = Some(Arc::clone(f));
+                self.facets_of = Some(self.filter_only());
+                self.settle_counts();
+            }
             Ok(_) => self.facet_dirty = true,
             Err(_) => {}
         }
@@ -725,6 +773,7 @@ impl HistoryTable {
         if let Some(s) = self.seek.as_mut() {
             s.selected = None;
         }
+        self.settle_counts();
         self.request_count(api);
         if self.facets_wanted {
             self.facet_dirty = true;
@@ -1340,9 +1389,26 @@ impl HistoryTable {
         }
     }
 
-    /// Applies a quick filter toggle and queries at once.
+    /// Applies a quick filter toggle and queries at once. One that changes
+    /// nothing (`Clear` or `Reset` with nothing set) leaves the rows on
+    /// screen: reading the same rows again would show an empty list until
+    /// they are back. After a failed read it does ask again.
     pub fn toggle_filter(&mut self, t: FilterToggle, api: Option<&dyn HistoryApi>) {
+        let before = self.filter.clone();
         self.filter.toggle(t);
+        if self.filter != before || self.text_dirty || self.error.is_some() {
+            self.requery(api);
+        }
+    }
+
+    /// Changes the filter through `f` and queries at once (the hosts of the
+    /// Traffic page).
+    pub fn edit_filter(
+        &mut self,
+        f: impl FnOnce(&mut super::filter::HistoryFilter),
+        api: Option<&dyn HistoryApi>,
+    ) {
+        f(&mut self.filter);
         self.requery(api);
     }
 
@@ -1594,6 +1660,33 @@ impl HistoryTable {
             if self.due.is_none() {
                 self.due = Some(now + LIVE_REFRESH);
             }
+        }
+    }
+
+    /// The scope changed under a filter that asks for it: the same query
+    /// means other rows now, so the counts at hand are not its own.
+    pub fn on_scope_changed(&mut self, api: Option<&dyn HistoryApi>) {
+        self.facets_of = None;
+        self.requery(api);
+    }
+
+    /// A mark or a note was stored (TRAFFICVIEW-4): the counts are read
+    /// again soon (several at once are one pass), and the list, when a
+    /// filter is on that the row may now match or no longer match.
+    pub fn on_annotated(&mut self, now: Instant) {
+        let soon = now + LIVE_REFRESH;
+        if self.facet_interval() > FACET_REFRESH {
+            // The last pass was dear: marks wait their turn like live rows.
+            self.facets_changed(now);
+        } else if self.facets_wanted {
+            self.facet_dirty = true;
+            self.facet_due = Some(self.facet_due.map_or(soon, |d| d.min(soon)));
+        }
+        if self.filter.narrowed_by_hand() {
+            self.stale = true;
+            self.page_spoilt |= self.page.is_some();
+            self.live_pending = true;
+            self.due.get_or_insert(soon);
         }
     }
 

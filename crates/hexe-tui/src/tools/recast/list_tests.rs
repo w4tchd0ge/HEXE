@@ -522,9 +522,9 @@ async fn the_tree_has_the_page_the_list_and_the_search_as_nodes() {
     search(&mut r, "hunter2");
     let tcx = tree::TreeCx {
         show_focus: true,
+        one: false,
         scope_enforced: true,
         points_key: None,
-        cast_keys: [None, None],
         page: true,
         rail: false,
     };
@@ -727,9 +727,9 @@ async fn the_list_node_offers_nav_search_and_it_opens_the_box() {
     r.list.shown = true;
     let tcx = tree::TreeCx {
         show_focus: true,
+        one: false,
         scope_enforced: true,
         points_key: None,
-        cast_keys: [None, None],
         page: true,
         rail: false,
     };

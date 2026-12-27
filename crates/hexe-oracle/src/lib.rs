@@ -11,8 +11,8 @@
 //!
 //! Layout: [`dns`] / [`http`] / [`smtp`] are the hand-rolled, bounded
 //! protocol pieces; [`api`] the polling API; [`store`] the registrations
-//! and interactions; [`ratelimit`] per-address limits; [`server`] the
-//! listeners.
+//! and interactions; [`responses`] what a client's links answer;
+//! [`ratelimit`] per-address limits; [`server`] the listeners.
 
 pub mod api;
 pub mod config;
@@ -20,6 +20,7 @@ pub mod correlate;
 pub mod dns;
 pub mod http;
 pub mod ratelimit;
+pub mod responses;
 pub mod server;
 pub mod smtp;
 pub mod store;

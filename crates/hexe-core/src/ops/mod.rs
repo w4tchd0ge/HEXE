@@ -73,6 +73,9 @@ pub use args::{
     UnknownArguments, SECRET_MASK, SECRET_PLACEHOLDER, UNKNOWN_ARGUMENTS,
 };
 pub use formats::json_fmt::{JsonError, MAX_JSON_DEPTH};
+pub use formats::pretty_view::{
+    pretty_lines, PrettyError, PrettyKind, PrettyLine, MAX_PRETTY_BYTES, MAX_PRETTY_LINES,
+};
 pub use registry::{
     normalise_id, plugin_of, CatalogEntry, LiveSlot, MatchTier, OpLookup, OpRegistry,
     RegisterError, SearchHit, WeakOpRegistry, PLUGIN_PREFIX,

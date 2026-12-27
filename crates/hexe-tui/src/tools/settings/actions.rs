@@ -24,6 +24,9 @@ pub enum ButtonId {
     /// Display's `[ Choose your colours… ]`: runs `theme.choose`
     /// (`onboarding.md` §7; the mouse path to the card).
     ChooseColours,
+    /// Startup's `[ Your setup… ]`: runs `setup.open` (FIRSTRUN,
+    /// `first-run.md`; the mouse path to the card).
+    OpenSetup,
     /// Tutorial › `All tips`: every tip on, or off (Q8).
     AllTips,
     /// Tutorial › `[ Start the tutorial ]`.
@@ -52,6 +55,10 @@ pub enum ButtonId {
     /// Proxy › `[ Allow project rules… ]`: asks to allow the project's
     /// proxy rules waiting for consent on this machine (MR review).
     AllowRules,
+    /// Upstream proxy › `[ Test the proxies ]`.
+    TestUpstream,
+    /// Upstream proxy › `+ add rule`.
+    AddUpstreamRule,
     /// Browser › `+ add extension` (BX-E): a name, then the folder.
     AddExtension,
     /// Browser › `[ Allow this project's extensions… ]` (BX-E).
@@ -282,6 +289,10 @@ fn section_meta(s: SectionId) -> (&'static str, &'static str) {
     match s {
         SectionId::Problems => ("settings.section.problems", "Settings: Problems"),
         SectionId::Proxy => ("settings.section.proxy", "Settings: Proxy"),
+        SectionId::UpstreamProxy => (
+            "settings.section.upstream_proxy",
+            "Settings: Upstream proxy",
+        ),
         SectionId::Scope => ("settings.section.scope", "Settings: Scope"),
         SectionId::Browser => ("settings.section.browser", "Settings: Browser"),
         SectionId::Display => ("settings.section.display", "Settings: Display"),

@@ -19,7 +19,7 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 use unicode_width::UnicodeWidthChar;
 
-use super::actions::{status_chip, FindingsCmd};
+use super::actions::{new_word, FindingsCmd};
 use super::render::Nodes;
 use super::tree::Ids;
 use crate::action::Action;
@@ -147,6 +147,9 @@ pub struct TransferForm {
     pub path: LineInput,
     /// The path was typed (a format change no longer swaps it).
     pub path_edited: bool,
+    /// Tab completion of the path (rule 12), asked of the engine off the
+    /// UI thread and applied when its answer lands.
+    pub path_complete: crate::ui::kit::form::PathComplete,
     /// Focused row.
     pub focus: Field,
     /// Why the last attempt failed (shown in `danger`).
@@ -189,6 +192,7 @@ impl TransferForm {
             // Selected: typing replaces it, Enter keeps it.
             path: LineInput::selected(default_path(ExportFormat::Markdown)),
             path_edited: false,
+            path_complete: crate::ui::kit::form::PathComplete::default(),
             focus: Field::Format,
             error: None,
             waiting: None,
@@ -408,6 +412,8 @@ impl TransferForm {
                     InputOutcome::Cancel => Outcome::Cancel,
                     InputOutcome::Edited => {
                         self.path_edited = true;
+                        // The old completion no longer describes this text.
+                        self.path_complete.edited();
                         self.error = None;
                         Outcome::Edited
                     }
@@ -496,7 +502,7 @@ impl TransferForm {
     }
 
     /// The Status help: the chip under the cursor in full, and its state
-    /// (`False positive · not exported · Space includes it`).
+    /// (`Not real · not exported · Space includes it`).
     fn status_help(&self) -> String {
         let at = self.status_at.min(Status::ALL.len() - 1);
         let label = Status::ALL.get(at).map_or("", |s| s.label());
@@ -731,7 +737,7 @@ pub(super) fn render(
                 let chips: Vec<Chip> = Status::ALL
                     .iter()
                     .zip(f.statuses)
-                    .map(|(s, on)| Chip::new(status_chip(*s).to_owned(), on))
+                    .map(|(s, on)| Chip::new(export_word(*s).to_owned(), on))
                     .collect();
                 let cursor = focused.then_some(f.status_at);
                 chips_row(
@@ -944,6 +950,17 @@ fn chips_row(
         if let Some(cx_) = caret {
             frame.set_cursor_position(Position::new(cx_, r.y));
         }
+    }
+}
+
+/// A status as the dialog's row of chips names it: short, all five fit.
+fn export_word(s: Status) -> &'static str {
+    match s {
+        Status::Draft => new_word!(lower),
+        Status::Confirmed => "confirmed",
+        Status::FalsePositive => "fp",
+        Status::Fixed => "fixed",
+        Status::Retest => "retest",
     }
 }
 

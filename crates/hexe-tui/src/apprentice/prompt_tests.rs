@@ -53,6 +53,7 @@ fn stamped(id: u64, state: HandoffState, payload: Payload, exchange: u64) -> Arc
             prompt: Some(EXAMPLE.into()),
             about: Some("request:23".into()),
             thread: None,
+            step: None,
             exchange: Some(exchange),
         }),
         did: Vec::new(),
@@ -925,13 +926,13 @@ fn hostile_prose_is_escaped_bounded_and_cannot_spoof_chrome() {
         assert_eq!(screen.lines().count(), usize::from(h));
     }
     // The 1 MiB prose costs a bounded tail per frame.
-    let started = std::time::Instant::now();
+    let started = crate::testkit::cpu::Work::start();
     let mut app = open(120, 40, s);
     for _ in 0..20 {
         app.state.dirty = true;
         app.settle();
     }
-    assert!(started.elapsed() < Duration::from_secs(5));
+    assert!(started.cpu() < Duration::from_secs(5));
 }
 
 #[test]
@@ -1171,16 +1172,9 @@ mod engine_backed {
         assert!(matches!(app.state.overlay, Some(Overlay::Apprentice(_))));
         app.type_text(EXAMPLE);
         app.keys("enter");
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-        while !app.screen().contains("EUZDKM2DONRXE2LQOQSTENJTIU======") {
-            assert!(
-                tokio::time::Instant::now() < deadline,
-                "no card; screen:\n{}",
-                app.screen()
-            );
-            app.pump(&mut rig, Duration::from_millis(20)).await;
-            app.settle();
-        }
+        // Woken by the engine's notices, not by a clock (QA-3067).
+        app.wait_for_screen(&mut rig, "EUZDKM2DONRXE2LQOQSTENJTIU======")
+            .await;
         let screen = app.screen();
         assert!(
             screen.contains("> cook a recipe for url encoding the payload"),
@@ -1193,7 +1187,14 @@ mod engine_backed {
             "",
             "the sent prompt left the field"
         );
-        // Connections only to the configured endpoint: one per round.
+        // Connections only to the configured endpoint: one per round. The card
+        // shows before the second round has connected.
+        for _ in 0..crate::testkit::engine::polls(10) {
+            if conns.load(Ordering::SeqCst) >= 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         assert_eq!(conns.load(Ordering::SeqCst), 2, "the model endpoint");
         assert_eq!(sink_hits.load(Ordering::SeqCst), 0, "the sink");
         eprintln!("{screen}");

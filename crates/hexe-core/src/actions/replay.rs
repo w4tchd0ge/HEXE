@@ -35,7 +35,8 @@ use crate::assets::validate;
 use crate::assets::DiscoveredUrl;
 use crate::history::{EntryTimings, HistoryId, HistoryOutcome, HistoryStore, NewEntry, ToolSource};
 use crate::http::HttpMessage;
-use crate::net::{Client, SendOptions, Target};
+use crate::net::{Client, NetError, ProxyFailure, SendOptions, Target};
+use crate::proxy::WireFacts;
 use crate::tools::{Decision, TargetPolicy};
 
 /// Most URLs one replay requests.
@@ -197,22 +198,34 @@ fn get_for(url: &validate::HttpUrl) -> HttpMessage {
 
 /// The addresses `item` may connect to: its IP, its pin, else what its
 /// name resolves to now.
+///
+/// `None`: an upstream proxy resolves the name, and the user accepted that
+/// its addresses are not checked against the scope.
 async fn addresses(
+    client: &Client,
     item: &ReplayItem,
-    policy: &crate::net::ConnectPolicy,
-) -> Result<Vec<IpAddr>, crate::net::NetError> {
+) -> Result<Option<Vec<IpAddr>>, crate::net::NetError> {
+    let policy = &client.config().connect;
     if let Ok(ip) = item.target.host.parse::<IpAddr>() {
-        return Ok(vec![ip]);
+        return Ok(Some(vec![ip]));
     }
     if !item.pin.is_empty() {
-        return Ok(item.pin.clone());
+        return Ok(Some(item.pin.clone()));
     }
     // Under a loopback-only client (the example project, Q7) a name is
     // never resolved, here either.
     if policy.is_loopback_only() {
         return policy
             .check_host(&item.target.host)
-            .map(|ip| ip.into_iter().collect());
+            .map(|ip| Some(ip.into_iter().collect()));
+    }
+    if let Some(hop) = client.route(&item.target)? {
+        let host = &item.target.host;
+        return if client.config().upstream.allows_unchecked_names() {
+            Ok(None)
+        } else {
+            Err(crate::net::client::unchecked_name(host, &hop.addr.label()))
+        };
     }
     let host = item.target.host.as_str();
     let found = tokio::net::lookup_host((host, item.target.port))
@@ -230,7 +243,19 @@ async fn addresses(
     if out.is_empty() {
         return Err(crate::net::NetError::NoAddresses(host.to_owned()));
     }
-    Ok(out)
+    Ok(Some(out))
+}
+
+/// True if there was no connection to this address, but may be one to the
+/// next: refused here, or reported by the upstream proxy.
+fn address_failed(e: &NetError) -> bool {
+    match e {
+        NetError::Connect { .. } => true,
+        NetError::UpstreamProxy { why, .. } => {
+            matches!(**why, ProxyFailure::Socks(_) | ProxyFailure::Status(_))
+        }
+        _ => false,
+    }
 }
 
 /// Sends `item` to the first of `addrs` that accepts a connection; the
@@ -242,6 +267,8 @@ async fn send_pinned(
     opts: &SendOptions,
 ) -> Result<crate::net::Exchange, crate::net::NetError> {
     let named = item.target.host.parse::<IpAddr>().is_err();
+    // The upstream proxy rules go by the name the user knows.
+    let client = &client.known_as(&item.target.host);
     let mut last = crate::net::NetError::NoAddresses(item.target.host.clone());
     for ip in addrs {
         let mut target = Target::new(item.target.scheme, ip.to_string(), item.target.port);
@@ -249,7 +276,7 @@ async fn send_pinned(
             target.sni_override = Some(item.target.host.clone());
         }
         match client.send(&target, &item.request, opts).await {
-            Err(e @ crate::net::NetError::Connect { .. }) => last = e,
+            Err(e) if address_failed(&e) => last = e,
             other => return other,
         }
     }
@@ -330,10 +357,18 @@ pub async fn replay(
                 report.cancelled = true;
                 break;
             }
-            a = tokio::time::timeout_at(deadline, addresses(&item, &client.config().connect)) => a,
+            a = tokio::time::timeout_at(deadline, addresses(client, &item)) => a,
         };
         let sent = match addrs {
-            Ok(Ok(addrs)) => {
+            Ok(Ok(None)) => {
+                let opts = SendOptions {
+                    cancel: Some(cancel.clone()),
+                    ..SendOptions::default()
+                };
+                let send = client.send(&item.target, &item.request, &opts);
+                tokio::time::timeout_at(deadline, send).await
+            }
+            Ok(Ok(Some(addrs))) => {
                 // Only addresses the scope does not exclude, and exactly
                 // those: the check and the connection see the same one.
                 let allowed: Vec<IpAddr> = addrs
@@ -373,6 +408,7 @@ pub async fn replay(
                     total: Some(x.timings.total),
                 };
                 e.response_truncated = x.response_truncated;
+                e.wire.via.clone_from(&x.via);
                 e
             }
             failed => {
@@ -382,8 +418,12 @@ pub async fn replay(
                 }
                 report.failed += 1;
                 in_a_row += 1;
+                let mut wire = WireFacts::default();
                 let why = match failed {
-                    Ok(Err(e)) => e.to_string(),
+                    Ok(Err(e)) => {
+                        wire.note_failure(&e);
+                        e.to_string()
+                    }
                     _ => format!("timed out after {} s", options.timeout.as_secs()),
                 };
                 let mut e = NewEntry::new(source, item.target.clone(), item.request.clone(), None);
@@ -391,6 +431,7 @@ pub async fn replay(
                 e.completed = Some(SystemTime::now());
                 e.outcome = HistoryOutcome::Failed;
                 e.error = Some(why);
+                e.wire = wire;
                 e
             }
         };

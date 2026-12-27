@@ -43,6 +43,12 @@ const CALLOUT_MAX: u16 = 64;
 const SHORT_BELOW: u16 = 70;
 /// At this height or less the callout is the three-row strip.
 pub const STRIP_AT: u16 = 16;
+/// Rows of the strip.
+const STRIP_ROWS: u16 = 3;
+/// Most rows of the box: its frame, two lines of words, the lines it may
+/// add (what was shown, the plain words, what went wrong, the help key), a
+/// blank row and the buttons.
+const BOX_ROWS: u16 = 10;
 /// Widest card.
 const CARD_MAX: u16 = 70;
 
@@ -50,6 +56,18 @@ const CARD_MAX: u16 = 70;
 /// (frame and padding off; the strip form is wider).
 pub fn callout_inner(width: u16) -> u16 {
     width.saturating_sub(4).min(CALLOUT_MAX).saturating_sub(4)
+}
+
+/// Rows an open list leaves the callout above the status line while a step
+/// is on (`ui::menu`), on a screen `height` rows high: its strip, or its
+/// tallest box when the step lights a row of the list (`lit`). The tallest,
+/// not what it takes now: a line it adds later then moves no row.
+pub(super) fn callout_rows(height: u16, lit: bool) -> u16 {
+    if lit && height > STRIP_AT {
+        BOX_ROWS
+    } else {
+        STRIP_ROWS
+    }
 }
 
 /// Draws the tutorial layer over the finished frame (see the module docs).
@@ -135,9 +153,11 @@ fn copy(state: &AppState, inner: u16) -> Option<Copy> {
             extra.push((Style::default().fg(theme.warn), state.tutorial_fill(says)));
         }
         if st.not_yet {
+            let lost = s.nudge_lost.as_ref().filter(|_| st.wandered);
+            let nudge = lost.unwrap_or(&s.nudge);
             extra.push((
                 Style::default().fg(theme.warn),
-                format!("Not yet · {}", state.tutorial_fill(&s.nudge)),
+                format!("Not yet · {}", state.tutorial_fill(nudge)),
             ));
         }
     }
@@ -167,7 +187,7 @@ fn copy(state: &AppState, inner: u16) -> Option<Copy> {
 fn scene(state: &AppState, screen: Rect) -> Scene {
     let mut s = Scene {
         screen,
-        context_row: crate::shell::top_panel::rows(screen.height),
+        context_row: state.context_row_at(screen.height),
         ..Scene::default()
     };
     if let Some(Overlay::Menu(m)) = &state.overlay {
@@ -231,7 +251,7 @@ fn draw(state: &AppState, frame: &mut Frame, hits: &mut HitMap) {
                 .map(|(r, _)| *r)
         });
     // The status line first: the step's key hint is a lit thing.
-    let status = Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1);
+    let status = super::status_bar::row(state, area);
     draw_status(state, step, status, frame.buffer_mut(), hits);
     let scene = scene(state, area);
     let resolve = |a: &Anchor| anchor::resolve(a, hits, &scene);
@@ -769,19 +789,22 @@ fn body_lines(state: &AppState, c: &Copy, inner: u16) -> Vec<Line<'static>> {
 /// A row of callout buttons: label and command.
 type Buttons = Vec<(&'static str, TutorialCmd)>;
 
-/// The buttons: `[ Show me ]` (and `[ Take me back ]`) left, `[ Next ]`
-/// or `[ Back ]  [ Skip ]` right.
+/// The buttons: `[ Next ]` for a step that is only read (P-DE-1: it has
+/// nothing to show), `[ Show me ]` for the others (and `[ Take me back ]`)
+/// left, `[ Back ]  [ Skip ]` right.
 fn buttons(c: &Copy) -> (Buttons, Buttons) {
-    let mut left = vec![("[ Show me ]", TutorialCmd::ShowMe)];
+    let mut left = vec![if c.look {
+        ("[ Next ]", TutorialCmd::Next)
+    } else {
+        ("[ Show me ]", TutorialCmd::ShowMe)
+    }];
     if c.wandered {
         left.push(("[ Take me back ]", TutorialCmd::TakeBack));
     }
-    let mut right = Vec::new();
-    if c.look {
-        right.push(("[ Next ]", TutorialCmd::Next));
-    }
-    right.push(("[ Back ]", TutorialCmd::Back));
-    right.push(("[ Skip ]", TutorialCmd::Skip));
+    let right = vec![
+        ("[ Back ]", TutorialCmd::Back),
+        ("[ Skip ]", TutorialCmd::Skip),
+    ];
     (left, right)
 }
 
@@ -871,7 +894,7 @@ fn draw_callout(
         let h = u16::try_from(body.len())
             .unwrap_or(8)
             .saturating_add(4)
-            .min(10);
+            .min(BOX_ROWS);
         if let Some((rect, tail_top)) = place_clear(under_bar(area), lit, keep, w, h) {
             let tail = lit.filter(|a| touches(*a, rect));
             draw_box(state, cc, rect, tail, tail_top, frame, hits);
@@ -1062,7 +1085,8 @@ fn draw_box(
 /// The three-row strip above the status line (16 rows or fewer).
 fn draw_strip(state: &AppState, c: &Copy, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
-    let rect = Rect::new(area.x, area.bottom().saturating_sub(4), area.width, 3);
+    let y = area.bottom().saturating_sub(STRIP_ROWS + 1);
+    let rect = Rect::new(area.x, y, area.width, STRIP_ROWS);
     frame.render_widget(Clear, rect);
     let buf = frame.buffer_mut();
     buf.set_style(rect, Style::default().bg(theme.surface).fg(theme.text));
@@ -1108,7 +1132,7 @@ fn draw_strip(state: &AppState, c: &Copy, area: Rect, frame: &mut Frame, hits: &
 fn light_help_hint(state: &AppState, buf: &mut Buffer, hits: &HitMap, area: Rect) {
     let scene = Scene {
         screen: area,
-        context_row: crate::shell::top_panel::rows(area.height),
+        context_row: state.context_row_at(area.height),
         ..Scene::default()
     };
     let help = Anchor::Hint(crate::tutorial::model::ActionMatcher {
@@ -1417,7 +1441,7 @@ fn draw_card(state: &AppState, card: &Card, area: Rect, frame: &mut Frame, hits:
         }
     }
     // The card's status line: `Tutorial │ <label>    Enter … · Esc close`.
-    let status = Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1);
+    let status = super::status_bar::row(state, area);
     let buf = frame.buffer_mut();
     let bar = Style::default().bg(theme.surface).fg(theme.text);
     buf.set_style(status, bar);

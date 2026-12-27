@@ -4,22 +4,22 @@ expression: "hovered(&mut app, at, &[at.1], true)"
 ---
 before
 truecolor:
- 2|  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #19 · proxy · 11-14 22:13 UTC
-    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-24 key@surface b | 24-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-62 text@surface b | 62-64 border@surface | 64-70 text_muted@surface | 70-72 border@surface | 72-100 text_muted@surface
+ 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
+    · 1-4 text | 5-8 ok | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
 16 colours:
- 2|  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #19 · proxy · 11-14 22:13 UTC
-    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-24 key@surface b | 24-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-62 text@surface b | 62-64 border@surface | 64-70 text_muted@surface | 70-72 border@surface | 72-100 text_muted@surface
+ 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
+    · 1-4 text | 5-8 ok | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text@text
 no colour:
- 2|  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #19 · proxy · 11-14 22:13 UTC
-    · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 24-45 default | 47-49 default b | 50-57 default | 58-61 default b | 62-87 default
+ 9|  [ ] 2xx              │   15 GET    /                                          200  1555 html 45 ms█
+    · 1-28 default | 29-32 default b | 36-37 default | 79-82 default b | 84-100 default
 
-hovered at (24, 2)
+hovered at (0, 9)
 truecolor:
- 2|  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #19 · proxy · 11-14 22:13 UTC
-    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-24 key@surface b | 24-27 text_muted@hover | 27-28 @surface | 28-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-62 text@surface b | 62-64 border@surface | 64-70 text_muted@surface | 70-72 border@surface | 72-100 text_muted@surface
+ 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
+    · 0-1 @hover | 1-5 text@hover | 5-22 ok@hover | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
 16 colours:
- 2|  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #19 · proxy · 11-14 22:13 UTC
-    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-24 key@surface b | 24-28 text_muted@surface u | 28-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-62 text@surface b | 62-64 border@surface | 64-70 text_muted@surface | 70-72 border@surface | 72-100 text_muted@surface
+ 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
+    · 1-4 text u | 5-8 ok u | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text@text
 no colour:
- 2|  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #19 · proxy · 11-14 22:13 UTC
-    · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 24-27 default u | 28-45 default | 47-49 default b | 50-57 default | 58-61 default b | 62-87 default
+ 9|  [ ] 2xx              │   15 GET    /                                          200  1555 html 45 ms█
+    · 1-8 default u | 22-28 default | 29-32 default b | 36-37 default | 79-82 default b | 84-100 default

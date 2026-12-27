@@ -1,0 +1,24 @@
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+ Transmuter ▾ │ panels  recipe · Untitled •       payload-safe  open save share
+━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ────────────────────────
+ ≡ 1 [x] ✓ URL decode            44 B   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbi
+           → eyJ1c2VyIjoiZGVtbyIsInJvb… │ J9Cg%3D%3D
+ ≡ 2 [x] ✓ Base64 decode         31 B   │
+           → {"user":"demo","role":"ad… │
+▸≡ 3 [x] ✓ JSON beautify         39 B ✕ │
+           → {\n  "user": "demo",\n  "… │  48 B │ / find
+ + add step…                            │─ Output · 39 B ───── copy  text  hex ─
+                                        │ {
+                                        │   "user": "demo",
+                                        │   "role": "admin"
+                                        │ }
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │  39 B │ / find
+ Transmuter │ Intercept off     Enter edit · ^G go to · ^P palette · Space menu

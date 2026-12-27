@@ -243,10 +243,10 @@ fn the_form_walks_its_fields_in_tab_order() {
     assert_eq!(f.focus, Field::Check, "wraps");
     f.handle(&Action::FocusPrev);
     assert_eq!(f.focus, Field::Cancel);
-    // Enter on a field moves on; Esc closes.
+    // Enter on a field moves on; Esc closes. (RT1 put Delay after Max requests.)
     f.focus = Field::MaxRequests;
     f.handle(&Action::Confirm);
-    assert_eq!(f.focus, Field::Calibrate);
+    assert_eq!(f.focus, Field::Delay);
     assert!(matches!(f.handle(&key(Key::Esc)), FormOutcome::Close));
 }
 
@@ -789,6 +789,9 @@ async fn a_rerun_without_its_kept_check_says_it_runs_the_current_one() {
         tool.sel_task = 0;
         let mut cx = ToolCx::new(Some(rig.engine.handle()));
         tool.rerun(&mut cx);
+        // JB: it asks first.
+        let id = question(&cx.take_requests()).id;
+        crate::tools::Modal::on_dialog(&mut tool, id, true, &mut cx);
         cx.take_requests()
             .into_iter()
             .find_map(|r| match r {
@@ -806,6 +809,30 @@ async fn a_rerun_without_its_kept_check_says_it_runs_the_current_one() {
     let said = toast_of(kept);
     assert!(!said.contains("current check"), "{said}");
     rig.shutdown(std::time::Duration::from_secs(3)).await;
+}
+
+/// Waits until the rerun form has its choices from the engine (Run is
+/// blocked until then).
+async fn form_loaded(app: &mut App, rig: &mut crate::testkit::engine::RealEngine) {
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if !app.screen().contains("loading…") {
+            return;
+        }
+        app.pump(rig, std::time::Duration::from_millis(25)).await;
+    }
+    panic!("the form never loaded:\n{}", app.screen());
+}
+
+/// Waits until the second scan task has run.
+async fn rerun_finished(app: &mut App, rig: &mut crate::testkit::engine::RealEngine) {
+    for _ in 0..crate::testkit::engine::polls(25) {
+        let tasks = rig.engine.handle().scan_tasks();
+        if tasks.get(1).is_some_and(|t| t.state.finished()) {
+            return;
+        }
+        app.pump(rig, std::time::Duration::from_millis(25)).await;
+    }
+    panic!("the rerun never finished:\n{}", app.screen());
 }
 
 /// End to end with a real engine and a loopback origin, by keyboard and by
@@ -860,15 +887,17 @@ async fn rerun_and_rerun_with_changes_by_key_and_mouse() {
             check,
         ));
     app.wait_for_screen(&mut rig, "done").await;
-    // Rerun as it was.
+    // Rerun as it was (JB: it asks first).
     app.keys("r");
+    assert!(app.screen().contains("again?"), "{}", app.screen());
+    assert_eq!(rig.engine.handle().scan_tasks().len(), 1);
+    app.keys("enter");
     app.wait_for_screen(&mut rig, "↻1").await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     // Rerun with changes: the first task again.
     app.keys("home shift+r");
     assert!(form_open(&app), "{}", app.screen());
-    app.pump(&mut rig, Duration::from_millis(300)).await;
-    assert!(!app.screen().contains("loading…"), "{}", app.screen());
+    form_loaded(&mut app, &mut rig).await;
     app.keys("tab tab tab delete 5");
     assert!(app.screen().contains("▎ was 40"), "{}", app.screen());
     let (x, y) = app.find_text("[ Run ]");
@@ -1068,6 +1097,9 @@ fn the_bench_has_one_scanner_row_and_the_tool_lists_the_rerun() {
     // Leaving and coming back by the rail's row keeps the tasks as they were.
     let (x, y) = app.find_text("Traffic");
     app.click(x, y);
+    // Traffic's page stands on the rail; the bench is on the places page.
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let (x, y) = app.find_text("Scanner");
     app.click(x, y);
     assert_eq!(app.active(), ToolId::Scanner);
@@ -1198,7 +1230,7 @@ async fn an_edited_target_runs_as_shown_and_out_of_scope_sends_nothing() {
 
     // Out of scope, by mouse: click the Target row, retype, click Run.
     app.keys("shift+r");
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    form_loaded(&mut app, &mut rig).await;
     let (x, y) = app.find(|t| {
         matches!(t, crate::hit::HitTarget::Button(a)
             if **a == Action::Scanner(ScannerCmd::FormField(Field::Target.index())))
@@ -1214,7 +1246,8 @@ async fn an_edited_target_runs_as_shown_and_out_of_scope_sends_nothing() {
     app.click(x, y);
     // SCOPE-MAN: Run asks; Esc sends nothing and the form is back.
     assert!(
-        app.screen().contains("localhost is out of scope"),
+        app.screen()
+            .contains(&format!("localhost:{port} is out of scope")),
         "{}",
         app.screen()
     );
@@ -1241,7 +1274,7 @@ async fn an_edited_target_runs_as_shown_and_out_of_scope_sends_nothing() {
     app.keys("tab enter");
     assert!(!form_open(&app), "{}", app.screen());
     app.wait_for_screen(&mut rig, "↻1").await;
-    app.pump(&mut rig, Duration::from_millis(500)).await;
+    rerun_finished(&mut app, &mut rig).await;
     let tasks = rig.engine.handle().scan_tasks();
     assert_eq!(tasks.len(), 2);
     assert_eq!(tasks[1].spec.target.port, port2);
@@ -1298,7 +1331,8 @@ async fn an_out_of_scope_rerun_asks_then_runs_once_or_unenforced() {
 
     app.keys("r");
     assert!(
-        app.screen().contains("127.0.0.1 is out of scope"),
+        app.screen()
+            .contains(&format!("127.0.0.1:{port} is out of scope")),
         "{}",
         app.screen()
     );
@@ -1309,7 +1343,7 @@ async fn an_out_of_scope_rerun_asks_then_runs_once_or_unenforced() {
 
     app.keys("r y");
     app.wait_for_screen(&mut rig, "↻1").await;
-    app.pump(&mut rig, Duration::from_millis(500)).await;
+    rerun_finished(&mut app, &mut rig).await;
     assert_eq!(rig.engine.handle().scan_tasks().len(), 2);
     assert!(hits.load(Ordering::SeqCst) > before, "sent once");
     assert_eq!(
@@ -1318,15 +1352,17 @@ async fn an_out_of_scope_rerun_asks_then_runs_once_or_unenforced() {
         "scope unchanged"
     );
 
-    // Enforcement off: no question.
+    // Enforcement off: the rerun's own question names the missing scope.
     app.state.sync_manual_enforcement(false);
     app.keys("home r");
     assert!(
-        !app.screen().contains("is out of scope"),
+        !app.screen().contains("is out of scope")
+            && app.screen().contains("Not in scope: 127.0.0.1"),
         "{}",
         app.screen()
     );
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    app.keys("enter");
+    let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
     while rig.engine.handle().scan_tasks().len() < 3 {
         assert!(
             tokio::time::Instant::now() < deadline,
@@ -1340,4 +1376,41 @@ async fn an_out_of_scope_rerun_asks_then_runs_once_or_unenforced() {
         "scope unchanged"
     );
     rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// The question among `reqs`.
+fn question(reqs: &[crate::tools::AppRequest]) -> Dialog {
+    reqs.iter()
+        .find_map(|r| match r {
+            crate::tools::AppRequest::Confirm(d) => Some((**d).clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no question: {reqs:?}"))
+}
+
+/// JB (`docs/ux/jobs.md` §12.4): a rerun asks first, with the engine there
+/// to send it; it starts nothing before the answer, nor after a no.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rerun_asks_before_it_sends() {
+    let rig = crate::testkit::engine::RealEngine::start().await;
+    let rule = hexe_core::scope::ScopeRule::host("127.0.0.1").expect("rule");
+    rig.engine
+        .handle()
+        .scope()
+        .set(hexe_core::scope::Scope::new().include(rule));
+    let mut tool = q5_tool();
+    let mut cx = ToolCx::new(Some(rig.engine.handle()));
+    let _ = tool.handle(&Action::Scanner(ScannerCmd::Rerun), &mut cx);
+    let d = question(&cx.take_requests());
+    assert!(d.title.starts_with("Run ") && d.title.ends_with(" again?"));
+    assert!(
+        d.message[0].starts_with("Sends at most "),
+        "{:?}",
+        d.message
+    );
+    assert!(!d.message.iter().any(|l| l.contains("Not in scope")));
+    assert!(rig.engine.handle().scan_tasks().is_empty(), "not started");
+    crate::tools::Modal::on_dialog(&mut tool, d.id, false, &mut cx);
+    assert!(rig.engine.handle().scan_tasks().is_empty(), "nor after no");
+    rig.shutdown(std::time::Duration::from_secs(3)).await;
 }

@@ -21,10 +21,15 @@
 //! with their byte length.
 //!
 //! Off by default; with it off nothing is built and no socket exists.
+//!
+//! **Full control.** Started with `--fully-controlled`, the same socket also
+//! takes requests that act ([`control`]); without the flag it stays
+//! read-only.
 
 mod app;
 #[cfg(target_os = "linux")]
 pub mod client;
+pub mod control;
 #[cfg(target_os = "linux")]
 pub mod server;
 /// Elsewhere the watch does not start (it needs `SO_PEERCRED`).
@@ -142,6 +147,8 @@ pub enum Kind {
         source: Source,
         /// The node it ran on, when one is known.
         target: Option<NodeRef>,
+        /// An agent did it, over the full-control socket.
+        agent: bool,
     },
     /// An overlay (dialog, menu, palette, …) opened.
     Open(&'static str),
@@ -174,10 +181,16 @@ impl Event {
         let mut v = match &self.kind {
             Kind::Focus(n) => json!({ "kind": "focus", "node": n.json(redact) }),
             Kind::View(n) => json!({ "kind": "view", "node": n.json(redact) }),
-            Kind::Action { id, source, target } => json!({
+            Kind::Action {
+                id,
+                source,
+                target,
+                agent,
+            } => json!({
                 "kind": "action",
                 "action": id,
                 "source": source.word(),
+                "agent": agent,
                 "node": target.as_ref().map(|n| n.json(redact)),
             }),
             Kind::Open(o) => json!({ "kind": "open", "overlay": o }),
@@ -262,6 +275,29 @@ impl Frame {
             "overlay": self.overlay,
             "tree": self.tree_text(redact),
             "shell": self.shell_text(redact),
+        })
+    }
+
+    /// `nodes`' answer: every node of the window, preorder, with the id and
+    /// the actions `act` takes.
+    pub fn nodes_json(&self, redact: bool) -> Value {
+        let nodes: Vec<Value> = self
+            .tree
+            .preorder()
+            .map(|n| {
+                json!({
+                    "id": n.id.to_string(),
+                    "line": node_line(n, n.depth, redact),
+                    "actions": n.actions.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        json!({
+            "ok": true,
+            "pid": std::process::id(),
+            "at": self.at_ms,
+            "overlay": self.overlay,
+            "nodes": nodes,
         })
     }
 
@@ -358,6 +394,8 @@ pub struct Shared {
     pub cond: Condvar,
     /// Set when the watch stops.
     pub stop: AtomicBool,
+    /// Where requests that act go; `None`: read-only.
+    pub control: Option<tokio::sync::mpsc::Sender<control::Request>>,
 }
 
 impl Shared {
@@ -406,12 +444,31 @@ pub struct Watch {
     last: Last,
     /// A directory for the socket instead of the default (tests).
     pub dir: Option<PathBuf>,
+    /// Set while an agent's input runs (it marks the events).
+    pub agent: bool,
+    /// `--fully-controlled`: the socket's way to the event loop.
+    control: Option<tokio::sync::mpsc::Sender<control::Request>>,
 }
 
 impl Watch {
     /// True while the socket is open.
     pub fn active(&self) -> bool {
         self.server.is_some()
+    }
+
+    /// Turns full control on for this run (`--fully-controlled`): the
+    /// requests come out of the returned receiver. An open read-only socket
+    /// is closed; [`Self::configure`] opens it again.
+    pub fn allow_control(&mut self) -> tokio::sync::mpsc::Receiver<control::Request> {
+        let (tx, rx) = tokio::sync::mpsc::channel(control::MAX_PENDING);
+        self.server = None;
+        self.control = Some(tx);
+        rx
+    }
+
+    /// True when agents have full control of this run.
+    pub fn controlled(&self) -> bool {
+        self.control.is_some()
     }
 
     /// The socket's path while it is open.
@@ -434,7 +491,11 @@ impl Watch {
             Some(d) => d,
             None => return Some("no runtime or state directory".to_owned()),
         };
-        match server::Server::start(&dir, Arc::new(Shared::default())) {
+        let shared = Shared {
+            control: self.control.clone(),
+            ..Shared::default()
+        };
+        match server::Server::start(&dir, Arc::new(shared)) {
             Ok(s) => {
                 tracing::info!(socket = %s.path().display(), "tree watch listening");
                 self.server = Some(s);

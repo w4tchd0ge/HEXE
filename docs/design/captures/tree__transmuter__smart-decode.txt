@@ -9,3 +9,5 @@ Window "HEXE" #root
         Button "Encode as" {mouse.transmuter_panel "Encode as" primary} #encode
         Button "Hash with" {mouse.transmuter_panel "Hash with" primary} #hash
         Button "Smart decode" {mouse.transmuter_panel "Smart decode" primary} #smart
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Status "Size" = "124 B" #size

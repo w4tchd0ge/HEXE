@@ -4,7 +4,7 @@
 //! (B3) live in [`Action::Intercept`](crate::action::Action) the same way.
 
 use hexe_core::history::Highlight;
-use hexe_core::intercept::InterceptId;
+use hexe_core::intercept::{InterceptId, PassId};
 
 /// A history table column, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -159,6 +159,10 @@ pub enum FilterToggle {
     Since,
     /// Only the newest rows (`last:500`; playtest E2).
     Last,
+    /// Only rows with a mark (a highlight; `mark:yes`).
+    Marked,
+    /// Only rows with a note (a comment; `note:yes`).
+    Noted,
     /// Clear every filter, including the text.
     Clear,
     /// Back to how the view opens: every filter the user set is cleared
@@ -169,7 +173,7 @@ pub enum FilterToggle {
 
 impl FilterToggle {
     /// Every toggle, in palette order.
-    pub const ALL: [FilterToggle; 13] = [
+    pub const ALL: [FilterToggle; 15] = [
         Self::Status(StatusClass::Success),
         Self::Status(StatusClass::Redirect),
         Self::Status(StatusClass::ClientError),
@@ -181,6 +185,8 @@ impl FilterToggle {
         Self::MimeNext,
         Self::Since,
         Self::Last,
+        Self::Marked,
+        Self::Noted,
         Self::Clear,
         Self::Reset,
     ];
@@ -235,6 +241,28 @@ pub enum HistoryAction {
     ///
     /// [`Field::ALL`]: hexe_core::history::filter_lang::Field::ALL
     CompleteWith(u8),
+    /// Only this host's rows, or every host's again when it is the one
+    /// picked: a row of the Traffic page's Hosts, by the key of its name
+    /// ([`super::page::host_key`]). It carries the host, not a position,
+    /// so counts that moved since the row was drawn change nothing (not
+    /// bindable).
+    Host(u64),
+    /// Every host's rows again (the `host:` term goes).
+    AllHosts,
+    /// The menu of every host with its rows.
+    HostMenu,
+    /// The Traffic page on the left bar takes the keys (and comes back
+    /// after `← Places`).
+    Page,
+    /// Back to the places on the left bar.
+    Places,
+    /// Scrolls the page one row down (`true`) or up, when it is taller
+    /// than its room (the wheel; not bindable).
+    PageScroll(bool),
+    /// Show or hide the size bar beside Size.
+    SizeBar,
+    /// Show or hide what HEXE derived about the request, over it.
+    Derived,
 }
 
 impl HistoryAction {
@@ -265,6 +293,14 @@ impl HistoryAction {
         );
         v.push(Self::Complete);
         v.push(Self::CrumbMenu);
+        v.extend([
+            Self::AllHosts,
+            Self::HostMenu,
+            Self::Page,
+            Self::Places,
+            Self::SizeBar,
+            Self::Derived,
+        ]);
         v.extend(super::lens_list::FOLDABLE.into_iter().map(Self::Unfold));
         v.extend(super::lens_list::FOLDABLE.into_iter().map(Self::CopyFolded));
         v
@@ -350,6 +386,14 @@ impl HistoryAction {
                 "history.filter.last",
                 "Toggle history filter: newest 500 (last:500)",
             ),
+            Self::Filter(F::Marked) => (
+                "history.filter.marked",
+                "Toggle history filter: only marked (mark:yes)",
+            ),
+            Self::Filter(F::Noted) => (
+                "history.filter.noted",
+                "Toggle history filter: only with a note (note:yes)",
+            ),
             Self::Filter(F::Clear) => ("history.filter.clear", "Clear history filters"),
             Self::Filter(F::Reset) => (
                 "history.filter.reset",
@@ -418,6 +462,24 @@ impl HistoryAction {
                 C::Tool => ("history.copy_folded.tool", "Copy folded value: Tool"),
                 _ => ("history.copy_folded", "Copy folded value"),
             },
+            Self::Host(_) => ("history.host", "Only this host's history"),
+            Self::AllHosts => ("history.all_hosts", "Show every host's history"),
+            Self::HostMenu => ("history.host_menu", "Filter history by host…"),
+            Self::Page => ("traffic.page", "Traffic: filters on the left bar"),
+            Self::Places => ("traffic.places", "Traffic: back to Places on the left bar"),
+            Self::PageScroll(true) => (
+                "traffic.page_scroll_down",
+                "Traffic: scroll the filters down",
+            ),
+            Self::PageScroll(false) => ("traffic.page_scroll_up", "Traffic: scroll the filters up"),
+            Self::SizeBar => (
+                "history.column.size_bar",
+                "Show or hide history column: Size bar",
+            ),
+            Self::Derived => (
+                "history.derived",
+                "Show or hide what is derived about the request",
+            ),
             Self::ScrollTo(_) => ("history.scroll_to", "Scroll history to a row"),
             Self::Complete => (
                 "history.filter.complete",
@@ -512,6 +574,37 @@ pub enum InterceptCmd {
     ToggleAutoLength,
     /// The app flipped that switch: the view mirrors `on` (not bindable).
     SetAutoLength(bool),
+    /// Discard the edit shown, whose message left the queue without it
+    /// (QA-3125).
+    DiscardEdit,
+    /// Held: forward every message of the shown one's kind.
+    ForwardKind,
+    /// Held: drop every message of the shown one's kind.
+    DropKind,
+    /// Held: let the shown message's kind pass from now on, or stop it
+    /// again. Sends nothing: what waits stays.
+    LetPass,
+    /// Held: choose how much to let pass (a menu: this kind, its folder,
+    /// its host, its method).
+    LetPassWider,
+    /// Held: what passes without stopping (a menu of switches and rules).
+    Passes,
+    /// Held: stop the response to the shown request, or do not after all.
+    StopResponse,
+    /// Held: put the shown message back as it came.
+    UndoEdit,
+    /// Held: show the edited message as it came, or as it is now.
+    ShowBefore,
+    /// Held: let kinds nobody chose yet pass, or stop them.
+    StopNew,
+    /// Held: let requests for static files pass, or stop them.
+    StopStatic,
+    /// Held: stop WebSocket messages both ways, or neither.
+    ToggleWs,
+    /// Held: the left bar shows the places again.
+    HeldPlaces,
+    /// Held: the left bar shows the kinds, and they take the keys.
+    HeldKinds,
     /// Go to Proxy and show the intercept view.
     ShowIntercept,
     /// Go to Proxy and show the HTTP history.
@@ -543,9 +636,62 @@ pub enum InterceptCmd {
     ForwardItem(InterceptId),
     /// Drop this queue item (button; not bindable).
     DropItem(InterceptId),
-    /// Forward all, from the toolbar button drawn at this queue generation:
-    /// if the queue changed since, nothing happens (not bindable).
-    ForwardAllAt(u64),
+    /// Forward all, from the button: what was held when it was drawn, up to
+    /// this message (ids grow, so none that came since; not bindable).
+    ForwardAllUpto(InterceptId),
+    /// Forward the group numbered `group` up to message `upto`: what was in
+    /// it when the button was drawn (not bindable).
+    ForwardKindUpto {
+        /// The group.
+        group: u32,
+        /// Its last message then.
+        upto: InterceptId,
+    },
+    /// Drop the group likewise (not bindable).
+    DropKindUpto {
+        /// The group.
+        group: u32,
+        /// Its last message then.
+        upto: InterceptId,
+    },
+    /// Let the group numbered `kind` pass (`pass`) or stop it again, from a
+    /// button drawn for that group in the other state (not bindable).
+    LetPassOf {
+        /// The group.
+        kind: u32,
+        /// Let it pass, or stop it again.
+        pass: bool,
+    },
+    /// Stop the response to this held request (`on`), or do not after all
+    /// (not bindable).
+    StopResponseOf {
+        /// The request.
+        id: InterceptId,
+        /// Stop it.
+        on: bool,
+    },
+    /// Discard the kept edit of this message (not bindable).
+    DiscardItem(InterceptId),
+    /// Show the first message of this group (its row; not bindable).
+    SelectKind(u32),
+    /// Show this held message (its row; not bindable).
+    SelectItem(InterceptId),
+    /// Scroll the kinds list by one row, down (`true`) or up (not bindable).
+    KindsScroll(bool),
+    /// Let kind number `kind` pass, as wide as the `width`th choice of the
+    /// menu (0: the kind itself; not bindable).
+    LetPassWidth {
+        /// The kind's number.
+        kind: u32,
+        /// Which of its widths.
+        width: u8,
+    },
+    /// Take this pass rule back (not bindable).
+    TakeBack(PassId),
+    /// The chooser: stop this kind, or let it pass (not bindable).
+    ToggleSeen(u32),
+    /// Scroll the chooser by one row, down (`true`) or up (not bindable).
+    SeenScroll(bool),
     /// Turn intercept on (`true`) or off, from the toolbar button drawn in
     /// the other state: if the state already changed, nothing happens (not
     /// bindable).
@@ -568,6 +714,20 @@ impl InterceptCmd {
             Self::ForwardAll,
             Self::ToggleResponses,
             Self::ToggleAutoLength,
+            Self::DiscardEdit,
+            Self::ForwardKind,
+            Self::DropKind,
+            Self::LetPass,
+            Self::LetPassWider,
+            Self::Passes,
+            Self::StopResponse,
+            Self::UndoEdit,
+            Self::ShowBefore,
+            Self::StopNew,
+            Self::StopStatic,
+            Self::ToggleWs,
+            Self::HeldPlaces,
+            Self::HeldKinds,
             Self::ShowIntercept,
             Self::ShowHistory,
         ]
@@ -587,6 +747,23 @@ impl InterceptCmd {
         ];
         v.extend(WsCol::ALL.iter().map(|c| Self::WsSortBy(*c)));
         v
+    }
+
+    /// See [`crate::action::Action::same_button`].
+    pub fn same_button(self, other: Self) -> bool {
+        // Each names what it was drawn for, so running the pressed one
+        // after its target left says so and touches nothing else.
+        matches!(
+            (self, other),
+            (Self::ForwardAllUpto(_), Self::ForwardAllUpto(_))
+                | (Self::ForwardKindUpto { .. }, Self::ForwardKindUpto { .. })
+                | (Self::DropKindUpto { .. }, Self::DropKindUpto { .. })
+                | (Self::ForwardItem(_), Self::ForwardItem(_))
+                | (Self::DropItem(_), Self::DropItem(_))
+                | (Self::LetPassOf { .. }, Self::LetPassOf { .. })
+                | (Self::StopResponseOf { .. }, Self::StopResponseOf { .. })
+                | (Self::DiscardItem(_), Self::DiscardItem(_))
+        )
     }
 
     /// True for the commands that bring the Proxy view to the front.
@@ -629,6 +806,32 @@ impl InterceptCmd {
                 "proxy.intercept_set_update_content_length",
                 "Set updating Content-Length on forward",
             ),
+            Self::DiscardEdit => (
+                "proxy.discard_edit",
+                "Discard the edit of a message that left the queue",
+            ),
+            Self::ForwardKind => (
+                "proxy.forward_kind",
+                "Forward every held message of this kind",
+            ),
+            Self::DropKind => ("proxy.drop_kind", "Drop every held message of this kind"),
+            Self::LetPass => ("proxy.let_pass", "Let this kind pass, or stop it again"),
+            Self::LetPassWider => ("proxy.let_pass_wider", "Let more than this kind pass"),
+            Self::Passes => ("proxy.passes", "What passes without stopping"),
+            Self::StopResponse => ("proxy.stop_response", "Stop the response to this request"),
+            Self::UndoEdit => ("proxy.undo_edit", "Put the held message back as it came"),
+            Self::ShowBefore => ("proxy.show_before", "Show the held message before the edit"),
+            Self::StopNew => ("proxy.stop_new", "Toggle stopping new kinds of request"),
+            Self::StopStatic => ("proxy.stop_static", "Toggle stopping static files"),
+            Self::ToggleWs => (
+                "proxy.intercept_ws",
+                "Toggle intercepting WebSocket messages",
+            ),
+            Self::HeldPlaces => ("proxy.held_places", "Held: show the places on the left bar"),
+            Self::HeldKinds => (
+                "proxy.held_kinds",
+                "Held: show the held kinds on the left bar",
+            ),
             Self::ShowIntercept => ("proxy.show_intercept", "Go to Proxy intercept"),
             Self::ShowHistory => ("proxy.show_history", "Go to Traffic › proxy"),
             Self::ShowWebSockets => ("proxy.show_websockets", "Go to Proxy WebSockets history"),
@@ -660,7 +863,35 @@ impl InterceptCmd {
             },
             Self::ForwardItem(_) => ("proxy.forward_item", "Forward intercepted message"),
             Self::DropItem(_) => ("proxy.drop_item", "Drop intercepted message"),
-            Self::ForwardAllAt(_) => ("proxy.forward_all_at", "Forward all intercepted messages"),
+            Self::ForwardAllUpto(_) => {
+                ("proxy.forward_all_upto", "Forward all intercepted messages")
+            }
+            Self::ForwardKindUpto { .. } => (
+                "proxy.forward_kind_upto",
+                "Forward every held message of this kind",
+            ),
+            Self::DropKindUpto { .. } => (
+                "proxy.drop_kind_upto",
+                "Drop every held message of this kind",
+            ),
+            Self::LetPassOf { .. } => ("proxy.let_pass_of", "Let this kind pass, or stop it again"),
+            Self::StopResponseOf { .. } => (
+                "proxy.stop_response_of",
+                "Stop the response to this request",
+            ),
+            Self::DiscardItem(_) => (
+                "proxy.discard_item",
+                "Discard the edit of a message that left the queue",
+            ),
+            Self::SelectKind(_) => ("proxy.select_kind", "Show this kind"),
+            Self::SelectItem(_) => ("proxy.select_item", "Show this message"),
+            Self::KindsScroll(true) => ("proxy.kinds_down", "Scroll the kinds down"),
+            Self::KindsScroll(false) => ("proxy.kinds_up", "Scroll the kinds up"),
+            Self::LetPassWidth { .. } => ("proxy.let_pass_width", "Let these pass"),
+            Self::TakeBack(_) => ("proxy.take_back", "Stop these again"),
+            Self::ToggleSeen(_) => ("proxy.toggle_seen", "Stop this kind, or let it pass"),
+            Self::SeenScroll(true) => ("proxy.seen_down", "Scroll the kinds down"),
+            Self::SeenScroll(false) => ("proxy.seen_up", "Scroll the kinds up"),
             Self::SetEnabled(_) => ("proxy.intercept_set", "Turn intercept on or off"),
             // The request's chip is `View: …` on its own pane: the same id
             // and title, so help, the palette and the tutorial's anchors
@@ -675,6 +906,10 @@ impl InterceptCmd {
                 response: true,
                 view: crate::action::ViewCmd::Hex,
             } => ("view.response_hex", "Response view: hex"),
+            Self::PaneView {
+                response: true,
+                view: crate::action::ViewCmd::Pretty,
+            } => ("view.response_pretty", "Response view: pretty"),
             Self::PaneView { view, .. } => view.meta(),
         }
     }
@@ -691,7 +926,11 @@ mod tests {
         let ids: HashSet<_> = all.iter().map(|a| a.meta().0).collect();
         assert_eq!(ids.len(), all.len());
         for a in &all {
-            assert!(a.meta().0.starts_with("history."));
+            let id = a.meta().0;
+            assert!(
+                id.starts_with("history.") || id.starts_with("traffic."),
+                "{id}"
+            );
         }
     }
 }

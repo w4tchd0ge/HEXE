@@ -150,7 +150,7 @@ short = "Inside row · {insertion.inside}"
 [[tip]]
 id = "assets-hidden"
 moment = "assets-hidden"
-text = "assets hides images, CSS, fonts and media here · click the chip to show them"
+text = "assets hides images, CSS, fonts and media here · click assets to show them"
 short = "assets hides page assets · click it to show them"
 
 # Playtest E9 (`proxy-history.md` tutorial checklist): the first time
@@ -214,3 +214,17 @@ id = "browser-extensions"
 moment = "browser-extensions"
 text = "Your extensions' traffic goes through HEXE too · {browser.extensions.open}"
 short = "Extensions' traffic goes through HEXE"
+
+# The waiting line and the Messages panel (`no-dashboard.md` tutorial
+# checklist). Both only open places; nothing is sent.
+[[tip]]
+id = "waiting-line"
+moment = "waiting-line"
+text = "The line under the top bar says what waits here. Each word leads there."
+short = "The top line says what waits. Click a word."
+
+[[tip]]
+id = "message-kept"
+moment = "message-kept"
+text = "Errors and warnings are kept for this session: {messages.show}"
+short = "Errors are kept: {messages.show}"

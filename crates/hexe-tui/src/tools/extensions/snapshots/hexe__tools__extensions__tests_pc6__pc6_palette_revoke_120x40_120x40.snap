@@ -10,9 +10,9 @@ expression: app.screen()
   ○ UNLOADED Acm┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
   ○ UNLOADED Acm┃› revoke                                                                              ┃                
   ○ UNLOADED Acm┃▸ Extensions: Revoke history.read of g.refused                                        ┃                
-  ○ UNLOADED Acm┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
-  ○ UNLOADED Acme OAST                        changed │state    ENABLED · 2 of 3 allowed · 1 refused                    
-  ● ENABLED  Acme OAST                                │surfaces oracle, settings                                        
+  ○ UNLOADED Acm┃  Oracle: Previous return of this token                                               ┃                
+  ○ UNLOADED Acm┃  Oracle: Previous request with this token                                            ┃                
+  ● ENABLED  Acm┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
 ▸ ● ENABLED  Acme OAST                        partial │access   ✓ history.read          granted  [ Revoke ]             
   ● ENABLED  Acme OAST                        changed │         ✗ oracle.provider       refused  [ Grant… ]             
   ✗ INVALID  bad-one                                  │           1 registration refused · needs oracle.provider        

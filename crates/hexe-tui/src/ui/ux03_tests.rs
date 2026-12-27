@@ -131,6 +131,37 @@ fn a_press_on_a_button_that_just_changed_runs_nothing() {
     }
 }
 
+/// QA-MENU-3: a double click on what opens a window leaves it open. On
+/// `^G go to` and `findings N` the second press closed it again.
+#[test]
+fn a_double_click_opens_a_window_once() {
+    let opens = [
+        Action::Shell(ShellCmd::GoMenu),
+        Action::CommandPalette,
+        Action::Shell(ShellCmd::SpaceMenu),
+        Action::Shell(ShellCmd::FindingsMenu),
+    ];
+    for (w, h) in [(80, 24), (120, 40), (160, 45)] {
+        for action in &opens {
+            let mut app = App::sized(w, h);
+            app.lens();
+            app.tick(1000);
+            let button = HitTarget::Button(Box::new(action.clone()));
+            let (first, y) = app.find(|t| *t == button);
+            let on = |x: &u16| app.hits().hit(*x, y) == Some(&button);
+            let cells: Vec<u16> = (first..w).filter(on).collect();
+            for x in cells {
+                let case = format!("{} at {x},{y} of {w}x{h}", action.id());
+                app.dbl(x, y).settle();
+                assert!(app.state.overlay.is_some(), "{case}:\n{}", app.screen());
+                app.keys("esc").tick(1000);
+                assert!(app.state.overlay.is_none(), "{case}:\n{}", app.screen());
+                app.tick(1000);
+            }
+        }
+    }
+}
+
 /// The first frame's buttons are live at once (nothing changed under the
 /// pointer), and an anchor that never moves is always live.
 #[test]
@@ -313,7 +344,8 @@ fn a_header_cell_sorts_by_the_column_drawn_under_it() {
             let label = crate::tools::proxy::lens_list::header(
                 crate::tools::proxy::lens_list::Col::Hist(c),
             );
-            let trimmed = text.trim().trim_end_matches(['▲', '▼']);
+            // (P-DE-14: the padding cell after it shows the column's edge.)
+            let trimmed = text.trim_matches([' ', '│']).trim_end_matches(['▲', '▼']);
             assert!(
                 !trimmed.is_empty() && label.starts_with(trimmed),
                 "{w}: {c:?}'s target reads `{text}`, not `{label}`\n{screen}"

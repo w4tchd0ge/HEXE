@@ -21,6 +21,7 @@
 //! | `Ctrl+Delete`, `Alt+Delete`, `Alt+D` | delete the word after the caret |
 //! | `Ctrl+←` / `Ctrl+→` (or `Alt+`) | move by word |
 //! | `Shift+←/→/Home/End` | extend the selection |
+//! | `Ctrl+Z` / `Ctrl+Y`, `Ctrl+Shift+Z` | undo / redo (a typed word is one step; a secret keeps no history) |
 //!
 //! **Word rule.** A word is a run of letters, digits, `_` and `-`; every
 //! other character (space, `:`, `,`, `.`, `/`, …) is a separator. Deleting
@@ -59,6 +60,37 @@ pub const MAX_INPUT_CHARS: usize = 2048;
 
 /// Longest text a filter field keeps.
 pub const FILTER_INPUT_CHARS: usize = 1024;
+
+/// Drawn where a pasted text had a line break, a tab and another control
+/// character ([`marked`]).
+pub const MARKS: [char; 3] = ['⏎', '⇥', '✗'];
+
+/// `text` with a mark ([`MARKS`]) for every character a one-line field
+/// cannot hold, and how many lines it had; `None` when it holds them all.
+/// Line breaks at the end are not counted: a copied line often has one.
+/// A field drops control characters, so without this a paste of two lines
+/// into a field that is run would run something else (QA-2442).
+pub fn marked(text: &str) -> Option<(String, usize)> {
+    let text = text.trim_end_matches(['\r', '\n']);
+    if !text.chars().any(char::is_control) {
+        return None;
+    }
+    let text = text.replace("\r\n", "\n");
+    let mut lines = 1;
+    let out = text
+        .chars()
+        .map(|c| match c {
+            '\n' | '\r' => {
+                lines += 1;
+                MARKS[0]
+            }
+            '\t' => MARKS[1],
+            c if c.is_control() => MARKS[2],
+            c => c,
+        })
+        .collect();
+    Some((out, lines))
+}
 
 /// What feeding an input an action did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,7 +131,39 @@ pub struct LineInput {
     /// Cleared the moment the text shrinks, so it only ever reports the
     /// current content.
     truncated: bool,
+    /// A secret ([`Self::secret`]).
+    secret: bool,
+    /// What the text was (never of a secret).
+    undo: Undo,
 }
+
+/// Most undo steps a field keeps.
+const UNDO_STEPS: usize = 100;
+
+/// A field's text, caret and selection anchor at one moment.
+type Was = (String, usize, Option<usize>);
+
+/// The undo history of a field. Two fields that hold the same are equal
+/// whatever was typed on the way.
+#[derive(Debug, Clone, Default)]
+struct Undo {
+    past: Vec<Was>,
+    future: Vec<Was>,
+    /// The last step was typing that ended here: the next character of the
+    /// word joins it.
+    typing: Option<usize>,
+    /// Inside a step (the parts of one edit are one step), or a secret,
+    /// which keeps none.
+    held: bool,
+}
+
+impl PartialEq for Undo {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Undo {}
 
 impl Default for LineInput {
     fn default() -> Self {
@@ -117,6 +181,8 @@ impl LineInput {
             anchor: None,
             cap: cap.min(MAX_INPUT_CHARS),
             truncated: false,
+            secret: false,
+            undo: Undo::default(),
         }
     }
 
@@ -131,6 +197,7 @@ impl LineInput {
     pub fn with_text(text: &str) -> Self {
         let mut input = Self::capped(FILTER_INPUT_CHARS);
         input.insert(text);
+        input.undo = Undo::default();
         input
     }
 
@@ -139,6 +206,7 @@ impl LineInput {
     pub fn new(text: &str) -> Self {
         let mut input = Self::default();
         input.insert(text);
+        input.undo = Undo::default();
         input
     }
 
@@ -165,12 +233,87 @@ impl LineInput {
             anchor: None,
             cap: MAX_INPUT_CHARS,
             truncated: false,
+            secret: true,
+            undo: Undo {
+                held: true,
+                ..Undo::default()
+            },
         }
+    }
+
+    /// True for a field built by [`Self::secret`]: drawn masked wherever it
+    /// is, and without an undo history.
+    pub fn is_secret(&self) -> bool {
+        self.secret
+    }
+
+    /// Runs one edit as one undo step (`typed`: a character of a word
+    /// joins the step that typed the ones before it).
+    fn step<T>(&mut self, typed: bool, edit: impl FnOnce(&mut Self) -> T) -> T {
+        if self.undo.held {
+            return edit(self);
+        }
+        let was = (self.text.clone(), self.cursor, self.anchor);
+        self.undo.held = true;
+        let out = edit(self);
+        self.undo.held = false;
+        if self.text != was.0 {
+            let joins = typed && self.undo.typing == Some(was.1) && self.undo.future.is_empty();
+            if !joins {
+                self.undo.past.push(was);
+                if self.undo.past.len() > UNDO_STEPS {
+                    self.undo.past.remove(0);
+                }
+            }
+            self.undo.future.clear();
+            self.undo.typing = typed.then_some(self.cursor);
+        }
+        out
+    }
+
+    /// Goes back one undo step (`back`), or forward again; false when
+    /// there is none.
+    pub fn travel(&mut self, back: bool) -> bool {
+        let now = (self.text.clone(), self.cursor, self.anchor);
+        let (from, to) = if back {
+            (&mut self.undo.past, &mut self.undo.future)
+        } else {
+            (&mut self.undo.future, &mut self.undo.past)
+        };
+        let Some((text, cursor, anchor)) = from.pop() else {
+            return false;
+        };
+        to.push(now);
+        self.text = text;
+        self.cursor = cursor;
+        self.anchor = anchor;
+        self.truncated = false;
+        self.undo.typing = None;
+        true
+    }
+
+    /// Takes `other`'s text and caret; a secret's straight into its own
+    /// reserved buffer, so no unwiped copy is left (the enlarged editor).
+    pub fn take_text(&mut self, other: &LineInput) {
+        if self.secret {
+            self.wipe();
+            self.text.push_str(&other.text);
+        } else {
+            self.step(false, |i| i.text.clone_from(&other.text));
+        }
+        self.truncated = other.truncated;
+        self.move_to(other.cursor, false);
     }
 
     /// Zeroes and empties the text (a secret field closing).
     pub fn wipe(&mut self) {
         zeroize::Zeroize::zeroize(&mut self.text);
+        let undo = &mut self.undo;
+        for (text, _, _) in undo.past.iter_mut().chain(&mut undo.future) {
+            zeroize::Zeroize::zeroize(text);
+        }
+        undo.past.clear();
+        undo.future.clear();
         self.cursor = 0;
         self.anchor = None;
         self.truncated = false;
@@ -193,6 +336,30 @@ impl LineInput {
         self.move_to(at, false);
     }
 
+    /// Selects chars `from..to` (the caret at `to`; the enlarged editor's
+    /// mouse).
+    pub fn select(&mut self, from: usize, to: usize) {
+        self.move_to(from, false);
+        self.move_to(to, true);
+    }
+
+    /// The word around char `at` (the double click of the enlarged
+    /// editor), or the one character there when it is a separator.
+    pub fn word_at(&self, at: usize) -> (usize, usize) {
+        let chars: Vec<char> = self.text.chars().collect();
+        let at = at.min(chars.len().saturating_sub(1));
+        let word = |i: usize| chars.get(i).is_some_and(|c| is_word(*c));
+        if !word(at) {
+            return (at, (at + 1).min(chars.len()));
+        }
+        let start = (0..at).rev().take_while(|i| word(*i)).last().unwrap_or(at);
+        let end = (at..chars.len())
+            .take_while(|i| word(*i))
+            .last()
+            .map_or(at, |i| i + 1);
+        (start, end)
+    }
+
     /// Inserts `s` at the caret, replacing the selection (see
     /// [`Self::insert`]).
     pub fn insert_str(&mut self, s: &str) {
@@ -201,10 +368,12 @@ impl LineInput {
 
     /// Empties the field.
     pub fn clear(&mut self) {
-        self.text.clear();
-        self.cursor = 0;
-        self.anchor = None;
-        self.truncated = false;
+        self.step(false, |i| {
+            i.text.clear();
+            i.cursor = 0;
+            i.anchor = None;
+            i.truncated = false;
+        });
     }
 
     /// The selection as a char range, if any (never empty).
@@ -239,6 +408,10 @@ impl LineInput {
 
     /// Removes chars `start..end` and puts the caret there.
     fn remove(&mut self, start: usize, end: usize) {
+        self.step(false, |i| i.cut(start, end));
+    }
+
+    fn cut(&mut self, start: usize, end: usize) {
         let (a, b) = (self.byte_at(start), self.byte_at(end));
         self.text.replace_range(a..b, "");
         self.cursor = start;
@@ -265,6 +438,12 @@ impl LineInput {
     /// characters (line breaks included) are dropped, and nothing past
     /// the field's cap ([`MAX_INPUT_CHARS`] at most) is kept.
     pub fn insert(&mut self, s: &str) {
+        let mut chars = s.chars();
+        let typed = matches!((chars.next(), chars.next()), (Some(c), None) if is_word(c));
+        self.step(typed, |i| i.put(s));
+    }
+
+    fn put(&mut self, s: &str) {
         self.delete_selection();
         let room = self.cap.saturating_sub(self.len_chars());
         let mut kept = 0usize;
@@ -393,6 +572,12 @@ impl LineInput {
                     let len = self.len_chars();
                     self.remove(self.cursor, len);
                 }
+            }
+            Key::Char('z') if ctrl => {
+                self.travel(!mods.shift);
+            }
+            Key::Char('y') if ctrl && !mods.shift => {
+                self.travel(false);
             }
             // Ctrl+H is how a terminal without the kitty protocol sends
             // Ctrl+Backspace (byte 0x08).

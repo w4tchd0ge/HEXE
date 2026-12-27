@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │
-  Held         0 │                                                              │
-  Map          0 │                                                              │
-  Findings     – │                                                              │
-  Signals      0 │                                                              │
-  Jobs         0 │                                                              │
-                 │                                                              │
-  Bench          │                                                              │
-  Recast       0 │                                                              │
-  Ritual       0 │                                                              │
-  Scanner      0 │                                                              │
-                 │                                                              │                                                  No request selected
-                 │                                                              │                                                 Select one in Traffic
-                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                          ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                 │                                          ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
-                 │                                          ┃ is saved until Use this. Settings › Display changes them later.              ┃
-                 │                                          ┃                                                                              ┃
-                 │                                          ┃ Palette                                                                      ┃
-                 │                                          ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
-                 │                                          ┃▸ Graphite            the dark workbench                                      ┃
-                 │                        No traffic yet    ┃  Graphite light      the same on a light background                          ┃
-                 │             Point your browser at 127.0.0┃  Nightshade          violet-cast dark                                        ┃
-                 │     Get the CA certificate at http://127.┃  High contrast       white on black, strongest contrast                      ┃────────────────────────────────────────────────────────────
-                 │                   Ctrl+T toggles intercep┃  High contrast light black on white, strongest contrast                      ┃
-                 │         Select a row · . pivots to every ┃                                                                              ┃
-                 │                                          ┃ Accent                                                                       ┃
-                 │                                          ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  █ Custom…     ┃
-                 │                                          ┃ Custom  #3355cc    adjusted to #6087f5 for this palette                      ┃
-                 │                                          ┃                                                                              ┃
-                 │                                          ┃ [ Use this ]  [ Skip ]                                                       ┃
-                 │                                          ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │                                                 No response selected
-                 │                                                              │                                                 Select one in Traffic
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │                                                              │
+ ← Places       Traffic │ / filter…                                                    │
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │                                                              │
+ Hosts                  │                                                              │
+▸all                    │                                                              │
+                        │                                                              │
+ Status                 │                                                              │
+ [ ] 2xx                │                                                              │
+ [ ] 3xx                │                                                              │
+ [ ] 4xx                │                                                              │
+ [ ] 5xx                │                                                              │
+                        │                                                              │
+ Marks                  │                                                              │
+ [ ] ● marked           │                                                              │                                               No request selected
+ [ ] with a note        │                                                              │                                              Select one in Traffic
+                        │                                                              │                                          Ctrl+R Recast · Alt+I Ritual
+ Hide                   │                                                              │
+ [ ] static             │                                                              │
+ [ ] out of scope       │                                                              │
+                        │                                   ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                        │                                   ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+                        │                                   ┃ is saved until Use this. Settings › Display changes them later.              ┃
+                        │                                   ┃                                                                              ┃
+                        │                                   ┃ Palette                                                                      ┃
+                        │                                   ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
+                        │                                   ┃▸ Graphite            the dark workbench                                      ┃
+                        │                        No traffic ┃  Graphite light      the same on a light background                          ┃
+                        │                    [ Open HEXE's b┃  Nightshade          violet-cast dark                                        ┃
+                        │              or point your own at ┃  High contrast       white on black, strongest contrast                      ┃────────────────────────────────────────────────────────────
+                        │            certificate: http://127┃  High contrast light black on white, strongest contrast                      ┃
+                        │                   CA file: not cre┃                                                                              ┃
+                        │                                   ┃ Accent                                                                       ┃
+                        │                                   ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  █ Custom…     ┃
+                        │                                   ┃ Custom  #3355cc    adjusted to #6087f5 for this palette                      ┃
+                        │                                   ┃                                                                              ┃
+                        │                                   ┃ [ Use this ]  [ Skip ]                                                       ┃
+                        │                                   ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │                                              No response selected
+                        │                                                              │                                              Select one in Traffic
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+  Apprentice          0 │                                                              │
+  ○ off                 │                                                              │
  Colours │ first start │ Intercept off                                                                                                                                                         Esc skip

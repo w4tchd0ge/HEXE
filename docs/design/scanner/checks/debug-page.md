@@ -1,7 +1,7 @@
 ---
 id: debug-page
 title: Framework Debug Page Observed
-status: proposed
+status: built
 kind: passive
 vulnerability_class: debug-information-exposure
 taxonomy:
@@ -12,7 +12,7 @@ taxonomy:
 contexts: [response]
 detection: [body-analysis, header-analysis]
 engine_requirements: []
-implementation: null
+implementation: crates/hexe-core/src/scanner/passive/builtins/debug_page.rs
 ---
 
 ## Summary
@@ -48,13 +48,25 @@ No marker set present; ordinary error pages without framework internals.
 Body truncated before markers, markers partially present (single generic word), or
 the response is behind an auth wall observed only as 401/403.
 
+### As built (SR8)
+
+Every marker of a framework's set must occur, and each set holds literal markup, so an
+article that quotes the page (escaped) stays quiet; an error page must also answer
+with a status of 400 or above, which a post showing a pasted page does not: Django, Werkzeug (high when it
+offers its console; the PIN it usually asks for is not checked), Rails, ASP.NET Core and detailed ASP.NET error pages, Whoops,
+`phpinfo()` (any status, reported as exposed output, not as debug mode), and Symfony's `X-Debug-Token-Link` header. The set replaces the "heading,
+trace table and environment section" rule below. A plain stack trace stays with
+`error-text-in-traffic` (low); on a debug page both report. The markers were written
+from knowledge of these pages and **not compared with running frameworks**; a wrong
+marker makes the check miss, not misfire. Not covered: Laravel Ignition, Phoenix.
+
 ## Probe contract
 
 Not applicable. This passive check sends no probes and modifies no traffic.
 
 ## Safety and limitations
 
-- Zero target egress; per-host+path dedup.
+- Zero target egress; one issue per host and framework.
 - Redaction: any secrets visible inside a debug dump are masked in the issue; only
   marker spans are recorded.
 - False positives: documentation pages that quote debug output — require the marker
@@ -65,7 +77,8 @@ Not applicable. This passive check sends no probes and modifies no traffic.
 
 ## Engine changes
 
-None — passive `signature` members over the body suffice.
+None. Native, because a set of markers per framework needs more than the flat TOML
+`any` / `all`; one automaton reads the body once.
 
 ## Validation
 

@@ -9,15 +9,16 @@ expression: app.screen()
 ─ Sections ───────────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  !   Problems           1 │ ◇ acme.oast · a plugin's settings, checked by HEXE                                          
    Proxy                  │                                                                                             
-   Scope                  │   Server URL    ! required · not set                                                 max 64 
-   Browser                │   Token         ! in config.toml · not used                                     Del removes 
-   Display                │ ▸ Timeout       ✗ "three"                                                             1–120 
-   Mouse                  │                expected a whole number from 1 to 120                                        
-   Clipboard              │   Mode            [fast]  slow  careful                                              1 of 3 
-   Render                 │   Allowed hosts • 1 item · a.example.test                                             edit… 
-   Oracle                 │   Labels          empty                                                               edit… 
-   Apprentice             │   Verbose log     [ ] off                                                                   
-   Scanner                │   Ratio         ◆ 0.50                                                            0.00–1.00 
+   Upstream proxy         │   Server URL    ! required · not set                                                 max 64 
+   Scope                  │   Token         ! in config.toml · not used                                     Del removes 
+   Browser                │ ▸ Timeout       ✗ "three"                                                             1–120 
+   Display                │                expected a whole number from 1 to 120                                        
+   Mouse                  │   Mode            [fast]  slow  careful                                              1 of 3 
+   Clipboard              │   Allowed hosts • 1 item · a.example.test                                             edit… 
+   Render                 │   Labels          empty                                                               edit… 
+   Oracle                 │   Verbose log     [ ] off                                                                   
+   Apprentice             │   Ratio         ◆ 0.50                                                            0.00–1.00 
+   Scanner                │                                                                                             
    Jobs                   │                                                                                             
    Findings               │                                                                                             
    Target                 │                                                                                             
@@ -34,7 +35,6 @@ expression: app.screen()
    Files                  │                                                                                             
  ── Plugins ──            │                                                                                             
  ▸ ◇ Acme OAST         !3 │                                                                                             
-                          │                                                                                             
                           │                                                                                             
                           │                                                                                             
                           │                                                                                             

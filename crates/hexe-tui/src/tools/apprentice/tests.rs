@@ -114,6 +114,7 @@ pub(super) fn mock_c() -> ApprenticeSnapshot {
         about: Some("#23 POST /api/v1/cart · selection qty".to_owned()),
         exchange: None,
         thread: None,
+        step: None,
     });
     url2.did = vec![DidLine {
         tool: "cook_recipe".to_owned(),
@@ -1300,7 +1301,7 @@ mod engine {
     }
 
     async fn wait_for(app: &mut App, rig: &mut RealEngine, mut f: impl FnMut(&App) -> bool) {
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         while !f(app) {
             assert!(
                 tokio::time::Instant::now() < deadline,
@@ -2091,4 +2092,59 @@ fn a3_a_long_inbox_has_a_bar_that_moves_the_selection() {
     assert_eq!(end.offset + end.view, end.total, "the last page");
     assert_eq!(lens(&app).sel_index(), Some(39));
     assert!(!lens(&app).opened, "nothing opened");
+}
+
+/// QA-3080: the lens's times are on the stats bar's clock, and "today" is
+/// the local day.
+#[test]
+fn the_lens_shows_local_time() {
+    struct Utc;
+    impl Drop for Utc {
+        fn drop(&mut self) {
+            crate::shell::stats_bar::TEST_OFFSET.set(Some(0));
+        }
+    }
+    let _utc = Utc;
+    for (hours, first, cook) in [(1, "14:39:02", "14:58:02"), (-5, "08:39:02", "08:58:02")] {
+        crate::shell::stats_bar::TEST_OFFSET.set(Some(hours * 3600));
+        let mut app = lens_app(160, 45, busy_state());
+        // The detail of the recipe card (`Did 1`).
+        assert!(app.screen().contains(cook), "{hours}: {}", app.screen());
+        app.act(Action::Apprentice(Cmd::View(LensTab::Activity)));
+        app.settle();
+        let s = app.screen();
+        assert!(s.contains(first) && s.contains(cook), "{hours}: {s}");
+        assert!(!s.contains("13:58:02"), "no UTC time is left: {s}");
+        assert!(!s.contains("yesterday"), "{hours}: {s}");
+    }
+    // Fourteen hours east, 13:59 UTC is already the next day.
+    crate::shell::stats_bar::TEST_OFFSET.set(Some(14 * 3600));
+    assert_eq!(super::model::day_of(T), 2);
+    assert_eq!(super::model::day_of(T - 5 * 60 * MIN), 1);
+}
+
+/// QA-3081: what a Tier 3 worker was refused names the worker and its step,
+/// not an MCP client.
+#[test]
+fn a_tier3_workers_refusal_names_the_worker_and_its_step() {
+    let mut h = handoff(
+        9,
+        HandoffState::Refused,
+        Payload::Refusal(handoff::cage_refusal(
+            "send_request",
+            "GET http://192.0.2.10/",
+            "out of scope",
+        )),
+        MIN,
+    );
+    h.asked = Some(Asked {
+        step: Some("Send GET / to 192.0.2.10\u{202e} and compare".to_owned()),
+        ..Asked::default()
+    });
+    let app = lens_app(160, 45, with(running(Tier::ReadOnly, 0), vec![h]));
+    let s = app.screen();
+    assert!(s.contains("asked by the Tier 3 worker"), "{s}");
+    assert!(s.contains("Send GET / to 192.0.2.10"), "{s}");
+    assert!(!s.contains("MCP client"), "{s}");
+    assert!(!s.contains('\u{202e}'), "planner text is escaped");
 }

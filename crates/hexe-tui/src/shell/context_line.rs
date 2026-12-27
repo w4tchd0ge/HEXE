@@ -224,12 +224,6 @@ impl Item {
         self
     }
 
-    /// `self` with a count badge.
-    pub fn badged(mut self, badge: Option<String>) -> Self {
-        self.badge = badge;
-        self
-    }
-
     /// `self` as a tab: a double click runs `double`, a middle press `middle`.
     pub fn tab(mut self, double: Action, middle: Action) -> Self {
         self.double = Some(double);
@@ -383,11 +377,17 @@ pub enum FilterSlot<'a> {
 /// Marks an active filter chip (UX-02-04): state in every colour mode.
 pub const ON_GLYPH: &str = "● ";
 
+/// The cells of [`ON_GLYPH`] while a filter chip of a steady line
+/// ([`ContextLine::steady`]) is off.
+const OFF_GLYPH: &str = "  ";
+
 /// A quick-filter chip (L7 item 5).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuickChip {
     /// The label (`2xx`, `static`).
     pub label: String,
+    /// The rows it is about, after the label; gives way before any chip.
+    pub count: Option<String>,
     /// Turned on.
     pub on: bool,
     /// Kept after the other chips (`clear`, a running toggle).
@@ -403,6 +403,9 @@ pub struct QuickChip {
     /// Starts a new group: two blank cells before it instead of one
     /// (`5xx  static`, mock 3).
     pub group: bool,
+    /// Comes and goes with the filter (`clear`): drawn before the other
+    /// chips, so the ones after it stay where they are.
+    pub passing: bool,
     /// What a click runs.
     pub action: Action,
 }
@@ -412,12 +415,14 @@ impl QuickChip {
     pub fn filter(label: impl Into<String>, on: bool, action: Action) -> Self {
         Self {
             label: label.into(),
+            count: None,
             on,
             sticky: false,
             command: false,
             lasting: false,
             held: false,
             group: false,
+            passing: false,
             action,
         }
     }
@@ -426,12 +431,14 @@ impl QuickChip {
     pub fn command(label: impl Into<String>, action: Action) -> Self {
         Self {
             label: label.into(),
+            count: None,
             on: false,
             sticky: true,
             command: true,
             lasting: false,
             held: false,
             group: false,
+            passing: false,
             action,
         }
     }
@@ -439,6 +446,12 @@ impl QuickChip {
     /// `self` starting a new group of chips.
     pub fn grouped(mut self) -> Self {
         self.group = true;
+        self
+    }
+
+    /// `self` drawn before the other chips (see [`QuickChip::passing`]).
+    pub fn passing(mut self) -> Self {
+        self.passing = true;
         self
     }
 
@@ -526,6 +539,16 @@ impl Count {
             }
             _ => compact_count(self.shown),
         }
+    }
+
+    /// Cells the number may still grow by when a filter narrows the rows
+    /// (`20` → `20 of 20`): kept free beside filter chips, so switching
+    /// one on does not push them aside.
+    fn spare(&self) -> u16 {
+        use crate::ui::{compact_count, width};
+        let total = width(&compact_count(self.total.unwrap_or(self.shown)));
+        let most = total.saturating_mul(2).saturating_add(width(" of "));
+        most.saturating_sub(width(&self.number()))
     }
 }
 
@@ -619,9 +642,16 @@ pub struct ContextLine<'a> {
     pub inner: Vec<Item>,
     /// Constants of the shown view.
     pub crumbs: Vec<Crumb>,
+    /// The first of them that are a control with no other place on screen
+    /// (Traffic's `4 hosts ▾`): they outlast every idle chip, and an
+    /// active filter text is cut before they go.
+    pub crumbs_held: usize,
     /// Shorter forms of the last crumb, widest first: tried before it drops
     /// (QA-2758: the Oracle server line keeps its health and markers).
     pub crumb_forms: Vec<String>,
+    /// The last crumb is worth more than the inner view tab: the tab goes
+    /// before the crumb shortens (QA-3011: why Oracle stopped).
+    pub crumb_first: bool,
     /// The filter prompt, text or field.
     pub filter: Option<FilterSlot<'a>>,
     /// Quick-filter chips, right-aligned.
@@ -633,6 +663,9 @@ pub struct ContextLine<'a> {
     /// `● +N` chip that opens the view menu, where they are listed (QA-2754:
     /// an active filter never hides rows silently).
     pub chip_fold: bool,
+    /// Switching a chip on moves none of the others (Traffic, P-DE-16):
+    /// a chip is as wide off as on and the count has room to grow.
+    pub steady: bool,
     /// State badges before the count.
     pub badges: Vec<Badge>,
     /// The count at the right edge.
@@ -662,11 +695,14 @@ impl<'a> ContextLine<'a> {
             switcher: None,
             inner: Vec::new(),
             crumbs: Vec::new(),
+            crumbs_held: 0,
             crumb_forms: Vec::new(),
+            crumb_first: false,
             filter: None,
             chips: Vec::new(),
             chip_label: None,
             chip_fold: false,
+            steady: false,
             badges: Vec::new(),
             count: None,
             target: None,
@@ -711,6 +747,13 @@ pub enum Mode {
 /// What [`fit`] decided to draw.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Plan {
+    /// Room is kept for the count to grow ([`Count::spare`]).
+    pub steady: bool,
+    /// An idle filter chip keeps the cells of its mark
+    /// ([`ContextLine::steady`]); they go before any chip does.
+    pub mark_room: bool,
+    /// The chips' own counts ([`QuickChip::count`]).
+    pub chip_counts: bool,
     /// The count's ` flows` suffix.
     pub noun: bool,
     /// Chips dropped so far (in [`chip_drop_order`]).
@@ -760,6 +803,9 @@ impl Plan {
     /// Everything drawn.
     pub fn full(line: &ContextLine) -> Self {
         Self {
+            steady: line.steady && line.chips.iter().any(|c| !c.command),
+            mark_room: line.steady,
+            chip_counts: true,
             roomy: true,
             noun: true,
             chips_dropped: 0,
@@ -822,6 +868,21 @@ fn idle_lasting(chips: &[QuickChip]) -> usize {
         .iter()
         .filter(|c| !c.held && chip_rank(c) == 0)
         .count()
+}
+
+/// How many [`chip_step`]s drop the idle plain chips.
+fn idle_plain_steps(chips: &[QuickChip]) -> usize {
+    let end = chips
+        .iter()
+        .filter(|c| !c.held && chip_rank(c) <= 1)
+        .count();
+    let mut at = idle_lasting(chips);
+    let mut steps = 0;
+    while at < end {
+        at = chip_step(chips, at);
+        steps += 1;
+    }
+    steps
 }
 
 /// Chips dropped after one more chip step: next to go in
@@ -1119,19 +1180,28 @@ fn filter_part(slot: &FilterSlot, plan: &Plan, max: Option<u16>, theme: &Theme) 
 /// target by `target `.
 fn target_part(t: &TargetSlot, plan: &Plan, max: Option<u16>, theme: &Theme) -> Part {
     let hit = Some(HitTarget::Button(Box::new(t.action.clone())));
-    let to = Span::styled("to ", theme.muted());
     if let Some(input) = &t.editing {
+        // UX-03-06 #3 (F-KC-08): Ritual names the field (`target `) and shows
+        // the key that commits it, so the edit is never a bare, unlabelled
+        // box on the context line; Recast keeps its terse `to …`.
+        let ritual = matches!(t.action, Action::Ritual(_));
+        let lead = if ritual { "target " } else { "to " };
+        let keys = if ritual { " Enter" } else { "" };
+        let reserve = width(lead).saturating_add(width(keys));
         let natural = field_natural(input, "");
-        let field = max.map_or(natural, |m| m.saturating_sub(3)).max(1);
+        let field = max.map_or(natural, |m| m.saturating_sub(reserve)).max(1);
         let base = Style::default()
             .fg(theme.text)
             .add_modifier(Modifier::UNDERLINED);
         let (fs, caret) = input.spans(field, base, theme);
-        let mut spans = vec![to];
+        let mut spans = vec![Span::styled(lead, theme.muted())];
         spans.extend(fs);
+        if !keys.is_empty() {
+            spans.push(Span::styled(keys, theme.muted()));
+        }
         let mut p = Part::new(spans, 1, hit);
         if t.focused {
-            p.caret = Some(3u16.saturating_add(caret));
+            p.caret = Some(width(lead).saturating_add(caret));
         }
         return p;
     }
@@ -1273,11 +1343,13 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
         .chip_label
         .as_ref()
         .filter(|l| (0..l.chips.min(line.chips.len())).any(|i| !dropped.contains(&i)));
-    for (i, c) in line.chips.iter().enumerate() {
+    let (passing, staying): (Vec<_>, Vec<_>) =
+        line.chips.iter().enumerate().partition(|(_, c)| c.passing);
+    for (i, c) in passing.into_iter().chain(staying) {
         if dropped.contains(&i) {
             continue;
         }
-        if let Some(l) = label.filter(|l| i < l.chips) {
+        if let Some(l) = label.filter(|l| i < l.chips && !c.passing) {
             let gap = if right.is_empty() { 0 } else { 2 };
             right.push(Part::new(
                 vec![Span::styled(
@@ -1299,22 +1371,28 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
         } else {
             theme.muted()
         };
-        let gap = if right.is_empty() {
-            0
-        } else if first_chip || c.group {
-            2
-        } else {
-            1
+        // A filter chip of a steady line brings its own two cells for the
+        // mark, so it stands one cell closer to what is before it.
+        let own = u16::from(plan.mark_room && !c.command);
+        let gap = match (right.is_empty(), first_chip || c.group) {
+            (true, _) => 0,
+            (false, true) => 2 - own,
+            (false, false) => 1 - own,
         };
         first_chip = false;
         padded = false;
         // UX-02-04: an active filter chip is named by a glyph too, never
         // by colour alone (`● 4xx`).
-        let label = if c.on && !c.command {
-            format!("{ON_GLYPH}{}", c.label)
-        } else {
-            c.label.clone()
+        let mark = match (c.command, c.on) {
+            (false, true) => ON_GLYPH,
+            (false, false) if plan.mark_room => OFF_GLYPH,
+            _ => "",
         };
+        let mut label = format!("{mark}{}", c.label);
+        if let Some(n) = c.count.as_ref().filter(|_| plan.chip_counts) {
+            label.push(' ');
+            label.push_str(n);
+        }
         right.push(Part::new(
             vec![Span::styled(label, style)],
             gap,
@@ -1349,11 +1427,12 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
         if plan.noun && !c.noun.is_empty() {
             spans.push(Span::styled(format!(" {}", c.noun_text()), theme.muted()));
         }
-        let gap = match (right.is_empty(), plan.roomy && !padded) {
+        let gap: u16 = match (right.is_empty(), plan.roomy && !padded) {
             (true, _) => 0,
             (false, true) => 3,
             (false, false) => 2,
         };
+        let gap = gap.saturating_add(if plan.steady { c.spare() } else { 0 });
         // Not a control until the Space menu's `Go to id…` exists (U6): a
         // click that only says "not available" is a false affordance.
         right.push(Part::new(spans, gap, None));
@@ -1510,6 +1589,9 @@ fn attempt_spans(it: &Attempt, theme: &Theme) -> Vec<Span<'static>> {
 /// The steps of the give-way order that apply to `line`, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
+    Steady,
+    MarkRoom,
+    ChipCounts,
     Noun,
     CrumbForm,
     Tighten,
@@ -1538,6 +1620,9 @@ enum Step {
 fn steps(line: &ContextLine) -> Vec<Step> {
     let tabs = line.switcher.as_ref().is_some_and(|s| s.tabs.is_some());
     let mut v = Vec::new();
+    if line.steady {
+        v.push(Step::Steady);
+    }
     if line.count.as_ref().is_some_and(|c| !c.noun.is_empty()) {
         v.push(Step::Noun);
     }
@@ -1558,22 +1643,40 @@ fn steps(line: &ContextLine) -> Vec<Step> {
     // health): it shortens and drops only once the inner group has
     // collapsed (below).
     let forms = !line.crumbs.is_empty() && !line.crumb_forms.is_empty();
+    let held = if forms {
+        0
+    } else {
+        line.crumbs_held.min(line.crumbs.len())
+    };
     if !forms {
-        v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len()));
+        v.extend(std::iter::repeat_n(Step::Crumb, line.crumbs.len() - held));
     }
     let idle = matches!(line.filter, Some(FilterSlot::Idle { .. }));
     if idle {
         v.push(Step::PromptShort);
+    }
+    if line.chips.iter().any(|c| c.count.is_some()) {
+        v.push(Step::ChipCounts);
+    }
+    if line.steady {
+        v.push(Step::MarkRoom);
     }
     let lasting = idle_lasting(&line.chips);
     v.extend(std::iter::repeat_n(Step::Chip, lasting));
     if idle {
         v.push(Step::Prompt);
     }
-    v.extend(std::iter::repeat_n(
-        Step::Chip,
-        line.chips.len().saturating_sub(lasting),
-    ));
+    let mut left = line.chips.len().saturating_sub(lasting);
+    if held > 0 {
+        let plain = idle_plain_steps(&line.chips);
+        v.extend(std::iter::repeat_n(Step::Chip, plain));
+        left = left.saturating_sub(plain);
+        if matches!(line.filter, Some(FilterSlot::Active { .. })) {
+            v.push(Step::FilterCut);
+        }
+        v.extend(std::iter::repeat_n(Step::Crumb, held));
+    }
+    v.extend(std::iter::repeat_n(Step::Chip, left));
     if line.switcher.is_some() && !tabs && late {
         v.push(Step::Collapse);
     }
@@ -1585,6 +1688,9 @@ fn steps(line: &ContextLine) -> Vec<Step> {
         v.push(Step::InnerCollapse);
     }
     if forms {
+        if line.crumb_first && !line.inner.is_empty() {
+            v.push(Step::InnerGone);
+        }
         v.extend(std::iter::repeat_n(Step::CrumbForm, line.crumb_forms.len()));
         // The view tab (also in the pane's own strip) goes before the state.
         if !line.inner.is_empty() {
@@ -1675,6 +1781,9 @@ fn fit_steps(line: &ContextLine, avail: u16, theme: &Theme) -> Plan {
     for step in steps(line) {
         let over = need(&plan).saturating_sub(avail);
         match step {
+            Step::Steady => plan.steady = false,
+            Step::MarkRoom => plan.mark_room = false,
+            Step::ChipCounts => plan.chip_counts = false,
             Step::Noun => plan.noun = false,
             Step::Tighten => plan.roomy = false,
             Step::Chip => plan.chips_dropped = chip_step(&line.chips, plan.chips_dropped),
@@ -1796,6 +1905,7 @@ pub fn render(
         let w = place(p, x, row.y, left_end - x, buf, hits);
         if let Some(c) = p.caret {
             caret = Some(x.saturating_add(c));
+            hits.text_field(Rect::new(x, row.y, w, 1));
         }
         if let Some(slot) = p.anchor {
             hits.note(

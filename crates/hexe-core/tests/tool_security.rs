@@ -3,6 +3,9 @@
 //! tool scripts are executed; never a real security tool, never the network.
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test code: failures should be loud
 
+#[path = "../src/test_clock.rs"]
+mod test_clock;
+
 use std::time::Duration;
 
 use hexe_core::tools::{
@@ -199,7 +202,7 @@ fn program_with_equals_is_not_rendered_as_an_assignment() {
 #[allow(dead_code)]
 fn retry_busy<T>(mut f: impl FnMut() -> Result<T, ToolError>) -> Result<T, ToolError> {
     const ETXTBSY: i32 = 26;
-    for _ in 0..100 {
+    for _ in 0..test_clock::polls(10) {
         match f() {
             Err(ToolError::Spawn { source, .. }) if source.raw_os_error() == Some(ETXTBSY) => {
                 std::thread::sleep(std::time::Duration::from_millis(10));

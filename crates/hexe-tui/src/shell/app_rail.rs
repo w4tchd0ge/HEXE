@@ -89,7 +89,12 @@ impl AppState {
                 .and_then(|t| t.lens_data().and_then(|l| l.menu_count())),
             Count::ProxyHistory => self.proxy.history,
             Count::ProxyPending => u64::try_from(self.proxy.pending).ok(),
-            Count::OastUnseen => Some(self.oast_unseen),
+            // The Oracle hits counted here, and the canary matches the
+            // view counts itself.
+            Count::OastUnseen => {
+                let own = self.tab_count(tab, Count::Tool).unwrap_or(0);
+                Some(self.oast_unseen.saturating_add(own))
+            }
             // What needs the user: the handoffs and what waits in the run
             // panel (AT9).
             Count::ApprenticeNeeds => u64::try_from(
@@ -247,7 +252,14 @@ impl AppState {
         }
         // The wheel over the rail stays with the rail (every row is on
         // screen, so nothing scrolls); it never reaches the list beside it.
+        // A page longer than the bar scrolls its own pane.
         if let Action::Scroll { at, .. } = action {
+            let page = self.side_page().is_some()
+                && self.active_tool().is_some_and(|t| t.side_wheel())
+                && at.target.as_ref().is_some_and(|t| t.pane().is_some());
+            if page {
+                return false;
+            }
             return self
                 .rail
                 .area

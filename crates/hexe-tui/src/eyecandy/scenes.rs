@@ -12,7 +12,7 @@ use ratatui::layout::Rect;
 
 use super::Kind;
 use crate::action::Action;
-use crate::shell::lens::{Lens, LensView};
+use crate::shell::lens::Lens;
 use crate::testkit::capture::fake::{self, History};
 use crate::testkit::capture::shell as cap;
 use crate::testkit::recorder::{Recorder, FRAME_MS};
@@ -92,15 +92,12 @@ fn new_row_trigger(app: &mut App, rec: &mut Recorder) {
     }
 }
 
-/// Oracle over its sample hits.
+/// Signals over its sample hits.
 fn oracle(app: &mut App) {
-    app.state.oast = crate::tools::oracle::tests::eyecandy_oracle(false)
-        .health
-        .clone();
-    app.install(Box::new(crate::tools::oracle::tests::eyecandy_oracle(
-        false,
-    )));
-    app.act(LensView::Oracle.action());
+    let view = crate::tools::signals::tests::eyecandy(false);
+    app.state.oast = view.oracle.health.clone();
+    app.install(Box::new(view));
+    app.act(Lens::Signals.opens());
     app.state.active = ToolId::Oast.tab();
     app.state.dirty = true;
     app.settle();
@@ -109,7 +106,7 @@ fn oracle(app: &mut App) {
 /// A new interaction reaches Oracle.
 fn oracle_trigger(app: &mut App, _: &mut Recorder) {
     app.state.oast_unseen += 1;
-    app.install(Box::new(crate::tools::oracle::tests::eyecandy_oracle(true)));
+    app.install(Box::new(crate::tools::signals::tests::eyecandy(true)));
     app.settle();
 }
 

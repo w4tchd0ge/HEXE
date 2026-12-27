@@ -91,14 +91,30 @@ existing tree pattern (as the bench groups and Target tree: `▸`/`▾`, indent 
 ## 4. Passive: what is on screen
 
 - **The passive runner is on by default** (the `passive-baseline` profile) and reads
-  **in-scope traffic only**. This must be stated where the user looks, not only in docs:
-  the empty state (§5.2) and the first sweep notice (§6).
+  **in-scope traffic**. One exception (SR8.a, user decision 2026-12-23): `referer-leakage`
+  also reads a recorded request to a host out of scope whose `Referer` is a page in scope.
+  Both must be stated where the user looks, not only in docs: the empty state (§5.2), the
+  first sweep notice (§6) and the Seen card.
+- **A leak to a third party** (SR8.a) is listed under the page, and its title names the
+  receiver first: `Referer leaked to cdn.other.test: api_key`. Nothing sends its request:
+  - every menu lists Send to Recast and Send to Ritual **disabled** with `went to a host out
+    of scope`. They are never left out: the app adds the request's graph pivots to
+    the menu and drops only a pivot that is already a row, so a missing row would come back
+    as an enabled `→ Send to Recast`;
+  - the keys and the palette answer `that request went to a host out of scope`, in the
+    findings menu too;
+  - the `recast` hint goes, every other hint stays; the message node has no target, so it
+    offers no send verb;
+  - the Seen card says `Seen in #31 · page https://shop.test · request` and `An in-scope page
+    caused this request to a host out of scope.`;
+  - a finding made from it names the Traffic row in a note instead of copying the exchange.
 - A passive issue's detail is the same message viewer as an active one: it opens on the
   side the evidence is in, the matched bytes marked (`match` overlay), secrets masked in the
   issue text (`secret-in-response`, `basic-auth-over-http`; the bytes in the viewer follow
   the existing redaction setting). The **Ran card** is replaced by a **Seen card**:
-  `Seen in #31 GET https://shop.test/ · response · Check hsts-missing · passive · no request
-  was sent`. A passive row has no Rerun (the actions are disabled with `passive · seen, not
+  `Seen in #31 · https://shop.test · response`, the check, `passive · no request was sent`,
+  and `It was in scope when it was read. Open it to see the bytes.` (a leak to a third party:
+  above). A passive row has no Rerun (the actions are disabled with `passive · seen, not
   sent`); `Create finding`, Send to Recast/Ritual, Pivot, Mark work as for any issue.
 - `findings.create_from` on a passive row sets the finding's origin to the scan-issue kind with
   the passive check id; no new origin kind is asked of the UI.
@@ -111,7 +127,7 @@ existing tree pattern (as the bench groups and Target tree: `▸`/`▾`, indent 
 | Where | Copy |
 |---|---|
 | no issues, passive on, scope has no includes | `Nothing seen yet. Passive checks read in-scope traffic only, and the scope is empty.` / `Add a target: <scope.add key> · or <go to Map › scope>` |
-| no issues, passive on, scope set | `No issues yet. Passive checks run on in-scope traffic as you browse (127.0.0.1:8080). Active checks: <insertion.open key> on a request.` |
+| no issues, passive on, scope set | `No issues yet. Passive checks run on in-scope traffic as you browse (127.0.0.1:8080), and on its Referers to other hosts. Active checks: <insertion.open key> on a request.` |
 | no issues, passive off | `Passive checks are off (Settings › Passive checks). Active checks: <insertion.open key> on a request.` |
 | filter hides everything | `No <active|passive> issues. <scanner.source_all key> shows all N.` (a click target) |
 | reloaded old task, no kept rows | unchanged §5.1 notice |
@@ -128,7 +144,7 @@ The sweep reads existing history (no request is sent) off the UI thread.
   runs: `Checking existing traffic with <check> · 42 %   [ Stop ]` (`scanner.passive_sweep_cancel`,
   also palette; stop keeps what was found). It never blocks scrolling or opening rows.
 - **First time ever** (profile just switched on, or first launch with traffic in scope), one
-  toast, once: `Passive checks are reading your in-scope traffic · nothing is sent`. No
+  toast, once: `Passive checks read in-scope traffic and its Referers · nothing is sent`. No
   dialog; it is not a destructive or sending action.
 - **Result** toast on completion: `Passive sweep done · 5 new, 12 already known · <scanner.source_passive key> shows them`. Zero new reads `Passive sweep done · nothing new`. Re-running is
   idempotent, so the numbers show it (`already known`).
@@ -151,6 +167,13 @@ is shown in three places, in plain words, from the engine's `reason`:
   and the card adds `Budget exhausted: more payloads were left` as a muted second line.
 - `Rerun with changes…` opens with the relevant field **focused** (Max requests for budget, Calibrate
   for noise) and the `was …` mark absent until changed.
+- `Delay` and `Jitter` (RT1, user decision 2026-12-26) are the run's send pace, in milliseconds: the
+  scan spaces its probes by `delay + uniform(−jitter, +jitter)` (clamped ≥ 0), shared across the whole
+  run so the effective rate holds as checks follow one another, and Cancel interrupts a pending delay.
+  They are typed ms fields like Max requests (digits; `←`/`→` and `↑`/`↓` step by 50 ms), carried as a
+  run-level `RunOverrides::throttle` and enforced by the shared `hexe_core::send::Throttle`/`Pace` —
+  the identical mechanism and formula Ritual's Delay/Jitter use (behaviour of the engine, rule 12).
+  `0`/`0` is off. A value that does not parse or exceeds the 600 000 ms cap blocks `Run` with the reason.
 - No Issues row is created for an inconclusive task. The tasks list's Issues column reads `–`.
 
 ## 8. Actions and input (every one an `Action`, palette-listed, none mouse-only)
@@ -203,11 +226,11 @@ Lens(jobs) "Jobs" = "scans"                                        #jobs
    │  └─ Table "Task list" ctx=list count=N@first                    #table
    │     ├─ Row "Columns" → ColumnHeader # | Check | Point | Requests | Issues | State   #header
    │     └─ Row "<check>" [selected, focused?] → Cell … (one per column)   #task-<n> | #scan-<request id>
-   ├─ Region "Issues" = <drawn title> ctx=scanner                   #issues
+   ├─ Region "Issues" = <drawn title>, «…» while it names a passive issue; ctx=scanner   #issues
    │  ├─ Button "Stop" {scanner.passive_sweep_cancel} [while the sweep runs]   #sweep-stop
    │  ├─ Button "Show all sources" {scanner.source_all} [the filter hides every row]   #show-all
    │  ├─ List "Issue list" ctx=list count=lines@first                #list
-   │  │  └─ ListItem "<check>" = "HIGH · 90 · active · ×2" — «host path» [selected, expanded | collapsed]   #issue-<hash>
+   │  │  └─ ListItem "<check>" | «<passive title>» = "HIGH · 90 · active · ×2" — «host path» [selected, expanded | collapsed]   #issue-<hash>
    │  │     ├─ Button "Expand" | "Collapse" {scanner.issue_expand | scanner.issue_collapse} [selected row]   #toggle
    │  │     └─ (occurrences of the expanded row follow as ListItems)  #issue-<hash>-<occurrence id>
    │  └─ Button "Open them in Traffic" {scanner.open_traffic} [a reloaded task's rows]   #open-traffic
@@ -218,7 +241,7 @@ Lens(jobs) "Jobs" = "scans"                                        #jobs
    │     └─ Button "diff" | "response" {scanner.evidence_diff} [a pair]   #diff
    └─ Dialog "Rerun scan" = "was N of M requests · K issues" [modal, focused] ctx=text_input   #form
       ├─ ComboBox "Check" | "Point" | "Recipe" | "Calibrate" | "Parameters" = value — "was …" {mouse.scanner_form_open | mouse.scanner_form_field}
-      ├─ TextInput "Max requests" | «Target»;  CheckBox "Shared cookies"
+      ├─ TextInput "Max requests" | "Delay" | "Jitter" | «Target»;  CheckBox "Shared cookies"   #max-requests, #delay, #jitter, #target
       ├─ Button "Run" [disabled while blocked] | "Run as it was" | "Cancel" {mouse.scanner_form_button}   #run | #run-as-was | #cancel
       └─ ListBox "Choices" → ListBoxOption "<row>" {mouse.scanner_form_pick} [an open dropdown]   #choices/<i>
 ```
@@ -235,12 +258,22 @@ Lens(jobs) "Jobs" = "scans"                                        #jobs
 - **Deleted.** The pane-top `source:` word search (`find_in_row`) and its
   click: the title never carries the word under the lens shell (the
   filter is the context line's chip), so the path was dead.
+- **Target text (§12).** A passive issue's title may hold a parameter's
+  name or a host that a page or a link chose, so it is the target's text:
+  in its list item, and in the Issues region's value while it names that
+  issue. An active issue's title is its check's name, HEXE's own.
 - **Agents (§12).** Nothing is offered: every action is `Never` (scans
   send traffic; the rest changes what runs).
 
 **Tutorial checklist (ST5 · Scanner).** `none`: screens unchanged; the
 Scan chapter's anchors (`SelectedTask`, `SelectedRow`, `Evidence`) are the
 same regions.
+
+**Tutorial checklist (RT1 · Delay/Jitter).** `none`: the two rows join the
+rerun form beside Max requests and Calibrate, which have no tutorial step;
+their value shows the unit (`250 ms`, `± 40 ms`) and the field's blocker
+reason explains a bad value in place, so no step, tour, tip or practice task
+is added.
 
 ## Review checklist
 1. Obvious? Row, chip, count, empty states say what and what next: yes (§2, §5).

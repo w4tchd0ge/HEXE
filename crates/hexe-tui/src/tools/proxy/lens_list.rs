@@ -2,18 +2,20 @@
 //! the Proxy history and Logger tables under `[ui] shell = "lens"`.
 //!
 //! ```text
-//!     # Method Path                                  Status  Size      Type  Time
-//!     1 GET    /                                        200   481 ▌    html  2 ms
-//! ▸  11 POST   /api/v1/cart                             201   193 ▎    json  0 ms
+//!     # Method Path                                  Status  Size  Type  Took
+//!     1 GET    /                                        200   481  html  2 ms
+//! ▸  11 POST   /api/v1/cart                             201   193  json  0 ms
 //! ```
 //!
 //! **Columns.** Marker (2: `▸` and the highlight `●` or comment `*`), `#`,
 //! Method (6), Path (flexible), Status (3), Size (5), then the optional
-//! size bar (4), Type (4) and Time (5), shed from the right. Path takes
+//! Type (4), Took (5) and UTC (8, when the request was sent, so a burst
+//! reads as one), shed from the right; the size bar (4) comes in
+//! front of them when it is switched on ([`LensColumns::bar`]). Path takes
 //! every leftover cell and never drops below [`PATH_MIN`] while an optional
 //! column remains ([`layout`]; this inverts the classic leftover rule of
 //! [`super::columns`]). Host (and, in the Logger, Tool) is a core column
-//! too, drawn only while it is not constant. Title, TLS, UTC, Tool and
+//! too, drawn only while it is not constant. Title, TLS, Tool and
 //! Comment are on the column toggle ([`LensColumns::extras`], off by
 //! default).
 //!
@@ -33,7 +35,7 @@
 //! list is drawn from the semantic tree (ST5): [`crate::tools::traffic_view`]
 //! builds its `Table` from these columns and the `Table` role draws it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use hexe_core::history::{HistoryFacets, HistoryOutcome, HistorySummary, MimeKind, StatusMark};
 use hexe_core::net::Scheme;
@@ -53,6 +55,13 @@ use crate::theme::{Depth, Theme};
 pub const MARKER: u16 = 2;
 /// Path never gets fewer cells while an optional column is drawn.
 pub const PATH_MIN: u16 = 32;
+/// Beside the Traffic page a list narrower than this has no Host column:
+/// the page picks the host and the exchange's line names it, and Type and
+/// Took say more about a row.
+pub const HOST_FROM: u16 = 80;
+/// A list narrower than this has no UTC column: Path needs the cells (at
+/// 80 columns it keeps 38 and more).
+pub const TIME_FROM: u16 = 90;
 /// Below this Path takes cells back from Host.
 const PATH_FLOOR: u16 = 8;
 /// Host never shrinks below this.
@@ -97,14 +106,13 @@ pub const PROXY_SET: LensSet = LensSet {
         Col::Hist(HistoryColumn::Length),
     ],
     optional: &[
-        Col::Bar,
         Col::Hist(HistoryColumn::Mime),
         Col::Hist(HistoryColumn::Duration),
+        Col::Hist(HistoryColumn::Time),
     ],
     extras: &[
         HistoryColumn::Title,
         HistoryColumn::Tls,
-        HistoryColumn::Time,
         HistoryColumn::Tool,
         HistoryColumn::Comment,
     ],
@@ -123,14 +131,13 @@ pub const LOGGER_SET: LensSet = LensSet {
         Col::Hist(HistoryColumn::Length),
     ],
     optional: &[
-        Col::Bar,
         Col::Hist(HistoryColumn::Mime),
         Col::Hist(HistoryColumn::Duration),
+        Col::Hist(HistoryColumn::Time),
     ],
     extras: &[
         HistoryColumn::Title,
         HistoryColumn::Tls,
-        HistoryColumn::Time,
         HistoryColumn::Comment,
     ],
 };
@@ -153,9 +160,153 @@ pub struct LensColumns {
     pub extras: BTreeSet<HistoryColumn>,
     /// Foldable columns the user asked to see even when constant.
     pub unfolded: BTreeSet<HistoryColumn>,
+    /// The size bar beside Size (off by default: with sizes alike it is a
+    /// grey wall that repeats the column next to it).
+    pub bar: bool,
+    /// Widths the user set, by column (kept in `[layout.<tool>] columns`).
+    pub widths: BTreeMap<HistoryColumn, u16>,
+    /// The widths of the last frame (Path may have taken cells back).
+    drawn: BTreeMap<HistoryColumn, u16>,
+    /// The widths drawn when a drag began ([`Self::restore`]), for the
+    /// one [`Self::resize`] that follows.
+    from: Option<BTreeMap<HistoryColumn, u16>>,
+}
+
+/// The widest a column can be set to.
+pub const WIDTH_MAX: u16 = 200;
+/// The narrowest a column can be set to.
+pub const WIDTH_MIN: u16 = 3;
+
+/// The columns whose width is the user's to set: all but `#` (as wide as
+/// its numbers) and Path (it takes what the others leave).
+pub fn sizable(c: HistoryColumn) -> bool {
+    !matches!(c, HistoryColumn::Id | HistoryColumn::Url)
+}
+
+/// The split boundary that stands for the right edge of column `c`
+/// ([`crate::tools::COLUMN_BOUNDARY`]).
+pub fn boundary_of(c: HistoryColumn) -> Option<usize> {
+    let at = HistoryColumn::ALL.iter().position(|x| *x == c)?;
+    sizable(c).then_some(crate::tools::COLUMN_BOUNDARY + at)
+}
+
+/// The column whose right edge `boundary` is.
+pub fn column_at(boundary: usize) -> Option<HistoryColumn> {
+    let at = boundary.checked_sub(crate::tools::COLUMN_BOUNDARY)?;
+    HistoryColumn::ALL.get(at).copied().filter(|c| sizable(*c))
 }
 
 impl LensColumns {
+    /// Makes column `c` `delta` cells wider (narrower below 0).
+    pub fn resize(&mut self, c: HistoryColumn, delta: i32) {
+        if !sizable(c) {
+            return;
+        }
+        let set = self.width(Col::Hist(c), 0);
+        // Narrower starts from what is on screen: a column Path squeezed
+        // gives way at the first cell.
+        let shown = self.from.take();
+        let shown = shown.as_ref().unwrap_or(&self.drawn).get(&c).copied();
+        let now = i32::from(match shown {
+            Some(w) if delta < 0 => w.min(set),
+            _ => set,
+        });
+        let next = now
+            .saturating_add(delta)
+            .clamp(i32::from(WIDTH_MIN), i32::from(WIDTH_MAX));
+        if let Ok(w) = u16::try_from(next) {
+            self.set_width(c, w);
+        }
+    }
+
+    /// Sets column `c` to `w` cells; its default width is no setting.
+    fn set_width(&mut self, c: HistoryColumn, w: u16) {
+        if w == width_of(Col::Hist(c), 0) {
+            self.widths.remove(&c);
+        } else {
+            self.widths.insert(c, w.clamp(WIDTH_MIN, WIDTH_MAX));
+        }
+    }
+
+    /// The width of `c`: the user's, else its default.
+    fn width(&self, c: Col, id_w: u16) -> u16 {
+        match c {
+            Col::Hist(h) => self.widths.get(&h).copied(),
+            Col::Bar => None,
+        }
+        .unwrap_or_else(|| width_of(c, id_w))
+    }
+
+    /// Layout feedback: column `c` was drawn `w` cells wide.
+    pub fn note_drawn(&mut self, c: HistoryColumn, w: u16) {
+        self.drawn.insert(c, w);
+    }
+
+    /// Every sized or squeezed column as `(column, cells set, cells drawn)`
+    /// numbers after a split snapshot ([`Self::restore`]); 0 cells set is
+    /// the default width.
+    pub fn snapshot(&self) -> Vec<u16> {
+        HistoryColumn::ALL
+            .iter()
+            .enumerate()
+            .filter_map(|(at, c)| {
+                let set = self.widths.get(c).copied();
+                let drawn = self.drawn.get(c).copied();
+                if set.is_none() && drawn.is_none_or(|w| w == width_of(Col::Hist(*c), 0)) {
+                    return None;
+                }
+                let drawn = drawn.or(set)?;
+                Some([u16::try_from(at).ok()?, set.unwrap_or(0), drawn])
+            })
+            .flatten()
+            .collect()
+    }
+
+    /// Puts back a [`Self::snapshot`].
+    pub fn restore(&mut self, numbers: &[u16]) {
+        self.widths.clear();
+        let mut from = BTreeMap::new();
+        for [at, w, drawn] in numbers.as_chunks::<3>().0 {
+            let col = HistoryColumn::ALL.get(usize::from(*at)).copied();
+            if let Some(c) = col.filter(|c| sizable(*c)) {
+                if *w > 0 {
+                    self.widths.insert(c, (*w).clamp(WIDTH_MIN, WIDTH_MAX));
+                }
+                from.insert(c, *drawn);
+            }
+        }
+        self.from = Some(from);
+    }
+
+    /// The widths as the config file keeps them (`host 40, title 30`);
+    /// `None` while every column has its default width.
+    pub fn to_text(&self) -> Option<String> {
+        let parts: Vec<String> = self
+            .widths
+            .iter()
+            .map(|(c, w)| format!("{} {w}", crate::tools::traffic_view::col_key(Col::Hist(*c))))
+            .collect();
+        (!parts.is_empty()).then(|| parts.join(", "))
+    }
+
+    /// Takes the widths of a [`Self::to_text`]; a part that names no
+    /// sizable column or no number is left out.
+    pub fn apply_text(&mut self, text: &str) {
+        self.widths.clear();
+        for part in text.split(',') {
+            let mut words = part.split_whitespace();
+            let (Some(name), Some(w), None) = (words.next(), words.next(), words.next()) else {
+                continue;
+            };
+            let col = HistoryColumn::ALL.into_iter().find(|c| {
+                sizable(*c) && crate::tools::traffic_view::col_key(Col::Hist(*c)) == name
+            });
+            if let (Some(c), Ok(w)) = (col, w.parse::<u16>()) {
+                self.set_width(c, w.clamp(WIDTH_MIN, WIDTH_MAX));
+            }
+        }
+    }
+
     /// Applies a column toggle under the lens shell: an extra is turned on
     /// or off; an optional column is hidden or shown in `hidden` (shared
     /// with the classic shell).
@@ -210,6 +361,18 @@ pub fn toggle_entries(
                 .checked(lc.is_on(set, hidden, col))
                 .into()
         })
+        .chain([Item::new(Action::History(HistoryAction::SizeBar))
+            .label("Size bar")
+            .checked(lc.bar)
+            .into()])
+        .chain([
+            Entry::Separator,
+            Item::new(Action::Shell(
+                crate::shell::quick_menu::ShellCmd::ResizePanes,
+            ))
+            .label("Set column widths")
+            .into(),
+        ])
         .collect()
 }
 
@@ -227,9 +390,12 @@ pub struct Fold {
 fn candidates(set: &LensSet, lc: &LensColumns, hidden: &BTreeSet<HistoryColumn>) -> Vec<Col> {
     let mut v: Vec<Col> = set.core.to_vec();
     let length_hidden = hidden.contains(&HistoryColumn::Length);
+    if lc.bar && !length_hidden {
+        v.push(Col::Bar);
+    }
     v.extend(set.optional.iter().copied().filter(|c| match c {
         Col::Hist(h) => !hidden.contains(h),
-        Col::Bar => !length_hidden,
+        Col::Bar => false,
     }));
     v.extend(
         set.extras
@@ -364,18 +530,29 @@ fn width_of(c: Col, id_w: u16) -> u16 {
 /// Column widths for `width` cells (the list's own width, the trailing
 /// cell and any minimap already taken off): `core` always, then each
 /// `optional` column in order while Path keeps [`PATH_MIN`] cells. Path
-/// takes the rest. Returns `(column, width)` in display order.
-pub fn layout(width: u16, id_w: u16, core: &[Col], optional: &[Col]) -> Vec<(Col, u16)> {
+/// takes the rest. A width the user set (`lc`) gives way to Path only once
+/// Path would be under its floor. Returns `(column, width)` in display
+/// order.
+pub fn layout(
+    lc: &LensColumns,
+    width: u16,
+    id_w: u16,
+    core: &[Col],
+    optional: &[Col],
+) -> Vec<(Col, u16)> {
+    let width_of = |c: Col| lc.width(c, id_w);
     let gaps = |n: usize| u16::try_from(n.saturating_sub(1)).unwrap_or(u16::MAX);
     let base = core
         .iter()
-        .map(|c| width_of(*c, id_w))
+        .map(|c| width_of(*c))
         .fold(MARKER, u16::saturating_add)
         .saturating_add(gaps(core.len()));
+    // Cells the set widths take that the list does not have.
+    let mut short = base.saturating_sub(width);
     let mut path = width.saturating_sub(base);
     let mut kept: Vec<Col> = Vec::new();
     for c in optional {
-        let cost = width_of(*c, id_w).saturating_add(1);
+        let cost = width_of(*c).saturating_add(1);
         if path >= cost.saturating_add(PATH_MIN) {
             path -= cost;
             kept.push(*c);
@@ -386,9 +563,20 @@ pub fn layout(width: u16, id_w: u16, core: &[Col], optional: &[Col]) -> Vec<(Col
     let mut out: Vec<(Col, u16)> = core
         .iter()
         .chain(kept.iter())
-        .map(|c| (*c, width_of(*c, id_w)))
+        .map(|c| (*c, width_of(*c)))
         .collect();
     let has_path = core.contains(&Col::Hist(HistoryColumn::Url));
+    // Widths set for a wider list give way first, down to the defaults.
+    if has_path {
+        for (c, w) in out.iter_mut().rev() {
+            let need = short.saturating_add(PATH_FLOOR.saturating_sub(path));
+            let take = w.saturating_sub(self::width_of(*c, id_w)).min(need);
+            *w -= take;
+            let owed = take.min(short);
+            short -= owed;
+            path += take - owed;
+        }
+    }
     // Narrow: Host gives cells to Path down to its floor.
     if has_path && path < PATH_FLOOR {
         if let Some((_, w)) = out
@@ -440,7 +628,9 @@ pub fn unfolded(
         .collect()
 }
 
-/// The plan for a list `width` cells wide showing `rows` rows of `t`.
+/// The plan for a list `width` cells wide showing `rows` rows of `t`
+/// (`page`: the Traffic page stands on the left bar, see [`HOST_FROM`]).
+#[allow(clippy::too_many_arguments)] // one plan, all of it list state
 pub fn plan(
     set: &LensSet,
     lc: &LensColumns,
@@ -448,6 +638,7 @@ pub fn plan(
     t: &HistoryTable,
     width: u16,
     rows: u16,
+    page: bool,
     theme: &Theme,
 ) -> Plan {
     let folds = folds(set, lc, hidden, t.facets());
@@ -456,20 +647,26 @@ pub fn plan(
         Col::Bar => folds.iter().any(|f| f.col == HistoryColumn::Length),
     };
     let cand = candidates(set, lc, hidden);
+    let no_host = page
+        && width < HOST_FROM
+        && !lc.unfolded.contains(&HistoryColumn::Host)
+        && !lc.widths.contains_key(&HistoryColumn::Host);
     let core: Vec<Col> = cand
         .iter()
         .filter(|c| set.core.contains(c) && !folded(c))
+        .filter(|c| !(no_host && **c == Col::Hist(HistoryColumn::Host)))
         .copied()
         .collect();
     let optional: Vec<Col> = cand
         .iter()
         .filter(|c| !set.core.contains(c) && !folded(c))
+        .filter(|c| **c != Col::Hist(HistoryColumn::Time) || width >= TIME_FROM)
         .copied()
         .collect();
     let minimap = minimap_allowed(theme) && t.matched().is_some_and(|m| m > u64::from(rows));
     let reserve = TRAILING + if minimap { MINIMAP_COST } else { 0 };
     let id_w = t.last_id().map_or(3, |id| digits(id.0));
-    let cols = layout(width.saturating_sub(reserve), id_w, &core, &optional);
+    let cols = layout(lc, width.saturating_sub(reserve), id_w, &core, &optional);
     Plan {
         cols,
         folds,
@@ -495,7 +692,7 @@ pub fn header(c: Col) -> &'static str {
             HistoryColumn::Url => "Path",
             HistoryColumn::Length => "Size",
             HistoryColumn::Mime => "Type",
-            HistoryColumn::Duration => "Time",
+            HistoryColumn::Duration => "Took",
             other => other.header(),
         },
     }

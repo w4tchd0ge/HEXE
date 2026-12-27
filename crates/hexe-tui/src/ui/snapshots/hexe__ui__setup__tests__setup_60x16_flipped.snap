@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/ui/setup_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0   0.0 Mb/s               findings 0 
+┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ─ Active checks · 51 · off ───────────────────────────── ┃
+┃  Send test requests to the target. One runs only when    ┃
+┃  you start it on a request; out of scope, HEXE asks      ┃
+┃  first.                                                  ┃
+┃  Off: HEXE offers none and starts none, for you or for   ┃
+┃  the Apprentice.                                         ┃
+┃                                                          ┃
+┃  / filter the 51 checks                                  ┃
+┃ ▸ HIGH Blind injection (out-of-band)                     ┃
+┃  1–1 of 51 · at most 20 requests a run · built in        ┃
+┃ Passive on · active off · intrusive off                  ┃
+┃ [ Use these ]  [ Back to the rows ]                      ┃
+┗ Space change · Tab checks · Enter use these · Esc back ━━┛
+ Setup │ first start │ Intercept off      Esc keep defaults

@@ -6,7 +6,7 @@ expression: app.screen()
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ shop.test                                                                
-                                    │   ▶ Cast ^Space    POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New 
+                                    │   ▶ Cast    POST ▾  redirects off  → Ritual          Group…  Cast Settings  + New 
  / search tabs                      │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓nse ─────────────────────────────
  1 tab · shop.test                  │┃  Form parameters move between query and body   ┃                                 
 ▸ 1 POST   /login?next=%2F          │┃    GET                                         ┃                                 

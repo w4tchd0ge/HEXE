@@ -18,6 +18,11 @@
 //! item whose "message" is the payload bytes. Forward relays it (edited:
 //! as one new frame), Drop discards just that message.
 //!
+//! Two things narrow or widen what stops, for as long as the controller
+//! lives (a session): [`PassRule`]s let a [`RequestKind`] through, and
+//! [`InterceptHandle::forward_with`] can ask for the response of one
+//! request alone.
+//!
 //! Nothing parks forever: turning intercept off or "forward all" releases
 //! every item unmodified, an optional timeout auto-forwards, and when the
 //! proxy stops waiting (the client disconnected, or the proxy shut down) the
@@ -25,6 +30,7 @@
 //! ([`InterceptAction::ClientGone`]).
 
 mod controller;
+mod kind;
 mod length;
 mod rules;
 
@@ -33,6 +39,7 @@ use std::net::SocketAddr;
 use std::time::{Duration, SystemTime};
 
 pub use controller::{InterceptController, InterceptHandle};
+pub use kind::{Pass, PassId, PassRule, RequestKind, SeenKind, MAX_KIND_PATH};
 pub use length::{forward_length_update, update_forward_length, LengthUpdate};
 pub use rules::{
     AlwaysInScope, CompiledRules, Condition, Field, InterceptRule, InterceptRules, Join, MatchOp,
@@ -118,6 +125,11 @@ pub struct InterceptSummary {
     pub length: usize,
     /// When the item was queued.
     pub queued_at: SystemTime,
+    /// Since when the client has been kept waiting for this exchange: for
+    /// the response of a held request, when that request was queued.
+    pub since: SystemTime,
+    /// The kind it belongs to (a response: its request's, as it was held).
+    pub request_kind: RequestKind,
     /// The match-and-replace rules that changed the request before it was
     /// held (MR): the held bytes are already the rewrite.
     pub rewritten_by: Vec<String>,
@@ -178,4 +190,7 @@ pub enum InterceptError {
     /// The edited message is empty.
     #[error("edited message for {0} is empty")]
     EmptyEdit(InterceptId),
+    /// No room for another pass rule.
+    #[error("too many pass rules (at most {0})")]
+    TooManyPasses(usize),
 }

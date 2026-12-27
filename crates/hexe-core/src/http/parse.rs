@@ -260,6 +260,9 @@ pub struct ParsedMessage {
     pub body_params: Vec<Param>,
     /// The `&` delimiters between body parameters.
     pub body_param_separators: Vec<Span>,
+    /// True if a url-encoded body has more than [`MAX_BODY_PARAMS`]
+    /// parameters; the excess is not modelled.
+    pub body_params_truncated: bool,
     /// Line-ending style of the head.
     pub line_ending_style: LineEndingStyle,
     /// Contiguous region classification tiling the whole buffer, in order.
@@ -382,6 +385,12 @@ fn next_line(buf: &[u8], from: usize) -> Line {
     }
 }
 
+/// At most this many parameters (and separators) of a url-encoded body are
+/// modelled; the rest of the body stays plain bytes. Bodies are parsed
+/// eagerly on untrusted traffic of any size, and each parameter costs about
+/// 60 times the two bytes it can be written in.
+pub const MAX_BODY_PARAMS: usize = 65_536;
+
 /// Splits `span` on `sep` into `name[=value]` pairs plus the separator spans.
 /// With `trim_ws`, whitespace (and CR/LF left by obsolete line folding)
 /// around pieces, names and values is excluded (cookie syntax); otherwise everything is kept raw (query/form syntax).
@@ -391,6 +400,26 @@ pub(crate) fn parse_params(
     sep: u8,
     trim_ws: bool,
 ) -> (Vec<Param>, Vec<Span>) {
+    let (params, seps, _) = parse_params_max(buf, span, sep, trim_ws, usize::MAX);
+    (params, seps)
+}
+
+/// The parameters of a url-encoded body, at most [`MAX_BODY_PARAMS`]; true
+/// if there were more.
+pub(crate) fn parse_form(buf: &[u8], body: Span) -> (Vec<Param>, Vec<Span>, bool) {
+    let body = trim_line_breaks(buf, body);
+    parse_params_max(buf, body, b'&', false, MAX_BODY_PARAMS)
+}
+
+/// [`parse_params`], stopping after `max` pieces (empty ones count: each
+/// has a separator); the last value says whether it stopped early.
+fn parse_params_max(
+    buf: &[u8],
+    span: Span,
+    sep: u8,
+    trim_ws: bool,
+    max: usize,
+) -> (Vec<Param>, Vec<Span>, bool) {
     let mut params = Vec::new();
     let mut seps = Vec::new();
     let mut i = span.start;
@@ -426,13 +455,16 @@ pub(crate) fn parse_params(
             params.push(param);
         }
         if end < span.end {
+            if seps.len() + 1 >= max {
+                return (params, seps, true);
+            }
             seps.push(Span::new(end, end + 1));
             i = end + 1;
         } else {
             break;
         }
     }
-    (params, seps)
+    (params, seps, false)
 }
 
 /// One `name[=value]` parameter of a structured header value such as
@@ -837,9 +869,12 @@ pub fn parse(buf: &[u8], kind: MessageKind) -> ParsedMessage {
 
     let body_param_format = body_param_format(buf, &headers);
     let mut multipart = None;
+    let mut body_params_truncated = false;
     let (body_params, body_param_separators) = match body_param_format {
         Some(BodyParamFormat::UrlEncoded) => {
-            parse_params(buf, trim_line_breaks(buf, body), b'&', false)
+            let (params, seps, truncated) = parse_form(buf, body);
+            body_params_truncated = truncated;
+            (params, seps)
         }
         Some(BodyParamFormat::Multipart {
             boundary: Some(raw),
@@ -875,6 +910,7 @@ pub fn parse(buf: &[u8], kind: MessageKind) -> ParsedMessage {
         multipart,
         body_params,
         body_param_separators,
+        body_params_truncated,
         line_ending_style,
         regions: Vec::new(),
         tokens: Vec::new(),

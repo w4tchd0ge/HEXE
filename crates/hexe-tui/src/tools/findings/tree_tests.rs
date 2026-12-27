@@ -4,6 +4,7 @@
 //! text, the dispatcher reading the lens from its tree, and the layout map
 //! the renderer fills.
 
+use super::super::actions::PlaceVerb;
 use super::*;
 use crate::hit::HitTarget;
 use crate::tree::{snapshot, Tree, TreeBuilder};
@@ -72,10 +73,14 @@ fn invariants(b: &super::super::tree::FindingsTree, t: &Tree) {
                             Action::Search
                                 | Action::MessageView { .. }
                                 | Action::Findings(
-                                    FindingsCmd::SortBy(_)
-                                        | FindingsCmd::FilterSeverity(_)
-                                        | FindingsCmd::FilterStatus(_)
-                                        | FindingsCmd::ClearFilters
+                                    FindingsCmd::ClearFilters
+                                        | FindingsCmd::Details
+                                        | FindingsCmd::Places
+                                        | FindingsCmd::ShowRejected
+                                        | FindingsCmd::Place {
+                                            verb: PlaceVerb::Select | PlaceVerb::Whole,
+                                            ..
+                                        }
                                         | FindingsCmd::Open(_)
                                         | FindingsCmd::ListDuplicates
                                         | FindingsCmd::ViewNext
@@ -117,7 +122,7 @@ fn tree_list() {
         panic!("no rows")
     };
     let row = node_at(&t, &format!("root/findings/list/rows/finding:{}", first.id));
-    assert_eq!(row.role, Role::Row);
+    assert_eq!(row.role, Role::ListItem);
     assert_eq!(row.value.as_ref().map(|v| &v.origin), Some(&Origin::Target));
     let rows = node_at(&t, "root/findings/list/rows");
     assert!(rows.state.contains(NodeState::FOCUSED));
@@ -130,11 +135,11 @@ fn the_evidence_viewers_verbs_are_handled() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Evidence(0));
     act(&mut f, &fake, Action::Confirm);
     serve(&mut f, &fake, &mut w);
-    f.panes.set_focus(VIEWER);
+    f.focus(VIEWER);
     crate::ui::roles::message::tests::verbs_are_handled(&mut f);
 }
 
@@ -168,7 +173,7 @@ fn tree_field_editing() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Title);
     act(&mut f, &fake, Action::Confirm);
     assert!(matches!(f.input, Some(Input::Field(Row::Title, _))));
@@ -181,7 +186,7 @@ fn tree_cvss_open() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Cvss);
     act(&mut f, &fake, Action::Confirm);
     assert!(f.cvss_open);
@@ -299,34 +304,4 @@ fn every_click_region_is_a_node() {
         let placed = hits.layout().len();
         assert!(placed > 10, "{name}: {placed} nodes placed");
     }
-}
-
-/// A click on a column header still sorts, through its node.
-#[test]
-fn a_header_click_sorts_through_its_node() {
-    let mut app = App::with_state(state_with(sample_loaded()), 160, 45);
-    let id = super::super::tree::Ids::header(FindingColumn::Title);
-    let Some((rect, _, _)) = app
-        .hits()
-        .layout()
-        .iter()
-        .find(|(_, n, _)| *n == id)
-        .copied()
-    else {
-        panic!("header not placed")
-    };
-    assert_eq!(
-        app.hits().hit(rect.x, rect.y),
-        Some(&HitTarget::Button(Box::new(Action::Findings(
-            FindingsCmd::SortBy(FindingColumn::Title)
-        ))))
-    );
-    app.click(rect.x, rect.y);
-    let f = app
-        .state
-        .tools
-        .get(ToolId::Findings.index())
-        .and_then(|t| t.as_any())
-        .and_then(|a| a.downcast_ref::<Findings>());
-    assert_eq!(f.map(|f| f.sort), Some(FindingColumn::Title));
 }

@@ -141,6 +141,12 @@ pub fn render(
     // focus and swallow clicks meant for the panes. The Apprentice window
     // dims nothing either: the user is still reading the panes (AP2, §3.1);
     // an overlay opened from it stacks above it and dims nothing further.
+    // The enlarged text field stands over the prompt or form it is from.
+    if let Overlay::Field(ed) = overlay {
+        if let Some(under) = &ed.beneath {
+            render(state, under, area, frame, hits);
+        }
+    }
     let beneath = state.apprentice.beneath.as_ref();
     // The box itself is placed below the top bar's panel (when the frame
     // has one: the startup prompt draws none).
@@ -153,7 +159,10 @@ pub fn render(
     }
     // A quick menu (Q1) leaves the status line live: it names the menu and
     // its keys there, and `Esc close` is clickable.
-    let quick = matches!(overlay, Overlay::Quick(_) | Overlay::GoToId(_));
+    let quick = matches!(
+        overlay,
+        Overlay::Quick(_) | Overlay::GoToId(_) | Overlay::Messages(_)
+    );
     let under = if quick {
         Rect {
             height: area.height.saturating_sub(1),
@@ -165,7 +174,11 @@ pub fn render(
     // "Your colours" does not dim either: the screen behind is its preview.
     if !matches!(
         overlay,
-        Overlay::Menu(_) | Overlay::Apprentice(_) | Overlay::Colours(_) | Overlay::Findings(_)
+        Overlay::Menu(_)
+            | Overlay::Apprentice(_)
+            | Overlay::Colours(_)
+            | Overlay::Findings(_)
+            | Overlay::Messages(_)
     ) && beneath.is_none()
     {
         // Audit D5: a picture's half blocks are dimmed in both halves
@@ -211,6 +224,7 @@ pub fn render(
         Overlay::Walkthrough(w) => super::onboarding::render(state, w, boxed, frame, hits),
         Overlay::Terminal(t) => super::onboarding::terminal::render(state, t, boxed, frame, hits),
         Overlay::Colours(c) => super::onboarding::colours::render(state, c, boxed, frame, hits),
+        Overlay::Setup(c) => super::setup::render(state, c, boxed, frame, hits),
         Overlay::Apprentice(win) => crate::apprentice::render(state, win, boxed, frame, hits),
         Overlay::Quick(q) => super::quick_menu::render(state, q, boxed, frame, hits),
         Overlay::GoToId(p) => super::quick_menu::render_go_to_id(state, p, boxed, frame, hits),
@@ -220,7 +234,9 @@ pub fn render(
         Overlay::ScanParams(f) => super::scan_params::render(state, f, boxed, frame, hits),
         Overlay::PortInUse(p) => super::port_prompt::render(state, p, boxed, frame, hits),
         Overlay::Findings(m) => super::findings_menu::render(state, m, boxed, frame, hits),
+        Overlay::Messages(p) => super::messages::render(state, p, boxed, frame, hits),
         Overlay::Consent(d) => super::consent::render(state, d, boxed, frame, hits),
+        Overlay::Field(ed) => super::field_editor::render(state, ed, boxed, frame, hits),
     }
 }
 
@@ -505,6 +521,10 @@ fn command_label(label: &str, room: u16) -> String {
 
 /// What a review dialog says when it cannot be shown in full.
 pub const TOO_SMALL_TO_REVIEW: &str = "Terminal too small to review this command";
+
+/// The key line of a scrolling [`Dialog::read_all`] dialog while rows were
+/// not shown yet.
+const MORE_TO_READ: &str = "↓ PgDn: read to the end to say yes · Esc says no";
 
 /// Whether `d` is drawn in full in `area`: every paragraph (the command,
 /// the scope line) uncut, the command block uncut, the key line and the
@@ -935,9 +955,17 @@ fn render_review_scroll(
     }
     // The key line (names Esc / S / Space) above the buttons.
     let keys_y = inner.y + inner.height.saturating_sub(2);
+    let unread = d.unread(max, viewport.saturating_sub(1).max(1));
+    let keys = if unread {
+        Line::styled(
+            ellipsize(MORE_TO_READ, inner.width),
+            Style::default().fg(theme.warn),
+        )
+    } else {
+        Line::styled(ellipsize(&d.keys, inner.width), theme.muted())
+    };
     frame.render_widget(
-        Paragraph::new(Line::styled(ellipsize(&d.keys, inner.width), theme.muted()))
-            .alignment(Alignment::Center),
+        Paragraph::new(keys).alignment(Alignment::Center),
         Rect::new(inner.x, keys_y, inner.width, 1),
     );
     draw_buttons(state, d, inner, frame, hits);
@@ -1092,6 +1120,18 @@ fn render_dialog(state: &AppState, d: &Dialog, area: Rect, frame: &mut Frame, hi
     }
     let body: Vec<String> = if d.paragraphs {
         Vec::new()
+    } else if d.wrap {
+        let whole = dialog_w.saturating_sub(2);
+        d.message
+            .iter()
+            .flat_map(|m| {
+                if width(m) <= whole {
+                    vec![m.clone()]
+                } else {
+                    word_wrap(m, text_w)
+                }
+            })
+            .collect()
     } else {
         d.message.clone()
     };

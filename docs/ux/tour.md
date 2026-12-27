@@ -101,6 +101,15 @@ One question, three answers:
 
 ### 3.2 Order at first start (brief Open 4, plus the terminal step)
 
+> **[FIRSTRUN, 2026-12-22] Since 0.4.2 step 2 is "Your setup"**
+> (`first-run.md`): one card that stands in for *Your terminal* and *Your
+> colours* (both are rows of it) and adds eye candy and the scanner's
+> switches. It comes before the tutorial question for the reason step 2
+> below gives: the terminal it shows decides which chords the tutorial can
+> show. `Enter` or `Esc` there, then the question (step 3). The example
+> project ignores `[scanner] active_checks`, so chapter 6 (Scan) works
+> whatever the card said.
+
 1. **The statement about authorized use** (walkthrough step 1, as today,
    `onboarding.md` §1). Acknowledging it writes `walkthrough_seen = true`.
 2. **Your terminal** (Q9, `onboarding.md` §6): HEXE shows the environment it
@@ -235,7 +244,9 @@ script had three in a row, the steps are merged (§8, chapter 1 and 7).
   step of a chapter and wherever the corner has room, `leads found 1 of 3`
   replaces the count (storyboard C/D draw it in the frame's top edge).
 - The callout holds: chapter and step count, **at most two lines of words**, the
-  live key and the mouse way, `[ Show me ]`, `[ Back ]`, `[ Skip ]`. A Do step
+  live key and the mouse way, `[ Show me ]`, `[ Back ]`, `[ Skip ]`. A Look and
+  a chapter's closing line have nothing to show, so they have `[ Next ]` in the
+  place of `[ Show me ]` (P-DE-1, 2026-12-22). A Do step
   lists its parts with `✓` done and `○` open (storyboard B). `[ Skip ]` leaves
   the chapter (the next chapter's first step is offered; `{nav.cancel}` leaves the
   tutorial). The box is not a focus target: the one focus cue does not move.
@@ -246,7 +257,7 @@ script had three in a row, the steps are merged (§8, chapter 1 and 7).
   for the whole tutorial (left segment `Tutorial`, right the step's key hint or
   `Esc leave`). The text is shown only while the engine's loopback-only policy
   is on, never on the strength of a flag alone.
-- **Size.** Width `min(W − 4, 64)`, height 4 to 8 rows; under 70 columns the
+- **Size.** Width `min(W − 4, 64)`, height 5 to 10 rows; under 70 columns the
   step's `short` words are used (two lines of at most 56 cells). **At 16 rows or
   fewer** (60×16 included: the brief says "under 16" and §11 says 60×16 uses
   the strip, so 16 counts) the callout becomes a **three-row strip** directly
@@ -265,6 +276,10 @@ script had three in a row, the steps are merged (§8, chapter 1 and 7).
   (`{apprentice.halt}`).
 - **Any other action is not run.** The callout adds one line: `Not yet ·
   {nav.confirm} opens the request` (the step's own key, not the pressed one).
+  Where that key is another one once the place was left (the points hidden),
+  the line names the button that brings it back: `Not yet · the Take me back
+  button shows the points again` (the step's `nudge_lost`, QA-TUT-1; without
+  the button's brackets: a fresh reader clicked on the words).
   No error, no beep, no toast. The gate sits at the one `Action` choke point
   (arch. rule 3), before the tool; a mouse click on a dimmed region is an
   `Action` like any other and is gated the same way (so nothing can be sent or
@@ -286,9 +301,36 @@ script had three in a row, the steps are merged (§8, chapter 1 and 7).
   The box's tail never lands in its title or count (`Gettin▲ around`).
   Test: `the_callout_never_covers_the_navigation_menu_or_its_lit_row`
   (80×24, 80×20, 80×18, 120×18, 100×30, 160×45).
+- **A step that lights a row of a list** works however long the list is
+  (2026-12-26: the Scan step's 22 checks filled 80×24 and the callout fell on
+  the row to choose; more checks come every week). While a step is on, an open
+  context menu leaves the callout its rows above the bottom line: the strip's
+  three, or the tallest box's ten when the step lights one of its rows. The
+  number is fixed, so a line the callout adds later moves no row. The page
+  opens around the lit row and then moves as in every menu (`interaction.md`
+  §8 rule 11): a key moves it only when the highlight leaves it, a hover or a
+  press never, so no row moves under the pointer. The other rows are behind
+  `▴ n above` and `▾ n more`. The list of checks opens with the highlight on
+  the lit row, also when it was closed and opened again, and a refused row
+  brings it back there: `{nav.confirm}` alone does the step and the words need
+  not say where the row is. That list opens at the step's own point (the `point`
+  of its `restore`, else of its chapter's), so in the first two steps of the
+  Scan chapter always at `q`, whatever point `Tab`, a hover or a click made hot:
+  the check the step names is not in every point's list, and at `sort` it finds
+  nothing. A request without that point is another one: the step goes back to
+  its own instead, and no list opens there (QA-TUT-1). `Not that one …` is
+  about the open list and goes when it closes.
+  Without the tutorial a menu keeps the whole height (MENU-04). Tests:
+  `the_scan_list_shows_its_lit_row_at_every_size_and_length` (18, 22 and 40
+  checks at 60×16, 80×18, 80×20, 80×24, 100×30, 120×40, 160×45),
+  `one_enter_runs_the_named_check_after_a_refused_key_and_click`,
+  `a_click_runs_the_named_check_where_the_arrow_keys_moved_the_page`,
+  `the_scan_steps_list_opens_at_q_whatever_point_is_hot` and
+  `closing_the_list_ends_the_line_about_the_refused_check` (the real checks).
 - An overlay the step asked for (help, the navigation menu, the palette, the
   Space menu) works normally; one it did not ask for (a dialog, the Apprentice
-  window, the project picker) pauses the tutorial (§5.6).
+  window and its own `about` menu, the project picker) pauses the tutorial
+  (§5.6).
 
 ### 5.4 Chapters end with one line
 
@@ -307,12 +349,29 @@ for the two-in-a-row rule. In the script below it is the line `Learned`.
 2. **`[ Show me ]` does the step and says what it did** (`Opened #11 · that is
    what Enter does`). The step counts as done. It runs the step's `show_me`
    actions as the user's own click; a `show_me` that casts sends only to the
-   demo shop and still passes the scope gate (§2 rule 2).
+   demo shop and still passes the scope gate (§2 rule 2). It first closes what
+   was opened over the step's place (the help, a menu opened half way), and
+   goes back where the user has wandered off, as `[ Take me back ]` does. When
+   its moves cannot do the step (the shop is gone), the tutorial goes on after
+   its grace, says `That did not work here, going on`, and the chapter's lead
+   is not counted. What it opens and
+   closes again (the Space menu, the palette, raw and back to brief) stays on
+   screen for 2.5 s (`hold` in the step's `show_me`); a user who closes it first
+   goes on at once. A test fails for a step whose `[ Show me ]` changes nothing
+   on screen (P-DE-1).
 3. If the user has wandered off (the anchor is gone or the state the step starts
    from does not hold), the callout offers **`[ Take me back ]`**, which restores
    the state the step starts from: lens, view, selection, filter and the open
    item (navigation state only; an edit the user made stays, because Do checks
-   read content, not history).
+   read content, not history). **Every step has its way back** (`restore`; a
+   chapter's first leaves it to its chapter): from anywhere, over any filter of
+   the list it works in, to the state it starts from; then its `setup` runs. No
+   mode is on then and no menu is open but the step's own, and the moves of the
+   way are not judged as the step's. A Recast tab the user closed is not made
+   again: `[ Back ]` goes to the step that makes one. Tests, over every step left
+   in the middle with both lists narrowed to other rows and another tool shown:
+   `every_place_comes_back_80x24` / `_160x45` (`[ Continue ]`) and
+   `every_step_is_shown_from_another_place` (`[ Show me ]`).
 4. **Three keys in a row that do nothing** (gated, unbound or no-op) light the help
    hint (`{app.help}`) in the bottom line (the hint gets the `▶ ◀` form) with the callout line
    `{app.help} lists the keys for this place`. The same counter drives a live tip outside
@@ -326,17 +385,27 @@ for the two-in-a-row rule. In the script below it is the line `Learned`.
   dialog or mode first; Press step 6 of chapter 1 asks for exactly that). A step
   whose words ask for `{nav.cancel}` (`Esc goes back…`) takes the first `Esc`
   that changed nothing as its own (QA-2011: beside the exchange column there may
-  be nothing left to go back from); the next one leaves.
+  be nothing left to go back from); the next one leaves. Leaving, skipping a
+  chapter or opening the tutorial map ends the mode it turned on and closes
+  what a step may ask for, a menu, the palette or the help
+  (`skip_and_leave_close_the_list_of_checks`,
+  `skip_closes_the_palette_and_the_help`), except one over the Apprentice
+  window, which waits beneath it.
 - The tutorial remembers the chapter. `tutorial.start` after leaving opens the
   **tutorial map** (storyboard C): `[ Continue ]` (the current step in the same
-  session; the unfinished chapter's first step after a restart, because the
+  session, its place brought back as `[ Take me back ]` does; the unfinished
+  chapter's first step after a restart, because the
   example project is temporary and what the user did in it is gone), `[ Start
   over ]` and each chapter open for a replay (`{nav.confirm}` or a click starts it at its
-  step 1, using that step's `restore`). A first start with no progress goes
+  step 1, using the chapter's `restore`). A first start with no progress goes
   straight to chapter 1.
 - **Another overlay pauses it** (a dialog the step did not ask for, the
   Apprentice window, the project picker, the quit dialog): the callout hides;
-  it returns when the overlay closes.
+  it returns when the overlay closes. The Apprentice window's own menu (its
+  `about` line) pauses it as the window does, so its rows run. A pane's menu
+  opened over the window (QA-2173) does not: the step judges its rows as it does
+  without the window
+  (`the_apprentice_windows_own_menu_pauses_and_a_panes_menu_does_not`).
 - **A resize keeps the step.** The anchor comes from the hit map, so it moves
   with the layout and across width levels (100, 150): the anchor list is
   re-resolved on the next frame, the callout re-places (above, below, strip).
@@ -557,19 +626,18 @@ The mode menu route (`{shell.mode_menu}` then `i`) is on the last card.
 | # | Kind | Lit | Words | → |
 |---|---|---|---|---|
 | 1 | Press | `point(param.value q)` | `{insertion.open}` lists what HEXE can try at this point. | `insertion.open` then `view is menu` (QA-2302: the chapter's start state stops at the points; the list opens by the user's key, so no card asks to run a check that is not on screen) |
-| 1b | Press | `button(insertion.scan: reflected-probe)` | Run the reflected input check: `{nav.confirm}` on the lit row. HEXE checks scope before it sends. | `insertion.scan` then `scan started is reflected-input`; `scan_checks` names that one check: **any other check is refused before it is sent** (QA-2303, the menu stays open, `Not that one, it is another check: the row ending in Reflected input, then Enter.`). CQ-16: three rows contain "Reflected input"; the step lights and takes only the plain check (`button(insertion.scan reflected input$)`, a label ending in `$` matches the row that ends there), which reports the one issue step 4 speaks of; `reflection-context` reports six in the shop and is refused like any other |
+| 1b | Press | `button(insertion.scan: reflected-probe)` | Run the Reflected input check: `{nav.confirm}`, or click the lit row. HEXE checks scope first. | `insertion.scan` then `scan started is reflected-input`; `scan_checks` names that one check: **any other check is refused before it is sent** (QA-2303, the menu stays open with the highlight back on the lit row, `Not that one, it is another check. Run the lit row.`). CQ-16: three rows contain "Reflected input"; the step lights and takes only the plain check (`button(insertion.scan reflected input$)`, a label ending in `$` matches the row that ends there), which reports the one issue step 4 speaks of; `reflection-context` reports six in the shop and is refused like any other |
 | 2 | Look | `region(scan activity)` | It runs here while you keep working. *(variant once done: It ran here while you kept working.)* | `tutorial.next`, or `task state is done` |
 | 3 | Press | `region(scan activity)` | The scan is a task. Open it. | `bench.open.*` / `nav.confirm` then `view is jobs › scans` |
-| 4 | Press | `row(issue)` | One issue. Open it. | `scanner.open` (the issue opens) |
+| 4 | Press | `row(issue)` | One issue. Open it. | `scanner.open` then `issue source is active` (the issue opens). The step's `setup` selects the newest scan: an older one may be the selected one, and may have found nothing (QA-TUT-1) |
 | 5 | Look | `region(evidence highlight)` | The highlight is the evidence: our marker came back exactly as sent. Third lead. | `tutorial.next` · leads 3 of 3 |
 | 6 | Do | `hint(app.palette)` | Write this one down too, then go to Findings. *(variant when step 8 of chapter 4 was done: Both are there with their evidence.)* | `finding count is +1` and `view is findings` |
 | 7 | Look | `button(scanner.rerun)` | A scan can run again from its task, with other settings if you like. | `tutorial.next` |
 
 Learned · the reflected input check · the scan on the bench · evidence · `{scanner.rerun}` rerun.
 
-*(Steps 1 and 5 were reworded in the Q6 UX review: "HEXE checks scope" and
-"unescaped" said how, not what the user sees. `chapters.toml` still has the
-old words until the Q7 merge, which owns chapter 6's data.)*
+*(Step 5 was reworded in the Q6 UX review: "unescaped" said how, not what the
+user sees. `chapters.toml` still has the old words.)*
 
 **"The scan on the bench" is true at every width** because a scan task shows
 where scans are shown today. From 150 columns the bench row in the rail (`L10`);
@@ -859,13 +927,13 @@ held that way runs the next time its lens is opened.
 | Map | the first host exists | the tree: host, service, path · the card and `{nav.confirm}` · `{target.rule.toggle}`-style scope actions are look-only · what `unseen` means |
 | Map, the card's Facts [EG5] | a later visit to the Map than the Map tour's (`map-facts`, covered by the Map chapter) | a card's Facts: when HEXE saw a row, which tools reported it, which scope rule covers it · `{nav.confirm}` opens the card |
 | Findings | the first finding exists | the list · the evidence · export |
-| Signals | first visit | what a payload is · copy one · where hits show |
+| Signals | first visit | what a payload is · copy one · a hit shows the request that carried it |
 | Jobs | first visit | run a tool on a target (look only) · HEXE shows the command first · output stays here, scans are listed under Jobs › scans |
 | Bench | the second item is pinned | what lands here · groups · casting a group (look only) |
 | Ritual | first visit with a request | mark a position · choose payloads · start is always your decision (look) · the progress bar fills as it runs and the status chips pick out odd answers |
 | Recast | first visit, if chapter 4 was skipped | **Cast sends only when you press it (look)** · the attempts beside it · `{recast.tab_new}` new item |
 | Transmuter | first visit | paste or send a value · smart decode · build a chain |
-| Transmuter, recipe view [TX-T8] | the first time the recipe view is shown (`transmuter-recipe`) | a recipe is steps that bake on every change · `{transmuter.recipe.add_op}` adds, `{transmuter.recipe.preview_step}` shows one step · `{transmuter.recipe.save}` keeps it, `{transmuter.recipe.on_selection}` runs it on a selection (`transmuter-recipe.md`, Tutorial checklist) |
+| Transmuter, recipe view [TX-T8] | the first time the recipe view is shown (`transmuter-recipe`) | a recipe is steps that bake on every change · `{transmuter.recipe.add_op}` adds one · drag a step to move it, or out of the recipe to remove it (`transmuter-recipe.md`, Tutorial checklist) |
 | Apprentice | the first time its lens or window opens (owned by `apprentice.md`) | the tier · what it may and may not do · cards and the inbox |
 | Recast, a withheld variable (owned by `variables.md`, P0.2) | Recast shows an attempt that left a `{{name}}` as typed | the note on the request says why (lit) · `{vars.show}` or a click on the note lists the variables that apply |
 | Target, the typed Edit command (playtest G2, owned by `map.md` §26) | the first time the dialog is open | the Command line is what runs · group headers fold · Raw arguments. **The one modal a card shows over** (`ToolView::modal_hosts_cards`): every other modal still hides tours and tips |
@@ -1086,7 +1154,7 @@ the callout text carry the lit area; nothing depends on colour.
   kind, anchors (a list), optional second lit thing, words, `short` words, `plain`
   words, an optional state variant of the words, the completing `Action` or check
   (§6.2), what else is allowed, its `restore` (the navigation `[ Take me back ]`
-  runs) and `show_me` (what `[ Show me ]` does), and the names it introduces.
+  runs) and `show_me` (what `[ Show me ]` does; none for a Look), and the names it introduces.
   Checks are a fixed set (§6.2), never free code. **An item that builds a feature
   adds its steps** (this is the tutorial-checklist gate, `CLAUDE.md`).
 - **The tutorial is a test.** A headless run (`crates/hexe-tui/src/tutorial/headless_tests.rs`)
@@ -1229,6 +1297,11 @@ lists a step whose anchor is missing (§18).
   unix there is no restart: `This needs a restart · start hexe with
   --example`. A missing loopback is caught before the restart (`The example
   project cannot start · <reason>`).
+- **Two of them (DEMO2).** *Open example project* and `--example` open the full
+  engagement (hosts, shares, scans, findings; `docs/design/tour-demo.md` §15);
+  the tutorial keeps the small project of twenty requests that its steps name.
+  Each offers to restart into the other, and the way back stays the user's own
+  project.
 - **Leaving.** `example.close` (*Close example project*, same places) asks
   and restarts into the way back; **quitting the example project does the
   same** (approved note §1), and `hexe --example` with no way back simply
@@ -1277,7 +1350,9 @@ lists a step whose anchor is missing (§18).
   check list from any state (the same for its step 1's `[ Take me back ]` and
   `[ Show me ]`); a closing line closes a menu the last step opened, so its
   `Enter` is the tutorial's. New script `wait` (the rest runs after a frame
-  with the shown request loaded, at most the `[ Show me ]` grace); `point`
+  with the shown request loaded, at most the `[ Show me ]` grace, or up to 10 s
+  more while the moves up to the next `wait` have no row for a `select` or no
+  request to show the points of); `point`
   reveals the points first. Chapter 1 step 6 completes on `view is no
   overlay` (a click outside the help closes it). Layout changes are not
   written while the tutorial runs or the example project is open. A headless
@@ -1396,7 +1471,8 @@ lists a step whose anchor is missing (§18).
   severity-sorted, so the cursor starts on another check and "the lit row"
   did not read as Reflected input; the step now says `move to Reflected
   input, then Enter` (words, short form, long form, nudge and the
-  wrong-check line).
+  wrong-check line). Since 2026-12-26 the highlight starts on that row
+  (§5.3), so the words say `the lit row` again and still name the check.
 - **Click targets stay in sight** (QA-2406): the step playthrough also
   fails when the callout covers a control the step's words say to click
   (`click clear`, `click raw`) while a clickable copy of it is drawn
@@ -1406,8 +1482,7 @@ lists a step whose anchor is missing (§18).
 - **The Scan step takes one check** (CQ-16): three rows contain "Reflected
   input"; the step lights and takes only the row that ends in those words
   (`reflected-input`, one issue), so step 4's `One issue. Open it.` is true
-  and the callout has no other issue rows to sit on. The words say `the row
-  that ends in Reflected input`.
+  and the callout has no other issue rows to sit on.
 - **The dialogs say what confirming does** (CQ-15): `Start the tutorial?`
   says only that the open project `is closed and comes back after` (a
   temporary one is not deleted by this restart). Quitting the example

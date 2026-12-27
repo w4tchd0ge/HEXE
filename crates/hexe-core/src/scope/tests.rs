@@ -312,6 +312,38 @@ fn connect_status_is_https_and_port_aware() {
     assert_eq!(s.connect_status("[::1", 443), ScopeStatus::OutOfScope);
 }
 
+/// SR8.a: one service is covered whatever the scope says about the host's
+/// other ports and protocols or about a path; a rule that takes out the
+/// whole service does count.
+#[test]
+fn a_service_is_covered_apart_from_rules_about_others() {
+    let t = |scheme, port| Target::new(scheme, "app.example", port);
+    let s = Scope::new()
+        .include(rule("app.example"))
+        .exclude(rule("app.example").with_ports("8443").unwrap())
+        .exclude(rule("*").with_protocol(Protocol::Http))
+        .exclude(rule("app.example").with_path("/private").unwrap());
+    // The tools' reading of the host as a whole is stricter.
+    assert!(!s.host_in_scope("app.example"));
+    assert!(s.service_in_scope(&t(Scheme::Https, 443)));
+    assert!(s.service_in_scope(&t(Scheme::Https, 9443)));
+    assert!(!s.service_in_scope(&t(Scheme::Https, 8443)));
+    assert!(!s.service_in_scope(&t(Scheme::Http, 80)));
+    let other = Target::new(Scheme::Https, "other.example", 443);
+    assert!(!s.service_in_scope(&other));
+    // `*:443` puts no host in tool scope, but it covers the service.
+    let any = Scope::new().include(rule("*").with_ports("443").unwrap());
+    assert!(!any.host_in_scope("app.example"));
+    assert!(any.service_in_scope(&t(Scheme::Https, 443)));
+    assert!(!any.service_in_scope(&t(Scheme::Https, 8443)));
+    // A host that cannot be read is not covered; a rule that is off covers
+    // nothing.
+    let bad = Target::new(Scheme::Https, "a b", 443);
+    assert!(!any.service_in_scope(&bad));
+    let off = Scope::new().include(rule("app.example").enabled(false));
+    assert!(!off.service_in_scope(&t(Scheme::Https, 443)));
+}
+
 // ---- tool targets / CIDR ranges -------------------------------------------------
 
 #[test]

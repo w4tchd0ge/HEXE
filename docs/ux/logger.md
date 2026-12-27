@@ -144,6 +144,10 @@ Quick toggles without a chip of their own (hide static, params, scope,
 MIME) are the shared history palette actions and work here too. The help
 overlay over the Logger lists the terms (`Logger filter terms`).
 
+**From 100 columns (TRAFFIC-A)** the source and status chips stand on Traffic's
+page on the left bar (`From`, `Status`, `Marks`, `Hide`, `Hosts` with counts;
+`proxy-history.md` §19); `clear`, `pause` and `clear…` stay on this line.
+
 ## 5. Pause and Clear (decision 6)
 
 Both change what the **Logger** shows, never what the project keeps:
@@ -219,8 +223,8 @@ decoded / hex (no Render). Pinned by the chain-and-resolve test in
 2. Persist Pause/Clear in the project (`logger.json`)? **Decided in §10
    (Q3)**: yes for Clear and finished pauses, no for an active pause.
 3. A logger may also list app events ("event log"); the spec line
-   "unified event/traffic log" may want the Dashboard's event log merged
-   in. Not built.
+   "unified event/traffic log" may want the app's messages merged in. Not
+   built: errors and warnings are in the Messages panel (`no-dashboard.md`).
 
 ## 10. Review at `fe77b1a`: UX CHANGES REQUESTED [G3]
 

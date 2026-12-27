@@ -4,16 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Jobs ▾ tools  scans                                                      1 job 
-━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-   Status        #▼  Action           Target            UTC      Duration Exit  
- ▸ ! done        #3  nmap             192.0.2.10        22:16:22 1m 03s   0     
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-─ Results ──────────────────────────────────────────────────────────────────────
+━ ▸ Results · nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ‹ Jobs ━
   Output   Results   #3 nmap · done · 0 lines · 192.0.2.10                      
  $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10                               
  Not imported · this is nmap's normal output · import the .xml (-oX/-oA) or the 
@@ -25,4 +16,13 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- 1/1 │ Intercept off   r again · Enter output · n run · ^P palette · Space menu
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 1/1 │ Intercept off       Esc jobs · r again · n run · ^P palette · Space menu

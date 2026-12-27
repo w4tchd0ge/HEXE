@@ -124,6 +124,15 @@ async fn wait_registry(rig: &RealEngine) {
     }
 }
 
+/// Waits until the number of watched scan-owned canaries is as wanted.
+async fn wait_owned(rig: &RealEngine, what: &str, want: impl Fn(usize) -> bool) {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !want(rig.engine.handle().canary().scan_owned_count()) {
+        assert!(tokio::time::Instant::now() < deadline, "{what}");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
 /// A quick scan at `param.value q` against the origin, returning its final
 /// task snapshot (the plant run ends inconclusive, leaving a watch).
 async fn plant(rig: &mut RealEngine, port: u16) -> ScanTask {
@@ -241,8 +250,7 @@ async fn clear_finished_drops_the_watch() {
 
     // Clear finished prunes the tracer watch (scanner.rs `prune`).
     rig.engine.handle().scan_tasks_clear_finished();
-    // Let the prune run.
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    wait_owned(&rig, "the watch is still there", |n| n == 0).await;
 
     fetch_feed(proxy, port).await;
 
@@ -275,11 +283,11 @@ async fn restart_rebuilds_the_watch() {
     let mut rig = rig.restart().await;
     wait_registry(&rig).await;
     // The restart re-emits the listener-running notice; capture it before the
-    // fetch (and before the rebuild delay).
+    // fetch.
     let proxy = rig.proxy_addr().await;
     scope_port(&rig, port);
-    // Give the open-time rebuild (spawned after the task book loads) a moment.
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    // The open-time rebuild is spawned after the task book loads.
+    wait_owned(&rig, "the watch was not rebuilt", |n| n > 0).await;
 
     fetch_feed(proxy, port).await;
 

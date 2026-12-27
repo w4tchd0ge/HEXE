@@ -3,14 +3,17 @@
 //! or a query parameter named like a password, key, token or session with a
 //! value — in the request line or in a `Referer`. URLs end up in logs,
 //! histories and Referer headers. A parameter named just `token` may be a
-//! CSRF token on a GET form, so it is reported tentative.
+//! CSRF token on a GET form, so it is reported tentative. A secret-looking
+//! value in the `Referer` of a request to another host is reported once, by
+//! `referer-leakage`. A `Referer` that names a page out of scope is not read:
+//! that URL is another site's (SCANNER-1).
 
 use crate::findings::Severity;
 use crate::http::Span;
 use crate::plugin::{FindingSide, PassiveHit, PassiveInput};
 
 use super::super::util;
-use super::Native;
+use super::{referer_leakage, Native};
 
 /// The check.
 pub(super) fn check() -> Native {
@@ -18,7 +21,7 @@ pub(super) fn check() -> Native {
 }
 
 /// Parameter names that carry a credential (compared decoded, lower case).
-const NAMES: &[&str] = &[
+pub(super) const NAMES: &[&str] = &[
     "password",
     "passwd",
     "pwd",
@@ -94,10 +97,18 @@ fn judge(input: &PassiveInput<'_>) -> Vec<PassiveHit> {
     for (name, span) in credential_pairs(&util::request_query(req), 0) {
         out.push(hit(&name, FindingSide::Request, span, "request URL"));
     }
+    // A secret the Referer carries to another host is `referer-leakage`'s.
+    let leaked = referer_leakage::leaks(input);
     for r in util::lines(req, "referer") {
+        if input.names_page_out_of_scope(r.value) {
+            continue;
+        }
         if let Some((q, off)) = util::query_of(r.value) {
             let base = r.value_span.start + off;
             for (name, span) in credential_pairs(&util::pairs(q), base) {
+                if leaked.iter().any(|l| l.name == name) {
+                    continue;
+                }
                 out.push(hit(&name, FindingSide::Request, span, "Referer URL"));
             }
         }

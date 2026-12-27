@@ -7,7 +7,9 @@ use std::path::Path;
 
 use proptest::prelude::*;
 
-use super::browse::{self, Account, Confirmed, Env, Grants, Needs, Refusal, Request, What};
+use super::browse::{
+    self, Account, Confirmed, Env, Grants, Login, Needs, Place, Refusal, Request, What,
+};
 use super::store::{self, Filter};
 use super::*;
 use crate::assets::{
@@ -404,6 +406,73 @@ async fn removing_the_service_takes_its_tree_and_undo_brings_it_back() {
     );
 }
 
+/// RT5: what is scanned and listed between a removal and its undo gets
+/// the removed rows' ids; the undo brings everything back beside it.
+#[tokio::test]
+async fn undo_survives_what_was_filed_after_the_removal() {
+    let (s, host, service) = seeded().await;
+    play(&s, &service).await;
+    let shape = |roots: Vec<Root>| -> Vec<(String, u64, u64, bool, usize)> {
+        let of = |r: Root| (r.name, r.changed, r.interesting, r.listed, r.access.len());
+        roots.into_iter().map(of).collect()
+    };
+    let before = shape(s.rtree_roots(None).await.unwrap());
+    let find = || s.rtree_flat(Filter::Find("e".into()), 2000);
+    let paths = |hits: Vec<Hit>| -> Vec<(String, Vec<String>, String)> {
+        let mut v: Vec<_> = hits
+            .into_iter()
+            .map(|h| (h.root_name, h.dir, h.node.name))
+            .collect();
+        v.sort();
+        v
+    };
+    let hits = paths(find().await.unwrap());
+    let gone = RemoveTarget::Host {
+        asset: Some(host.id),
+        names: vec![HOST.to_owned()],
+    };
+    s.remove(vec![gone], 0).await.unwrap();
+
+    let scan = b"# Nmap 7.94 scan initiated as: nmap -oG - 127.0.0.4\n\
+        Host: 127.0.0.4 ()\tStatus: Up\n\
+        Host: 127.0.0.4 ()\tPorts: 445/open/tcp//microsoft-ds///\n";
+    s.import_bytes("b.gnmap", scan.to_vec()).await.unwrap();
+    let other = s.services(None).await.unwrap().remove(0);
+    assert_eq!(
+        (other.host_id, other.id),
+        (host.id, service.id),
+        "ids reused"
+    );
+    let l = listing(
+        &[],
+        "a",
+        Outcome::Complete,
+        vec![entry("x", EntryKind::Dir, 1, 1)],
+    );
+    s.rtree_apply(other.id, RootKind::SmbShare, "IT".into(), l, None, 9)
+        .await
+        .unwrap()
+        .unwrap();
+
+    s.restore_removed().await.unwrap().unwrap();
+    let hosts = s.hosts().await.unwrap();
+    assert_eq!(hosts.len(), 2);
+    let back = hosts
+        .iter()
+        .find(|h| h.addresses.iter().any(|a| a.to_string() == HOST))
+        .unwrap();
+    let svc = s.services(Some(back.id)).await.unwrap().remove(0);
+    assert_eq!(shape(s.rtree_roots(Some(svc.id)).await.unwrap()), before);
+    let mine: Vec<Hit> = find()
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|h| h.service == svc.id)
+        .collect();
+    assert_eq!(paths(mine), hits);
+    assert_eq!(s.rtree_roots(Some(other.id)).await.unwrap()[0].name, "IT");
+}
+
 fn entry(name: &str, kind: EntryKind, size: u64, mtime: i64) -> Entry {
     Entry {
         name: name.to_owned(),
@@ -609,6 +678,136 @@ fn a_listing_touches_only_its_own_folder_and_a_retyped_entry_drops_its_children(
     assert_eq!(store::path(&c, deep).unwrap(), ["y", "deep", "er", "4"]);
 }
 
+/// RT4: only a complete listing may say that a name is of another kind
+/// now, and even then nothing is deleted: the folder, what was listed
+/// under it and its downloads come back when it does.
+#[test]
+fn a_changed_kind_deletes_nothing_and_needs_a_complete_listing() {
+    let c = conn();
+    let root = store::ensure_root(&c, ServiceId(1), RootKind::Ftp, "/", 1)
+        .unwrap()
+        .unwrap();
+    let put = |dir: &[&str], o, e, at| {
+        store::apply(&c, root, &listing(dir, "a", o, e), None, None, at).unwrap()
+    };
+    let folder = || vec![entry("Payroll", EntryKind::Dir, 0, 1)];
+    let forged = || vec![entry("Payroll", EntryKind::File, 1, 1)];
+    put(&[], Outcome::Complete, folder(), 1);
+    let inside = vec![entry("may-password.xlsx", EntryKind::File, 1, 1)];
+    put(&["Payroll"], Outcome::Complete, inside, 2);
+    let got = Downloaded {
+        host: HOST.into(),
+        port: 21,
+        tree: RootKind::Ftp,
+        root: "/".into(),
+        path: vec!["Payroll".into(), "may-password.xlsx".into()],
+        identity: None,
+        sha256: "ab".repeat(32),
+        len: 1,
+        file: "x".into(),
+    };
+    store::record_download(&c, ServiceId(1), &got, None, 3)
+        .unwrap()
+        .unwrap();
+    let find = || store::flat(&c, &Filter::Find("may-password".into()), 10).unwrap();
+    assert!(find()[0].node.download.is_some());
+
+    let d = put(&[], Outcome::Partial, forged(), 4);
+    assert_eq!((d.refused, d.new), (1, 0));
+    assert_eq!(kids(&c, root, &["Payroll"]).len(), 1);
+
+    // Complete: a file now. What was in the folder is kept, not shown.
+    let d = put(&[], Outcome::Complete, forged(), 5);
+    assert_eq!((d.refused, d.new), (0, 1));
+    assert_eq!(kids(&c, root, &[]).len(), 1);
+    assert!(kids(&c, root, &["Payroll"]).is_empty());
+    assert!(find().is_empty());
+    let r = store::root(&c, root).unwrap().unwrap();
+    assert_eq!((r.interesting, r.unopened), (0, 0));
+
+    // A folder again: everything is back, the download with it. As often
+    // as it likes, without more rows.
+    put(&[], Outcome::Complete, folder(), 6);
+    assert_eq!(kids(&c, root, &["Payroll"]).len(), 1);
+    assert!(find()[0].node.download.is_some());
+    let rows = |c: &rusqlite::Connection| -> i64 {
+        c.query_row("SELECT count(*) FROM rt_nodes", [], |r| r.get(0))
+            .unwrap()
+    };
+    let n = rows(&c);
+    put(&[], Outcome::Complete, forged(), 7);
+    put(&[], Outcome::Complete, folder(), 8);
+    assert_eq!(rows(&c), n);
+}
+
+/// RT10: a cut evidence path would name another file, or none.
+#[test]
+fn a_long_evidence_path_is_stored_whole() {
+    let c = conn();
+    let file = format!("127.0.0.3/S/{0}/{0}/{0}/a.txt", "d".repeat(110));
+    let d = Downloaded {
+        host: HOST.into(),
+        port: 445,
+        tree: RootKind::SmbShare,
+        root: "S".into(),
+        path: vec!["a.txt".into()],
+        identity: None,
+        sha256: "ab".repeat(32),
+        len: 1,
+        file: file.clone(),
+    };
+    store::record_download(&c, ServiceId(1), &d, None, 1)
+        .unwrap()
+        .unwrap();
+    let got: String = c
+        .query_row("SELECT file FROM rt_downloads", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(got, file);
+}
+
+/// RT12: a folder whose names change all the time never fills up.
+#[test]
+fn gone_entries_do_not_use_up_the_folder() {
+    let c = conn();
+    c.execute_batch("BEGIN").unwrap();
+    let root = store::ensure_root(&c, ServiceId(1), RootKind::SmbShare, "S", 1)
+        .unwrap()
+        .unwrap();
+    for round in 0..4i64 {
+        let e = (0..10_000)
+            .map(|i| entry(&format!("r{round}-{i}"), EntryKind::File, 1, 1))
+            .collect();
+        let l = listing(&[], "a", Outcome::Complete, e);
+        let d = store::apply(&c, root, &l, None, None, round).unwrap();
+        assert_eq!(d.refused, 0, "round {round}");
+    }
+}
+
+/// RT13: a timing test, so run by hand (`--ignored`).
+#[test]
+#[ignore = "timing"]
+fn a_full_folder_relists_in_linear_time() {
+    let c = conn();
+    c.execute_batch("BEGIN").unwrap();
+    let root = store::ensure_root(&c, ServiceId(1), RootKind::SmbShare, "S", 1)
+        .unwrap()
+        .unwrap();
+    let time = |n: usize, dir: &str| {
+        let mut e: Vec<Entry> = (0..n)
+            .map(|i| entry(&format!("{i:05}"), EntryKind::File, 1, 1))
+            .collect();
+        let first = listing(&[dir], "a", Outcome::Complete, e.clone());
+        store::apply(&c, root, &first, None, None, 1).unwrap();
+        e.reverse();
+        let again = listing(&[dir], "a", Outcome::Complete, e);
+        let start = std::time::Instant::now();
+        store::apply(&c, root, &again, None, None, 2).unwrap();
+        start.elapsed()
+    };
+    let (small, large) = (time(5_000, "small"), time(20_000, "large"));
+    assert!(large < small * 8, "{small:?} -> {large:?}");
+}
+
 #[test]
 fn hostile_listings_are_refused_whole_or_by_entry_and_caps_hold() {
     let c = conn();
@@ -803,8 +1002,8 @@ proptest! {
             let (n, g) = (count(&c), gone(&c));
             let target = store::resolve(&c, root, &l.dir).unwrap().map(|n| n.0);
             let before = others(&c, target);
-            // A file that became a folder (or back) drops what was under
-            // it: the one case in which rows go.
+            // A file that became a folder (or back) sets what was under it
+            // aside: rows elsewhere change, none goes.
             let retypes = target.is_some_and(|t| {
                 l.entries.iter().any(|e| {
                     let kind: Option<i64> = c
@@ -818,10 +1017,11 @@ proptest! {
                 })
             });
             let d = store::apply(&c, root, &l, None, None, at as i64).unwrap();
-            if retypes {
+            // Whatever the listing says, no row is ever deleted.
+            prop_assert!(count(&c) >= n);
+            if retypes && l.outcome == Outcome::Complete && l.refused == 0 && d.refused == 0 {
                 continue;
             }
-            prop_assert!(count(&c) >= n);
             if l.outcome != Outcome::Complete || l.refused > 0 || d.refused > 0 {
                 prop_assert_eq!(d.gone, 0);
                 // Nothing new is gone. Fewer may be: an entry that was gone
@@ -884,6 +1084,7 @@ fn get(path: &[&str]) -> What {
         path: path.iter().map(|d| (*d).to_owned()).collect(),
         evidence_root: "/project/evidence".into(),
         max_bytes: 100,
+        size: None,
     }
 }
 
@@ -1099,7 +1300,14 @@ async fn scope_comes_first_then_the_grant_and_a_download_always_asks() {
         )
     };
     // Excluded: refused, with or without a grant.
-    grants.grant(host.id, RootKind::SmbShare, "Finance$", "guest");
+    let finance = Place {
+        host: host.id,
+        address: HOST.parse().unwrap(),
+        port: 445,
+        kind: RootKind::SmbShare,
+        root: "Finance$".into(),
+    };
+    grants.grant(&finance, Login::Guest);
     assert!(matches!(
         prep(&Deny, &grants, &req("Finance$", list(&[]))),
         Err(Refusal::ScopeDenied { .. })
@@ -1530,24 +1738,235 @@ async fn the_ftp_source_builds_the_exact_argv_and_warns_on_cleartext() {
     ));
 }
 
+fn place(kind: RootKind, root: &str) -> Place {
+    Place {
+        host: crate::assets::HostId(1),
+        address: HOST.parse().unwrap(),
+        port: 445,
+        kind,
+        root: root.to_owned(),
+    }
+}
+
 #[test]
 fn a_grant_is_for_one_kind_of_root() {
-    let h = crate::assets::HostId(1);
     let mut g = Grants::default();
-    g.grant(h, RootKind::SmbShare, "Data", "guest");
+    g.grant(&place(RootKind::SmbShare, "Data"), Login::Guest);
     assert!(
-        g.covers(h, RootKind::SmbShare, "DATA", "guest"),
+        g.covers(&place(RootKind::SmbShare, "DATA"), &Login::Guest),
         "SMB folds case"
     );
-    assert!(!g.covers(h, RootKind::NfsExport, "Data", "guest"));
-    assert!(!g.covers(h, RootKind::Ftp, "Data", "guest"));
-    g.grant(h, RootKind::NfsExport, "/export/Data", "nfs");
-    assert!(g.covers(h, RootKind::NfsExport, "/export/Data", "nfs"));
+    assert!(!g.covers(&place(RootKind::NfsExport, "Data"), &Login::Guest));
+    assert!(!g.covers(&place(RootKind::Ftp, "Data"), &Login::Guest));
+    let export = place(RootKind::NfsExport, "/export/Data");
+    g.grant(&export, Login::Null);
+    assert!(g.covers(&export, &Login::Null));
     assert!(
-        !g.covers(h, RootKind::NfsExport, "/export/data", "nfs"),
+        !g.covers(&place(RootKind::NfsExport, "/export/data"), &Login::Null),
         "an export's name is exact"
     );
-    assert_eq!(g.account(h, RootKind::SmbShare, "data"), Some("guest"));
+    assert_eq!(
+        g.login(&place(RootKind::SmbShare, "data")),
+        Some(Login::Guest)
+    );
+}
+
+proptest! {
+    /// RT7: whatever differs from what was confirmed asks again.
+    #[test]
+    fn a_grant_covers_nothing_but_what_was_confirmed(
+        host in 1i64..3, last in 3u8..5, port in 445u16..447, root in "[ab]", who in 0usize..5,
+    ) {
+        let login = [
+            Login::Guest,
+            Login::Null,
+            Login::Anonymous,
+            Login::Credential { id: CredentialId::from_bytes([1; 16]), user: "a".into(), domain: "corp".into() },
+            Login::Credential { id: CredentialId::from_bytes([2; 16]), user: "b".into(), domain: "corp".into() },
+        ][who]
+            .clone();
+        let confirmed = place(RootKind::SmbShare, "a");
+        let mut g = Grants::default();
+        g.grant(&confirmed, Login::Guest);
+        let asked = Place {
+            host: crate::assets::HostId(host),
+            address: std::net::Ipv4Addr::new(127, 0, 0, last).into(),
+            port,
+            kind: RootKind::SmbShare,
+            root,
+        };
+        let same = asked == confirmed && login == Login::Guest;
+        prop_assert_eq!(g.covers(&asked, &login), same);
+    }
+}
+
+/// RT11: a path that could not be kept is refused before it is fetched.
+#[tokio::test]
+async fn a_download_that_could_not_be_kept_is_not_sent() {
+    let (_s, host, service) = seeded().await;
+    let sources = super::source::SourceRegistry::default();
+    let grants = Grants::default();
+    let ask = |n: usize| {
+        let long = vec!["d".repeat(110); n];
+        let long: Vec<&str> = long.iter().map(String::as_str).collect();
+        browse::prepare(
+            &Request {
+                host: &host,
+                service: &service,
+                kind: RootKind::SmbShare,
+                share: "S",
+                account: Account::Guest,
+                what: match get(&long) {
+                    What::Get {
+                        path,
+                        max_bytes,
+                        size,
+                        ..
+                    } => What::Get {
+                        path,
+                        evidence_root: format!("/{}", "p".repeat(200)).into(),
+                        max_bytes,
+                        size,
+                    },
+                    other => other,
+                },
+            },
+            &Env {
+                policy: &AlwaysAllow,
+                program: Path::new("nxc"),
+                grants: &grants,
+                sources: &sources,
+            },
+        )
+    };
+    assert!(ask(30).is_ok());
+    assert!(matches!(ask(36), Err(Refusal::BadPath(_))));
+}
+
+/// RT7: two logins of one name are two logins.
+#[tokio::test]
+async fn a_guest_grant_does_not_cover_a_stored_login_named_guest() {
+    let (_s, host, service) = seeded().await;
+    let cred = |id: u8| CredentialRef {
+        id: CredentialId::from_bytes([id; 16]),
+        label: format!("stored guest {id}"),
+        kind: CredKind::Password,
+        username: "guest".into(),
+        domain: String::new(),
+        key_file: None,
+        hosts: Vec::new(),
+        has_secret: true,
+        created: String::new(),
+        updated: String::new(),
+    };
+    let (one, two) = (cred(1), cred(2));
+    let sources = super::source::SourceRegistry::default();
+    let mut grants = Grants::default();
+    let logins = [
+        Account::Guest,
+        Account::Credential(&one),
+        Account::Credential(&two),
+    ];
+    for account in logins {
+        let p = browse::prepare(
+            &Request {
+                host: &host,
+                service: &service,
+                kind: RootKind::SmbShare,
+                share: "Finance$",
+                account,
+                what: list(&[]),
+            },
+            &Env {
+                policy: &AlwaysAllow,
+                program: Path::new("nxc"),
+                grants: &grants,
+                sources: &sources,
+            },
+        )
+        .unwrap();
+        assert_eq!(p.identity(), "guest");
+        assert_eq!(p.needs(), Needs::Confirm, "{account:?}");
+        let secret = p.uses_credential().then(|| Secret::new("pw-1234"));
+        p.job_request(Confirmed::Yes, secret, &mut grants).unwrap();
+    }
+}
+
+/// RT15: a grant made for a stored credential does not cover it after
+/// its user or domain is edited, though its id is unchanged, so the next
+/// folder is confirmed again instead of run silently as someone else.
+#[tokio::test]
+async fn editing_a_credential_drops_its_grant() {
+    let (_s, host, service) = seeded().await;
+    let cred = |user: &str, domain: &str| CredentialRef {
+        id: CredentialId::from_bytes([7; 16]),
+        label: "svc".into(),
+        kind: CredKind::Password,
+        username: user.into(),
+        domain: domain.into(),
+        key_file: None,
+        hosts: Vec::new(),
+        has_secret: true,
+        created: String::new(),
+        updated: String::new(),
+    };
+    let before = cred("svc", "CORP");
+    let edited = [("administrator", "CORP"), ("svc", "LAB"), ("Svc", "CORP")];
+    let edited = edited.map(|(user, domain)| cred(user, domain));
+    let sources = super::source::SourceRegistry::default();
+    let mut grants = Grants::default();
+    let ask = |grants: &Grants, account| {
+        browse::prepare(
+            &Request {
+                host: &host,
+                service: &service,
+                kind: RootKind::SmbShare,
+                share: "Finance$",
+                account,
+                what: list(&[]),
+            },
+            &Env {
+                policy: &AlwaysAllow,
+                program: Path::new("nxc"),
+                grants,
+                sources: &sources,
+            },
+        )
+        .unwrap()
+    };
+    // First listing: confirmed, and the grant is recorded.
+    let p = ask(&grants, Account::Credential(&before));
+    assert_eq!(p.needs(), Needs::Confirm);
+    p.job_request(Confirmed::Yes, Some(Secret::new("pw")), &mut grants)
+        .unwrap();
+    // Same credential, same share: now covered, no question.
+    assert_eq!(
+        ask(&grants, Account::Credential(&before)).needs(),
+        Needs::Nothing
+    );
+    // The credential's user is edited (its id unchanged): the grant no
+    // longer covers it.
+    for after in &edited {
+        assert_eq!(
+            ask(&grants, Account::Credential(after)).needs(),
+            Needs::Confirm,
+            "{after:?} was not confirmed"
+        );
+    }
+}
+
+/// RT6: a grant confirmed before grants were dropped does not come back.
+#[test]
+fn a_dropped_grant_is_not_adopted_again() {
+    let share = place(RootKind::SmbShare, "S");
+    let mut held = Grants::default();
+    let mut after = held.clone();
+    after.grant(&share, Login::Guest);
+    held.adopt(after.clone());
+    assert!(held.covers(&share, &Login::Guest));
+    held.clear();
+    held.adopt(after);
+    assert!(held.is_empty());
 }
 
 #[tokio::test]

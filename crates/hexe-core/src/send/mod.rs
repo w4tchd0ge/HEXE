@@ -38,14 +38,18 @@
 //! [`Rewrite`] addresses points by a [`PointLabel`] newtype over the dotted
 //! string label, swappable for the real taxonomy once F3 lands (today only
 //! header-value labels resolve; see [`step`]). Ritual keeps its own runner for
-//! now; it would later migrate onto this primitive (its `concurrency`/`Delay`/
-//! `reuse_connections` map onto `parallel`+`sync` and `repeat`+`rate`).
+//! now; it would later migrate onto this primitive (its `concurrency`/
+//! `reuse_connections` map onto `parallel`+`sync` and `repeat`+`rate`). Send
+//! pacing is already shared: both Ritual and the scanner space requests through
+//! one [`Throttle`]/[`Pace`] (RT1), the scanner's gate riding this engine (see
+//! [`SendEngine::with_throttle`]).
 
 mod cookies;
 mod engine;
 mod plan;
 mod race;
 mod step;
+mod throttle;
 mod vars;
 
 pub use cookies::CookieJar;
@@ -53,5 +57,7 @@ pub use engine::{Iteration, SendEngine, SendError, SendGate, SendParams, SendRep
 pub use plan::{PlanError, SendMode, SendPlan, Sync, MAX_PARALLEL, MAX_REPEAT};
 pub use step::{
     Capture, CaptureSource, CaptureVia, PointLabel, Rewrite, Step, StepError, StepSource,
+    MAX_JSON_CAPTURE_BODY,
 };
+pub use throttle::{Pace, Throttle, MAX_PACE_MS};
 pub use vars::{is_seeded, placeholders, Placeholder, Vars, MAX_PLACEHOLDERS};

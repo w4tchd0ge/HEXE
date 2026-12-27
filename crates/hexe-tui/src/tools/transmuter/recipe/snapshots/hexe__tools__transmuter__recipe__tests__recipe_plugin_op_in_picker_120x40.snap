@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe · Untitled                                                               open save share 
-━ ▸ Operations · 14 of 147 ━━━━━━━━━━━━━━━━│─ Input · 5 B ──────────────────────────────────────────────────────────────
- › rot                                     │ Hello                                                                      
-▸ ROT13                             Crypto │                                                                            
-  ROT47                             Crypto │                                                                            
-  Rotate left                        Logic │                                                                            
-  Rotate right                       Logic │                                                                            
-  ROT-n (demo) ◇ hexe.demo         Plugins │                                                                            
-  From UNIX timestamp        Date and time │                                                                            
- ───────────────────────────────────────── │                                                                            
- ROT13 · Rotate letters by 13 (Caesar ciph…│                                                                            
- rotate lower case on · rotate upper case …│                                                                            
- Enter add · Esc back                      │                                                                            
-─ Recipe · 0 steps ────────────────────────│                                                                            
-                                           │                                                                            
-                                           │─ Output · no steps · 5 B ────────────────────────────────────── text  hex ─
-                                           │ Hello                                                                      
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-               No steps yet                │                                                                            
-   Ctrl+P › Add step… picks an operation   │                                                                            
- Ctrl+P › Open recipe from library loads a │                                                                            
-                 saved one                 │                                                                            
- Ctrl+P › Suggest recipe (Magic)… guesses  │                                                                            
-            the Input's layers             │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled                                open save share 
+                              │─ Recipe · 0 steps ─────────────────────│─ Input · 5 B ──────────────────────────────────
+▸ Operations · 14 of 147      │                                        │ Hello                                          
+ › rot                        │                                        │                                                
+                              │                                        │                                                
+▸ ROT13                     ☆ │                                        │                                                
+  ROT47                       │                                        │                                                
+  Rotate left                 │                                        │                                                
+  Rotate right                │                                        │                                                
+  ROT-n (demo) ◇ hexe.demo    │                                        │                                                
+  From UNIX timestamp         │                                        │                                                
+  Remove whitespace           │                                        │                                                
+  Remove null bytes           │                                        │                                                
+  Translate date and time …   │                                        │  5 B │ / find                                  
+  HTML decode = From HTML E ★ │                                        │─ Output · no steps · 5 B ──── copy  text  hex ─
+  Octal decode = From Octal   │                                        │ Hello                                          
+  Quoted-printable decode =   │                                        │                                                
+  Rail fence encode = trans   │              No steps yet              │                                                
+  Rail fence decode = trans   │    Drag or double-click an operation   │                                                
+                              │    Ctrl+P › Suggest recipe (Magic)…    │                                                
+                              │       guesses the Input's layers       │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+ ──────────────────────────── │                                        │                                                
+ ROT13                        │                                        │                                                
+ Rotate letters by 13 (Caesar │                                        │                                                
+ cipher, any amount)          │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │  5 B │ / find                                  
  Transmuter │ Intercept off                      ✓ Sent 5 B to Transmuter › recipe · ^G go to · ^P palette · M-; menu

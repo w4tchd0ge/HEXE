@@ -1,9 +1,12 @@
 Lens(held) "Held" = "on" ctx=proxy #held
-  Toolbar "Held actions" #bar
-    Button "Forward" [disabled] {proxy.forward "Forward intercepted message" primary} #forward
-    Button "Drop" [disabled] {proxy.drop "Drop intercepted message" secondary} #drop
-    Button "Forward all" {proxy.forward_all "Forward all intercepted messages" secondary} #forward-all
-    Button "Intercept is on" {proxy.intercept_toggle "Toggle intercept" secondary} #switch
-    Button "Responses off" {proxy.intercept_responses "Toggle intercepting responses" secondary} #responses
-  RequestView "Intercept" [focusable, focused] #message
-  List "Pending" [focusable] ctx=list count=0@0 #pending
+  Region "What stops" = "Intercept is on" #chooser
+    Toolbar "Intercept" #start
+      Label "State" = "Intercept is on" #headline
+      Button "Turn off" {proxy.intercept_toggle "Toggle intercept" secondary} #switch
+    Status "Nothing seen yet" [focusable, focused] #empty
+    Toolbar "Also stops" #also
+      CheckBox "anything new" = "on" {proxy.stop_new "Toggle stopping new kinds of request" secondary} #new
+      CheckBox "every response" = "off" {proxy.intercept_responses "Toggle intercepting responses" secondary} #responses
+      CheckBox "socket messages" = "off" {proxy.intercept_ws "Toggle intercepting WebSocket messages" secondary} #sockets
+      CheckBox "static files" = "on" {proxy.stop_static "Toggle stopping static files" secondary} #static
+      Button "Passes" {proxy.passes "What passes without stopping" secondary} #passes

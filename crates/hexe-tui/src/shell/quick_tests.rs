@@ -421,6 +421,8 @@ fn every_letter_maps_to_one_row_and_every_row_is_a_palette_action() {
             // Playtest B4: so does the browser row's (every letter of
             // its name is another row's).
             let learn = learn || row.action == super::quick_menu::go_browser_row().0;
+            // And the Messages row's, which kept the Dashboard's `d`.
+            let learn = learn || row.action == super::quick_menu::go_session_rows(false)[0].0;
             if let Some(c) = super::quick_menu::key_char(&key).filter(|_| !learn) {
                 assert!(
                     c.is_ascii_digit() || super::quick_menu::letter_at(&row.name, c).is_some(),
@@ -501,9 +503,9 @@ fn a_click_runs_a_row_hover_lights_it_and_a_click_outside_closes() {
 
 #[test]
 fn a_disabled_row_says_why_and_stays_open() {
-    // The Dashboard has no request to reveal points in.
+    // Extensions has no request to reveal points in.
     let mut s = lens(state_with(""));
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+    s.apply(Action::SelectTab(ToolId::Extensions.tab()));
     let mut a = app(s, 80, 24);
     a.keys("f8 i");
     assert_eq!(open_kind(&a), Some(QuickKind::Mode));
@@ -712,7 +714,7 @@ async fn resize_panes_moves_the_split_turns_resets_and_esc_leaves() {
 #[test]
 fn resize_panes_is_refused_with_one_pane() {
     let mut s = state_with("");
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+    s.apply(Action::SelectTab(ToolId::Extensions.tab()));
     let mut a = app(s, 80, 24);
     a.keys("f8");
     let menu = a.state.quick_rows(QuickKind::Mode);
@@ -740,7 +742,7 @@ fn one_mode_at_a_time() {
 }
 
 /// U4 × Q1: under the lens the Traffic list alone fills the body, so
-/// Resize panes is refused there with the reason (Mark rows stays on); E3:
+/// Resize panes moves the headings' edges there (P-DE-14); E3:
 /// the peek's rule is a divider; an opened exchange's request │ response is
 /// the split it moves, and only that one.
 #[test]
@@ -763,20 +765,20 @@ fn resize_panes_under_the_lens_follows_the_traffic_layout() {
     // The list alone.
     a.keys("f8 m");
     assert_eq!(a.state.mode, Some(ShellMode::MarkRows));
-    assert!(a.state.gutters.is_empty(), "the list draws no gutter");
-    assert_eq!(
-        reason(&a).as_deref(),
-        Some("one pane here · peek or exchange")
-    );
-    a.keys("f8 r");
-    assert_eq!(open_kind(&a), Some(QuickKind::Mode), "a disabled row stays");
+    let column = crate::tools::COLUMN_BOUNDARY;
     assert!(
-        a.toast().contains("Resize panes · one pane here"),
-        "{}",
-        a.toast()
+        a.state.gutters.iter().all(|(b, _)| *b >= column),
+        "the list has no pane divider: {:?}",
+        a.state.gutters
     );
-    assert_eq!(a.state.mode, Some(ShellMode::MarkRows), "nothing left");
-    a.keys("esc esc");
+    assert_eq!(reason(&a), None);
+    a.keys("f8 r");
+    assert!(
+        matches!(a.state.mode, Some(ShellMode::Resize { boundary, .. }) if boundary >= column),
+        "{:?}",
+        a.state.mode
+    );
+    a.keys("esc");
     assert_eq!(a.state.mode, None);
     // E3: the peek's rule is the list/peek divider (boundary 0).
     a.keys("v");
@@ -968,19 +970,16 @@ fn resize_panes_at_the_clamp_says_at_minimum() {
     assert!(!status(&a).contains("at minimum"), "{}", status(&a));
 }
 
-/// The Resize panes row as drawn: disabled with its reason over the lens
-/// list alone (80×24), enabled over the list/exchange split (120×40, U5).
+/// The Resize panes row as drawn: enabled over the lens list alone (80×24:
+/// its headings' edges, P-DE-14) and over the list/exchange split (120×40).
 #[test]
-fn the_resize_row_snapshots_disabled_and_enabled() {
+fn the_resize_row_snapshots_over_the_list_and_the_split() {
     let mut a = traffic(80, 24);
     a.keys("f8");
     let screen = a.screen();
-    assert!(
-        screen.contains("one pane here · peek or exchange"),
-        "{screen}"
-    );
-    insta::assert_snapshot!("mode_menu_resize_disabled_80x24", screen);
-    insta::assert_snapshot!("mode_menu_resize_disabled_80x24_styled", a.styled());
+    assert!(!screen.contains("one pane here"), "{screen}");
+    insta::assert_snapshot!("mode_menu_resize_columns_80x24", screen);
+    insta::assert_snapshot!("mode_menu_resize_columns_80x24_styled", a.styled());
     let mut a = traffic(120, 40);
     a.keys("f8");
     let screen = a.screen();

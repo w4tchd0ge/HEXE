@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/scope_man_tests.rs
+assertion_line: 105
 expression: "no_port(&app.screen(), addr)"
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:PPPPP                                                     
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
  1 tab · http 127.0.0.1:PPPPP       │  1 GET /item HTTP/1.1                    │                                        
 ▸ 1 GET    /item                    │  2 Host: a.test                          │                                        
                                     │  3                                       │                                        
@@ -18,7 +19,7 @@ expression: "no_port(&app.screen(), addr)"
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
-                     ┏ 127.0.0.1 is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
+                     ┏ 127.0.0.1:PPPPP is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
                      ┃                                                                            ┃                     
                      ┃                     Nothing is sent unless you choose.                     ┃                     
                      ┃           Send once casts this request; the next cast asks again.          ┃                     
@@ -41,4 +42,4 @@ expression: "no_port(&app.screen(), addr)"
                                     │                                          │                                        
   Apprentice                      0 │                                          │                                        
   ○ off                             │ 36 B │ / find                            │                                        
- Recast › 127.0.0.1 is out of scope │ Intercept off
+ Recast › 127.0.0.1:PPPPP is out of scope │ Intercept off

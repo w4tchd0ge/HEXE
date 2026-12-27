@@ -16,6 +16,7 @@
 //! - [`metrics`]: per-row word/line counts, the baseline `Δ`, payload
 //!   reflection and the run's outliers (QC3), computed where the response
 //!   is in hand.
+//! - [`shapes`]: the kinds of answer a run got, counted.
 //! - [`oracle`]: Oracle payloads (K6), one fresh OAST payload per
 //!   request, minted by the runner and correlated to the result row.
 //! - [`Attack`]: the runner. Scope is checked before anything is sent
@@ -31,6 +32,7 @@ pub mod payload;
 mod process;
 mod record;
 mod runner;
+pub mod shapes;
 
 pub use attack::{
     Assignment, AttackPlan, AttackType, PlanError, PlannedRequest, RequestIter, MAX_COUNTED,
@@ -58,7 +60,7 @@ pub use process::{
 };
 pub use runner::{
     Attack, AttackConfig, AttackEnd, AttackError, AttackEvent, AttackHandle, AttackOptions,
-    AttackProgress, AttackResult, AttackStart, Delay, PayloadSetConfig, PreparedAttack,
-    DEFAULT_CONCURRENCY, DEFAULT_EVENT_CAPACITY, MAX_CONCURRENCY, MAX_EVENT_CAPACITY,
-    MAX_RESULT_PAYLOAD,
+    AttackProgress, AttackResult, AttackStart, HeldReason, HeldRedirect, PayloadSetConfig,
+    PreparedAttack, DEFAULT_CONCURRENCY, DEFAULT_EVENT_CAPACITY, MAX_CONCURRENCY,
+    MAX_EVENT_CAPACITY, MAX_HELD_TARGET, MAX_RESULT_PAYLOAD,
 };

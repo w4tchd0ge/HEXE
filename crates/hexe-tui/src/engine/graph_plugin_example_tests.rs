@@ -123,7 +123,11 @@ fn rhai_example() -> Arc<dyn hexe_core::plugin::Plugin> {
             description: String::new(),
         },
         &source,
-        Budget::default(),
+        // Time to spare: a busy machine must not stop a call here.
+        Budget {
+            max_time: Duration::from_secs(20),
+            ..Budget::default()
+        },
     )
     .unwrap()
 }

@@ -10,7 +10,7 @@ expression: "a.styled_at(Depth::None)"
     · 0-2 @surface | 2-3 accent@surface bu | 3-12 text@surface | 12-15 text_muted@surface | 15-17 text@surface br | 17-18 text@surface bur | 18-30 text@surface br | 30-32 @surface | 32-34 accent@surface bu | 34-59 text@surface | 59-60 text_muted@surface
   Held       0   ritual         ; in bodies    bench      0█
     · 0-2 @surface | 2-3 accent@surface bu | 3-13 text@surface | 13-17 text_disabled@surface | 17-18 text@surface | 18-19 accent@surface bu | 19-32 text@surface | 32-34 accent@surface bu | 34-47 text@surface | 47-48 accent@surface bu | 48-58 text@surface | 58-59 text_disabled@surface | 59-60 text_muted@surface
-  Map        0   scan points    . pivot        l dashboard █
+  Map        0   scan points    . pivot        l messages  █
     · 0-2 @surface | 2-3 accent@surface bu | 3-13 text@surface | 13-17 text_disabled@surface | 17-18 text@surface | 18-19 accent@surface bu | 19-32 text@surface | 32-34 accent@surface bu | 34-47 text@surface | 47-49 accent@surface bu | 49-59 text@surface | 59-60 text_muted@surface
   Findings       z cast check   go to id…      extensions  █
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text_muted@surface | 17-19 text_disabled@surface u | 19-32 text_disabled@surface | 32-33 accent@surface bu | 33-47 text@surface | 47-48 accent@surface bu | 48-59 text@surface | 59-60 text_muted@surface

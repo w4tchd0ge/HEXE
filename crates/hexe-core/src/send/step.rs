@@ -9,6 +9,10 @@
 
 use std::time::Duration;
 
+use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
+use serde::de::{DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::Deserialize as _;
+
 use crate::http::{HttpError, HttpMessage, Span};
 use crate::insertion::{
     discover_with, Context, ContextQuery, DiscoverOptions, Discovery, Encoding, HeaderClass,
@@ -225,7 +229,7 @@ impl Step {
         let points = RewritePoints::new(&msg);
         let head = msg.body_span().start;
         for rw in &self.rewrites {
-            let Some(point) = points.resolve(&rw.point) else {
+            let Some(point) = points.address(&rw.point)? else {
                 // An unknown or absent label is skipped, never faked; the
                 // caller reports it through `unresolved_rewrites`.
                 tracing::debug!(point = %rw.point.as_str(), "rewrite point unresolved");
@@ -283,25 +287,35 @@ impl Step {
     pub fn unresolved_rewrites(&self, request: &HttpMessage) -> Vec<&PointLabel> {
         self.rewrites
             .iter()
-            .filter(|rw| RewritePoints::new(request).resolve(&rw.point).is_none())
+            .filter(|rw| !matches!(RewritePoints::new(request).address(&rw.point), Ok(Some(_))))
             .map(|rw| &rw.point)
             .collect()
     }
 
-    /// Runs this step's captures over `response` into `vars`.
+    /// Runs this step's captures over `response` into `vars`. Returns why
+    /// optional captures were left out unread
+    /// ([`StepError::CaptureTooLarge`]); a required one is an error.
     pub(crate) fn capture_into(
         &self,
         response: &HttpMessage,
         vars: &mut Vars,
-    ) -> Result<(), StepError> {
+    ) -> Result<Vec<String>, StepError> {
+        let mut unread = Vec::new();
         for cap in &self.captures {
-            match extract(response, cap) {
+            let got = match extract(response, cap) {
+                Err(e) if !cap.required => {
+                    unread.push(e.to_string());
+                    continue;
+                }
+                got => got?,
+            };
+            match got {
                 Some(value) => vars.set(cap.name.clone(), value),
                 None if cap.required => return Err(StepError::MissingCapture(cap.name.clone())),
                 None => tracing::debug!(name = %cap.name, "optional capture not found"),
             }
         }
-        Ok(())
+        Ok(unread)
     }
 }
 
@@ -312,6 +326,28 @@ pub enum StepError {
     /// A `required` capture produced nothing.
     #[error("required capture {0:?} was not found in the response")]
     MissingCapture(String),
+    /// A required JSON capture names an object or array in a body over
+    /// [`MAX_JSON_CAPTURE_BODY`]: it is there, but was not read. For an
+    /// optional capture this is only a note
+    /// ([`StepRun::unread`](super::StepRun::unread)) and the step goes on.
+    #[error(
+        "capture {name:?} not read: it is an object or array in a JSON response of {len} bytes, over the limit of {limit}"
+    )]
+    CaptureTooLarge {
+        /// The capture's name.
+        name: String,
+        /// The response body's length.
+        len: usize,
+        /// The limit.
+        limit: usize,
+    },
+    /// A rewrite addresses a JSON value, and the request's JSON is over the
+    /// limits of point discovery ([`crate::insertion::JsonOmitted`]): the
+    /// label could name another value than the one meant. Nothing was sent.
+    #[error(
+        "{0:?} is not a safe address: the request's JSON has more or deeper values than are listed"
+    )]
+    UnsafePoint(String),
     /// A rewrite could not be spliced in (overlapping points, bad span).
     #[error("applying a rewrite: {0}")]
     Rewrite(#[source] HttpError),
@@ -336,37 +372,169 @@ fn head_end(request: &[u8]) -> usize {
     }
 }
 
+/// Largest response a [`CaptureVia::Json`] takes a whole **object or array**
+/// from: that value is parsed into a tree, which can take some forty times
+/// its size in memory. A string, number or literal is read from a response
+/// of any size (the client's own response cap bounds it).
+pub const MAX_JSON_CAPTURE_BODY: usize = 2 * 1024 * 1024;
+
+/// What a json-path leads to.
+enum JsonRead {
+    Missing,
+    /// The value's bytes ([`json_scalar`]).
+    Found(Vec<u8>),
+    /// An object or array, in a body too large to build it.
+    TooLarge,
+}
+
+/// Reads the value at `path` (`a.b.0`), skipping everything else, so no
+/// tree of the body is built.
+fn read_json(body: &[u8], path: &str) -> JsonRead {
+    let path: Vec<&str> = path.split('.').filter(|s| !s.is_empty()).collect();
+    let at = JsonAt {
+        path: &path,
+        tree: body.len() <= MAX_JSON_CAPTURE_BODY,
+    };
+    let mut de = serde_json::Deserializer::from_slice(body);
+    match at.deserialize(&mut de) {
+        Ok(read) if de.end().is_ok() => read,
+        _ => JsonRead::Missing, // not JSON
+    }
+}
+
+/// Walks to `path` in the value being read.
+#[derive(Clone, Copy)]
+struct JsonAt<'p> {
+    path: &'p [&'p str],
+    /// Whether an object or array at the end of the path may be built.
+    tree: bool,
+}
+
+impl JsonAt<'_> {
+    /// A scalar: the value if the path ends here.
+    fn scalar(self, value: impl Into<serde_json::Value>) -> JsonRead {
+        if self.path.is_empty() {
+            JsonRead::Found(json_scalar(&value.into()))
+        } else {
+            JsonRead::Missing
+        }
+    }
+}
+
+impl<'de> DeserializeSeed<'de> for JsonAt<'_> {
+    type Value = JsonRead;
+
+    fn deserialize<D: Deserializer<'de>>(self, de: D) -> Result<JsonRead, D::Error> {
+        de.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for JsonAt<'_> {
+    type Value = JsonRead;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a JSON value")
+    }
+
+    fn visit_bool<E>(self, v: bool) -> Result<JsonRead, E> {
+        Ok(self.scalar(v))
+    }
+
+    fn visit_i64<E>(self, v: i64) -> Result<JsonRead, E> {
+        Ok(self.scalar(v))
+    }
+
+    fn visit_u64<E>(self, v: u64) -> Result<JsonRead, E> {
+        Ok(self.scalar(v))
+    }
+
+    fn visit_f64<E>(self, v: f64) -> Result<JsonRead, E> {
+        Ok(self.scalar(v))
+    }
+
+    fn visit_str<E>(self, v: &str) -> Result<JsonRead, E> {
+        Ok(self.scalar(v))
+    }
+
+    fn visit_unit<E>(self) -> Result<JsonRead, E> {
+        Ok(self.scalar(()))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<JsonRead, A::Error> {
+        let Some((first, rest)) = self.path.split_first() else {
+            if self.tree {
+                let value = serde_json::Value::deserialize(SeqAccessDeserializer::new(seq))?;
+                return Ok(JsonRead::Found(json_scalar(&value)));
+            }
+            while seq.next_element::<IgnoredAny>()?.is_some() {}
+            return Ok(JsonRead::TooLarge);
+        };
+        if let Ok(index) = first.parse::<usize>() {
+            for _ in 0..index {
+                if seq.next_element::<IgnoredAny>()?.is_none() {
+                    return Ok(JsonRead::Missing);
+                }
+            }
+            let read = seq.next_element_seed(JsonAt { path: rest, ..self })?;
+            if read.is_some() {
+                while seq.next_element::<IgnoredAny>()?.is_some() {}
+            }
+            return Ok(read.unwrap_or(JsonRead::Missing));
+        }
+        while seq.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(JsonRead::Missing)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<JsonRead, A::Error> {
+        let Some((first, rest)) = self.path.split_first() else {
+            if self.tree {
+                let value = serde_json::Value::deserialize(MapAccessDeserializer::new(map))?;
+                return Ok(JsonRead::Found(json_scalar(&value)));
+            }
+            while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+            return Ok(JsonRead::TooLarge);
+        };
+        // Of a repeated key the last one counts, as in a parsed tree.
+        let mut read = JsonRead::Missing;
+        while let Some(key) = map.next_key::<String>()? {
+            if key == *first {
+                read = map.next_value_seed(JsonAt { path: rest, ..self })?;
+            } else {
+                map.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(read)
+    }
+}
+
 /// Pulls a capture's value out of `response`, or `None` if it is not there.
-fn extract(response: &HttpMessage, cap: &Capture) -> Option<Vec<u8>> {
-    match &cap.via {
+fn extract(response: &HttpMessage, cap: &Capture) -> Result<Option<Vec<u8>>, StepError> {
+    Ok(match &cap.via {
         CaptureVia::Header(name) => response.header_value(name).map(<[u8]>::to_vec),
         CaptureVia::Regex(re) => {
             let hay = match cap.source {
                 CaptureSource::Body => response.body(),
                 CaptureSource::All => response.as_bytes(),
             };
-            let caps = re.captures(hay)?;
-            let m = caps.get(1).or_else(|| caps.get(0))?;
-            Some(m.as_bytes().to_vec())
+            re.captures(hay)
+                .and_then(|caps| caps.get(1).or_else(|| caps.get(0)))
+                .map(|m| m.as_bytes().to_vec())
         }
         CaptureVia::Json(path) => {
-            let value: serde_json::Value = serde_json::from_slice(response.body()).ok()?;
-            json_path(&value, path).map(json_scalar)
+            let body = response.body();
+            match read_json(body, path) {
+                JsonRead::Found(value) => Some(value),
+                JsonRead::Missing => None,
+                JsonRead::TooLarge => {
+                    return Err(StepError::CaptureTooLarge {
+                        name: cap.name.clone(),
+                        len: body.len(),
+                        limit: MAX_JSON_CAPTURE_BODY,
+                    })
+                }
+            }
         }
-    }
-}
-
-/// Navigates a dotted path (`a.b.0`) into a JSON value.
-fn json_path<'a>(root: &'a serde_json::Value, path: &str) -> Option<&'a serde_json::Value> {
-    let mut cur = root;
-    for seg in path.split('.').filter(|s| !s.is_empty()) {
-        cur = match cur {
-            serde_json::Value::Object(map) => map.get(seg)?,
-            serde_json::Value::Array(arr) => arr.get(seg.parse::<usize>().ok()?)?,
-            _ => return None,
-        };
-    }
-    Some(cur)
+    })
 }
 
 /// A JSON scalar's bytes (strings unquoted; objects/arrays serialised).
@@ -419,6 +587,32 @@ impl<'a> RewritePoints<'a> {
             },
         );
         Self { request, discovery }
+    }
+
+    /// [`Self::resolve`], refusing a JSON address when discovery left JSON
+    /// points out: the first match may then not be the first in the body,
+    /// and a miss may only mean "not listed". A value found by its whole
+    /// json-path is safe: paths are never cut.
+    fn address(&self, label: &PointLabel) -> Result<Option<InsertionPoint>, StepError> {
+        let point = self.resolve(label);
+        let omitted = self.discovery.json_omitted;
+        let unsafe_point = match &point {
+            Some(p) => {
+                let path = label.as_str().trim().strip_prefix("body.json.");
+                let whole_path = path.is_some() && p.context.json_path() == path;
+                omitted.long_paths > 0
+                    && !whole_path
+                    && p.context.taxonomy().starts_with("body.json")
+            }
+            None => {
+                let l = label.as_str().trim().to_ascii_lowercase();
+                omitted.any() && (l == "body" || l.starts_with("body.json"))
+            }
+        };
+        if unsafe_point {
+            return Err(StepError::UnsafePoint(label.as_str().to_owned()));
+        }
+        Ok(point)
     }
 
     /// Resolves a [`PointLabel`] to the first point it addresses, in this
@@ -532,7 +726,7 @@ mod tests {
             required: true,
         };
         let r = resp(b"HTTP/1.1 200 OK\r\n\r\n<input name=\"csrf\" value=\"TOK\">");
-        assert_eq!(extract(&r, &cap), Some(b"TOK".to_vec()));
+        assert_eq!(extract(&r, &cap).unwrap(), Some(b"TOK".to_vec()));
     }
 
     #[test]
@@ -545,7 +739,7 @@ mod tests {
         };
         let r =
             resp(b"HTTP/1.1 200 OK\r\n\r\n{\"data\":{\"items\":[{\"id\":\"a\"},{\"id\":\"b\"}]}}");
-        assert_eq!(extract(&r, &cap), Some(b"b".to_vec()));
+        assert_eq!(extract(&r, &cap).unwrap(), Some(b"b".to_vec()));
     }
 
     #[test]
@@ -557,7 +751,7 @@ mod tests {
             required: true,
         };
         let r = resp(b"HTTP/1.1 302 Found\r\nLocation: /next\r\n\r\n");
-        assert_eq!(extract(&r, &cap), Some(b"/next".to_vec()));
+        assert_eq!(extract(&r, &cap).unwrap(), Some(b"/next".to_vec()));
     }
 
     #[test]

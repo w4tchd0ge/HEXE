@@ -39,6 +39,8 @@
 //!   below the export's own (down to the evidence headings) and setext
 //!   underlines escaped, so text cannot pose as a finding or a section.
 //!   The price: inside inline code spans the escapes show (`&lt;`, `\[`).
+//!   The user's own note is treated the same way: it is where a payload
+//!   gets pasted.
 //! - **Evidence bytes** go in fenced code blocks (same fence rule), shown
 //!   as the editor shows them: invalid UTF-8 and control bytes as `\xNN`,
 //!   invisible characters as `\u{…}`, CRLF as a line break. Highlights are
@@ -696,9 +698,72 @@ pub fn markdown(bundle: &Bundle, redacted: Option<&[String]>) -> String {
     }
     for b in &bundle.findings {
         out.push_str("---\n\n");
-        finding_md(&mut out, b, &bundle.blobs, 2);
+        finding_md(&mut out, b, &bundle.blobs, 2, Extent::Whole);
     }
     out
+}
+
+/// Bytes [`clipboard_markdown`] aims to stay under: base64 grows text by a
+/// third, and a terminal takes about 100 000 bytes of OSC 52 by default.
+pub const CLIPBOARD_BUDGET: usize = 72 * 1024;
+
+/// Lines of context around a mark in a [`clipboard_markdown`] cut-out.
+const CUT_CONTEXT: usize = 4;
+
+/// Longest cut-out of one message in [`clipboard_markdown`], in bytes.
+const CUT_BYTES: usize = 4 * 1024;
+
+/// A Markdown copy for the clipboard ([`clipboard_markdown`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MarkdownCopy {
+    /// The text.
+    pub text: String,
+    /// Messages shown as a cut-out instead of whole.
+    pub cut: usize,
+    /// Evidence items only named, because the text was long enough.
+    pub left_out: usize,
+}
+
+/// One finding (already [`prepare`]d) as Markdown for the clipboard: the
+/// same text as the file export, without the preamble, with each message
+/// cut to the lines around its marks. Evidence past [`CLIPBOARD_BUDGET`]
+/// is counted, not shown, and the text says so.
+pub fn clipboard_markdown(b: &BundledFinding, blobs: &BTreeMap<[u8; 32], Bytes>) -> MarkdownCopy {
+    let mut text = String::new();
+    let mut tally = Tally::default();
+    finding_head_md(&mut text, b, 1);
+    let shown = evidence_section_md(&mut text, b, blobs, 1, Extent::Cut, &mut tally);
+    let left_out = b.evidence.len() - shown;
+    if left_out > 0 {
+        let _ = writeln!(
+            text,
+            "_{left_out} more evidence item{} not in this copy; the export has {}._",
+            if left_out == 1 { "" } else { "s" },
+            if left_out == 1 { "it" } else { "them all" }
+        );
+    }
+    text.truncate(text.trim_end().len());
+    text.push('\n');
+    MarkdownCopy {
+        text,
+        cut: tally.cut,
+        left_out,
+    }
+}
+
+/// How much of each message is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Extent {
+    /// Up to [`MARKDOWN_EVIDENCE_CAP`].
+    Whole,
+    /// The lines around the marks.
+    Cut,
+}
+
+/// What [`Extent::Cut`] shortened.
+#[derive(Debug, Default)]
+struct Tally {
+    cut: usize,
 }
 
 /// `index.md` and one file per finding (`F-12-stored-xss.md`).
@@ -711,7 +776,7 @@ pub fn markdown_files(bundle: &Bundle, redacted: Option<&[String]>) -> Vec<(Stri
         // The name is ours (ASCII letters, digits, `-`): a safe link target.
         let _ = writeln!(index, "- [{}]({name})", contents_line(&b.finding));
         let mut text = String::new();
-        finding_md(&mut text, b, &bundle.blobs, 1);
+        finding_md(&mut text, b, &bundle.blobs, 1, Extent::Whole);
         files.push((name, text));
     }
     let mut out = vec![("index.md".to_owned(), index)];
@@ -781,7 +846,14 @@ fn finding_md(
     b: &BundledFinding,
     blobs: &BTreeMap<[u8; 32], Bytes>,
     level: usize,
+    extent: Extent,
 ) {
+    finding_head_md(out, b, level);
+    evidence_section_md(out, b, blobs, level, extent, &mut Tally::default());
+}
+
+/// Everything of a finding above its evidence.
+fn finding_head_md(out: &mut String, b: &BundledFinding, level: usize) {
     let f = &b.finding;
     let d = &f.draft;
     let h = heading(level);
@@ -850,6 +922,11 @@ fn finding_md(
             push_block(out, &escape_markdown_under(text, level + 3));
         }
     }
+    // Only when written: a report that says "no note" says nothing.
+    if !d.note.trim().is_empty() {
+        let _ = writeln!(out, "{sub} Note\n");
+        push_block(out, &escape_markdown_under(&d.note, level + 3));
+    }
     let _ = writeln!(out, "{sub} References\n");
     if d.references.is_empty() {
         out.push_str("_None._\n\n");
@@ -859,13 +936,33 @@ fn finding_md(
         }
         out.push('\n');
     }
-    let _ = writeln!(out, "{sub} Evidence\n");
+}
+
+/// The evidence section. Returns the items written: all of them, or with
+/// [`Extent::Cut`] those that fit [`CLIPBOARD_BUDGET`].
+fn evidence_section_md(
+    out: &mut String,
+    b: &BundledFinding,
+    blobs: &BTreeMap<[u8; 32], Bytes>,
+    level: usize,
+    extent: Extent,
+    tally: &mut Tally,
+) -> usize {
+    let _ = writeln!(out, "{} Evidence\n", heading(level + 1));
     if b.evidence.is_empty() {
         out.push_str("_None._\n\n");
     }
     for (i, e) in b.evidence.iter().enumerate() {
-        evidence_md(out, e, i + 1, blobs, level + 2);
+        let mut item = String::new();
+        let mut one = Tally::default();
+        evidence_md(&mut item, e, i + 1, blobs, level + 2, extent, &mut one);
+        if extent == Extent::Cut && out.len() + item.len() > CLIPBOARD_BUDGET {
+            return i;
+        }
+        out.push_str(&item);
+        tally.cut += one.cut;
     }
+    b.evidence.len()
 }
 
 /// `text` followed by a blank line.
@@ -912,6 +1009,8 @@ fn evidence_md(
     n: usize,
     blobs: &BTreeMap<[u8; 32], Bytes>,
     level: usize,
+    extent: Extent,
+    tally: &mut Tally,
 ) {
     let h = &heading(level);
     let caption = e
@@ -945,7 +1044,10 @@ fn evidence_md(
                         out.push_str(":\n\n");
                         let marks: Vec<&Highlight> =
                             x.highlights.iter().filter(|h| h.side == side).collect();
-                        message_block(out, bytes, &marks);
+                        match extent {
+                            Extent::Whole => message_block(out, bytes, &marks),
+                            Extent::Cut => cut_block(out, bytes, &marks, tally),
+                        }
                     }
                     None => {
                         let _ = writeln!(out, " · bytes not included (SHA-256 {})\n", blob.hex());
@@ -1007,15 +1109,70 @@ fn evidence_md(
 /// with `marks` bracketed `⟦…⟧`.
 fn message_block(out: &mut String, bytes: &[u8], marks: &[&Highlight]) {
     let shown = bytes.get(..MARKDOWN_EVIDENCE_CAP).unwrap_or(bytes);
+    fence(out, &marked_text(bytes, 0..shown.len(), marks), "http");
+    if bytes.len() > shown.len() {
+        let _ = writeln!(
+            out,
+            "_{} more bytes not shown: the Markdown export shows the first {} KiB of each message; the JSON export has them all._\n",
+            bytes.len() - shown.len(),
+            MARKDOWN_EVIDENCE_CAP / 1024
+        );
+    }
+}
+
+/// The lines of a message around its first mark (the top of the message
+/// without one), as a fenced block, after its start line.
+fn cut_block(out: &mut String, bytes: &[u8], marks: &[&Highlight], tally: &mut Tally) {
+    let first = marks
+        .iter()
+        .map(|h| h.range.start as usize..h.range.end as usize)
+        .filter(|r| r.start < r.end && r.end <= bytes.len())
+        .min_by_key(|r| r.start);
+    let cut = super::cutout::around(bytes, first, CUT_CONTEXT, CUT_BYTES);
+    if cut.range == (0..bytes.len()) {
+        fence(out, &marked_text(bytes, 0..bytes.len(), marks), "http");
+        return;
+    }
+    tally.cut += 1;
+    let mut text = String::new();
+    if cut.range.start > 0 {
+        // The start line says what this was; the rest is around the mark.
+        let head = super::cutout::first_line(bytes, 512);
+        if head.end <= cut.range.start {
+            text.push_str(marked_text(bytes, head, marks).trim_end());
+            text.push_str("\n[…]\n");
+        } else {
+            text.push_str("[…]");
+        }
+    }
+    text.push_str(marked_text(bytes, cut.range.clone(), marks).trim_end_matches('\n'));
+    if cut.range.end < bytes.len() {
+        text.push_str("\n[…]");
+    }
+    fence(out, &text, "http");
+    let _ = writeln!(
+        out,
+        "_Bytes {}–{} of {}; the export has the whole message._\n",
+        cut.range.start,
+        cut.range.end,
+        bytes.len()
+    );
+}
+
+/// The bytes of `window` as shown text, with `marks` bracketed `⟦…⟧` (one
+/// reaching over an end of the window is closed or opened there).
+fn marked_text(bytes: &[u8], window: std::ops::Range<usize>, marks: &[&Highlight]) -> String {
+    let shown = bytes.get(window.clone()).unwrap_or_default();
     let mut text = String::new();
     // Position → (closes, opens) there. A map, not a scan of `marks` per
     // byte: up to 1000 highlights over 64 KiB would be 10^8 steps a side.
     let mut at: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
     for h in marks {
         let (start, end) = (h.range.start as usize, h.range.end as usize);
-        if start >= shown.len() || start >= end {
+        if start >= end || end <= window.start || start >= window.start + shown.len() {
             continue;
         }
+        let (start, end) = (start.saturating_sub(window.start), end - window.start);
         at.entry(start).or_default().1 += 1;
         // A highlight running past the cut is closed at the cut.
         at.entry(end.min(shown.len())).or_default().0 += 1;
@@ -1060,15 +1217,7 @@ fn message_block(out: &mut String, bytes: &[u8], marks: &[&Highlight]) {
         }
         i += width.max(1);
     }
-    fence(out, &text, "http");
-    if bytes.len() > shown.len() {
-        let _ = writeln!(
-            out,
-            "_{} more bytes not shown: the Markdown export shows the first {} KiB of each message; the JSON export has them all._\n",
-            bytes.len() - shown.len(),
-            MARKDOWN_EVIDENCE_CAP / 1024
-        );
-    }
+    text
 }
 
 /// Length of the UTF-8 sequence led by `b` (0 for a continuation or
@@ -1377,7 +1526,7 @@ fn invisible(c: char) -> bool {
 
 fn rfc3339(t: SystemTime) -> String {
     use time::format_description::well_known::Rfc3339;
-    time::OffsetDateTime::from(t)
+    super::model::ts::utc(t)
         .replace_nanosecond(0)
         .ok()
         .and_then(|t| t.format(&Rfc3339).ok())

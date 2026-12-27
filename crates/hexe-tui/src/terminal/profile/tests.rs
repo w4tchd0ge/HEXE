@@ -220,7 +220,7 @@ fn detection_does_no_io_beyond_the_injected_snapshot() {
         asked.push(n.to_owned());
         None
     });
-    assert_eq!(asked.len(), 12, "{asked:?}");
+    assert_eq!(asked.len(), 13, "{asked:?}");
     let mut uniq = asked.clone();
     uniq.sort();
     uniq.dedup();
@@ -241,12 +241,12 @@ fn detection_does_no_io_beyond_the_injected_snapshot() {
     ] {
         assert!(asked.iter().any(|a| a == var), "{var}");
     }
-    let started = std::time::Instant::now();
+    let started = crate::testkit::cpu::Work::start();
     for _ in 0..1000 {
         assert_eq!(detect(&s), detect(&Snapshot::default()));
     }
     // A pure function over a dozen strings: far below a frame.
-    assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    assert!(started.cpu() < std::time::Duration::from_secs(1));
 }
 
 #[test]
@@ -561,4 +561,43 @@ fn multiplexer_notes_are_honest() {
     assert!(Multiplexer::Zellij
         .note()
         .starts_with("zellij takes some Ctrl keys"));
+}
+
+/// HEXE's Konsole profile (KONSOLE): its variable counts only where its key
+/// table is the one in use.
+#[test]
+fn the_konsole_key_table_counts_only_in_konsole_itself() {
+    let keys = ("HEXE_KEYS", "csi-u");
+    let konsole = ("KONSOLE_VERSION", "250402");
+    let term = ("TERM", "xterm-256color");
+    let on = |vars: &[(&str, &str)]| {
+        state(vars, TerminalSetting::Auto, MultiplexerSetting::Auto).csi_u_keys()
+    };
+    assert!(on(&[term, konsole, keys]));
+    assert!(!on(&[term, konsole]), "stock Konsole");
+    assert!(!on(&[term, konsole, ("HEXE_KEYS", "1")]));
+    assert!(!on(&[term, keys]), "not Konsole");
+    // Another terminal opened from that window inherits both variables.
+    for other in [
+        ("KITTY_WINDOW_ID", "1"),
+        ("XTERM_VERSION", "XTerm(390)"),
+        ("VTE_VERSION", "7600"),
+        ("TERM_PROGRAM", "WezTerm"),
+        ("TMUX", "/tmp/tmux-1000/default,1,0"),
+        ("ZELLIJ", "0"),
+    ] {
+        assert!(!on(&[term, konsole, keys, other]), "{other:?}");
+    }
+}
+
+#[test]
+fn konsole_takes_its_shortcuts_unless_launched() {
+    let mut s = state(
+        &[("KONSOLE_VERSION", "250402")],
+        TerminalSetting::Auto,
+        MultiplexerSetting::Auto,
+    );
+    assert!(s.konsole_shortcuts());
+    s.caps.launched = true;
+    assert!(!s.konsole_shortcuts());
 }

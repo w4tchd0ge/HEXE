@@ -42,6 +42,13 @@ pub const PASSIVE_CHECKS: &[&str] = &[
     "graphql-surface",
     "api-description-exposed",
     "broad-allow",
+    "serialized-object-observed",
+    "debug-page",
+    "viewstate-without-mac",
+    "referer-leakage",
+    "csv-formula-cell",
+    "private-jwk-in-response",
+    "password-over-http",
 ];
 
 /// Every passive fixture, freshly built.
@@ -106,6 +113,17 @@ pub fn all() -> Vec<Fixture> {
     v.extend(checks::sc6::all());
     v.extend(checks::sc7::all());
     v.extend(checks::sr2::all());
+    v.extend(checks::sr3::all());
+    v.extend(checks::sr3_xpath::all());
+    v.extend(checks::sr3_crlf::all());
+    v.extend(checks::sr3_deser::all());
+    v.extend(checks::sr3_ssti::all());
+    v.extend(checks::sr3_ssti_error::all());
+    v.extend(checks::sr4_gql::all());
+    v.extend(checks::sr4_negative::all());
+    v.extend(checks::sr4_ssrf::all());
+    v.extend(checks::sr4_xxe::all());
+    v.extend(checks::sr4_wcd::all());
     v
 }
 
@@ -114,6 +132,37 @@ pub use checks::sc7::SC7_CHECKS;
 
 /// The SR2 safe host/URL surface checks (roadmap §5 M2).
 pub use checks::sr2::SR2_CHECKS;
+
+/// The SR3 injection signal family (roadmap §5 M3).
+pub use checks::sr3::SR3_CHECKS;
+
+#[test]
+fn every_sr3_check_is_catalogued_with_tp_and_twin() {
+    let all = all();
+    for c in SR3_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(
+            !SC1_CHECKS.contains(c)
+                && !PASSIVE_CHECKS.contains(c)
+                && !SC4_CHECKS.contains(c)
+                && !SC5_CHECKS.contains(c)
+                && !SC6_CHECKS.contains(c)
+                && !SC7_CHECKS.contains(c)
+                && !SR2_CHECKS.contains(c),
+            "{c}: id clash"
+        );
+        assert_ne!(
+            crate::fixture::budget(c),
+            usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
+}
 
 #[test]
 fn every_sr2_check_is_catalogued_with_tp_and_twin() {

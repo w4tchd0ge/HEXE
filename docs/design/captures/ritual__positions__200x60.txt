@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ Ritual ▾ 1 POST /api/v1/cart  +
-                 │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
-  Traffic      – │ Target http://127.0.0.1:9000                                                                                                                                                 ^L edit
-  Held         0 │━ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Single ───────────────────────────────────────────────────
-  Map          0 │  1 POST /api/v1/cart HTTP/1.1                                                                               │  Attack ‹ Single ›
-  Findings     – │  2 Host: 127.0.0.1:9000                                                                                     │  Encode payloads ‹ default ›
-  Signals      0 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                                                │  [Add point] [Clear points] [Auto points]
-  Jobs         0 │  4 Accept: */*                                                                                              │  1 sku JSON · encode ‹ JSON string ›
-                 │  5 Cookie: sid=c0ffee1234                                                                                   │  2 coupon JSON · encode ‹ JSON string ›
-  Bench          │  6 Content-Type: application/json                                                                           │
-  Recast       0 │  7 Content-Length: 45                                                                                       │
-▸ Ritual       1 │  8                                                                                                          │
-  Scanner      0 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                                            │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-  Apprentice   0 │                                                                                                             │
-  ○ off          │ 245 B │ / find                                                                                              │
+ ← Places                         │ Ritual ▾ http 127.0.0.1:9000
+                                  │━ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Point 1 · sku ─────────────────────────────────────────────────
+ POST /api/v1/cart                │  1 POST /api/v1/cart HTTP/1.1                                                                     │  Place         JSON · line 9
+                                  │  2 Host: 127.0.0.1:9000                                                                           │  Encode        ‹ JSON string ›
+ Points                           │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                                      │
+▸ 1 sku               no payloads │  4 Accept: */*                                                                                    │  Payloads      ‹ Simple list ›
+  2 coupon            no payloads │  5 Cookie: sid=c0ffee1234                                                                         │                Shared by all 2 points (Single)
+  + Add point   Auto points       │  6 Content-Type: application/json                                                                 │                + Add item · or paste lines here
+                                  │  7 Content-Length: 45                                                                             │
+ Run                              │  8                                                                                                │  Then          + ‹ Add prefix ›
+  Attack                   Single │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                                  │
+  Checks                     none │                                                                                                   │  Sends         0 requests
+  Options               8 at once │                                                                                                   │                Payloads: The list is empty
+                                  │                                                                                                   │
+  ▶ Start              0 requests │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+                                  │                                                                                                   │
+  Apprentice                    0 │                                                                                                   │
+  ○ off                           │ 245 B │ / find                                                                                    │
  Ritual › Template │ Intercept off  Ln 9, Col 15 · offset 214   JSON · ascii · CRLF       M-A add point · F4 start · M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

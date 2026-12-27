@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │                      No request selected
-                                                         │                     Select one in Traffic
-                                                         │                 Ctrl+R Recast · Alt+I Ritual
-                                                         │
-                         ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                         ┃ How much help do you want? You can change this in Settings.        ┃
-                         ┃                                                                    ┃
-                         ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
-                     No t┃  Live tips only             one line, when it is useful            ┃
-          Point your brow┃  No tutorial                no tour and no tips                    ┃
-  Get the CA certificate ┃                                                                    ┃─────────────────────────
-                Ctrl+T to┃ The demo shop runs on this machine. Nothing leaves it.             ┃
-      Select a row · . pi┃                                                                    ┃
-                         ┃  [ Start ]                                                         ┃
-                         ┃                                                                    ┃
-                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                                                         │
-                                                         │
-                                                         │                     No response selected
-                                                         │                     Select one in Traffic
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
+ ← Places     Traffic │ / filter…
+ all  proxy  sockets  │
+                      │
+ Hosts                │
+▸all                  │
+                      │
+ Status               │
+ [ ] 2xx              │                                         No traffic yet
+ [ ] 3xx              │                                     [ Open HEXE's browser ]
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert
+                      │                                    CA file: not created yet
+ Marks                │  ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ [ ] ● marked         │  ┃ How much help do you want? You can change this in Settings.        ┃
+ [ ] with a note      │  ┃                                                                    ┃
+                      │  ┃▸ Full tutorial     10 min   find three flaws in a demo shop        ┃
+ Hide                 │  ┃  Live tips only             one line, when it is useful            ┃
+ [ ] static           │  ┃  No tutorial                no tour and no tips                    ┃
+ [ ] out of scope     │  ┃                                                                    ┃
+                      │─ ┃ The demo shop runs on this machine. Nothing leaves it.             ┃─────────────────────────
+                      │  ┃                                                                    ┃
+                      │  ┃  [ Start ]                                                         ┃
+                      │  ┃                                                                    ┃
+                      │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                      │                                                │
+                      │                                                │
+                      │               No request selected              │
+                      │              Select one in Traffic             │              No response selected
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │                                                │
  Welcome │ first start                                                                  Enter choose · Esc decide later

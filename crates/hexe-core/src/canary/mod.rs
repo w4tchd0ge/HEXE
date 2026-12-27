@@ -40,7 +40,7 @@ mod tests;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::RwLock;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -56,7 +56,7 @@ use crate::transmuter::{
 
 pub use config::{
     decode, encode, load, resolve_spec, save, CanaryConfig, CanaryFile, FileError, CANARY_FILE,
-    DEFAULTS, MAX_FILE_BYTES,
+    DEFAULTS, MAX_FILE_BYTES, MAX_FILE_BYTES_READ,
 };
 pub use index::MAX_VARIANTS;
 
@@ -66,6 +66,13 @@ pub const ID_PREFIX: &str = "cnry_";
 /// Number of base62 characters in the random body (≈ 59 bits of entropy): short
 /// enough to spot in a raw buffer, long enough that a reflection is unambiguous.
 pub const BODY_LEN: usize = 10;
+
+/// Most steps of one match form (`double-url` counts as two).
+pub const MAX_FORM_STEPS: usize = 32;
+
+/// Longest variant, in bytes: a token through four of the longest encodings
+/// stays under it.
+pub const MAX_VARIANT_BYTES: usize = 64 * 1024;
 
 /// The `matcher_id` a canary [`HitRecord`] carries, so its evidence slots into
 /// the shared store-backed spine like any matcher's.
@@ -153,16 +160,32 @@ impl MatchForm {
         Self::new("raw", Chain::default())
     }
 
-    /// The bytes the token wears in this form, or `None` when the chain fails
-    /// or collapses to nothing (such a form never enters the automaton).
+    /// The bytes the token wears in this form, or `None` when the chain fails,
+    /// collapses to nothing, has over [`MAX_FORM_STEPS`] steps or grows past
+    /// [`MAX_VARIANT_BYTES`] (such a form never enters the automaton).
     pub fn variant(&self, token: &CanaryId) -> Option<Vec<u8>> {
         if self.chain.steps.is_empty() {
             return Some(token.as_bytes().to_vec());
         }
-        let out = self.chain.apply(token.as_bytes());
-        out.last_output()
-            .filter(|b| !b.is_empty())
-            .map(<[u8]>::to_vec)
+        if self.chain.steps.len() > MAX_FORM_STEPS {
+            return None;
+        }
+        // Step by step, so a chain that doubles its text every time (a
+        // received `canary.toml`) stops at the cap (CRASHFILES-1).
+        let mut out: Option<Vec<u8>> = None;
+        for step in &self.chain.steps {
+            let input = out.as_deref().unwrap_or(token.as_bytes());
+            let next = step
+                .decompress_within(input, MAX_VARIANT_BYTES as u64)
+                .unwrap_or_else(|| step.apply(input));
+            // Like `Chain::apply`: a failing step leaves the last output.
+            let Ok(next) = next else { break };
+            if next.len() > MAX_VARIANT_BYTES {
+                return None;
+            }
+            out = Some(next);
+        }
+        out.filter(|b| !b.is_empty())
     }
 }
 
@@ -330,8 +353,10 @@ pub struct HitExchange {
     pub host: String,
     /// The request target's path and query (`/search?q=…`).
     pub path: String,
-    /// When the transaction was recorded, if known.
+    /// When the transaction was recorded, if known: its answer was there.
     pub seen: Option<SystemTime>,
+    /// When its request was sent, if known.
+    pub started: Option<SystemTime>,
 }
 
 impl HitExchange {
@@ -397,6 +422,7 @@ impl HitExchange {
             host: cap_chars(host, MAX_HOST),
             path: lossy(path, MAX_PATH),
             seen,
+            started: None,
         }
     }
 }
@@ -514,6 +540,9 @@ struct State {
     /// How many times the automaton has been (re)built — a test asserts an
     /// insert-time [`CanaryEngine::scan`] never bumps this.
     builds: u64,
+    /// Matches of the user's own canaries ever added; it only grows
+    /// ([`CanaryEngine::user_hits_ever`]).
+    user_hits: usize,
 }
 
 impl std::fmt::Debug for HitKey {
@@ -546,6 +575,7 @@ impl CanaryEngine {
                 seen: HashSet::new(),
                 by_txn: HashMap::new(),
                 builds: 1,
+                user_hits: 0,
             }),
             changed: std::sync::Arc::default(),
         }
@@ -869,18 +899,18 @@ impl CanaryEngine {
         request: &[u8],
         response: Option<&[u8]>,
     ) -> usize {
-        self.scan_at(txn, source, None, None, request, response)
+        self.scan_at(txn, source, None, (None, None), request, response)
     }
 
     /// [`Self::scan`] knowing the row's connection target and when it was
-    /// recorded (the insert-time path), so the hits' [`HitExchange`] names
-    /// the host the row went to and its time.
+    /// sent and recorded (the insert-time path), so the hits' [`HitExchange`]
+    /// names the host the row went to and its times.
     pub fn scan_at(
         &self,
         txn: impl Into<TransactionId>,
         source: &ToolSource,
         target: Option<&crate::net::Target>,
-        seen: Option<SystemTime>,
+        (started, seen): (Option<SystemTime>, Option<SystemTime>),
         request: &[u8],
         response: Option<&[u8]>,
     ) -> usize {
@@ -889,7 +919,10 @@ impl CanaryEngine {
         let mut exchange: Option<HitExchange> = None;
         let mut summary = || {
             exchange
-                .get_or_insert_with(|| HitExchange::from_request(request, target, seen))
+                .get_or_insert_with(|| HitExchange {
+                    started,
+                    ..HitExchange::from_request(request, target, seen)
+                })
                 .clone()
         };
         let mut added = 0;
@@ -952,6 +985,12 @@ impl CanaryEngine {
             }
         }
         counts
+    }
+
+    /// How many matches of the user's canaries (no scan's) were added so far.
+    /// Removing a canary does not lower it, so a badge counts from it.
+    pub fn user_hits_ever(&self) -> usize {
+        self.read().user_hits
     }
 
     /// Total number of recorded hits.
@@ -1090,8 +1129,24 @@ impl InsertObserver for CanaryEngine {
         request: &[u8],
         response: Option<&[u8]>,
     ) {
-        let now = Some(SystemTime::now());
-        self.scan_at(id, source, Some(target), now, request, response);
+        let times = (None, Some(SystemTime::now()));
+        self.scan_at(id, source, Some(target), times, request, response);
+    }
+
+    fn observe_insert_at(
+        &self,
+        id: HistoryId,
+        source: &ToolSource,
+        target: &crate::net::Target,
+        started_ms: i64,
+        request: &[u8],
+        response: Option<&[u8]>,
+    ) {
+        let started = u64::try_from(started_ms)
+            .ok()
+            .and_then(|ms| SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(ms)));
+        let times = (started, Some(SystemTime::now()));
+        self.scan_at(id, source, Some(target), times, request, response);
     }
 }
 
@@ -1108,6 +1163,12 @@ fn scan_side(
         return 0;
     }
     let mut added = 0;
+    let scans: HashSet<CanaryId> = st
+        .canaries
+        .iter()
+        .filter(|c| c.is_scan_owned())
+        .map(|c| c.id.clone())
+        .collect();
     for m in matches {
         // The index guarantees `canary`/`form` indices are in range and that a
         // label is carried alongside.
@@ -1128,6 +1189,7 @@ fn scan_side(
             st.by_txn.entry(txn).or_default().push(at);
             // Read once per transaction, only when it hit at all.
             hit.exchange = exchange();
+            st.user_hits += usize::from(!scans.contains(&hit.canary));
             st.hits.push(hit);
             added += 1;
         }

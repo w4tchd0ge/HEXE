@@ -34,6 +34,11 @@
 //!   opens or closes a submenu, and leaves disabled rows and the rows of a
 //!   level under an open submenu alone. A press outside closes the menu; a
 //!   right press outside reopens it there.
+//! - A list longer than its page: a hover or a press never moves the page, so
+//!   the release runs the row that was pressed (QA-MENU-1). A key or a wheel
+//!   notch moves it only when the highlight leaves it, and only as far as the
+//!   new row needs ([`Level::drawn`]); the `n more` cues and the scroll bar
+//!   page it.
 //! - A disabled row never runs: activating it shows its reason, or, for a
 //!   row that explains itself ([`Item::explains`]), runs its action, which
 //!   opens a dialog with the whole reason.
@@ -63,6 +68,10 @@ pub enum MenuTarget {
 pub struct Item {
     /// What it runs (also a palette row).
     pub action: Action,
+    /// The bindable action whose live key the row shows, when
+    /// [`Self::action`] is that action aimed at one thing (`Forward` for
+    /// the held message the menu was opened on) and so has none itself.
+    pub chord: Option<Box<Action>>,
     /// What the row says.
     pub label: String,
     /// Why it cannot run now (`nothing selected`), if it cannot.
@@ -115,6 +124,7 @@ impl Item {
         Self {
             icon: icons::for_action(&action),
             action,
+            chord: None,
             label,
             disabled: None,
             explains: false,
@@ -179,6 +189,12 @@ impl Item {
     /// Marks the row as one that starts a tool ([`Self::starts_tool`]).
     pub fn starts_tool(mut self) -> Self {
         self.starts_tool = true;
+        self
+    }
+
+    /// Shows the live key of `action` ([`Self::chord`]).
+    pub fn chord(mut self, action: Action) -> Self {
+        self.chord = Some(Box::new(action));
         self
     }
 
@@ -286,7 +302,56 @@ impl From<Submenu> for Entry {
     }
 }
 
+/// Disables, submenus included, every row that would act on whatever is
+/// shown now. True when one was enabled.
+fn outdate(entries: &mut [Entry]) -> bool {
+    let mut any = false;
+    for e in entries {
+        match e {
+            Entry::Item(i) if i.chord.is_none() && i.disabled.is_none() => {
+                i.disabled = Some(SUBJECT_LEFT);
+                i.note = None;
+                any = true;
+            }
+            Entry::Submenu(s) => any |= outdate(&mut s.entries),
+            _ => {}
+        }
+    }
+    any
+}
+
+/// Which row a drawn one was: its label, and what it runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RowId {
+    label: String,
+    action: Option<Action>,
+}
+
+impl RowId {
+    fn of(e: &Entry) -> Self {
+        Self {
+            label: e.label().to_owned(),
+            action: match e {
+                Entry::Item(i) => Some(i.action.clone()),
+                _ => None,
+            },
+        }
+    }
+
+    /// The same row, also when the set it is about grew (`Forward all 3`,
+    /// one more came).
+    fn same(&self, other: &Self) -> bool {
+        let grew = matches!((&self.action, &other.action), (Some(a), Some(b)) if a.same_button(b));
+        self.label == other.label || grew
+    }
+}
+
 impl Entry {
+    /// [`RowId::same`] for two rows.
+    fn same_row(&self, other: &Self) -> bool {
+        RowId::of(self).same(&RowId::of(other))
+    }
+
     /// What the row says (empty for a separator).
     pub fn label(&self) -> &str {
         match self {
@@ -376,10 +441,13 @@ pub struct Level {
     pub selected: Option<usize>,
     /// The row of the level above that opened it (0 for the root).
     pub parent_row: usize,
-    /// The first shown row when the list was scrolled on its own (the
-    /// overflow cue); `None` scrolls to keep the highlight in view.
-    /// The renderer clamps it to the content.
-    pub scroll: Option<usize>,
+    /// The page of a list longer than it: its first row and how many, as
+    /// the last frame showed it ([`Menu::note_pages`]) or as a cue or the
+    /// scroll bar asked for it. The next frame starts from it and always
+    /// shows the highlight, so no row moves until a key takes the highlight
+    /// off the page: the pointer only ever reaches a row on it (QA-MENU-1).
+    /// `None` before the first frame and while the whole list shows.
+    pub drawn: Option<(usize, usize)>,
 }
 
 impl Level {
@@ -388,7 +456,7 @@ impl Level {
             entries,
             selected: None,
             parent_row,
-            scroll: None,
+            drawn: None,
         }
     }
 
@@ -415,7 +483,7 @@ impl Level {
             };
             self.selected = pick;
         }
-        self.scroll = Some(top);
+        self.drawn = Some((top, visible));
     }
 
     fn enabled_rows(&self) -> impl Iterator<Item = usize> + '_ {
@@ -426,16 +494,31 @@ impl Level {
             .map(|(i, _)| i)
     }
 
+    /// Highlights the first enabled row, on the page that starts the list.
     fn first(&mut self) {
         let first = self.enabled_rows().next();
         self.selected = first;
-        self.scroll = None;
+        if let Some((top, _)) = &mut self.drawn {
+            *top = 0;
+        }
     }
 
     fn last(&mut self) {
         let last = self.enabled_rows().last();
-        self.selected = last;
-        self.scroll = None;
+        self.go_to(last);
+    }
+
+    /// A key or the wheel (never the pointer) puts the highlight on `row`.
+    /// The page follows it, and moving up it also shows what stands right
+    /// above the row and cannot be highlighted: its group's header, a
+    /// separator, disabled rows.
+    fn go_to(&mut self, row: Option<usize>) {
+        self.selected = row;
+        if let (Some(row), Some((top, _))) = (row, &mut self.drawn) {
+            let mut above = self.entries.iter().take(row);
+            let group = above.rposition(Entry::selectable).map_or(0, |r| r + 1);
+            *top = (*top).min(group);
+        }
     }
 
     /// Moves `delta` enabled rows (wrapping); from nothing, down selects the
@@ -443,9 +526,8 @@ impl Level {
     fn step(&mut self, delta: isize) {
         let rows: Vec<usize> = self.enabled_rows().collect();
         let n = rows.len();
-        self.scroll = None;
         if n == 0 {
-            self.selected = None;
+            self.go_to(None);
             return;
         }
         let at = self
@@ -460,7 +542,7 @@ impl Level {
                 usize::try_from((i + delta).rem_euclid(n_i)).unwrap_or(0)
             }
         };
-        self.selected = rows.get(next).copied();
+        self.go_to(rows.get(next).copied());
     }
 }
 
@@ -491,6 +573,11 @@ pub struct Menu {
     /// What it was opened for, so the app can rebuild it when the state
     /// it was built from changes while it is open ([`Menu::refresh`]).
     pub target: Option<MenuTarget>,
+    /// The one thing the rows are about, where a tool's rows carry it (the
+    /// held message's id): a rebuild about another thing is not taken, so
+    /// the rows never change what they act on under the pointer. The rows
+    /// that do not carry it ([`Item::chord`]) are disabled then.
+    pub subject: Option<u64>,
     /// Run when it closes without running a row (Esc, a click outside):
     /// a menu opened from a dialog goes back to it.
     pub on_close: Option<Box<Action>>,
@@ -515,12 +602,13 @@ pub struct Menu {
     /// above it follows that row (QA-2262), so the row under the pointer
     /// stays the row the user saw there.
     pub under_pointer: Option<usize>,
-    /// The root rows the last frame drew: screen row and label.
-    drawn_rows: Vec<(u16, String)>,
-    /// Labels of root rows drawn where the frame before showed another row
-    /// (or none): a click on one that was never hovered runs nothing, once
-    /// (QA-2262: a refresh landed between what the user saw and the click).
-    unseen: Vec<String>,
+    /// The rows the last frame drew: level, screen row and which one.
+    drawn_rows: Vec<(usize, u16, RowId)>,
+    /// Rows, with their level, drawn where the frame before showed another
+    /// row (or none): a click on one that was never hovered runs nothing,
+    /// once (QA-2262: a refresh landed between what the user saw and the
+    /// click).
+    unseen: Vec<(usize, RowId)>,
     /// A refresh changed the rows since the last frame (only then does a
     /// moved row count as unseen; a scroll or a submenu does not).
     refreshed: bool,
@@ -554,6 +642,7 @@ impl Menu {
             anchor: None,
             chain: Vec::new(),
             target: None,
+            subject: None,
             on_close: None,
             title: None,
             footer: None,
@@ -576,6 +665,17 @@ impl Menu {
     /// parent row is still the same submenu. Returns whether anything
     /// changed.
     pub fn refresh(&mut self, fresh: Menu) -> bool {
+        if self.subject != fresh.subject {
+            // What it was about is gone. Its rows stay: closed, the next key
+            // would go into whatever is shown now.
+            let mut changed = false;
+            if self.subject.is_some() {
+                for l in &mut self.levels {
+                    changed |= outdate(&mut l.entries);
+                }
+            }
+            return changed;
+        }
         let Some(root) = fresh.levels.into_iter().next() else {
             return false;
         };
@@ -588,7 +688,13 @@ impl Menu {
             let was = self.entries().get(u).cloned();
             let first = root.entries.iter().position(Entry::selectable).unwrap_or(0);
             let now = was
-                .and_then(|w| root.entries.iter().position(|e| *e == w))
+                .and_then(|w| {
+                    let rows = &root.entries;
+                    let same = |e: &Entry| e.selectable() && e.same_row(&w);
+                    rows.iter()
+                        .position(|e| *e == w)
+                        .or_else(|| rows.iter().position(same))
+                })
                 .unwrap_or(first);
             self.under_pointer = Some(now);
         }
@@ -625,12 +731,13 @@ impl Menu {
                 }
             }
             let mut level = Level::new(std::mem::take(&mut entries), was.parent_row);
-            level.selected = was.selected.filter(|&r| {
-                level.entries.get(r).is_some_and(Entry::selectable)
-                    && was.entries.get(r).map(Entry::label)
-                        == level.entries.get(r).map(Entry::label)
-            });
-            level.scroll = was.scroll;
+            level.selected =
+                was.selected
+                    .filter(|&r| match (was.entries.get(r), level.entries.get(r)) {
+                        (Some(a), Some(b)) => b.selectable() && a.same_row(b),
+                        _ => false,
+                    });
+            level.drawn = was.drawn;
             if was.selected.is_some() && level.selected.is_none() {
                 level.first();
             }
@@ -652,29 +759,43 @@ impl Menu {
         true
     }
 
-    /// The frame drew root rows `rows` (screen row, row index): a row
-    /// drawn where the frame before showed another one becomes unseen
-    /// (QA-2262). The first frame marks nothing.
-    pub fn note_drawn(&mut self, rows: &[(u16, usize)]) {
-        let now: Vec<(u16, String)> = rows
+    /// The frame drew these rows (level, screen row, row index): a row
+    /// drawn where the frame before showed another one of its list becomes
+    /// unseen (QA-2262). A list's first frame marks nothing.
+    pub fn note_drawn(&mut self, rows: &[(usize, u16, usize)]) {
+        let now: Vec<(usize, u16, RowId)> = rows
             .iter()
-            .filter_map(|(y, r)| Some((*y, self.entries().get(*r)?.label().to_owned())))
+            .filter_map(|&(level, y, row)| Some((level, y, self.row_id(level, row)?)))
             .collect();
         let refreshed = std::mem::take(&mut self.refreshed);
         if now == self.drawn_rows {
             return;
         }
-        if refreshed && !self.drawn_rows.is_empty() {
-            for (y, label) in &now {
-                let before = self.drawn_rows.iter().find(|(b, _)| b == y);
-                if before.is_none_or(|(_, l)| l != label) && !self.unseen.contains(label) {
-                    self.unseen.push(label.clone());
+        if refreshed {
+            for (level, y, row) in &now {
+                let was = || self.drawn_rows.iter().filter(|(l, ..)| l == level);
+                let there = was().any(|(_, at, before)| at == y && before.same(row));
+                let marked = |(l, u): &(usize, RowId)| l == level && u.same(row);
+                if was().next().is_some() && !there && !self.unseen.iter().any(marked) {
+                    self.unseen.push((*level, row.clone()));
                 }
             }
             // A row no longer drawn is no longer a click target.
-            self.unseen.retain(|l| now.iter().any(|(_, n)| n == l));
+            self.unseen
+                .retain(|(level, u)| now.iter().any(|(l, _, n)| l == level && n.same(u)));
         }
         self.drawn_rows = now;
+    }
+
+    /// The frame showed these pages of lists longer than them: `(level,
+    /// first row, rows)`. A level that is not among them was drawn whole.
+    pub fn note_pages(&mut self, pages: &[(usize, usize, usize)]) {
+        for (n, level) in self.levels.iter_mut().enumerate() {
+            level.drawn = pages
+                .iter()
+                .find(|(l, ..)| *l == n)
+                .map(|&(_, top, rows)| (top, rows));
+        }
     }
 
     /// Now on the app's input clock (the real clock without one).
@@ -682,16 +803,20 @@ impl Menu {
         self.clock.unwrap_or_else(std::time::Instant::now)
     }
 
-    fn is_unseen(&self, row: usize) -> bool {
+    fn is_unseen(&self, level: usize, row: usize) -> bool {
         let now = self.now();
         let fresh = self
             .changed_at
             .is_some_and(|t| now.saturating_duration_since(t) < UNSEEN_FOR);
         fresh
             && self
-                .entries()
-                .get(row)
-                .is_some_and(|e| self.unseen.iter().any(|l| l == e.label()))
+                .row_id(level, row)
+                .is_some_and(|row| self.unseen.iter().any(|(l, u)| *l == level && u.same(&row)))
+    }
+
+    /// Which one row `row` of level `level` is.
+    fn row_id(&self, level: usize, row: usize) -> Option<RowId> {
+        self.levels.get(level)?.entries.get(row).map(RowId::of)
     }
 
     /// Ages every change past [`UNSEEN_FOR`] (tests stand in for the wait).
@@ -700,9 +825,9 @@ impl Menu {
         self.changed_at = None;
     }
 
-    fn seen(&mut self, row: usize) {
-        if let Some(label) = self.entries().get(row).map(|e| e.label().to_owned()) {
-            self.unseen.retain(|l| *l != label);
+    fn seen(&mut self, level: usize, row: usize) {
+        if let Some(row) = self.row_id(level, row) {
+            self.unseen.retain(|(l, u)| *l != level || !u.same(&row));
         }
     }
 
@@ -795,6 +920,20 @@ impl Menu {
         root.selected = None;
     }
 
+    /// Puts `entry` in place of the root row labelled `label`; false when
+    /// there is no such row.
+    pub fn replace_row(&mut self, label: &str, entry: Entry) -> bool {
+        let Some(slot) = self
+            .levels
+            .first_mut()
+            .and_then(|l| l.entries.iter_mut().find(|e| e.label() == label))
+        else {
+            return false;
+        };
+        *slot = entry;
+        true
+    }
+
     /// Appends `extra` rows to the root list (plugin-contributed items, I2),
     /// dropping stray separators afterwards. A no-op when `extra` has no
     /// enabled row to show.
@@ -857,7 +996,8 @@ impl Menu {
 
     /// Highlights the root row running `action` when it is an enabled one
     /// (a menu re-opened after one of its toggles keeps the user's row).
-    /// False, and nothing changed, when there is none.
+    /// The page holds while the row is on it, and opens on the row when it
+    /// is not. False, and nothing changed, when there is none.
     pub fn select_action(&mut self, action: &Action) -> bool {
         let Some(root) = self.levels.first_mut() else {
             return false;
@@ -866,9 +1006,11 @@ impl Menu {
             .entries
             .iter()
             .position(|e| matches!(e, Entry::Item(i) if i.action == *action) && e.selectable());
-        if row.is_some() {
+        if let Some(r) = row {
             root.selected = row;
-            root.scroll = None;
+            root.drawn = root
+                .drawn
+                .filter(|(top, n)| (*top..top.saturating_add(*n)).contains(&r));
         }
         row.is_some()
     }
@@ -968,9 +1110,7 @@ impl Menu {
     /// highlighted row if it is an enabled row of the innermost level.
     pub fn hover(&mut self, level: usize, row: usize) {
         self.want_submenu = None;
-        if level == 0 {
-            self.seen(row);
-        }
+        self.seen(level, row);
         if level.saturating_add(1) != self.levels.len() {
             return;
         }
@@ -1065,8 +1205,7 @@ impl Menu {
                     Some(Entry::Item(i)) if i.starts_tool || i.explains
                 );
                 if tool {
-                    l.selected = Some(only);
-                    l.scroll = None;
+                    l.go_to(Some(only));
                     return Outcome::Open;
                 }
                 self.activate(level, only)
@@ -1077,8 +1216,7 @@ impl Menu {
                     .find(|&&r| l.selected.is_none_or(|s| r > s))
                     .or(many.first())
                     .copied();
-                l.selected = next;
-                l.scroll = None;
+                l.go_to(next);
                 Outcome::Open
             }
         }
@@ -1178,8 +1316,8 @@ impl Menu {
                     _ => Outcome::Open,
                 }
             }
-            Action::ActivateMenuRow { level: 0, row } if self.is_unseen(*row) => {
-                self.seen(*row);
+            Action::ActivateMenuRow { level, row } if self.is_unseen(*level, *row) => {
+                self.seen(*level, *row);
                 Outcome::Toast(MENU_CHANGED_TOAST.to_owned())
             }
             Action::ActivateMenuRow { level, row } => self.activate(*level, *row),
@@ -1258,6 +1396,9 @@ pub fn disable(entries: &mut [Entry], action: &Action, reason: &'static str) {
     }
 }
 
+/// Reason shown on the rows of a menu whose subject is gone
+/// ([`Menu::subject`]) and that would act on what is shown instead.
+pub const SUBJECT_LEFT: &str = "its message left";
 /// Reason shown on items that edit a read-only message.
 pub const READ_ONLY: &str = "read-only";
 /// Reason shown on items that need a selection.
@@ -1302,6 +1443,26 @@ pub fn copy_as_entries(blocked: Option<&'static str>) -> Vec<Entry> {
         Item::new(Action::CopyAsHttp).enabled_if(ok, why).into(),
     ]
 }
+
+/// Puts `Save request to file…` right after `Copy as HTTP request`
+/// (P-DE-9): the ways to take a request to another tool stand together,
+/// in the same words, in Traffic, Recast and Held.
+pub fn add_save_request(entries: &mut Vec<Entry>, blocked: Option<&'static str>) {
+    let after = entries
+        .iter()
+        .position(|e| matches!(e, Entry::Item(i) if i.action == Action::CopyAsHttp));
+    if let Some(i) = after {
+        let save = Item::new(Action::Save(SAVE_REQUEST))
+            .enabled_if(blocked.is_none(), blocked.unwrap_or_default());
+        entries.insert(i + 1, save.into());
+    }
+}
+
+/// `save.request`: the whole request as a raw HTTP file.
+pub const SAVE_REQUEST: crate::action::SaveCmd = crate::action::SaveCmd {
+    response: false,
+    part: hexe_core::http::save::SavePart::Whole,
+};
 
 /// The menu of any C3 message editor (UX editor review #12): send to a
 /// tool, clipboard and selection, copy-as, view toggles. `message` says why
@@ -1541,5 +1702,7 @@ pub fn pivot_entries(pivots: Option<&[hexe_core::graph::Pivot]>) -> Vec<Entry> {
 }
 
 pub mod icons;
+#[cfg(test)]
+mod page_tests;
 #[cfg(test)]
 pub(crate) mod tests;

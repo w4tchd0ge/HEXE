@@ -679,6 +679,10 @@ pub const TERMINAL_ROW: &str = "Choose your terminal";
 /// a button.
 pub const COLOURS_ROW: &str = "Choose your colours";
 
+/// Title of the help row that reopens "Your setup" (FIRSTRUN); the
+/// renderer makes it a button.
+pub const SETUP_ROW: &str = "Your setup: look and scanner";
+
 /// Getting started (J3): the walkthrough, a click away.
 fn start_group() -> Group {
     Group {
@@ -688,6 +692,7 @@ fn start_group() -> Group {
             Row::keys(WALKTHROUGH_ROW, &["Click", "palette"]),
             Row::keys(TERMINAL_ROW, &["Click", "palette"]),
             Row::keys(COLOURS_ROW, &["Click", "palette"]),
+            Row::keys(SETUP_ROW, &["Click", "palette"]),
         ],
     }
 }
@@ -1148,9 +1153,8 @@ impl Help {
             | Action::Quit
             | Action::Walkthrough(crate::onboarding::WalkCmd::Open)
             | Action::Terminal(crate::onboarding::terminal::TermCmd::Choose)
-            | Action::Colours(crate::onboarding::colours::ColCmd::Choose) => {
-                return Outcome::Run(action.clone())
-            }
+            | Action::Colours(crate::onboarding::colours::ColCmd::Choose)
+            | Action::Setup(crate::setup::SetupCmd::Open) => return Outcome::Run(action.clone()),
             Action::ScrollUp | Action::FocusPrev => self.scroll_by(-1),
             Action::ScrollDown | Action::FocusNext => self.scroll_by(1),
             Action::PageUp => self.scroll_by(-self.page_delta()),

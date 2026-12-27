@@ -4,16 +4,16 @@ expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Jobs ▾ tools  scans                                                     0 jobs 
-─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
+─ Jobs ───────────────────────────────────────────────────────── + Run a tool ──
                                                                                 
                                                                                 
-                                   No jobs yet                                  
+                                                                                
     ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
     ┃                                                                      ┃    
     ┃  Job #7 held a secret, so its command was not kept · retype what it  ┃    
     ┃  needs. It ran as: nmap -H 'Authorization: «redacted»' -sV 10.0.0.7  ┃    
     ┃                                                                      ┃    
-─ Ou┃  Tool      nmap   ffuf   subfinder   sslscan                         ┃────
+    ┃  Tool      nmap   ffuf   subfinder   sslscan                         ┃    
     ┃  Target    10.0.0.7                                                  ┃    
     ┃                                                                      ┃    
     ┃  Host, IP or CIDR · top 1000 ports, service versions                 ┃    

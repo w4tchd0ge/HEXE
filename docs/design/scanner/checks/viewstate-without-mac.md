@@ -1,7 +1,7 @@
 ---
 id: viewstate-without-mac
 title: ViewState Without MAC Protection
-status: proposed
+status: built
 kind: passive
 vulnerability_class: viewstate-integrity
 taxonomy:
@@ -12,7 +12,7 @@ taxonomy:
 contexts: [response]
 detection: [body-analysis]
 engine_requirements: []
-implementation: null
+implementation: crates/hexe-core/src/scanner/passive/builtins/viewstate_without_mac.rs
 ---
 
 ## Summary
@@ -20,7 +20,8 @@ implementation: null
 Detect ASP.NET ViewState fields observed in traffic that carry no message
 authentication code (MAC). Without MAC protection the serialized view state is not
 integrity-protected, so a client can tamper with it (CWE-345). The check only
-observes; it never decodes, modifies, or replays a ViewState value.
+observes: it decodes the value to find where the state ends, and never interprets,
+modifies or replays it.
 
 ## Preconditions
 
@@ -48,13 +49,24 @@ format.
 Body truncated before the field, malformed markup, or the framework version cannot be
 determined from observed headers.
 
+### As built (SR8)
+
+A signed value is the serialized state followed by a keyed hash. The check walks the
+state's tokens and compares their end with the end of the value: equal means no hash
+(matched), bytes left over mean a hash (not matched). Encrypted state has no readable
+header. Unknown tokens, cut values, state split over several fields
+(`__VIEWSTATEFIELDCOUNT`), partial postbacks and the ASP.NET 1.x text format are quiet.
+The token layout is general knowledge of the `ObjectStateFormatter` format, written
+without opening a document (SR8.b names one and checks against it), and was not tested against a live ASP.NET server; an error in it makes the walk fail, which is
+quiet. Medium: whether tampering leads further depends on the application.
+
 ## Probe contract
 
 Not applicable. This passive check sends no probes and modifies no traffic.
 
 ## Safety and limitations
 
-- Zero target egress; per-host+path dedup via the `IssueBook`.
+- Zero target egress; one issue per host.
 - Redaction: the ViewState value itself is never recorded in the issue; only the
   field name and the protection verdict.
 - False positives: non-ASP.NET pages that happen to use similar field names — the
@@ -66,8 +78,7 @@ Not applicable. This passive check sends no probes and modifies no traffic.
 
 ## Engine changes
 
-None — the passive `signature` member over the body suffices; scheme availability comes
-from the stored row.
+None. Native: a signature cannot tell where the state ends.
 
 ## Validation
 

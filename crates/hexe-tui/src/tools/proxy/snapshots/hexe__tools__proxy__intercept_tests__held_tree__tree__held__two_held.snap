@@ -4,15 +4,22 @@ expression: "crate::tree::snapshot(v.tree())"
 ---
 Window "HEXE" #root
   Lens(held) "Held" = "on" ctx=proxy #held
+    List "Stopped" [focusable] {proxy.kinds_down "Scroll the kinds down" navigation, proxy.kinds_up "Scroll the kinds up" navigation} ctx=list count=2@0 #kinds
+      ListItem «GET /a» = "1m 30s" [selected] {proxy.select_kind "Show this kind" primary} #kind-0
+    Toolbar "Kind actions" #kinds-bar
+      Button "Passes" {proxy.passes "What passes without stopping" secondary} #passes
+      Button "Forward all 2" {proxy.forward_all "Forward all intercepted messages" secondary} #forward-all
     Toolbar "Held actions" #bar
       Button "Forward" {proxy.forward "Forward intercepted message" primary} #forward
+      CheckBox "stop its response" = "off" {proxy.stop_response "Stop the response to this request" secondary} #stop-response
       Button "Drop" {proxy.drop "Drop intercepted message" secondary} #drop
-      Button "Forward all" {proxy.forward_all "Forward all intercepted messages" secondary} #forward-all
-      Button "Intercept is on" {proxy.intercept_toggle "Toggle intercept" secondary} #switch
-      Button "Responses off" {proxy.intercept_responses "Toggle intercepting responses" secondary} #responses
-    RequestView(editable) "Intercept · request 1 of 2" = «GET /a HTTP/1.1 · 61» [focusable, focused] ctx=editor #message
-      Label "Held message" = «→ GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21» #info
-      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Button "Let this kind pass" {proxy.let_pass "Let this kind pass, or stop it again" secondary} #let-pass
+      Button "wider" {proxy.let_pass_wider "Let more than this kind pass" secondary} #wider
+      Button "Recast" {recast.send_to "Send to Recast" secondary} #recast
+    Label "Held message" = «→ GET http://example.com/a · from 127.0.0.1:50001 at 22:13:21» #info
+    RequestView(editable) "Request" = «GET /a HTTP/1.1 · 61» [focusable, focused] ctx=editor #message
+      TabList "View" #view
+        Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+        Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read, field.expand "Open larger" secondary} ctx=text_input #find
       Status "Size" = "61 B" #size
-    List "Pending" [focusable] ctx=list count=2@0 #pending
-      ListItem "1" = «→ GET http://example.com/a 22:13:21» [selected] #intercept:1

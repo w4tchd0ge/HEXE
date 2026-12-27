@@ -23,10 +23,10 @@ pub mod border;
 pub mod brief;
 pub mod canary;
 pub mod cast_settings;
-pub(crate) mod dashboard;
 pub mod deck;
 pub mod decoded;
 pub mod descriptor;
+pub mod duration;
 pub mod evidence;
 pub mod extensions;
 pub mod findings;
@@ -60,6 +60,7 @@ pub mod ritual;
 pub mod scanner;
 pub mod scry;
 pub mod settings;
+pub mod signals;
 #[cfg(test)]
 mod sources_pins;
 pub mod tab;
@@ -158,9 +159,11 @@ macro_rules! builtin_tabs {
     };
 }
 
+/// The slot of the first built-in tab. Slot 0 was the Dashboard's; it
+/// stays empty so every other tab keeps its slot and its `tab.select.N`.
+pub const FIRST_BUILTIN_SLOT: usize = 1;
+
 builtin_tabs! {
-    /// Tasks and event log.
-    Dashboard => dashboard::Dashboard,
     /// Intercepting proxy and HTTP history.
     Proxy => proxy::Proxy,
     /// Manual request editing and re-sending.
@@ -181,10 +184,8 @@ builtin_tabs! {
     Findings => findings::Findings,
     /// External FOSS tools (nmap, ffuf, subfinder).
     Tools => jobs::Jobs,
-    /// Out-of-band interactions.
-    Oast => oracle::Oracle,
-    /// Cross-surface token reflection tracking (M7).
-    Canary => canary::Canary,
+    /// What was planted (Oracle payloads, canaries) and what came back.
+    Oast => signals::Signals,
     /// Plugins.
     Extensions => extensions::Extensions,
     /// Preferences.
@@ -200,17 +201,18 @@ impl ToolId {
         descriptor::text(&self.desc().title)
     }
 
-    /// Position in the tab bar, which is also the tool's slot.
+    /// The tool's slot number: its place in the tab bar, counted from
+    /// [`FIRST_BUILTIN_SLOT`].
     pub const fn index(self) -> usize {
         // The variants are declared in `ALL` order, without values.
-        self as usize
+        self as usize + FIRST_BUILTIN_SLOT
     }
 
     /// The tool's tab: the slot a built-in always sits in.
     pub const fn tab(self) -> TabId {
         // The variants are declared in `ALL` order, without values, and
         // there are far fewer than `u32::MAX` of them.
-        TabId(self as u32)
+        TabId(self as u32 + FIRST_BUILTIN_SLOT as u32)
     }
 
     /// Stable lowercase id used for the `[layout.<id>]` config table (split
@@ -430,6 +432,14 @@ pub enum AppRequest {
         /// The transforms, in order (at most the panels allow).
         steps: Vec<hexe_core::transmuter::Transform>,
     },
+    /// The Transmuter's favourite operations changed (the star, its menu
+    /// row or action): the app saves the list and says `said`.
+    TransmuterFavourites {
+        /// The list as it is now (operation ids, in order).
+        list: Vec<String>,
+        /// What changed, in words.
+        said: String,
+    },
     /// Show Transmuter's recipe view with `input` as its Input and, when
     /// given, `recipe` as its recipe (TX-T9, To Transmuter): both undoable
     /// there; nothing runs anywhere but the view's own bake.
@@ -459,6 +469,17 @@ pub enum AppRequest {
     /// Open the Oracle tab's interactions filtered to this payload
     /// (a Ritual result row's Oracle payload, K6).
     ShowOastPayload(hexe_core::oast::PayloadId),
+    /// Open Signals with this hit selected (the waiting line). The user's
+    /// filter stays: when it hides the hit, a toast says how many new ones it
+    /// hides and names the way to clear it.
+    ShowOastHit {
+        /// The payload that was called.
+        payload: hexe_core::oast::PayloadId,
+        /// The hit.
+        seq: hexe_core::oast::OastSeq,
+        /// The newest hit the user has seen: those after it are new.
+        after: i64,
+    },
     /// Open Target › Graph focused on this node (M9b: a `FocusNode`/
     /// `FocusService` pivot). The app switches to Target and hands it off.
     ShowGraphNode(Box<hexe_core::graph::NodeId>),
@@ -515,6 +536,10 @@ pub enum AppRequest {
     /// Select and open a finding by its id (M9b: an `OpenFinding` pivot —
     /// evidence → finding). The app switches to Findings and hands it off.
     ShowFinding(hexe_core::findings::FindingId),
+    /// Open Findings on its list with this undecided finding selected (the
+    /// waiting line). The user's filter stays: when it hides the finding,
+    /// a toast says so and names the way to clear it.
+    ShowNewFinding(hexe_core::findings::FindingId),
     /// Run an action as if the user had (a tool's keyboard path to another
     /// tool's command, e.g. Jobs' Show in Services, L1).
     Run(Box<Action>),
@@ -575,6 +600,18 @@ pub enum AppRequest {
     /// The end toasts of a batch's jobs are its own summary's (L10): the
     /// Tools tab's Jobs panel stays quiet about them.
     QuietJobEnds(Box<crate::tools::jobs::notify::JobQuiet>),
+    /// The Scanner's scans changed: the Jobs view lists them beside its
+    /// jobs (`docs/ux/jobs.md` §13).
+    ScanFeed(Box<crate::tools::scanner::feed::ScanFeed>),
+    /// Select scan `number` in the Scanner and run `cmd` on it, whichever
+    /// view is shown (the Jobs view's buttons). The Scanner asks and checks
+    /// scope as it does for its own.
+    ScanTask {
+        /// The scan's number (`#3`).
+        number: u32,
+        /// What to do with it (`None`: select it only).
+        cmd: Option<crate::tools::scanner::ScannerCmd>,
+    },
     /// Save `[wordlists] <name> = "<path>"` in config.toml through the J5
     /// writer (L3 "Use <found path>" / "Choose file…"): checked against
     /// the file (`replace`: the key may hold an unusable path, else it
@@ -1164,6 +1201,14 @@ impl PaneSet {
             .unwrap_or(self.focus)
     }
 
+    /// Makes `i` the member a deck shows ([`Self::shown_in`]) while the
+    /// focus stays where it is.
+    pub fn show(&mut self, i: usize) {
+        if i < self.specs.len() {
+            self.focused_now(i);
+        }
+    }
+
     /// Pane descriptions.
     pub fn specs(&self) -> &'static [PaneSpec] {
         self.specs
@@ -1331,6 +1376,11 @@ impl PaneSet {
     }
 }
 
+/// Boundaries from here up are the right edges of a table's columns, not
+/// splits between panes: they drag, move in Resize panes and are saved the
+/// same way ([`Resizable::saved_columns`]).
+pub const COLUMN_BOUNDARY: usize = 100;
+
 /// Records tool `tool`'s pane gutters into `hits` and notes the pane-layout
 /// `area` (see [`PANES_AREA_NOTE`]), to be called right after a tool draws
 /// its panes with [`PaneSet::rects`]. Single-pane sets add no gutter.
@@ -1409,7 +1459,7 @@ impl SplitPct {
             return;
         }
         let min_pct = (i64::from(min) * 100).div_euclid(span).min(50);
-        let delta_pct = (i64::from(delta_cells) * 100).div_euclid(span);
+        let delta_pct = layout::cells_as_pct(delta_cells, span);
         let next = (i64::from(self.pct()) + delta_pct).clamp(min_pct, 100 - min_pct);
         self.pct = Some(u16::try_from(next).unwrap_or(self.default));
     }
@@ -1776,6 +1826,13 @@ pub trait ToolView: fmt::Debug {
         false
     }
 
+    /// The wheel over the page scrolls the view's own pane under the pointer
+    /// (its rows carry the pane). False (the default): the page keeps the
+    /// wheel and nothing moves.
+    fn side_wheel(&self) -> bool {
+        false
+    }
+
     /// How the page's entry `id` draws (its forms for the bar role, pure),
     /// from its `node` in `view`, the rail's tree and resolve table (the
     /// entry's children and their presses), with the frame's `cx` (theme,
@@ -1800,6 +1857,16 @@ pub trait ToolView: fmt::Debug {
     fn focused_title(&self) -> &str {
         let panes = self.panes();
         panes.specs().get(panes.focus()).map_or("", |s| s.title)
+    }
+
+    /// The one-line text field with the keys, if one has them: the app
+    /// opens it in the larger editor (PT042-A, rule 12: the field role's
+    /// [`crate::ui::roles::field::EXPAND`]) and writes the text back
+    /// here, then sends an empty [`Action::Paste`] so the view reacts as to
+    /// any edit. A view with a text field in its tree has this (the
+    /// vocabulary test `field_editor::tests` fails on one that does not).
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        None
     }
 
     /// The message editor in the focused pane, if it has one; app-level
@@ -1842,6 +1909,13 @@ pub trait ToolView: fmt::Debug {
     /// keep now (a hint is drawn only when its action is enabled here).
     fn hint_enabled(&self, _action: &Action) -> bool {
         true
+    }
+
+    /// What a click on the hint for `action` runs, where that is `action`
+    /// aimed at the thing on screen (the held message): a second click then
+    /// never acts on the next one. `None`: the action itself.
+    fn aimed(&self, _action: &Action) -> Option<Action> {
+        None
     }
 
     /// Status-bar hints for the focused pane, highest priority first.
@@ -2114,6 +2188,16 @@ pub trait Resizable {
             self.apply_split(orientation, ratio);
         }
     }
+
+    /// The column widths to keep in `[layout.<tool>] columns`: `None` for a
+    /// tool whose columns have no set widths, `Some(None)` while all are at
+    /// their defaults (the key is removed).
+    fn saved_columns(&self) -> Option<Option<String>> {
+        None
+    }
+
+    /// Applies saved column widths ([`Resizable::saved_columns`]).
+    fn apply_columns(&mut self, _text: &str) {}
 
     /// Why Resize panes is refused when the tool drew no gutter (shell.md
     /// L21: `one pane here`); a tool whose view has a split elsewhere says
@@ -2722,6 +2806,16 @@ macro_rules! tutorial_self {
 }
 pub(crate) use tutorial_self;
 
+/// The request insertion mode (M6) is on. Its points, marks, bytes and target
+/// belong to this one only, so the mode ends when the tool shows another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointsOn {
+    /// A row of Traffic.
+    Row(hexe_core::history::HistoryId),
+    /// A Recast tab.
+    Tab(hexe_core::recast::TabId),
+}
+
 /// What a tab offers as a source (TV6c): the request editor that hosts
 /// insertion mode (M6) with its target and history row, what Send to
 /// Scry (H3), the Render view's sends (E6), Create finding (V3), Quick
@@ -2737,13 +2831,26 @@ pub trait Sources {
         None
     }
 
-    /// The focused **request** editor, mutably, for insertion-reveal mode
-    /// (M6): the app sets the candidate overlays on it while the mode is open
-    /// and clears them on leave. `None` (the default) means this tool cannot
-    /// host insertion mode from its focused pane right now (a response pane, a
-    /// non-request tool). Must return the same editor [`ToolView::focused_editor`]
-    /// reports, so the point hit regions line up with the overlays.
-    fn insertion_host(&mut self) -> Option<&mut Editor> {
+    /// The focused **request** and its editor, for insertion-reveal mode (M6)
+    /// to open on: shown as text and given the keys. `None` (the default)
+    /// means this tool cannot host insertion mode from its focused pane right
+    /// now (a response pane, a non-request tool). Must return the same editor
+    /// [`ToolView::focused_editor`] reports, so the point hit regions line up
+    /// with the overlays.
+    fn insertion_host(&mut self) -> Option<(PointsOn, &mut Editor)> {
+        None
+    }
+
+    /// The request whose points can be on screen right now: the one a request
+    /// pane shows as text and with the keys. `None` (the default): there is
+    /// none, and insertion mode ends.
+    fn points_shown(&self) -> Option<PointsOn> {
+        None
+    }
+
+    /// The editor holding request `on`, whatever is on screen: insertion mode
+    /// paints its marks there and takes them off again.
+    fn points_editor(&mut self, _on: PointsOn) -> Option<&mut Editor> {
         None
     }
 
@@ -2770,6 +2877,13 @@ pub trait Sources {
     /// bytes either way.
     fn insertion_base_row(&self) -> Option<hexe_core::history::HistoryId> {
         None
+    }
+
+    /// Writes what is still being typed in a field over part of this tab's
+    /// message, before something reads the message. False: it was refused,
+    /// the field stays open and says why. `true` by default: no such field.
+    fn settle_field(&mut self, _cx: &mut ToolCx) -> bool {
+        true
     }
 
     /// What Save to file (E7) takes: the shown exchange's messages as
@@ -3044,13 +3158,6 @@ impl<'a> PaneBlock<'a> {
             self.right = self.right.saturating_add(w);
         }
         self.block = self.block.title(line);
-        self
-    }
-
-    /// Adds a bottom title (as [`Block::title_bottom`]).
-    #[must_use]
-    pub fn title_bottom<T: Into<Line<'a>>>(mut self, title: T) -> Self {
-        self.block = self.block.title_bottom(title);
         self
     }
 }
@@ -3552,17 +3659,16 @@ mod tests {
     #[test]
     fn tools_are_in_expected_order_and_match_their_ids() {
         let tools = all_tools();
-        assert_eq!(tools.len(), ToolId::ALL.len());
+        assert_eq!(tools.count(), ToolId::ALL.len());
         for (i, t) in tools.iter().enumerate() {
             assert_eq!(t.id(), ToolId::ALL[i]);
-            assert_eq!(t.id().index(), i);
+            assert_eq!(t.id().index(), i + FIRST_BUILTIN_SLOT);
             assert!(!t.panes().specs().is_empty(), "{}", t.title());
         }
         let titles: Vec<&str> = tools.iter().map(|t| t.title()).collect();
         assert_eq!(
             titles,
             [
-                "Dashboard",
                 "Proxy",
                 "Recast",
                 "Ritual",
@@ -3573,8 +3679,7 @@ mod tests {
                 "Logger",
                 "Findings",
                 "Tools",
-                "Oracle",
-                "Canary",
+                "Signals",
                 "Extensions",
                 "Settings",
                 "Apprentice"
@@ -3800,6 +3905,23 @@ mod tests {
         let before = s.pct();
         s.resize(50, 0, MIN_PANE_ROWS);
         assert_eq!(s.pct(), before);
+    }
+
+    /// The grow and shrink keys (3 cells) and Resize panes' arrows (2):
+    /// the step back undoes the step, and both move at any width.
+    #[test]
+    fn a_split_pct_step_back_undoes_the_step() {
+        for span in [40, 86, 113, 160, 199, 201, 320, 700] {
+            for cells in [2, 3] {
+                let mut s = SplitPct::new(50);
+                s.resize(cells, span, MIN_PANE_COLS);
+                assert!(s.pct() > 50, "{cells} of {span}: {}", s.pct());
+                s.resize(-cells, span, MIN_PANE_COLS);
+                assert_eq!(s.pct(), 50, "{cells} of {span}");
+                s.resize(-cells, span, MIN_PANE_COLS);
+                assert!(s.pct() < 50, "{cells} of {span}: {}", s.pct());
+            }
+        }
     }
 
     #[test]

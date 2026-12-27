@@ -106,6 +106,8 @@ fn feed(i: &mut Ritual, results: Vec<AttackResult>, total: u64) {
         total,
         progress: AttackProgress::default(),
         paused: false,
+        login_refused: false,
+        may_have_arrived: false,
     };
     let done = results.len() as u64;
     let notice = EngineNotice::ritual(
@@ -125,6 +127,7 @@ fn feed(i: &mut Ritual, results: Vec<AttackResult>, total: u64) {
 
 fn hit(seq: i64, payload: u32, kind: InteractionKind) -> EngineNotice {
     EngineNotice::OastInteraction(Box::new(InteractionSummary {
+        no_server_time: false,
         seq: OastSeq(seq),
         id: InteractionId::new(format!("hit{seq}")),
         kind,
@@ -241,7 +244,7 @@ fn without_oracle_or_consent_the_type_is_disabled_with_a_reason() {
         assert_eq!(rows.get(at + 1).map(|r| r.value.as_str()), Some(next));
         assert_eq!(rows.get(at + 1).map(|r| r.look), Some(form::Look::Keys));
         assert!(rows.iter().all(|r| !r.value.starts_with('⚠')));
-        assert!(rows.iter().any(|r| r.value == format!("Set 1: {why}")));
+        assert!(rows.iter().any(|r| r.value == format!("Payloads: {why}")));
         t.view = RitualView::Positions;
         let mut c = cx();
         i.handle(&Action::Ritual(RitualCmd::Start), &mut c);
@@ -459,7 +462,7 @@ fn status_bar(app: &App) -> String {
 }
 
 #[test]
-fn results_show_the_interactions_column_and_chip() {
+fn results_show_the_interactions_column_and_the_picks() {
     for (w, h) in [(80, 24), (120, 40)] {
         let mut app = App::sized(w, h);
         app.install(Box::new(finished()));
@@ -477,7 +480,9 @@ fn results_show_the_interactions_column_and_chip() {
         let screen = app.screen();
         assert!(screen.contains("Interactions"), "{screen}");
         assert!(screen.contains("2 DNS HTTP"), "{screen}");
-        assert!(screen.contains("hits"), "{screen}");
+        if w > 80 {
+            assert!(screen.contains("Oracle interactions"), "{screen}");
+        }
         // `▸`, the (empty) Scry mark cell, then the row number (QC3).
         assert!(screen.contains("▸  2"), "{screen}");
         // Lens (QA-2757): the pane's hints before `F8 mode`; at 80 cells
@@ -619,7 +624,7 @@ fn qa_oracle_count_must_be_between_1_and_the_ceiling() {
     assert!(t
         .rows()
         .iter()
-        .any(|r| r.value == "Set 1: Count must be at least 1"));
+        .any(|r| r.value == "Payloads: Count must be at least 1"));
     assert_eq!(
         t.config().err().as_deref(),
         Some("Set 1: Count must be at least 1")
@@ -638,7 +643,7 @@ fn qa_oracle_count_must_be_between_1_and_the_ceiling() {
     t.view = RitualView::Positions;
     let mut c = cx();
     i.handle(&Action::Ritual(RitualCmd::Start), &mut c);
-    assert_eq!(toasts(&mut c), ["Set 1: Count must be at least 1"]);
+    assert_eq!(toasts(&mut c), ["Count must be at least 1"]);
     let t = i.tab_mut().unwrap_or_else(|| panic!("tab"));
     assert_eq!(t.view, RitualView::Payloads);
     // Null payloads: the same rule.
@@ -779,13 +784,13 @@ async fn an_attack_of_five_correlates_two_payloads_through_the_engine() {
         .await;
     app.tick(u64::try_from(SCOPE_GRACE.as_millis()).unwrap_or(1_000) + 10);
     app.keys("tab enter");
-    app.wait_for_screen(&mut rig, "5/5 finished").await;
+    app.wait_for_screen(&mut rig, "✓ 5 of 5").await;
     assert!(app.screen().contains("Interactions"), "{}", app.screen());
 
     // The payloads as recorded, each noted with the row it went to.
     let h = rig.engine.handle();
     let mut by_request = std::collections::HashMap::new();
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         let req = h.oast_payloads(0, 0);
         let n = rig
             .wait_for(
@@ -845,12 +850,44 @@ async fn an_attack_of_five_correlates_two_payloads_through_the_engine() {
     // at the top, is the baseline: QC3).
     app.keys("home down down i");
     assert_eq!(app.active(), ToolId::Oast);
-    app.pump(&mut rig, Duration::from_millis(200)).await;
-    let screen = app.screen();
-    let id = two.id().as_str();
-    let tail = id.get(id.len() - 8..).unwrap_or(id);
-    assert!(screen.contains(&format!("payload:…{tail}")), "{screen}");
-    assert!(screen.contains("Interactions · 2 of 3"), "{screen}");
+    app.wait_for_screen(&mut rig, "one token").await;
+    app.wait_for_screen(&mut rig, "1 of ").await;
+    // The hit stands beside the request that carried the payload.
+    app.wait_for_screen(&mut rig, "Planted · #").await;
+    app.wait_for_screen(&mut rig, "Ritual ·").await;
+    app.wait_for_screen(&mut rig, "Host: a.test").await;
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// "Open Oracle" on a scan issue: the scan's payload and its hit are shown,
+/// though Signals does not list scan payloads by itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_scans_payload_is_shown_when_it_is_asked_for() {
+    let backend = MemoryBackend::new(Some(ServerLocation::new("oast.test")));
+    let opts = memory(&backend);
+    let mut rig = RealEngine::start_with(crate::engine::notice::UI_CHANNEL_CAPACITY, move |o| {
+        o.oracle = Some(opts);
+    })
+    .await;
+    rig.wait_for("oracle ready", |n| {
+        matches!(n, EngineNotice::OastStatus(OastHealth::Ok))
+    })
+    .await;
+    let h = rig.engine.handle();
+    let note = "Scan 1 · ssrf · url · payload 1".to_owned();
+    let p = h
+        .oast_generate_payload_noted(None, Some(note))
+        .unwrap_or_else(|e| panic!("{e}"));
+    backend.simulate(&p, InteractionKind::Dns);
+    h.oast_poll_now();
+    rig.wait_for("the hit", |n| matches!(n, EngineNotice::OastInteraction(_)))
+        .await;
+    let mut app = App::sized(120, 40);
+    app.attach(&rig);
+    app.notice(EngineNotice::OastStatus(OastHealth::Ok));
+    app.request(AppRequest::ShowOastPayload(p.id().clone()));
+    assert_eq!(app.active(), ToolId::Oast);
+    app.wait_for_screen(&mut rig, "192.0.2.10").await;
     rig.shutdown(Duration::from_secs(3)).await;
 }
 

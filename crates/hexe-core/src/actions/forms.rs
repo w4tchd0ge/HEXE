@@ -8,7 +8,7 @@
 //! an action template: the options fill the part of the command
 //! [`ToolOptions::args`] replaces (nmap `-sV -T4 --top-ports 1000`,
 //! subfinder `-all`), and the adapter keeps the rest (the target, ffuf's
-//! `-u`/`-w`, nmap's `-oX -`). The dialog's argument list is still a
+//! `-u`/`-w`, nmap's `-oX {output_file}`). The dialog's argument list is still a
 //! template, so a typed value is literal (its braces doubled) and Raw
 //! arguments read as in an action edit; [`FormRun::options_for`] turns
 //! it into the literal argv (no placeholder is available here), checked

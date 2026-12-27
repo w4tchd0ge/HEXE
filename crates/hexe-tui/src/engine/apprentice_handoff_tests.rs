@@ -113,7 +113,7 @@ fn project_dir(handle: &EngineHandle) -> PathBuf {
 }
 
 async fn wait_for(mut f: impl FnMut() -> bool) {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
     while !f() {
         assert!(
             tokio::time::Instant::now() < deadline,
@@ -964,6 +964,7 @@ fn driver_asked(exchange: u64) -> handoffs::Asked {
         about: Some("request:1".into()),
         exchange: Some(exchange),
         thread: None,
+        step: None,
     }
 }
 
@@ -1109,4 +1110,34 @@ async fn an_unknown_tool_over_mcp_gets_an_activity_line() {
     );
     handle.apprentice().stop();
     rig.shutdown(T).await;
+}
+
+/// CRASHFILES-10: `notes.jsonl` comes with the project and is read while
+/// the engine starts. A FIFO in its place must be refused, not waited on:
+/// HEXE never came up (a link to an endless device filled the memory).
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_notes_file_that_is_a_fifo_does_not_stop_the_start() {
+    let dir = tempfile::tempdir().unwrap();
+    let ap = dir.path().join("apprentice");
+    std::fs::create_dir_all(&ap).unwrap();
+    let notes = ap.join("notes.jsonl");
+    let made = std::process::Command::new("mkfifo")
+        .arg(&notes)
+        .status()
+        .is_ok_and(|s| s.success());
+    if !made {
+        return; // no mkfifo here
+    }
+    let path = notes.clone();
+    let mut start = tokio::task::spawn_blocking(move || {
+        drop(ApprenticeSlot::new(Some(path), SendPolicy::default()));
+    });
+    let started = tokio::time::timeout(Duration::from_secs(5), &mut start).await;
+    if started.is_err() {
+        // Let the blocked reader go, or the test would never end.
+        drop(std::fs::OpenOptions::new().write(true).open(&notes));
+        let _ = start.await;
+    }
+    assert!(started.is_ok(), "the start waits for the FIFO");
 }

@@ -23,13 +23,15 @@
 //! (`http-no-https-redirect`, `cookie-sent-over-http`), because current
 //! browsers block active and upgrade passive mixed content.
 
+use std::ops::ControlFlow;
+
 use crate::findings::Severity;
 use crate::http::Span;
 use crate::net::Scheme;
 use crate::plugin::{FindingSide, PassiveHit, PassiveInput};
 
 use super::super::{util, Referrer};
-use super::Native;
+use super::{markup, Native};
 
 /// The check.
 pub(super) fn check() -> Native {
@@ -138,12 +140,6 @@ struct Ref {
     url: (usize, usize),
 }
 
-/// One attribute of a start tag: name and (unquoted) value ranges.
-struct Attr {
-    name: (usize, usize),
-    value: Option<(usize, usize)>,
-}
-
 /// `link rel` tokens that make the browser fetch the `href` as a
 /// subresource (`canonical`, `alternate`, … are only links).
 const LINK_FETCH_RELS: [&[u8]; 6] = [
@@ -157,8 +153,9 @@ const LINK_FETCH_RELS: [&[u8]; 6] = [
 
 /// True when attribute `attr` of start tag `tag` loads a subresource (or,
 /// for `form action`, submits the page's data) — the mixed-content
-/// contexts. `a`/`area href` is navigation and never matches.
-fn is_subresource(tag: &[u8], attr: &[u8], rel: Option<&[u8]>) -> bool {
+/// contexts. `a`/`area href` is navigation and never matches. `link_fetches`
+/// is [`fetching_link`]'s answer for the tag.
+fn is_subresource(tag: &[u8], attr: &[u8], link_fetches: bool) -> bool {
     let t = |n: &[u8]| tag.eq_ignore_ascii_case(n);
     let a = |n: &[u8]| attr.eq_ignore_ascii_case(n);
     if a(b"src") {
@@ -189,13 +186,18 @@ fn is_subresource(tag: &[u8], attr: &[u8], rel: Option<&[u8]>) -> bool {
     if a(b"action") {
         return t(b"form");
     }
-    if a(b"href") && t(b"link") {
-        let rel = rel.unwrap_or_default();
-        return rel
+    a(b"href") && link_fetches
+}
+
+/// True when `tag` is a `link` whose `rel` makes the browser fetch it. Reads
+/// the whole `rel`, so it is asked once for a tag, never once for each
+/// attribute: a target can write a long `rel` beside thousands of `href`s.
+fn fetching_link(tag: &[u8], rel: Option<&[u8]>) -> bool {
+    tag.eq_ignore_ascii_case(b"link")
+        && rel
+            .unwrap_or_default()
             .split(|b| b.is_ascii_whitespace())
-            .any(|tok| LINK_FETCH_RELS.iter().any(|r| find_ci(tok, r)));
-    }
-    false
+            .any(|tok| LINK_FETCH_RELS.iter().any(|r| find_ci(tok, r)))
 }
 
 /// True when `needle` occurs in `tok`, ASCII case-insensitive
@@ -204,69 +206,35 @@ fn find_ci(tok: &[u8], needle: &[u8]) -> bool {
     util::find_ci(tok, needle).is_some()
 }
 
-/// The first cleartext subresource reference in `body`, read tag by tag:
-/// comments and the raw text of `script`/`style`/`textarea`/`title` are
-/// skipped, so `http://` in prose, comments or inline code never matches,
-/// and only the attribute contexts of [`is_subresource`] count. A
-/// protocol-relative `//host` URL inherits HTTPS and is not cleartext.
-/// Panic-free and linear on arbitrary bytes.
+/// The first cleartext subresource reference in `body`, read tag by tag
+/// ([`markup::walk`]: comments and raw text are skipped, so `http://` in
+/// prose, comments or inline code never matches), where only the attribute
+/// contexts of [`is_subresource`] count. A protocol-relative `//host` URL
+/// inherits HTTPS and is not cleartext.
 fn find_cleartext_ref(body: &[u8]) -> Option<Ref> {
-    let mut i = 0usize;
-    while let Some(lt) = body[i..].iter().position(|b| *b == b'<') {
-        let at = i + lt;
-        if body[at..].starts_with(b"<!--") {
-            let close = util::find(&body[at + 4..], b"-->")?;
-            i = at + 4 + close + 3;
-            continue;
-        }
-        let name_start = at + 1;
-        let mut j = name_start;
-        while j < body.len() && body[j].is_ascii_alphanumeric() {
-            j += 1;
-        }
-        if j == name_start || !body[name_start].is_ascii_alphabetic() {
-            // `</x>`, `<!doctype>`, `<?pi?>` or a stray `<`.
-            i = at + 1;
-            continue;
-        }
-        let tag = (name_start, j);
-        let (attrs, end) = read_attrs(body, j);
-        let rel = attrs
-            .iter()
-            .find(|a| body[a.name.0..a.name.1].eq_ignore_ascii_case(b"rel"))
-            .and_then(|a| a.value)
-            .map(|(s, e)| &body[s..e]);
-        for a in &attrs {
+    let mut found = None;
+    markup::walk(body, |tag, attrs| {
+        let name = &body[tag.0..tag.1];
+        let link_fetches = fetching_link(name, markup::attr(body, attrs, b"rel"));
+        for a in attrs {
             let Some((vs, ve)) = a.value else {
                 continue;
             };
-            if !is_subresource(&body[tag.0..tag.1], &body[a.name.0..a.name.1], rel) {
+            if !is_subresource(name, &body[a.name.0..a.name.1], link_fetches) {
                 continue;
             }
             if let Some(url) = cleartext_url(body, vs, ve) {
-                return Some(Ref {
+                found = Some(Ref {
                     tag,
                     attr: a.name,
                     url,
                 });
+                return ControlFlow::Break(());
             }
         }
-        i = end;
-        // Raw-text elements: skip to their end tag.
-        let name = &body[tag.0..tag.1];
-        if let Some(close) = [&b"script"[..], b"style", b"textarea", b"title"]
-            .iter()
-            .find(|n| name.eq_ignore_ascii_case(n))
-        {
-            let mut end_tag = b"</".to_vec();
-            end_tag.extend_from_slice(close);
-            i = i + util::find_ci(&body[i..], &end_tag)?;
-        }
-        if i >= body.len() {
-            break;
-        }
-    }
-    None
+        ControlFlow::Continue(())
+    });
+    found
 }
 
 /// The first `http://` URL in the attribute value `body[vs..ve]` (a
@@ -296,58 +264,4 @@ fn cleartext_url(body: &[u8], vs: usize, ve: usize) -> Option<(usize, usize)> {
         s = part_end + 1;
     }
     None
-}
-
-/// The attributes of the start tag whose name ends at `from`, and the
-/// offset just past the tag's `>` (or the body's end). Values in quotes run
-/// to the matching quote; unquoted ones to whitespace or `>`.
-fn read_attrs(body: &[u8], from: usize) -> (Vec<Attr>, usize) {
-    let mut attrs = Vec::new();
-    let mut i = from;
-    loop {
-        while i < body.len() && (body[i].is_ascii_whitespace() || body[i] == b'/') {
-            i += 1;
-        }
-        if i >= body.len() {
-            return (attrs, body.len());
-        }
-        if body[i] == b'>' {
-            return (attrs, i + 1);
-        }
-        let ns = i;
-        while i < body.len()
-            && !matches!(body[i], b'=' | b'>' | b'/')
-            && !body[i].is_ascii_whitespace()
-        {
-            i += 1;
-        }
-        let name = (ns, i);
-        while i < body.len() && body[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        let mut value = None;
-        if i < body.len() && body[i] == b'=' {
-            i += 1;
-            while i < body.len() && body[i].is_ascii_whitespace() {
-                i += 1;
-            }
-            if i < body.len() && matches!(body[i], b'"' | b'\'') {
-                let q = body[i];
-                let vs = i + 1;
-                let ve = body[vs..]
-                    .iter()
-                    .position(|b| *b == q)
-                    .map_or(body.len(), |p| vs + p);
-                value = Some((vs, ve));
-                i = (ve + 1).min(body.len());
-            } else {
-                let vs = i;
-                while i < body.len() && body[i] != b'>' && !body[i].is_ascii_whitespace() {
-                    i += 1;
-                }
-                value = Some((vs, i));
-            }
-        }
-        attrs.push(Attr { name, value });
-    }
 }

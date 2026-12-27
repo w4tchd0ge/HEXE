@@ -930,7 +930,7 @@ fn send_to_scry_from_a_recast_editor_and_its_menu() {
 #[test]
 fn send_to_scry_with_nothing_focused_says_so() {
     let mut app = App::sized(80, 24);
-    app.act(Action::SelectTab(TabId(0)));
+    app.act(Action::SelectTab(ToolId::Extensions.tab()));
     app.act(Action::SendToScry);
     assert_eq!(app.toast(), "Nothing to send · select a message or a row");
 }
@@ -940,7 +940,7 @@ fn scry_actions_from_another_tool_go_there() {
     let mut app = App::sized(80, 24);
     send(&mut app, "a b", "a");
     send(&mut app, "a c", "b");
-    app.act(Action::SelectTab(TabId(0)));
+    app.act(Action::SelectTab(ToolId::Extensions.tab()));
     app.act(Action::Scry(ScryCmd::Compare(Mode::Words)));
     assert_eq!(app.active(), ToolId::Scry);
     assert!(
@@ -1169,7 +1169,18 @@ async fn show_in_traffic_lands_on_the_row_the_item_came_from() {
     }
     let (x, y) = app.find_text("/ua2-one");
     app.click(x, y);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    // The row's exchange is loaded: Scry takes the response from it.
+    for _ in 0..crate::testkit::engine::polls(25) {
+        let tool = app.state.tools.get(ToolId::Proxy.index());
+        if tool.is_some_and(|t| {
+            crate::tools::sources_of(t.as_ref())
+                .compare_source(ComparePart::Response)
+                .is_some()
+        }) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     let want = app
         .state
         .tools
@@ -1224,7 +1235,18 @@ async fn show_in_traffic_lands_on_the_row_the_item_came_from() {
         m.actions()
     );
     app.keys("enter");
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    let selected = |app: &App| {
+        let tool = app.state.tools.get(ToolId::Logger.index());
+        tool.and_then(|t| crate::tools::sources_of(t.as_ref()).graph_node())
+            .and_then(|e| e.to_node())
+    };
+    let node = hexe_core::graph::NodeId::Request(want);
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if selected(&app).as_ref() == Some(&node) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     // Traffic › all (the Logger) lists every tool's rows.
     assert_eq!(
         app.active(),
@@ -1233,22 +1255,22 @@ async fn show_in_traffic_lands_on_the_row_the_item_came_from() {
         app.toast(),
         app.screen()
     );
+    assert_eq!(selected(&app).as_ref(), Some(&node), "{}", app.screen());
     let tool = app.state.tools.get(ToolId::Logger.index());
-    assert_eq!(
-        tool.and_then(|t| crate::tools::sources_of(t.as_ref()).graph_node())
-            .and_then(|e| e.to_node()),
-        Some(hexe_core::graph::NodeId::Request(want)),
-        "{}",
-        app.screen()
-    );
     assert_eq!(tool.map(|t| t.panes().focus()), Some(0), "the list focused");
     // QA-2464: the row deleted, the item's Show in Traffic and Send to
     // Recast both say it no longer exists.
     rig.engine.handle().delete_history(vec![want]);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    // The list has read its rows again and selects another one.
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if selected(&app).is_some_and(|n| n != node) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     app.act(Action::SelectTab(TabId(7)));
     app.act(Action::Scry(ScryCmd::ShowInTraffic));
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    app.wait_for_screen(&mut rig, "no longer exists").await;
     assert_eq!(
         app.toast(),
         format!("{want} no longer exists"),
@@ -1257,7 +1279,8 @@ async fn show_in_traffic_lands_on_the_row_the_item_came_from() {
     );
     app.act(Action::SelectTab(TabId(7)));
     app.act(Action::SendToRecast);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    app.wait_for_screen(&mut rig, "That request no longer exists")
+        .await;
     assert_eq!(
         app.toast(),
         "That request no longer exists",

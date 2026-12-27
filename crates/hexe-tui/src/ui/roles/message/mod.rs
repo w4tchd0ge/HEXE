@@ -31,6 +31,7 @@ use crate::theme::Theme;
 use crate::tree::{Node, Tree};
 
 pub mod find;
+pub mod pair;
 mod pane;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -123,20 +124,7 @@ pub fn spec(
             ActionKind::Secondary,
         ));
     }
-    let list_id = id.child(&view_key());
-    let mut list = NodeSpec::new(view_key(), Role::TabList, TreeText::hexe("View"));
-    for (label, name, action, on) in pane.switch() {
-        let tab_key = NodeKey::slot(label);
-        resolve.push((list_id.child(&tab_key), ActionName::new(name), action));
-        let mut tab = NodeSpec::new(tab_key, Role::Tab, TreeText::hexe(label)).action(
-            NodeAction::new(name, view_title(name), ActionKind::Primary).agent(AgentExposure::Read),
-        );
-        if on {
-            tab = tab.state(NodeState::SELECTED);
-        }
-        list = list.child(tab);
-    }
-    node = node.child(list);
+    node = node.child(switch_node(id, pane.switch(), resolve));
     // The bottom bar, after the switch (reading order: the rule, the
     // message, its last row): the find field and the size (and time).
     for child in find::nodes(
@@ -151,6 +139,29 @@ pub fn spec(
         node = node.child(child);
     }
     node
+}
+
+/// The view switch of the message node `id` as its `TabList`: each item
+/// (label, node action id, the action a press runs, lit).
+pub fn switch_node(
+    id: NodeId,
+    items: Vec<(&'static str, &'static str, Action, bool)>,
+    resolve: &mut Vec<(NodeId, ActionName, Action)>,
+) -> NodeSpec {
+    let list_id = id.child(&view_key());
+    let mut list = NodeSpec::new(view_key(), Role::TabList, TreeText::hexe("View"));
+    for (label, name, action, on) in items {
+        let tab_key = NodeKey::slot(label);
+        resolve.push((list_id.child(&tab_key), ActionName::new(name), action));
+        let mut tab = NodeSpec::new(tab_key, Role::Tab, TreeText::hexe(label)).action(
+            NodeAction::new(name, view_title(name), ActionKind::Primary).agent(AgentExposure::Read),
+        );
+        if on {
+            tab = tab.state(NodeState::SELECTED);
+        }
+        list = list.child(tab);
+    }
+    list
 }
 
 /// A view switch item's title: its keymap action's.
@@ -250,7 +261,7 @@ pub fn draw_pane(
         let look = find::Look {
             meta: pane.meta(),
             editable: pane.editable(),
-            response: pane.response(),
+            side: (pane.response()).into(),
             focused: bar_focused(tree, node),
             past_view: pane.find().past_view(pane.editor()),
         };
@@ -304,7 +315,8 @@ pub fn bar_focused(tree: &Tree, node: &Node) -> bool {
 
 /// Draws `node`'s view switch right-aligned in the free run of the rule
 /// on the top row of `rect` (the pane), each item placed as its `Tab`
-/// node. It gives way: nothing is drawn when the run is too short.
+/// node. It gives way: `pretty` goes first (unless it is on), and nothing
+/// is drawn when the run is still too short.
 pub fn draw_switch(
     tree: &Tree,
     node: &Node,
@@ -321,10 +333,18 @@ pub fn draw_switch(
     else {
         return;
     };
-    let tabs = tree.children(list);
-    let labels: Vec<&str> = tabs.iter().map(|t| t.label.text.as_str()).collect();
-    let w = crate::tools::peek::switch_width(&labels);
-    let Some(slot) = crate::tools::border::rule_slot(rect, frame.buffer_mut(), w) else {
+    let all: Vec<&Node> = tree.children(list).iter().collect();
+    let kept = |t: &&Node| {
+        t.label.text != crate::tools::peek::PRETTY || t.state.contains(NodeState::SELECTED)
+    };
+    let fewer: Vec<&Node> = all.iter().copied().filter(kept).collect();
+    let fitted = [all, fewer].into_iter().find_map(|tabs| {
+        let labels: Vec<&str> = tabs.iter().map(|t| t.label.text.as_str()).collect();
+        let w = crate::tools::peek::switch_width(&labels);
+        let slot = crate::tools::border::rule_slot(rect, frame.buffer_mut(), w)?;
+        Some((tabs, slot))
+    });
+    let Some((tabs, slot)) = fitted else {
         return;
     };
     let mut x = slot.x;

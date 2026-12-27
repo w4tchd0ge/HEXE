@@ -22,7 +22,7 @@ sends (rule 9). History entries are immutable. Editing one makes a
 
 ```
  ← Places                           │ Recast ▾ shop.test                                               ← context line: the target (§4)
- / search tabs                      │   ▶ Cast ^Space      ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual      Group…  Cast Settings  + New
+ / search tabs                      │       ▶ Cast          ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual      Group…  Cast Settings  + New
  32 tabs · shop.test                │─ Request ─────────── brief  raw  hex ─│─ Response ──────────── raw  render ─
 ▸  1 POST   /api/login          200 │   1 POST /api/login HTTP/1.1          │   1 HTTP/1.1 401 Unauthorized
    2 GET    /api/cart        ×3 200 │
@@ -55,12 +55,19 @@ choice, `[ui] recast_layout`:
 
 | Layout | Under 80 cells of Recast area | From 80 cells |
 |---|---|---|
-| `auto` (default, the behaviour before E3) | request above response | request │ response |
+| `auto` (default) | request above response; under 24 rows as well: one at a time | request │ response |
 | `side` ("side by side") | request │ response | request │ response |
 | `stacked` | request above response | request above response |
+| `single` ("one at a time", PT042-A P14) | one at a time | one at a time |
 
 - Request │ response stays the default (a recorded user decision); the
   width is the Recast area's (the rail is not counted).
+- **One at a time** (PT042-A P14, the user: "on small terminal sizes, there
+  could be a switch from request to response to save space"): the switch
+  and its rules are the message role's, `message-views.md` §4. `side` and
+  `stacked` are explicit choices and never switch to it. A cast that goes
+  out shows (and focuses) the response, `Sending…` first. Cast Settings
+  stands under the message shown, whichever it is.
 - **Cast Settings** follows the panes: under the response when stacked,
   and from 182 cells side by side it is the third column (§C.1); `stacked`
   keeps it under the response at every width.
@@ -69,8 +76,9 @@ choice, `[ui] recast_layout`:
 
 **Choosing it.**
 - Palette and keys: `recast.layout_next` ("Recast layout: next", auto →
-  side → stacked → auto), `recast.layout_auto`, `recast.layout_side`,
-  `recast.layout_stacked`. **All ship unbound** (`keybindings.md` §3.11).
+  side → stacked → single → auto), `recast.layout_auto`,
+  `recast.layout_side`, `recast.layout_stacked`, `recast.layout_single`.
+  **All ship unbound** (`keybindings.md` §3.11).
   The change shows at once, toasts `Recast layout: stacked`, and is saved as
   `[ui] recast_layout` (the J5 writer, force; a quiet reload follows). In a
   tutorial chapter, the Settings preview or the example project it holds for
@@ -80,7 +88,7 @@ choice, `[ui] recast_layout`:
   the other fixed layout: drawn side by side → `stacked`, drawn stacked →
   `side`; it is saved the same way. So the arrangement lives in one key:
   `[layout.recast] orientation` is no longer read or written.
-- Mouse: Settings › Display › **Recast layout** (`auto`/`side`/`stacked`,
+- Mouse: Settings › Display › **Recast layout** (`auto`/`side`/`stacked`/`single`,
   applies at once like every Display row), and the palette by click.
 - Node: the `Split "Request | Response"` node carries the layout actions and
   the turn (tree schema below), so help, the palette and the dispatcher see
@@ -188,7 +196,7 @@ here.
 |---|---|---|---|
 | Cast request | `Ctrl+Space`, `F5` | as before | |
 | Cancel sending | `Esc` (via `nav.cancel` while sending) | universal | `recast.cancel` stays unbound. Esc already does it and the `↻` click does too. |
-| Next/previous tab | `Ctrl+.`/`Ctrl+,`, `Alt+.`/`Alt+,` | as before | Past the ends, carries on as next/previous tool (R6). |
+| Next/previous tab | `Ctrl+.`/`Ctrl+,`, `Alt+.`/`Alt+,` | as before | Go around the ends and never leave Recast, from every focus spot (R6, PT042-A). |
 | History | `Ctrl+Shift+.`/`,`, `Alt+Shift+.`/`,`, `Alt+→`/`←` | as before | |
 | New Recast tab | **`Ctrl+N`** | 0x0E, every terminal | Ctrl+T (the browser key) is Toggle intercept, now global. |
 | Close Recast tab | **`Ctrl+W`**, **`Alt+W`** | 0x17. Alt alternate because IDE terminals (VS Code) and some Windows Terminal setups take Ctrl+W | Readline users press Ctrl+W meaning "delete word". With unsent edits that opens the confirm, which defaults to Cancel (§7). Without edits, Reopen is the undo. |
@@ -456,14 +464,14 @@ ones which are the easiest to click"*. The row is weighted by how often a
 control is used:
 
 ```text
-   ▶ Cast ^Space      ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual        Group…  Cast Settings  + New
+       ▶ Cast          ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual        Group…  Cast Settings  + New
 ```
 
 ### A.2 Controls
 
 | Control | Action | State and copy |
 |---|---|---|
-| `▶ Cast <key>` | `recast.cast` | The widest control (20 cells) and the only filled one (`button(false, true)`), at the left edge; it names its live key. Sending: the same block reads `↻ Cancel <key>` (`recast.cancel`). No tab: disabled (`text_disabled`, reverse), a click toasts as the key does. No target: the click opens the target field |
+| `▶ Cast` | `recast.cast` | The widest control (20 cells, its label in the middle) and the only filled one (`button(false, true)`), at the left edge. It carries no key label (PT042-A P3, the user: "`→ Cast` Button looks very odd with the `^Space` text"); the status bar, help and the palette name the key. Sending: the same block reads `↻ Cancel` (`recast.cancel`). No tab: disabled (`text_disabled`, reverse), a click toasts as the key does. No target: the click opens the target field |
 | `[ Follow redirect ]` | `recast.follow_redirect` | §C.10: only while the shown attempt is a `3xx` with a usable `Location` and Follow redirects is off; right beside Cast |
 | `[ Cast group ]` | `recast.cast_group` | only when the shown item is in a group. `[ Cast group · at once · 3 ]` in the `at once` mode; `[ Cancel ]` while a group cast runs |
 | group chip | `recast.group_mode_menu` | B.3 |
@@ -1014,8 +1022,8 @@ column then content:
   display with the same single `url-decode` as the layer line.
 - `Body 3    user · pass · csrf`: form/JSON/multipart names, with the same
   expansion (`Body 3` for JSON counts leaf keys).
-- `Cookies 1  sid = c0ffee1234`; `Headers 5  Host · User-Agent · …` (names
-  only; values stay in the editor); `Points 4   F9 reveals them` (the
+- `Cookies 1  sid = c0ffee1234`; `Headers 5  Host: 127.0.0.1:9000` (one row
+  per header, with its value since P-DE-13); `Points 4   F9 reveals them` (the
   number of insertion points discovery found, the live chord, a click turns
   on insertion points mode).
 - A row with items expands on `Enter` / click on `▸` into one row per item
@@ -1029,6 +1037,38 @@ column then content:
 `Title Results for price` (an HTML `<title>`, capped 80 cells, escaped),
 `Headers 7`. Selecting a row selects its span in the response (read-only
 pane; the selection style still shows).
+
+**Editing a value in its row** (P-DE-13, 2026-12-22): `Enter` on a query,
+body, cookie or header row (`cast_settings.edit_value`), or a click on the row
+that is already selected (it says `[ Edit value ]`), turns the value into a
+text field in the row, all of it selected. The field shows the value as its
+place reads it (query and form values percent-decoded with `+` as a space, a
+JSON string unescaped, a cookie and a header as on the wire).
+
+- `Enter` writes it back over the value's own bytes with the encoding its
+  place needs, as one undo step. Characters that did not change keep the bytes
+  they were written with (`x+y%2c1` → `x+y%2c2`); no other byte of the request
+  changes. In a cookie only `;` is escaped (`%3B`). An unchanged value writes
+  nothing.
+- `Esc` leaves the request alone. A click in the open field, or the command
+  again, stays in it. Any other action (a click elsewhere, a cast, a group cast,
+  Quick Cast, a save, a tab opened from another tool) writes the value first,
+  then runs, so what is cast is what the row says; a row clicked is the row the
+  user saw, though its bytes moved.
+- A value that runs past the first 1 MiB (what the pane reads) is listed and
+  not editable.
+- Refused with a toast, nothing changes: a value that is not text, holds
+  control characters (a folded header) or is over 4 KiB. A parameter without
+  `=` has no value to edit. If the tab, the attempt or the bytes changed
+  meanwhile, the field stays and says why under the row.
+- Tree: the row's `ListItem` gets a child `Field(Text)` `value`, `FOCUSED`,
+  context `text_input`, its text target-controlled; not offered to agents (§12).
+- Secrets (credential headers, every cookie, parameters named like a password,
+  token or key) are on screen in full and in the tree by length only, `••• (18
+  B)`: in the rows, the field, the selection's layers and dialogs, the header
+  list and the insertion points.
+
+Tutorial checklist: none (the Recast chapter teaches editing in the message).
 
 ### C.8 Bounded, off the UI thread
 
@@ -1081,8 +1121,10 @@ with the defaults, so nothing new is read or written).
   3) and on the `response` view's `Redirect → /login` row; a click sends the
   next hop as a **new attempt** after the scope check (the app's reading:
   empty scope = everything, excludes apply), one hop per click; an
-  out-of-scope hop sends nothing and toasts `Not followed · out of scope:
-  <target>`. On: redirects are followed directly with today's hop limit
+  out-of-scope hop asks the question of §E first, an excluded one sends
+  nothing and toasts `Not followed · excluded by <rule>` (with enforcement
+  off both send nothing and toast `Not followed · out of scope: <target>`).
+  On: redirects are followed directly with today's hop limit
   (`at most 10 hops`).
 - **Hops that need a yes (QA-1849, the orchestrator's safe default; the user
   may still overrule).** A hop to **another host** than the one the shown
@@ -1115,7 +1157,7 @@ with the defaults, so nothing new is read or written).
 `cast_settings.toggle` `Shift+F7` / `F19`; inside Cast Settings
 (`[cast_settings]`, a list-like context, not text entry): `↑ ↓` / `j k`
 rows (`cast_settings.row_next/row_prev`), `Enter` activates a row
-(`cast_settings.activate`), `← → h l` and `1 2 3 4` views
+(`cast_settings.activate`; on a value row it edits the value, C.7), `← → h l` and `1 2 3 4` views
 (`cast_settings.view_*`), `e` Edit decoded, `t` Transmute…, `y` Copy
 decoded, `Esc` back to the pane you came from (`cast_settings.back`); in a
 dialog `alt+enter` / `ctrl+enter` apply (`cast_settings.apply`).
@@ -1139,6 +1181,7 @@ not a text-entry pane.
 | Switch Cast Settings view | `1 2 3`, `← →` | the labels on the rule |
 | Edit decoded / Transmute / Copy | `e` `t` `y` in the Cast Settings; palette; editor menu | the three buttons; right-click menu on a selection |
 | Select a parameter's span | `Enter` on its row | click the row |
+| Edit a parameter, cookie or header value | `Enter` on its row | click the selected row |
 | Choose an attempt | `Alt+←/→` | click it in the strip |
 | New item | `Ctrl+N` | `[ + New ]`, `+` |
 
@@ -1572,6 +1615,14 @@ default on; `docs/CONFIG.md`).
   a click opens Settings › Scope), and the status line shows it too. It outlasts the listener and the history count, as unseen Oracle
   hits do, and goes only when the row is too short or a toast needs the
   room.
+- **Redirects** (coordinator's order 2026-12-23): with follow redirects on,
+  an enforced cast does not follow a hop whose URL is excluded or out of
+  scope. It is held as in §C.10 (`not followed · the URL on <target> is out
+  of scope · Follow asks first`, or `… is excluded from the scope`). A cast
+  whose out-of-scope target was accepted still follows on its own origin,
+  except to an excluded URL. `[ Follow redirect ]` asks the question above;
+  its body says `Send once follows this one redirect; the next one asks
+  again.`
 - **Unchanged:** `[ Cast group ]` still asks `Cast group?` (§B.6), whatever
   the setting says. Ritual and the Apprentice never read it.
 

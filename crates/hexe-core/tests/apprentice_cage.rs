@@ -114,11 +114,15 @@ async fn operator_out_of_scope_connect_still_tunnels_to_the_sink() {
         line.starts_with(b"HTTP/1.1 200"),
         "operator tunnels out-of-scope CONNECT: {line:?}"
     );
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(
-        hits.load(Ordering::SeqCst) >= 1,
-        "the operator path dialled the sink (intended browsing UX)"
-    );
+    // The sink counts on its own task, after the tunnel is up.
+    let deadline = std::time::Instant::now() + WAIT;
+    while hits.load(Ordering::SeqCst) == 0 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the operator path dialled the sink (intended browsing UX)"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
     proxy.shutdown().await;
 }
 

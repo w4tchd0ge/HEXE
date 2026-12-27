@@ -238,3 +238,21 @@ args = ["-p", "{port}", "--script", "smb-enum-users", "--script-args", "smbuser=
     assert!(p.spec().args.iter().any(|a| a.contains("Hunter2pw")));
     assert!(!p.redacted_command().contains("Hunter2pw"));
 }
+
+/// CRASHSCREEN-1: the name comes from the target's PTR record, and
+/// `Add both` takes all of it in scope: the question shows who owns it.
+#[test]
+fn the_ptr_question_keeps_the_owner_of_a_long_name() {
+    let api = Fake::default();
+    let mut t = named_host(
+        &api,
+        "accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test",
+        HostnameSource::Ptr,
+    );
+    let d = asked(&cmd(&mut t, &api, TargetCmd::IncludeHost));
+    assert!(d.title.starts_with("Also put "), "{}", d.title);
+    let mut app = App::sized(120, 40);
+    app.request(AppRequest::Confirm(Box::new(d)));
+    let screen = app.screen();
+    assert!(screen.contains("evil.test"), "{screen}");
+}

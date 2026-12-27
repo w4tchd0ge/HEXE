@@ -128,27 +128,21 @@ fn scans_tasks(app: &mut App) {
 }
 
 fn oracle_off(app: &mut App) {
-    app.act(LensView::Oracle.action());
+    app.act(Lens::Signals.opens());
 }
 
 fn oracle_detail(app: &mut App) {
     let (w, h) = app.size();
-    *app = crate::tools::oracle::tests::http_detail_app(w, h);
+    *app = crate::tools::signals::tests::http_detail_app(w, h);
     app.lens();
-    app.act(LensView::Oracle.action());
-}
-
-fn canary_empty(app: &mut App) {
-    app.act(LensView::Canary.action());
+    app.act(Lens::Signals.opens());
 }
 
 /// The one-line field dialog (new label, rename, add a chain, pair): a
 /// bare `TextInput` under the dialog, which no scenario opened before.
 fn canary_field(app: &mut App) {
-    app.act(LensView::Canary.action());
-    app.act(Action::Canary(
-        crate::tools::canary::actions::CanaryCmd::New,
-    ));
+    app.act(Lens::Signals.opens());
+    app.act(Action::Canary(crate::action::CanaryCmd::New));
 }
 
 fn settings(app: &mut App) {
@@ -214,20 +208,9 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("jobs", "scans-empty", "scans", scans_empty),
         sc("jobs", "scans-issues", "scans", scans_populated),
         sc("jobs", "scans-tasks", "scans, scans-menu", scans_tasks),
-        sc("signals", "oracle-off", "signals-oracle", oracle_off),
-        sc(
-            "signals",
-            "oracle-interaction",
-            "signals-oracle",
-            oracle_detail,
-        ),
-        sc("signals", "canary-empty", "signals-canary", canary_empty),
-        sc(
-            "signals",
-            "canary-field-dialog",
-            "signals-canary",
-            canary_field,
-        ),
+        sc("signals", "oracle-off", "signals", oracle_off),
+        sc("signals", "oracle-interaction", "signals", oracle_detail),
+        sc("signals", "canary-field-dialog", "signals", canary_field),
         sc("settings", "sections", "settings", settings),
         sc("settings", "section-focused", "settings", settings_section),
         sc("extensions", "list", "extensions", extensions),
@@ -264,8 +247,8 @@ pub fn skipped() -> Vec<Skipped> {
         skip(
             "signals",
             "canary-populated",
-            "signals-canary",
-            "Canary reads the engine's CanaryEngine snapshot; its populated fixture is private to the canary tests",
+            "signals",
+            "the Signals tests snapshot canaries with hits (signals_many)",
         ),
         skip(
             "jobs",

@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use crate::action::Action;
 use crate::app::AppState;
-use crate::engine::{EngineNotice, OastHealth};
 use crate::hit::HitTarget;
 use crate::testkit::{App, RealEngine};
 use crate::tools::ritual::actions::{RitualCmd, RitualView};
@@ -125,8 +124,9 @@ fn split_toggle_is_a_noop_where_no_split_is_drawn() {
         let toast = app.toast();
         assert!(toast.contains("one pane here"), "{tool:?}: {toast}");
     }
-    // Ritual Payloads / Options and Target Site map, Scope.
-    let mut app = sized(120, 40);
+    // Ritual's setup, one pane at a time below 100 cells, and Target's Site
+    // map, Scope.
+    let mut app = sized(80, 24);
     app.install(Box::new(
         crate::tools::ritual::tests::results_with_response(),
     ));
@@ -199,7 +199,7 @@ async fn a_gated_toggle_never_writes_the_config() {
     app.act(Action::RecastNewTab).settle();
     app.act(Action::PaneGrow).settle();
     let mut written = false;
-    for _ in 0..30 {
+    for _ in 0..crate::testkit::engine::polls(100) {
         app.pump(&mut rig, Duration::from_millis(100)).await;
         if sum(&file) != before {
             written = true;
@@ -258,7 +258,7 @@ async fn a_recast_turn_in_resize_panes_keeps_the_moved_share() {
     assert!(moved.is_some_and(|p| p < 70), "{moved:?}");
     app.act(Action::Shell(ShellCmd::ResizeTurn)).settle();
     let mut saved = false;
-    for _ in 0..40 {
+    for _ in 0..crate::testkit::engine::polls(100) {
         app.pump(&mut rig, Duration::from_millis(100)).await;
         let text = std::fs::read_to_string(&file).unwrap_or_default();
         if text.contains("recast_layout = \"stacked\"") && app.state.recast_layout_write.is_none() {
@@ -293,8 +293,8 @@ fn started(config: &str, w: u16, h: u16) -> App {
     App::with_state(state, w, h)
 }
 
-/// Bug 3: `[layout.oast]` is kept while Oracle starts off and applied when
-/// Interactions shows.
+/// Bug 3: `[layout.oast]` is kept while Signals has nothing to show and
+/// applied when its messages show.
 #[test]
 fn oracle_layout_is_kept_while_it_starts_off() {
     let mut app = started(
@@ -307,13 +307,38 @@ fn oracle_layout_is_kept_while_it_starts_off() {
         (Some(Orientation::Cols), Some(vec![30, 70]))
     );
     app = on(app, ToolId::Oast);
-    assert!(boundaries(&app, ToolId::Oast).is_empty(), "the Off pane");
-    app.notice(EngineNotice::OastStatus(OastHealth::Ok))
-        .settle();
+    assert!(
+        boundaries(&app, ToolId::Oast).is_empty(),
+        "nothing planted: no split"
+    );
+    if let Some(t) = app.state.tools.get_mut(ToolId::Oast.index()) {
+        crate::tools::signals::tests::fill(t.as_mut());
+    }
+    app.state.dirty = true;
+    app.settle();
     let Some((x, _)) = gutter(&app, ToolId::Oast, 0) else {
         panic!("{}", app.screen());
     };
-    assert!(x < 45, "side by side at 30 %: {x}\n{}", app.screen());
+    // 30 % of what the list on the left bar leaves.
+    let left = crate::tools::signals::page::WIDTH;
+    let share = f32::from(x - left) / f32::from(120 - left);
+    assert!((share - 0.3).abs() < 0.03, "{x}: {share}\n{}", app.screen());
+}
+
+/// A layout saved for the Canary tab, which is in Signals now, loads without
+/// an error or a warning and leaves the one of `[layout.oast]` as it is.
+#[test]
+fn a_saved_canary_layout_still_loads() {
+    let text = "[layout.canary]\norientation = \"rows\"\nratio = [40, 30, 30]\n\
+                [layout.canary.hits]\nratio = [50, 50]\n\
+                [layout.oast]\norientation = \"cols\"\nratio = [30, 70]\n";
+    let config = config_from(text);
+    assert!(config.warnings.is_empty(), "{:?}", config.warnings);
+    let app = started(text, 120, 40);
+    assert_eq!(
+        persisted(&app, ToolId::Oast),
+        (Some(Orientation::Cols), Some(vec![30, 70]))
+    );
 }
 
 /// Bug 4: `[layout.ritual]` (an old two-number ratio) lands on the
@@ -343,7 +368,8 @@ fn ritual_layout_reaches_every_tab() {
     let Some((x1, _)) = gutter(&app, ToolId::Ritual, 0) else {
         panic!("{}", app.screen());
     };
-    assert!(x1 < 45, "{x1}\n{}", app.screen());
+    // 30 % of what the left bar leaves.
+    assert!(x1 < 70, "{x1}\n{}", app.screen());
     // The new four-number form restores Results too; a stale arity is
     // ignored.
     let mut r = crate::tools::ritual::tests::results_with_response();
@@ -400,7 +426,7 @@ fn ritual_positions_and_results_resize_by_mouse_and_keys() {
         Box::new(crate::tools::ritual::tests::results_with_response())
     });
     for boundary in [0, 1] {
-        let mut app = sized(120, 40);
+        let mut app = sized(200, 60);
         app.install(Box::new(
             crate::tools::ritual::tests::results_with_response(),
         ));
@@ -428,19 +454,27 @@ fn ritual_positions_and_results_resize_by_mouse_and_keys() {
 
 #[test]
 fn jobs_table_output_resizes_by_mouse_and_keys() {
-    let app = on(sized(120, 40), ToolId::Tools);
+    // JB: the output stands beside the sections where there is room.
+    let app = on(sized(160, 45), ToolId::Tools);
     assert_eq!(boundaries(&app, ToolId::Tools), [0], "{}", app.screen());
-    drags_keys_and_round_trip(app, ToolId::Tools, 0, true, || {
+    drags_keys_and_round_trip(app, ToolId::Tools, 0, false, || {
         Box::new(crate::tools::jobs::Jobs::default())
     });
-    // Turned to columns, the gutter is the `│` / the border column.
-    let mut app = on(sized(120, 40), ToolId::Tools);
-    app.act(Action::SplitToggle).settle();
+    let mut app = on(sized(160, 45), ToolId::Tools);
     let Some((x, _)) = gutter(&app, ToolId::Tools, 0) else {
         panic!("{}", app.screen());
     };
-    assert!((40..80).contains(&x), "{x}\n{}", app.screen());
+    assert!((60..140).contains(&x), "{x}\n{}", app.screen());
     assert_eq!(app.buffer()[(x, 10)].symbol(), "│", "{}", app.screen());
+    // Turned to rows, the gutter is horizontal.
+    app.act(Action::SplitToggle).settle();
+    let Some((_, y)) = gutter(&app, ToolId::Tools, 0) else {
+        panic!("{}", app.screen());
+    };
+    assert!(y > 5, "a horizontal gutter now: {y}");
+    // With less room one pane has the view: nothing to resize.
+    let app = on(sized(120, 40), ToolId::Tools);
+    assert!(boundaries(&app, ToolId::Tools).is_empty());
 }
 
 #[test]
@@ -480,12 +514,7 @@ fn findings_detail_viewer_resizes_by_mouse_and_keys() {
     s.theme = s.theme.with_shell(crate::shell::Shell::Lens);
     let mut app = App::with_state(s, 120, 40);
     app.settle();
-    assert_eq!(
-        boundaries(&app, ToolId::Findings),
-        [0, 1],
-        "{}",
-        app.screen()
-    );
+    assert_eq!(boundaries(&app, ToolId::Findings), [1], "{}", app.screen());
     drags_keys_and_round_trip(app, ToolId::Findings, 1, true, || {
         Box::new(crate::tools::findings::Findings::default())
     });
@@ -512,8 +541,9 @@ fn gutters_at_every_size_hold_their_minimums() {
         (ToolId::Scanner, || {
             Box::new(crate::tools::scanner::tests::populated())
         }),
+        // An empty Findings has one pane, and so has an open one's page.
         (ToolId::Findings, || {
-            Box::new(crate::tools::findings::Findings::default())
+            Box::new(crate::tools::findings::tests::evidence_open(false))
         }),
     ];
     for (w, h) in SIZES {
@@ -522,7 +552,9 @@ fn gutters_at_every_size_hold_their_minimums() {
             app.install(make());
             let mut app = on(app, tool);
             let found = boundaries(&app, tool);
-            if (w, h) != (60, 16) {
+            // JB: Jobs shows one pane under 110 cells beside its hosts.
+            let one_pane = tool == ToolId::Tools && w < 160;
+            if (w, h) != (60, 16) && !one_pane {
                 assert!(!found.is_empty(), "{tool:?} {w}×{h}");
             }
             for b in found {
@@ -621,6 +653,41 @@ fn written(text: &str, edits: &[crate::config::edit::LayoutEdit]) -> String {
         panic!("{e}");
     }
     std::fs::read_to_string(&path).unwrap_or_default()
+}
+
+/// Resize panes starts on a divider the focused pane touches: Scanner's
+/// tasks as ever, and its Detail, under a nested split, on the one above it
+/// (before TX-SHELF: one inside that split); in Signals both messages stand
+/// on their one divider.
+#[test]
+fn resize_panes_starts_beside_the_focused_pane() {
+    use crate::shell::quick_menu::ShellCmd;
+    for (tool, panes) in [(ToolId::Scanner, 3), (ToolId::Oast, 2)] {
+        for pane in [0, panes - 1] {
+            let mut app = sized(160, 45);
+            if tool == ToolId::Scanner {
+                app.install(Box::new(crate::tools::scanner::tests::populated()));
+            }
+            // Signals has nothing to divide before something came back.
+            if let Some(t) = app.state.tools.get_mut(ToolId::Oast.index()) {
+                crate::tools::signals::tests::fill(t.as_mut());
+            }
+            let mut app = on(app, tool);
+            if let Some(t) = app.state.tools.get_mut(tool.index()) {
+                assert!(t.panes_mut().set_focus(pane), "{tool:?} {pane}");
+            }
+            app.settle();
+            app.act(Action::Shell(ShellCmd::ResizePanes)).settle();
+            assert!(
+                matches!(
+                    app.state.mode,
+                    Some(crate::shell::quick_menu::ShellMode::Resize { boundary: 0, .. })
+                ),
+                "{tool:?} pane {pane}: {:?}",
+                app.state.mode
+            );
+        }
+    }
 }
 
 /// A tree-backed view (Scanner) saves its whole tree, nested turn included,
@@ -826,10 +893,10 @@ fn the_recipe_view_layouts_round_trip_and_a_bad_tree_is_ignored() {
     assert_ne!(saved, before, "the resize moved a divider");
     let edits = app.state.tool_layout_edits(ToolId::Transmuter.tab());
     let text = written("", &edits);
-    assert!(text.contains("[layout.transmuter.recipe]"), "{text}");
+    assert!(text.contains("[layout.transmuter.recipe_shelf]"), "{text}");
     assert!(text.contains("tree = "), "{text}");
     assert!(
-        !text.contains("recipe_two_ops"),
+        !text.contains("recipe_two]"),
         "untouched forms stay default: {text}"
     );
     let mut back = started(&text, 160, 45);
@@ -840,7 +907,7 @@ fn the_recipe_view_layouts_round_trip_and_a_bad_tree_is_ignored() {
     assert_eq!(ratio(&back, ToolId::Transmuter), saved);
     // A bad tree is ignored whole: the default stays.
     let bad = started(
-        "[layout.transmuter.recipe]\ntree = \"cols(nope, x)\"\n",
+        "[layout.transmuter.recipe_shelf]\ntree = \"cols(nope, x)\"\n",
         160,
         45,
     );

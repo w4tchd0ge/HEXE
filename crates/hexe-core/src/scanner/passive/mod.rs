@@ -22,7 +22,12 @@
 //!
 //! **What it reads.** Only **proxied** rows **in the project scope**, read
 //! strictly (no scope attached: nothing is in scope); Scanner and Ritual
-//! probes, Recast casts and Apprentice sends are not judged. Issues are
+//! probes, Recast casts and Apprentice sends are not judged. One exception
+//! (SR8.a, user decision 2026-12-23): a built-in check that declares it
+//! (`referer-leakage`, no other, and no plugin can) is handed the request of
+//! a proxied row to a host out of scope when its `Referer` names a page in
+//! scope; the issue is filed under that page (`Core::leaking_page`), at most
+//! [`MAX_THIRD_PARTY_PER_PAGE`] and one that counts the rest. Issues are
 //! keyed per check × scheme / host / port, plus the path template and the
 //! check's own item where the check says so ([`IssueKey::passive`]).
 
@@ -40,6 +45,7 @@ use bytes::Bytes;
 
 use crate::actions::replay::CancellationToken;
 use crate::apprentice::cage::{CageVerdict, ScopeCage};
+use crate::contain::contained;
 use crate::findings::Side;
 use crate::history::{HistoryId, HistoryResult, HistoryStore, InsertObserver, ToolSource};
 use crate::http::{HttpMessage, Span};
@@ -49,7 +55,7 @@ use crate::net::{Scheme, Target};
 use crate::plugin::{
     FindingSide, PassiveHit, PassiveInput, PluginContext, PluginHost, PluginRegistry, Source,
 };
-use crate::scope::SharedScope;
+use crate::scope::{NormHost, SharedScope, UrlParts};
 
 use super::check::{Check, CheckInfo};
 use super::dedup::{path_template, IssueBook, IssueKey, Recorded};
@@ -73,6 +79,17 @@ pub const BUILTIN_PREFIX: &str = "hexe.passive.";
 pub const PASSIVE_CONTEXT: &str = "passive.exchange";
 /// The most issue keys one check books from one row (QA-2614).
 pub const MAX_KEYS_PER_ROW: usize = 16;
+/// The tag of an issue whose evidence row went to a host out of scope
+/// (SR8.a): nothing may offer to send that request again.
+pub const THIRD_PARTY_TAG: &str = "third-party-receiver";
+/// The most third parties' issues one page (check × scheme / host / port) is
+/// listed with (SR8.a). A third party picks its own host names, so it could
+/// otherwise push every other passive issue out of the book; the rest are
+/// counted on one more issue that says so.
+pub const MAX_THIRD_PARTY_PER_PAGE: usize = 32;
+/// The key item of that one issue. A listed one's names its receiver
+/// (`to <host>:<parameter>`).
+const UNLISTED_ITEM: &str = "unlisted";
 /// How often (rows) a sweep reports progress.
 const PROGRESS_EVERY: u64 = 250;
 
@@ -211,13 +228,17 @@ pub struct SweepReport {
 #[derive(Clone)]
 struct Natives {
     registry: PluginRegistry,
+    /// The checks that also read a third party's row (SR8.a), called
+    /// directly: the plugin surface does not know such rows.
+    third_party: Arc<Vec<builtins::Native>>,
     /// Keeps the built-ins' registration handles alive.
     _host: Arc<Mutex<PluginHost>>,
 }
 
-/// Hears of every issue a runner books: the row's target, the key, the
-/// issue, and whether the entry is new (else a repeat). Called outside the
-/// book's lock, on the worker thread or the sweep's; must not block.
+/// Hears of every issue a runner books: the target it is filed under (the
+/// row's, or the leaking page's for a third party's row), the key, the issue,
+/// and whether the entry is new (else a repeat). Called outside the book's
+/// lock, on the worker thread or the sweep's; must not block.
 pub type BookListener = Arc<dyn Fn(&Target, &IssueKey, &Issue, bool) + Send + Sync>;
 
 /// Hears of the plugin passive checks' hits on a live row (never a sweep's):
@@ -310,6 +331,7 @@ impl PassiveRunner {
         runner.core.checks = Arc::new(checks);
         runner.core.natives = Some(Natives {
             registry,
+            third_party: Arc::new(builtins::third_party_checks()),
             _host: Arc::new(Mutex::new(host)),
         });
         Ok(runner)
@@ -335,7 +357,8 @@ impl PassiveRunner {
         self.reconfigured()
     }
 
-    /// The project scope: only in-scope rows are inspected (read strictly).
+    /// The project scope: only in-scope rows are inspected (read strictly;
+    /// the module header names the one exception).
     #[must_use]
     pub fn with_scope(mut self, scope: SharedScope) -> Self {
         self.core.scope = Some(scope);
@@ -418,8 +441,28 @@ impl PassiveRunner {
         ids
     }
 
+    /// The native checks of this runner (the built-ins and plugin passive
+    /// checks) that no TOML check shadows: plan id and name.
+    pub fn native_checks(&self) -> Vec<(String, String)> {
+        let Some(n) = &self.core.natives else {
+            return Vec::new();
+        };
+        n.registry
+            .passive_check_names()
+            .into_iter()
+            .map(|(id, name)| {
+                (
+                    id.strip_prefix(BUILTIN_PREFIX).unwrap_or(&id).to_owned(),
+                    name,
+                )
+            })
+            .filter(|(id, _)| !self.core.checks.iter().any(|c| c.id() == id))
+            .collect()
+    }
+
     /// Runs every check over `exchange` and returns its issues without
-    /// booking them (none for an out-of-scope row).
+    /// booking them (none for an out-of-scope row, but for the module
+    /// header's one exception).
     pub fn inspect(&self, exchange: &PassiveExchange<'_>) -> Vec<Issue> {
         let request = HttpMessage::request(Bytes::copy_from_slice(cut(exchange.request)));
         let response = exchange
@@ -434,6 +477,7 @@ impl PassiveRunner {
                 response.as_ref(),
                 false,
             )
+            .1
             .into_iter()
             .map(|(_, issue)| issue)
             .collect()
@@ -709,6 +753,85 @@ impl Core {
         )
     }
 
+    /// The in-scope page a proxied request to a host **out of** scope came
+    /// from, by its first `Referer` (SR8.a); `None` for every other row and
+    /// for a `Referer` that is missing, relative, unreadable or out of scope.
+    ///
+    /// Asked for rows [`reads`](Self::reads) refused. The header comes
+    /// first: most such rows end there.
+    fn leaking_page(
+        &self,
+        source: &ToolSource,
+        target: &Target,
+        request: &HttpMessage,
+    ) -> Option<Target> {
+        if !matches!(source, ToolSource::Proxy) {
+            return None;
+        }
+        let referer = request.header_value("referer")?;
+        let scope = self.scope.as_ref()?.get();
+        let referer = String::from_utf8_lossy(referer);
+        let page = UrlParts::parse(referer.trim())?;
+        // A path left out of a host in scope is no third party, also when
+        // the scope says more about other ports or protocols of that host.
+        // An excluded port or protocol itself is one: that is how the site
+        // map writes an excluded host.
+        if !scope.is_in_scope(&page)
+            || scope.host_in_scope(&target.host)
+            || scope.service_in_scope(target)
+        {
+            return None;
+        }
+        // One spelling per host: the page's issues share a key.
+        let host = NormHost::parse(page.host).ok()?.text();
+        Some(Target::new(page.scheme, host, page.port))
+    }
+
+    /// The issues of the declared checks on a third party's row, filed under
+    /// `page`. They get the request only.
+    fn judge_third_party(
+        &self,
+        id: HistoryId,
+        source: &ToolSource,
+        target: &Target,
+        request: &HttpMessage,
+        page: &Target,
+    ) -> Vec<(IssueKey, Issue)> {
+        let Some(natives) = &self.natives else {
+            return Vec::new();
+        };
+        let scope = self.scope.as_ref().map(SharedScope::get);
+        let input = PassiveInput {
+            request,
+            response: None,
+            source: plugin_source(source),
+            target,
+            trusted_origins: &self.trusted_origins,
+            scope: scope.as_deref(),
+        };
+        let mut out: Vec<(IssueKey, Issue)> = Vec::new();
+        for check in natives.third_party.iter() {
+            let hits = match contained(|| check.observe_third_party(&input)) {
+                Ok(hits) => hits,
+                Err(why) => {
+                    tracing::warn!(row = id.0, panic = %why, "a passive check panicked");
+                    continue;
+                }
+            };
+            for hit in hits.into_iter().take(MAX_KEYS_PER_ROW) {
+                let Some(check_id) = hit.check_id.clone() else {
+                    continue;
+                };
+                let (key, mut issue) = hit_issue(&check_id, hit, id, page, "", None);
+                issue.tags.push(THIRD_PARTY_TAG.to_owned());
+                if !out.iter().any(|(k, _)| *k == key) {
+                    out.push((key, issue));
+                }
+            }
+        }
+        out
+    }
+
     /// Judges one row and books its issues: (new entries, repeats).
     fn observe(
         &self,
@@ -718,7 +841,8 @@ impl Core {
         request: &HttpMessage,
         response: Option<&HttpMessage>,
     ) -> (usize, usize) {
-        let found = self.judge(id, source, target, request, response, true);
+        let (page, found) = self.judge(id, source, target, request, response, true);
+        let filed = page.as_ref().unwrap_or(target);
         if found.is_empty() {
             return (0, 0);
         }
@@ -727,6 +851,10 @@ impl Core {
         {
             let mut book = self.book.lock().unwrap_or_else(PoisonError::into_inner);
             for (key, issue) in found {
+                let (key, issue) = match &page {
+                    Some(page) if third_parties_full(&book, &key) => unlisted(page, issue),
+                    _ => (key, issue),
+                };
                 // A row already counted under this key (a re-sweep) is not
                 // another occurrence (QA-2612), and the UI is not told.
                 let fresh = match book.record_row(key.clone(), &issue, TransactionId::from(id).0) {
@@ -750,13 +878,15 @@ impl Core {
         }
         if let Some(listen) = &self.listener {
             for (key, issue, fresh) in &booked {
-                listen(target, key, issue, *fresh);
+                listen(filed, key, issue, *fresh);
             }
         }
         (new, known)
     }
 
-    /// Every check's issues on one row, one per key.
+    /// The issues on one row, and the page they are filed under when that is
+    /// not the row's own target (a third party's row, SR8.a). The one place
+    /// that decides whether a row reaches a check at all.
     fn judge(
         &self,
         id: HistoryId,
@@ -765,10 +895,30 @@ impl Core {
         request: &HttpMessage,
         response: Option<&HttpMessage>,
         report: bool,
-    ) -> Vec<(IssueKey, Issue)> {
-        if !self.reads(source, target, request) {
-            return Vec::new();
+    ) -> (Option<Target>, Vec<(IssueKey, Issue)>) {
+        if self.reads(source, target, request) {
+            let found = self.judge_in_scope(id, source, target, request, response, report);
+            return (None, found);
         }
+        match self.leaking_page(source, target, request) {
+            Some(page) => {
+                let found = self.judge_third_party(id, source, target, request, &page);
+                (Some(page), found)
+            }
+            None => (None, Vec::new()),
+        }
+    }
+
+    /// Every check's issues on one in-scope row, one per key.
+    fn judge_in_scope(
+        &self,
+        id: HistoryId,
+        source: &ToolSource,
+        target: &Target,
+        request: &HttpMessage,
+        response: Option<&HttpMessage>,
+        report: bool,
+    ) -> Vec<(IssueKey, Issue)> {
         // QA-2611: checks read the body as the application meant it (chunk
         // framing removed, `Content-Encoding` undone, bounded like the read
         // itself); every span is mapped back onto the stored bytes.
@@ -841,12 +991,14 @@ impl Core {
             push(key, issue);
         }
 
+        let scope = self.scope.as_ref().map(SharedScope::get);
         let input = PassiveInput {
             request,
             response,
             source: plugin_source(source),
             target,
             trusted_origins: &self.trusted_origins,
+            scope: scope.as_deref(),
         };
         let cx = PluginContext::new(input.source);
         if let Some(n) = &self.natives {
@@ -881,6 +1033,48 @@ impl Core {
         }
         out
     }
+}
+
+/// True when `key`, a third party's, would be a new entry on a page that is
+/// listed with [`MAX_THIRD_PARTY_PER_PAGE`] of them already. (Merging a book
+/// read from a file with what was booked meanwhile can put a page over it,
+/// once per project opened.)
+fn third_parties_full(book: &IssueBook, key: &IssueKey) -> bool {
+    let mut listed = 0usize;
+    for e in book.entries() {
+        if e.key == *key {
+            return false;
+        }
+        let same_page = e.key.check_id == key.check_id
+            && e.key.scheme == key.scheme
+            && e.key.host == key.host
+            && e.key.port == key.port;
+        if same_page
+            && e.key.variant.as_deref() != Some(UNLISTED_ITEM)
+            && e.issue.tags.iter().any(|t| t == THIRD_PARTY_TAG)
+        {
+            listed += 1;
+        }
+    }
+    listed >= MAX_THIRD_PARTY_PER_PAGE
+}
+
+/// The issue (and its key) that counts `issue` on a full page: one for every
+/// third party that is not listed. It keeps the tag, the grade and the row.
+fn unlisted(page: &Target, issue: Issue) -> (IssueKey, Issue) {
+    let key = IssueKey::passive(&issue.check_id, page, None, Some(UNLISTED_ITEM.to_owned()));
+    let info = CheckInfo {
+        description: Some(format!(
+            "This page is already listed with {MAX_THIRD_PARTY_PER_PAGE} leaks to hosts out of scope, one for each host and parameter. Further ones are not listed: they are counted here, one for each request. The evidence is one of these requests."
+        )),
+        ..CheckInfo::default()
+    };
+    let issue = Issue {
+        name: "Referer leaked to further hosts: counted, not listed".to_owned(),
+        info: Arc::new(info),
+        ..issue
+    };
+    (key, issue)
 }
 
 /// The most characters a passive issue's title keeps (plan §19 V1).
@@ -1086,6 +1280,57 @@ mod tests {
             // compare against the parser's own view of the value.
             if let Some(r) = cx.referrer() {
                 proptest::prop_assert_eq!(r.scheme(), reference_scheme(r.value()));
+            }
+        }
+    }
+
+    /// The built-in runner with `shop.test` in scope, built once: the
+    /// property below asks it for every case.
+    fn shop_runner() -> &'static PassiveRunner {
+        use crate::scope::{Scope, ScopeRule};
+
+        static RUNNER: OnceLock<PassiveRunner> = OnceLock::new();
+        RUNNER.get_or_init(|| {
+            let scope = Scope::new().include(ScopeRule::host("shop.test").unwrap());
+            PassiveRunner::builtin()
+                .expect("built-ins")
+                .with_scope(SharedScope::new(scope))
+        })
+    }
+
+    proptest::proptest! {
+        /// SR8.a: a hostile `Referer` on a row to a host out of scope never
+        /// panics. A page in scope is found, and its secret reported,
+        /// whatever follows it; what is reported is that one check's, for
+        /// that page, tagged, and names the receiver.
+        #[test]
+        fn a_hostile_referer_of_a_third_party_row_is_contained(
+            value in proptest::collection::vec(proptest::num::u8::ANY, 0..64),
+            in_scope_start in proptest::bool::ANY,
+        ) {
+            let runner = shop_runner();
+            let mut req = b"GET / HTTP/1.1\r\nHost: cdn.test\r\nReferer: ".to_vec();
+            if in_scope_start {
+                req.extend_from_slice(b"https://shop.test/?api_key=");
+                req.extend_from_slice(b"q8Xz1LmN0pR4sT7vW2yA5bC9&");
+            }
+            req.extend_from_slice(&value);
+            req.extend_from_slice(b"\r\n\r\n");
+            let target = Target::new(Scheme::Https, "cdn.test", 443);
+            let issues = runner.inspect(&exchange(&target, &req));
+            let request = HttpMessage::request(req);
+            let page = runner.core.leaking_page(&ToolSource::Proxy, &target, &request);
+            if in_scope_start {
+                proptest::prop_assert!(!issues.is_empty());
+            }
+            match page {
+                Some(page) => proptest::prop_assert_eq!(page.host, "shop.test"),
+                None => proptest::prop_assert!(!in_scope_start && issues.is_empty()),
+            }
+            for issue in &issues {
+                proptest::prop_assert_eq!(issue.check_id.as_str(), "referer-leakage");
+                proptest::prop_assert!(issue.name.contains("cdn.test"), "{}", issue.name);
+                proptest::prop_assert!(issue.tags.iter().any(|t| t == THIRD_PARTY_TAG));
             }
         }
     }

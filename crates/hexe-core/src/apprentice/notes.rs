@@ -28,6 +28,13 @@ pub const MAX_TITLE: usize = 256;
 /// Longest node reference, in bytes.
 pub const MAX_NODE: usize = 512;
 
+/// Largest `notes.jsonl` read back: [`MAX_NOTES`] notes at their caps fit
+/// even when every byte is written as a six-byte JSON escape, so no file
+/// HEXE wrote is over it (a larger one is set aside, not read).
+pub const MAX_FILE: u64 = 128 * 1024 * 1024;
+/// Largest id read back; no log counts this far, and the next id must fit.
+const MAX_ID: u64 = u64::MAX / 2;
+
 /// Who wrote a note. Only ever the Apprentice — the type makes the attribution
 /// un-forgeable, so an agent note can never be confused for an operator one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,7 +123,17 @@ impl NoteStore {
 
     /// Rebuilds a store from previously [`snapshot`](Self::snapshot)ted notes
     /// (e.g. loaded from `notes.jsonl`). Ids continue past the largest seen.
-    pub fn from_notes(notes: Vec<AgentNote>) -> Self {
+    /// The file may come from someone else, so the caps of [`Self::add`]
+    /// apply again and a note with an id no log reaches is dropped.
+    pub fn from_notes(mut notes: Vec<AgentNote>) -> Self {
+        notes.retain(|n| n.id <= MAX_ID);
+        let over = notes.len().saturating_sub(MAX_NOTES);
+        notes.drain(..over);
+        for n in &mut notes {
+            n.node = clamp(&n.node, MAX_NODE);
+            n.title = n.title.as_deref().map(|t| clamp(t, MAX_TITLE));
+            n.body = clamp(&n.body, MAX_BODY);
+        }
         let next_id = notes.iter().map(|n| n.id).max().map_or(0, |m| m + 1);
         Self {
             inner: Arc::new(Mutex::new(Inner { next_id, notes })),
@@ -301,6 +318,22 @@ mod tests {
         // Ids continue past the largest reloaded id.
         let fresh = reloaded.add("host:c", None, "c");
         assert_eq!(fresh.id, 2);
+    }
+
+    /// CRASHFILES-10: a received log is held to the caps, and an id at the
+    /// end of the range does not overflow the next one.
+    #[test]
+    fn a_received_log_is_held_to_the_caps() {
+        let mut note = NoteStore::new().add("host:a", None, "x");
+        note.body = "b".repeat(MAX_BODY + 1);
+        let mut last = note.clone();
+        last.id = u64::MAX;
+        let mut notes = vec![note; MAX_NOTES + 1];
+        notes.push(last);
+        let store = NoteStore::from_notes(notes);
+        assert_eq!(store.list().len(), MAX_NOTES);
+        assert!(store.list().iter().all(|n| n.body.len() == MAX_BODY));
+        assert_eq!(store.add("host:b", None, "next").id, 1);
     }
 
     #[test]

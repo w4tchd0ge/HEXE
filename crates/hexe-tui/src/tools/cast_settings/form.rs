@@ -48,8 +48,23 @@ fn act(resolve: &mut Resolve, id: NodeId, action: Action, kind: ActionKind) -> N
     a
 }
 
-/// The dialog's text field: focused, holding the text input's keys.
-fn text_field(key: &'static str, label: &'static str, input: &LineInput) -> NodeSpec {
+/// `bytes` for the tree: escaped, or their length alone for a secret.
+fn shown(bytes: &[u8], secret: bool) -> String {
+    if secret {
+        crate::apprentice::request_view::masked(bytes)
+    } else {
+        escape_display(bytes, VALUE_CELLS)
+    }
+}
+
+/// The dialog's text field: focused, holding the text input's keys. The
+/// text of a `secret` stays on screen; the node holds its length.
+pub fn text_field(
+    key: &'static str,
+    label: &'static str,
+    input: &LineInput,
+    secret: bool,
+) -> NodeSpec {
     NodeSpec::new(
         slot(key),
         Role::Field(FieldKind::Text {
@@ -60,7 +75,7 @@ fn text_field(key: &'static str, label: &'static str, input: &LineInput) -> Node
         TreeText::hexe(label),
     )
     .value(TreeText::target(ellipsize(
-        &escape_display(input.text().as_bytes(), VALUE_CELLS),
+        &shown(input.text().as_bytes(), secret),
         u16::try_from(VALUE_CELLS).unwrap_or(u16::MAX),
     )))
     .state(NodeState::FOCUSABLE | NodeState::FOCUSED)
@@ -72,19 +87,23 @@ fn title(d: &Dialog) -> &'static str {
     match d {
         Dialog::Edit(_) => "Edit decoded",
         Dialog::Transmute(_) => "Transmute selection",
+        Dialog::Value(_) => "Edit value",
     }
 }
 
 /// The open dialog `d` as a `MODAL` `Dialog` node keyed [`KEY`] under
-/// `place`, its buttons' actions pushed to `resolve`.
-pub fn tree(d: &Dialog, place: NodeId, resolve: &mut Resolve) -> NodeSpec {
+/// `place`, its buttons' actions pushed to `resolve`. `secret`: the
+/// selection it works on touches a secret value.
+pub fn tree(d: &Dialog, place: NodeId, secret: bool, resolve: &mut Resolve) -> NodeSpec {
     let id = place.child(&slot(KEY));
     let n = NodeSpec::new(slot(KEY), Role::Dialog, TreeText::hexe(title(d)))
         .state(NodeState::MODAL | NodeState::FOCUSED)
         .context(ContextName::new(Context::CastSettings.name()));
     match d {
-        Dialog::Edit(e) => edit_tree(e, n, id, resolve),
-        Dialog::Transmute(t) => picker_tree(t, n, id, resolve),
+        Dialog::Edit(e) => edit_tree(e, n, id, secret, resolve),
+        Dialog::Transmute(t) => picker_tree(t, n, id, secret, resolve),
+        // Edited in its row, not in a box ([`super::Pane::boxed_dialog`]).
+        Dialog::Value(_) => n,
     }
 }
 
@@ -135,18 +154,24 @@ fn apply() -> Action {
     Action::CastSettings(CastSettingsCmd::Apply)
 }
 
-fn edit_tree(e: &EditDialog, n: NodeSpec, id: NodeId, resolve: &mut Resolve) -> NodeSpec {
+fn edit_tree(
+    e: &EditDialog,
+    n: NodeSpec,
+    id: NodeId,
+    secret: bool,
+    resolve: &mut Resolve,
+) -> NodeSpec {
     let preview = match e.preview() {
         Ok(b) => NodeSpec::new(
             slot("preview"),
             Role::Paragraph,
             TreeText::hexe("Replaces with"),
         )
-        .value(TreeText::target(escape_display(&b, VALUE_CELLS))),
+        .value(TreeText::target(shown(&b, secret))),
         Err(msg) => NodeSpec::new(slot("preview"), Role::Status, TreeText::hexe(msg)),
     };
     let mut n = n
-        .child(text_field("value", "Decoded value", &e.input))
+        .child(text_field("value", "Decoded value", &e.input, secret))
         .child(NodeSpec::new(
             slot("through"),
             Role::Paragraph,
@@ -201,7 +226,13 @@ fn preview_pieces(t: &Picker, room: usize) -> Vec<Piece> {
     vec![(before, Tone::Text), (" → ".to_owned(), Tone::Muted), after]
 }
 
-fn picker_tree(t: &Picker, n: NodeSpec, id: NodeId, resolve: &mut Resolve) -> NodeSpec {
+fn picker_tree(
+    t: &Picker,
+    n: NodeSpec,
+    id: NodeId,
+    secret: bool,
+    resolve: &mut Resolve,
+) -> NodeSpec {
     let chain_id = id.child(&slot("chain"));
     let mut chain = NodeSpec::new(slot("chain"), Role::List, TreeText::hexe("Chain"));
     for (i, step) in t.chain.iter().enumerate() {
@@ -248,7 +279,7 @@ fn picker_tree(t: &Picker, n: NodeSpec, id: NodeId, resolve: &mut Resolve) -> No
     }
     let mut n = n
         .child(chain)
-        .child(text_field("filter", "Filter", &t.filter))
+        .child(text_field("filter", "Filter", &t.filter, false))
         .child(ops);
     if matches.is_empty() {
         n = n.child(NodeSpec::new(
@@ -257,13 +288,19 @@ fn picker_tree(t: &Picker, n: NodeSpec, id: NodeId, resolve: &mut Resolve) -> No
             TreeText::hexe("no operation matches"),
         ));
     }
-    let shown: String = preview_pieces(t, VALUE_CELLS)
-        .into_iter()
-        .map(|(s, _)| s)
-        .collect();
+    let preview: String = match &t.preview {
+        Preview::Ready(Ok(b)) if secret => {
+            format!("{} → {}", shown(&t.input, true), shown(b, true))
+        }
+        _ if secret => shown(&t.input, true),
+        _ => preview_pieces(t, VALUE_CELLS)
+            .into_iter()
+            .map(|(s, _)| s)
+            .collect(),
+    };
     n = n.child(
         NodeSpec::new(slot("preview"), Role::Status, TreeText::hexe("Preview"))
-            .value(TreeText::target(shown)),
+            .value(TreeText::target(preview)),
     );
     let ok = t.result().is_some();
     let items: Vec<(&'static str, &'static str, Action, bool, bool)> = if t.read_only {
@@ -299,6 +336,7 @@ pub fn paint<'a>(d: &'a Dialog, place: NodeId, paint: &mut Paint<'a>) {
         Dialog::Transmute(t) => {
             paint.put(id.child(&slot("filter")), PaintItem::Input(&t.filter));
         }
+        Dialog::Value(_) => {}
     }
 }
 
@@ -354,6 +392,7 @@ pub fn layout(d: &Dialog, place: NodeId, area: Rect, enter: &str) -> Form {
     match d {
         Dialog::Edit(e) => edit_layout(e, id, area),
         Dialog::Transmute(t) => picker_layout(t, id, area, enter),
+        Dialog::Value(_) => Form::default(),
     }
 }
 

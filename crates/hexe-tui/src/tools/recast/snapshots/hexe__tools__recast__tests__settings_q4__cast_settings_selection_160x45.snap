@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 135
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
-                                    │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                                         Group…  Cast Settings  + New 
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
+                                    │        ▶ Cast         GET ▾  redirects off  → Ritual                                         Group…  Cast Settings  + New 
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────────────────────────
  1 tab · http 127.0.0.1:9000        │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1            │                                                            
 ▸ 1 GET    /search?q=%3Cscript…     │  2 Host: 127.0.0.1:9000                                      │                                                            
                                     │  3 User-Agent: Mozilla/5.0                                   │                                                            
@@ -36,14 +37,14 @@ expression: screen
                                     │                                                              │               [ Edit decoded ]  [ Transmute… ]             
                                     │                                                              │               [ Copy decoded ]                             
                                     │                                                              │                                                            
-                                    │                                                              │   Query 2     q = <script>                                 
+                                    │                                                              │   Query 2     q = <script>  [ Edit value ]                 
                                     │                                                              │               sort = price                                 
                                     │                                                              │   Cookies 1   sid = c0ffee1234                             
-                                    │                                                              │   Headers 4   Host · User-Agent · Accept · Cookie          
+                                    │                                                              │   Headers 4   Host: 127.0.0.1:9000                         
+                                    │                                                              │               User-Agent: Mozilla/5.0                      
+                                    │                                                              │               Accept: */*                                  
+                                    │                                                              │               Cookie: sid=c0ffee1234                       
                                     │                                                              │   Points 7    F9 reveals them                              
-                                    │                                                              │                                                            
-                                    │                                                              │               Edit decoded changes the request: HEXE       
-                                    │                                                              │               encodes it back the same way.                
   Apprentice                      0 │                                                              │                                                            
-  ○ off                             │ 134 B │ / find                                               │                                                            
+  ○ off                             │ 134 B │ / find                                               │               Edit decoded changes the request: HEXE       
  Recast │ Intercept off  1:27 · 12 B sel          ^Sh-Up expand · ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^G go to · ^P palette · M-; menu

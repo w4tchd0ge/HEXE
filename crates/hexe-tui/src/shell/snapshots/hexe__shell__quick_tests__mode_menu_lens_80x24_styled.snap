@@ -1,15 +1,16 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
+assertion_line: 102
 expression: a.styled()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-80 border@surface_raised u
  Recast ▾ 1 POST /api/login  shop.test
     · 0-1 @accent | 1-8 border@accent b | 8-9 border@surface | 9-10 @selection | 10-28 border@selection b | 28-29 @surface | 29-80 border@surface
-   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual     Tab list
-    · 1-3 @accent | 3-18 border@accent b | 20-21 border | 23-24 r | 24-30 border br | 32-79 border
-─ Request ──────────── brief  raw  hex ─│─ Response ───── raw  decoded  render ─
-    · 0-28 border | 29-30 @selection | 30-34 border@selection b | 35-57 border | 57-58 @selection | 58-62 border@selection b | 63-80 border
+   ▶ Cast    ‹   1 200   ›  POST ▾  redirects off  → Ritual            Tab list
+    · 1-3 @accent | 3-11 border@accent b | 13-14 border | 16-17 r | 17-23 border br | 25-79 border
+─ Request ──── brief  raw  pretty  hex ─│─ Response ───── raw  decoded  render ─
+    · 0-20 border | 21-22 @selection | 22-26 border@selection b | 27-57 border | 57-58 @selection | 58-62 border@selection b | 63-80 border
   1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK
     · 2-3 border | 4-8 border b | 9-53 border | 54-57 border b | 58-60 border
   2 Host: shop.test                     │  2 Content-Type: application/json

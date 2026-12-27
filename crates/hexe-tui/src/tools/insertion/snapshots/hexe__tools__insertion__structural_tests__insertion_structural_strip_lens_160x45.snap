@@ -6,7 +6,7 @@ expression: app.screen()
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                                                           
-                                    │   ▶ Cast ^Space       POST ▾  redirects off  → Ritual                                        Group…  Cast Settings  + New 
+                                    │        ▶ Cast         POST ▾  redirects off  → Ritual                                        Group…  Cast Settings  + New 
  / search tabs                      │━ ▸ Request · INSERTION · 6 + 13 points ━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
  1 tab · a.test                     │  1 POST /api/users?q=1 HTTP/1.1                              │                                                            
 ▸ 1 POST   /api/users?q=1           │  2 Host: a.test                                              │                                                            

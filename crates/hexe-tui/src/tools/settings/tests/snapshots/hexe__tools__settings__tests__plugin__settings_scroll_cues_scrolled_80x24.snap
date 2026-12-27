@@ -10,7 +10,7 @@ expression: app.screen()
    Scanner          │ ▸ Server URL      unset · https://…                max 64 
    Jobs             │   Token           unset                                   
    Findings         │   Timeout         10 s                              1–120 
-   Target          █│   Mode            [fast]  slow  careful            1 of 3 
+   Target           │   Mode            [fast]  slow  careful            1 of 3 
    Wordlists       █│   Allowed hosts   empty                             edit… 
    Startup         █│   Labels          empty                             edit… 
      Tutorial      █│   Verbose log     [ ] off                                 

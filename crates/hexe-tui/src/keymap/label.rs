@@ -17,7 +17,7 @@
 use super::chord::{Key, KeyChord};
 use super::{Context, Keymap};
 use crate::action::Action;
-use crate::terminal::profile::Multiplexer;
+use crate::terminal::profile::{konsole_grabs, Multiplexer};
 
 /// How shifted punctuation is labelled (`[ui] key_labels`, parsed by the
 /// config system).
@@ -161,6 +161,10 @@ pub struct Labeler<'a> {
     /// The multiplexer in effect (Q9): the keys it takes count as not
     /// deliverable.
     pub multiplexer: Option<Multiplexer>,
+    /// Konsole's own shortcuts are in force: the keys they take count as
+    /// not deliverable. Only with the enhanced keys, where a chord is
+    /// otherwise trusted to arrive.
+    pub konsole: bool,
 }
 
 impl<'a> Labeler<'a> {
@@ -171,6 +175,7 @@ impl<'a> Labeler<'a> {
             enhanced,
             labels,
             multiplexer: None,
+            konsole: false,
         }
     }
 
@@ -180,16 +185,28 @@ impl<'a> Labeler<'a> {
         self
     }
 
+    /// This labeler, with the keys Konsole's own shortcuts take marked
+    /// undeliverable if `on`.
+    pub fn with_konsole(mut self, on: bool) -> Self {
+        self.konsole = on;
+        self
+    }
+
+    /// True if one of Konsole's own shortcuts takes `chord`.
+    fn konsole_takes(&self, chord: &KeyChord) -> bool {
+        self.konsole && self.enhanced && konsole_grabs(chord)
+    }
+
     /// Chords firing `action` under `chain`, in display order.
     pub fn chords(&self, action: &Action, chain: &[Context]) -> Vec<KeyChord> {
         self.order(&self.keymap.bindings_for(action, chain))
     }
 
     /// `chords` in display order: [`display_order`], then (stable) the keys
-    /// the multiplexer takes last.
+    /// the multiplexer or Konsole takes last.
     pub fn order(&self, chords: &[KeyChord]) -> Vec<KeyChord> {
         let ordered = display_order(chords, self.enhanced);
-        if self.multiplexer.is_none() {
+        if self.multiplexer.is_none() && !self.konsole {
             return ordered;
         }
         let (ok, taken): (Vec<KeyChord>, Vec<KeyChord>) =
@@ -197,10 +214,12 @@ impl<'a> Labeler<'a> {
         ok.into_iter().chain(taken).collect()
     }
 
-    /// True if the multiplexer in effect takes `chord`.
+    /// True if the multiplexer in effect or Konsole takes `chord`.
     pub fn grabbed(&self, chord: &KeyChord) -> bool {
-        self.multiplexer
-            .is_some_and(|m| m.grabs(chord, self.enhanced))
+        self.konsole_takes(chord)
+            || self
+                .multiplexer
+                .is_some_and(|m| m.grabs(chord, self.enhanced))
     }
 
     /// True if this terminal can deliver `chord`.
@@ -209,13 +228,14 @@ impl<'a> Labeler<'a> {
     }
 
     /// Why `chord` is not deliverable, as the mark after it: `kitty` (needs
-    /// the protocol) or the multiplexer taking it (`zellij`).
+    /// the protocol) or what takes it (`zellij`, `konsole`).
     pub fn marker(&self, chord: &KeyChord) -> &'static str {
         if !self.enhanced && chord.needs_enhanced_keyboard() {
             return "kitty";
         }
         match self.multiplexer {
             Some(m) if m.grabs(chord, self.enhanced) => m.id(),
+            _ if self.konsole_takes(chord) => "konsole",
             _ => "kitty",
         }
     }
@@ -501,5 +521,20 @@ mod tests {
         // Not negotiated, whatever terminal was chosen: kitty-only chords
         // stay undeliverable (the labeler only knows the probe's answer).
         assert!(!plain.deliverable(&p("ctrl+shift+r")));
+    }
+
+    /// Konsole takes `Ctrl+Shift+T` for a new tab even where the keys
+    /// themselves arrive: the fallback comes first and the mark says why.
+    #[test]
+    fn konsoles_own_shortcuts_come_last() {
+        let keymap = Keymap::defaults().expect("defaults");
+        let l = Labeler::new(&keymap, true, KeyLabels::Physical).with_konsole(true);
+        let chords = [p("ctrl+shift+t"), p("alt+shift+t")];
+        assert_eq!(l.order(&chords), [p("alt+shift+t"), p("ctrl+shift+t")]);
+        assert_eq!(l.marker(&p("ctrl+shift+t")), "konsole");
+        assert!(l.deliverable(&p("ctrl+shift+r")));
+        // Without the enhanced keys the mark stays `kitty`.
+        let legacy = Labeler::new(&keymap, false, KeyLabels::Physical).with_konsole(true);
+        assert_eq!(legacy.marker(&p("ctrl+shift+t")), "kitty");
     }
 }

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Ritual ▾ 1 POST /login?q=abc ↻  +                                                                            3 results 
- Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K 
-━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- █████░░░░░ 3/6 · running · 1 err                                      differs refl outliers 2xx 3xx 4xx 5xx error match
-   #▲ Payload                                          Status   Length      W     L Δ  ◆    Time Welcome Error          
- ▸  1 admin! · 1                                       200         100                      10ms ✓                      
-    2 root! · 1                                        302         101                      11ms                        
-    3 admin!                                           —           102                      12ms ✓       connection ref…
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-─ Request ──────────────────────────────────────────────────│─ Response ────────────────────────────────────────────────
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                Not recorded (history is off)               │               Not recorded (history is off)               
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
+ ← Places                         │ Ritual ▾ a.test                                                           3 results 
+                                  │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
+ POST /login                      │   #▲ Payload         Status   Length      W     ± B ◆    Time Welcome Why           
+                                  │ ▸  1 admin! · 1      200         100                     10ms ✓                     
+  ‖ Pause   ■ Cancel   ‹ Setup    │    2 root! · 1       302         101                     11ms                       
+ █████░░░░░  3 of 6               │    3 admin!          —           102                     12ms ✓       connection re…
+ 1 error                          │                                                                                     
+                                  │                                                                                     
+▸ All, in the order sent        3 │                                                                                     
+                                  │                                                                                     
+ Most answers                     │                                                                                     
+  200 · 100 B                   1 │                                                                                     
+  302 · 101 B                   1 │                                                                                     
+  failed · 102 B                1 │                                                                                     
+                                  │                                                                                     
+ Marked                           │                                                                                     
+  grep Welcome                  2 │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │─ Response  Request ─────────────────────────────────────────────────────────────────
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                            Not recorded (history is off)                            
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+                                  │                                                                                     
+  Apprentice                    0 │                                                                                     
+  ○ off                           │                                                                                     
  Ritual › Results │ Intercept off      s sort · ^R recast · M-Right view · F8 mode · ^G go to · ^P palette · Space menu

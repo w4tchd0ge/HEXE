@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │                                                                                                                                                                           5 findings
-                 │━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ──────────────────────────────────────────────────────────────────────
-  Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Title       Missing HSTS header
-  Held         0 │   #▼     Sev      Status         Title                   Host             CVSS Updated    │ Status       Draft  Confirmed [False positive] Fixed  Retest
-  Map          0 │ ▸ F-5    Low      False positive Missing HSTS header     shop.test             2026-09-21 │ Severity     None  Info [Low] Medium  High  Critical
-▸ Findings     5 │   F-4    Critical Retest         Default credentials on… admin.shop.test       2026-09-21 │ CVSS 4.0    not set · Enter sets one
-  Signals      0 │   F-3    Critical Draft          SQL injection in login  api.shop.test     9.3 2026-09-21 │ Asset       shop.test
-  Jobs         0 │   F-2    Medium   Confirmed      Reflected XSS in search shop.test             2026-09-21 │             + add asset
-                 │   F-1    Info     Draft          Verbose error page lea… shop.test             2026-09-21 │             + add reference
-  Bench          │                                                                                           │ Tags        none
-  Recast       0 │                                                                                           │ Description empty · Enter writes it
-  Ritual       0 │                                                                                           │ Risk        empty · Enter writes it
-  Scanner      0 │                                                                                           │ Remediation empty · Enter writes it
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │─ Description ────────────────────────────────────────────────────────────────────────────
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Apprentice   0 │                                                                                           │
-  ○ off          │                                                                                           │
+ ← Places                            / filter │                                                                                                                                              5 findings
+                                              │─ Detail · F-5 · v1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸  Missing HSTS header                      ✗ │ Title       Missing HSTS header
+   Default credentials on admin        retest │ Status       New  Confirmed [Not real] Fixed  Retest
+   SQL injection in login                 new │ Severity     None  Info [Low] Medium  High  Critical
+   Reflected XSS in search                  ✓ │ CVSS 4.0    not set · Enter sets one
+   Verbose error page leaks sta…          new │ Asset       shop.test
+                                              │             + add asset
+                                              │             + add reference
+                                              │ Tags        none
+                                              │ Description empty · Enter writes it
+                                              │ Risk        empty · Enter writes it
+                                              │ Remediation empty · Enter writes it
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │─ Description ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+                                              │
+  Apprentice                                0 │
+  ○ off                                       │
  Findings › 1/5 │ Intercept off                                                                          / filter · . pivot · n new · s status · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

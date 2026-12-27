@@ -64,6 +64,8 @@ pub const SILENT_CONTEXTS: &[&str] = &["comparer"];
 /// Old action ids renamed other than by [`LEGACY_ID_PREFIXES`] (exact
 /// match, checked first).
 pub const LEGACY_IDS: &[(&str, &str)] = &[
+    // The Dashboard is gone; its event log is the Messages panel.
+    ("tab.select.1", "messages.show"),
     ("repeater.send", "recast.cast"),
     ("logger.filter.repeater", "logger.filter.recast"),
     ("mouse.repeater_tab", "mouse.recast_tab"),
@@ -87,6 +89,10 @@ pub const LEGACY_IDS: &[(&str, &str)] = &[
 /// entries when written in the overlay's old `[scry]` table.
 pub const SCRY_OVERLAY_IDS: &[&str] =
     &["scry.mode", "scry.decoded", "scry.part", "scry.to_comparer"];
+
+/// Old ids read without a deprecation warning: the user did nothing wrong,
+/// and a key on the Dashboard opens its successor.
+pub const SILENT_IDS: &[&str] = &["tab.select.1"];
 
 /// Old action-id prefixes and their replacements (both end in `.`).
 pub const LEGACY_ID_PREFIXES: &[(&str, &str)] = &[
@@ -132,7 +138,9 @@ pub fn moved_context(table: &str, id: &str) -> Option<Context> {
 
 /// Whether the old action id `id` is read without a deprecation warning.
 fn silent_id(id: &str) -> bool {
-    SCRY_OVERLAY_IDS.contains(&id) || SILENT_ID_PREFIXES.iter().any(|p| id.starts_with(p))
+    SCRY_OVERLAY_IDS.contains(&id)
+        || SILENT_IDS.contains(&id)
+        || SILENT_ID_PREFIXES.iter().any(|p| id.starts_with(p))
 }
 
 /// `file` with legacy context names and action ids rewritten to current

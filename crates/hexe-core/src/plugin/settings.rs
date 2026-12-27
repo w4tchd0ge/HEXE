@@ -743,6 +743,38 @@ impl SettingsHandle {
             .find(|(k, _)| k == key)
             .map(|(_, s)| s.expose().to_owned())
     }
+
+    /// `text` with every secret value HEXE holds for this plugin replaced
+    /// by `<key>`: for text a script wrote (what it throws) that HEXE
+    /// shows or logs. Only whole values are found, not ones the script
+    /// encoded or cut.
+    pub(super) fn redact(&self, text: String) -> String {
+        let Some(inner) = self.inner.upgrade() else {
+            return text;
+        };
+        let guard = inner.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = &guard.settings;
+        let Some(slot) = state.slots.iter().find(|s| s.plugin_id == self.plugin_id) else {
+            return text;
+        };
+        let mut held: Vec<(&str, &str)> = state
+            .secrets
+            .iter()
+            .filter(|(k, _)| *k == slot.key)
+            .flat_map(|(_, list)| list.iter())
+            .map(|(k, s)| (k.as_str(), s.expose()))
+            .filter(|(_, s)| !s.is_empty())
+            .collect();
+        // The longest first: one secret may hold another.
+        held.sort_by_key(|(_, s)| std::cmp::Reverse(s.len()));
+        held.into_iter().fold(text, |text, (key, secret)| {
+            if text.contains(secret) {
+                text.replace(secret, &format!("<{key}>"))
+            } else {
+                text
+            }
+        })
+    }
 }
 
 /// The `secrets` check of one plugin, for a secret read that has no

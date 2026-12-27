@@ -15,6 +15,7 @@ use crate::recipe::{share, Profile, Recipe, RecipeError, RecipeOp, RunLimits, Ru
 use super::demo::{demo_plugin, rhai_demo_plugin, DEMO_ROT_N_ID};
 use super::faulty::{faulty_demo_plugin_with, FAULTY_ID, FAULTY_OP_ID};
 use super::rhai_bridge::{load_rhai, Budget};
+use super::tests::unhurried;
 use super::{
     Plugin, PluginError, PluginHost, PluginMeta, PluginRegistry, PluginState, Registrar, Surface,
     API_VERSION,
@@ -717,7 +718,7 @@ fn rhai_ops_plugin() -> Arc<dyn Plugin> {
             description: String::new(),
         },
         RHAI_OPS,
-        Budget::default(),
+        unhurried(),
     )
     .expect("compiles")
 }
@@ -1150,7 +1151,7 @@ fn rhai_plugin(id: &str, source: &str) -> Arc<dyn Plugin> {
             description: String::new(),
         },
         source,
-        Budget::default(),
+        unhurried(),
     )
     .expect("compiles")
 }

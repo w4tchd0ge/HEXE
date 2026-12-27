@@ -551,7 +551,7 @@ async fn a_group_cast_records_an_attempt_per_member_in_order() {
     app.attach(&rig);
     app.keys("shift+f5");
     app.wait_for_screen(&mut rig, " 1 200 ").await;
-    for _ in 0..50 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if recast(&app)
             .set
             .tabs()
@@ -662,13 +662,13 @@ fn large_change_marks_are_diffed_off_the_ui_thread() {
     if let Some(ui) = r.tabs.get_mut(&id) {
         ui.request.set_message(HttpMessage::request(edited));
     }
-    let started = std::time::Instant::now();
+    let started = crate::testkit::cpu::Work::start();
     r.sync_marks();
     // Structural: the diff did not run here; a job is pending and the old
     // (no) marks are still shown.
     assert!(r.group_ui.marks_pending(), "diffed on a worker");
     assert_eq!(active_ui(&r).request.line_marks(), None, "old marks kept");
-    assert!(started.elapsed() < Duration::from_millis(500));
+    assert!(started.cpu() < Duration::from_millis(500));
     let limit = std::time::Instant::now() + Duration::from_secs(30);
     while r.group_ui.marks_pending() {
         assert!(std::time::Instant::now() < limit, "the job never landed");
@@ -1155,4 +1155,145 @@ async fn the_dialogs_controls_are_nodes_under_the_pointer() {
         Some(super::group::GroupDialog::Edit(e)) => assert_ne!(e.mode, before),
         other => panic!("{other:?}"),
     }
+}
+
+/// CRASHSCREEN-1: `Cast group?` says what the yes covers, so a long host
+/// keeps its owner (its last labels) in the list.
+#[tokio::test]
+async fn the_cast_group_confirm_keeps_the_owner_of_a_long_host() {
+    let mut r = Recast::default();
+    let far = Target::new(
+        Scheme::Http,
+        "accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test",
+        80,
+    );
+    let a = open(&mut r, "/a", "", target(9000));
+    let b = open(&mut r, "/b", "", far);
+    let g = match r
+        .set
+        .new_group(None, GroupMode::SequenceSeparateConnections)
+    {
+        Ok(g) => g,
+        Err(e) => panic!("{e}"),
+    };
+    assert!(r.set.add_to_group(g, a).is_ok());
+    assert!(r.set.add_to_group(g, b).is_ok());
+    let rule = match hexe_core::scope::ScopeRule::host("127.0.0.1") {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    r.test_scope = Some(hexe_core::scope::Scope::new().include(rule));
+    r.engine = Some(RecastEngine::new(client()));
+    r.set.activate(a);
+    let mut c = cx();
+    r.handle(&Action::RecastGroup(GroupCmd::Cast), &mut c);
+    let asked = c.take_requests().into_iter().find_map(|q| match q {
+        AppRequest::Confirm(d) => Some(d),
+        _ => None,
+    });
+    let Some(d) = asked else {
+        panic!("no confirm");
+    };
+    assert_eq!(d.message[0], "1 of 2 items is out of scope:");
+    let mut app = App::sized(120, 40);
+    app.request(AppRequest::Confirm(d));
+    let screen = app.screen();
+    assert!(screen.contains("evil.test"), "{screen}");
+}
+
+/// CRASHSCREEN-1: the list says every member the yes covers: four are
+/// named, the rest counted, and what a no does stays under them.
+#[tokio::test]
+async fn the_cast_group_confirm_accounts_for_every_member() {
+    let mut r = Recast::default();
+    let g = match r
+        .set
+        .new_group(None, GroupMode::SequenceSeparateConnections)
+    {
+        Ok(g) => g,
+        Err(e) => panic!("{e}"),
+    };
+    for path in ["/a", "/b", "/c", "/d", "/e"] {
+        let id = open(&mut r, path, "", target(9000));
+        assert!(r.set.add_to_group(g, id).is_ok());
+    }
+    let rule = match hexe_core::scope::ScopeRule::host("10.9.9.9") {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    r.test_scope = Some(hexe_core::scope::Scope::new().include(rule));
+    r.engine = Some(RecastEngine::new(client()));
+    let mut c = cx();
+    r.handle(&Action::RecastGroup(GroupCmd::Cast), &mut c);
+    let asked = c.take_requests().into_iter().find_map(|q| match q {
+        AppRequest::Confirm(d) => Some(d),
+        _ => None,
+    });
+    let Some(d) = asked else {
+        panic!("no confirm");
+    };
+    assert_eq!(
+        d.message,
+        [
+            "5 of 5 items are out of scope:",
+            "  http://127.0.0.1:9000/a",
+            "  http://127.0.0.1:9000/b",
+            "  http://127.0.0.1:9000/c",
+            "  http://127.0.0.1:9000/d",
+            "  and 1 more",
+            "Nothing is sent unless you cast anyway; only these, as shown.",
+        ]
+    );
+}
+
+/// PLAYTESTFIX-2: a group cast sends the value still in its Cast Settings
+/// field, as a single cast does.
+#[tokio::test]
+async fn a_group_cast_sends_the_value_still_in_its_field() {
+    let mut rig = RealEngine::start().await;
+    let (addr, _) = crate::testkit::counting_origin().await;
+    let mut r = Recast::default();
+    let t = target(addr.port());
+    let first = open(&mut r, "/login", "", t.clone());
+    let shown = open(&mut r, "/search?q=old", "", t);
+    let g = r
+        .set
+        .new_group(Some("two"), GroupMode::SequenceOneConnection)
+        .unwrap();
+    for id in [first, shown] {
+        assert!(r.set.add_to_group(g, id).is_ok());
+    }
+    let mut app = lens_at(r, 160, 45);
+    app.attach(&rig);
+    app.act(Action::CastSettings(crate::action::CastSettingsCmd::Toggle));
+    app.act(Action::CastSettings(
+        crate::action::CastSettingsCmd::ViewRequest,
+    ));
+    app.act(Action::CastSettings(
+        crate::action::CastSettingsCmd::EditValue,
+    ));
+    assert!(
+        recast(&app).settings.value_edit().is_some(),
+        "{}",
+        app.screen()
+    );
+    app.type_text("new");
+    app.act(Action::RecastGroup(GroupCmd::Cast));
+    let cast = |app: &App| {
+        recast(app)
+            .set
+            .tabs()
+            .iter()
+            .all(|t| t.history().len() == 1)
+    };
+    for _ in 0..crate::testkit::engine::polls(50) {
+        if cast(&app) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(50)).await;
+    }
+    assert!(cast(&app), "an attempt per member");
+    let sent = &recast(&app).set.tab(shown).unwrap().history()[0].request;
+    assert!(sent.as_bytes().starts_with(b"GET /search?q=new "));
+    rig.engine.shutdown(Duration::from_secs(3)).await;
 }

@@ -186,8 +186,9 @@ mod tests {
             let (tx, rx) = std::sync::mpsc::channel();
             let worker = std::thread::spawn(move || {
                 let _ = tx.send(());
-                let started = std::time::Instant::now();
-                (j.run_cancellable(&flag), started.elapsed())
+                // The worker's own work, not the time it waited for a core.
+                let work = crate::testkit::cpu::Work::start();
+                (j.run_cancellable(&flag), work.cpu())
             });
             let _ = rx.recv();
             std::thread::sleep(std::time::Duration::from_millis(20));

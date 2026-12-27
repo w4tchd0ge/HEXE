@@ -1,5 +1,5 @@
-//! `hexe ui snapshot|watch|focus [--pid N] [--redact] [--since S]`: reads
-//! a running HEXE's tree watch and prints it (what a local Claude session
+//! `hexe ui …`: reads (and, with `--fully-controlled`, drives) a running
+//! HEXE over its tree watch and prints it (what a local Claude session
 //! runs). Without `--pid` it picks the newest socket that answers.
 
 use std::io::{self, BufRead, BufReader, Write};
@@ -33,12 +33,19 @@ pub fn run(opts: &UiOptions) -> ExitCode {
 /// Connects (see [`connect`]), sends the request and prints the answer.
 pub fn query(dir: &Path, opts: &UiOptions, out: &mut dyn Write) -> io::Result<()> {
     let mut stream = connect(dir, opts.pid)?;
-    let req = match opts.command {
-        UiCommand::Snapshot => "snapshot",
-        UiCommand::Focus => "focus",
-        UiCommand::Watch => "watch",
+    let mut request = match &opts.command {
+        UiCommand::Snapshot => json!({ "req": "snapshot", "redact": opts.redact }),
+        UiCommand::Nodes => json!({ "req": "nodes", "redact": opts.redact }),
+        UiCommand::Focus => json!({ "req": "focus", "redact": opts.redact }),
+        UiCommand::Watch => json!({ "req": "watch", "redact": opts.redact }),
+        UiCommand::Act { node, action } => json!({ "req": "act", "node": node, "action": action }),
+        UiCommand::Key(keys) => json!({ "req": "key", "keys": keys }),
+        UiCommand::Type(text) => json!({ "req": "type", "text": text }),
+        UiCommand::Click { x, y, right } => {
+            json!({ "req": "click", "x": x, "y": y, "right": right })
+        }
+        UiCommand::Screen => json!({ "req": "screen" }),
     };
-    let mut request = json!({ "req": req, "redact": opts.redact });
     if let Some(s) = opts.since {
         request["since"] = json!(s);
     }
@@ -53,9 +60,15 @@ pub fn query(dir: &Path, opts: &UiOptions, out: &mut dyn Write) -> io::Result<()
                 v["error"].as_str().unwrap_or("refused").to_owned(),
             ));
         }
-        match opts.command {
+        match &opts.command {
             UiCommand::Snapshot => print_snapshot(&v, out)?,
-            UiCommand::Focus => print_focus(&v, out)?,
+            UiCommand::Nodes => print_nodes(&v, out)?,
+            UiCommand::Screen => write!(out, "{}", s(&v, "screen"))?,
+            UiCommand::Focus
+            | UiCommand::Act { .. }
+            | UiCommand::Key(_)
+            | UiCommand::Type(_)
+            | UiCommand::Click { .. } => print_focus(&v, out)?,
             UiCommand::Watch => {
                 writeln!(out, "{}", event_line(&v))?;
                 out.flush()?;
@@ -161,6 +174,16 @@ fn print_snapshot(v: &Value, out: &mut dyn Write) -> io::Result<()> {
     write!(out, "{}", s(v, "shell"))
 }
 
+fn print_nodes(v: &Value, out: &mut dyn Write) -> io::Result<()> {
+    if let Some(o) = v["overlay"].as_str() {
+        writeln!(out, "# overlay {o} is open (it is not in the tree yet)")?;
+    }
+    for n in v["nodes"].as_array().into_iter().flatten() {
+        writeln!(out, "{} {}", s(n, "id"), s(n, "line"))?;
+    }
+    Ok(())
+}
+
 fn print_focus(v: &Value, out: &mut dyn Write) -> io::Result<()> {
     if let Some(o) = v["overlay"].as_str() {
         writeln!(out, "# overlay {o} is open (it is not in the tree yet)")?;
@@ -194,7 +217,16 @@ pub fn event_line(v: &Value) -> String {
             } else {
                 format!(" → {}", node(&v["node"]))
             };
-            format!("{at} action  {} [{}]{on}", s(v, "action"), s(v, "source"))
+            let by = if v["agent"] == json!(true) {
+                "agent "
+            } else {
+                ""
+            };
+            format!(
+                "{at} action  {} [{by}{}]{on}",
+                s(v, "action"),
+                s(v, "source")
+            )
         }
         "open" => format!("{at} open    {}", s(v, "overlay")),
         "close" => format!("{at} close   {}", s(v, "overlay")),

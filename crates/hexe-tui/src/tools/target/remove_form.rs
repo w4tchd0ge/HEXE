@@ -172,6 +172,18 @@ impl RemoveForm {
         }
     }
 
+    /// The text field with the keys.
+    pub(crate) fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        let help = if self.rule == Rule::Regex {
+            help::REGEX
+        } else {
+            help::LINE
+        };
+        let i = self.rule.slot()?;
+        self.inputs.get_mut(i).map(|f| TextField::new(f, help))
+    }
+
     /// The selected rule's field.
     pub(crate) fn input(&self) -> Option<&LineInput> {
         self.rule.slot().and_then(|i| self.inputs.get(i))

@@ -25,7 +25,7 @@ title = "Line OAST"
 [[settings.field]]
 key     = "server"
 label   = "Server"
-help    = "The server's address, http(s)://host:port; the host must be granted"
+help    = "https://host:port, the host granted; http only for a loopback IP"
 kind    = "text"
 default = "http://127.0.0.1:8765"
 

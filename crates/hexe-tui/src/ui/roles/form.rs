@@ -10,6 +10,8 @@
 //!   `text_disabled`; each runs its action on release;
 //! - a `List` laid out as a strip: its items on one row, ` › ` between
 //!   them, a placeholder when it has none;
+//! - `MultilineTextInput` — a row with its label, the editor of its payload
+//!   under it (K10);
 //! - any other node (`Paragraph`, `Status`, `Alert`, `ListItem`,
 //!   `ListBoxOption`): one row of toned text after an optional cue column
 //!   (`▸` focused, `›` selected); a press runs its `Primary` action.
@@ -28,9 +30,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
 use ratatui::Frame;
 
-use super::{field, Actions, Paint, Part};
-use crate::hit::{HitMap, HitTarget};
+use super::{field, Actions, Paint, PaintItem, Part};
+use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::theme::Theme;
+use crate::tools::tab::TabId;
 use crate::tree::{Node, Tree};
 use crate::ui::width;
 
@@ -48,6 +51,8 @@ pub enum Tone {
     Strong,
     /// `text_muted`.
     Muted,
+    /// `ok`.
+    Ok,
     /// `warn`.
     Warn,
     /// `danger`.
@@ -64,6 +69,7 @@ impl Tone {
             Self::Text => Style::default().fg(theme.text),
             Self::Strong => Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
             Self::Muted => theme.muted(),
+            Self::Ok => Style::default().fg(theme.ok),
             Self::Warn => Style::default().fg(theme.warn),
             Self::Danger => Style::default().fg(theme.danger),
             Self::Selected => theme.on_selection(Style::default().fg(theme.selection_fg)),
@@ -135,12 +141,35 @@ pub enum Look {
         /// What an empty strip says.
         placeholder: String,
     },
+    /// Text over several rows, one per line (a reason too long for one).
+    Lines(Vec<Vec<Piece>>),
+    /// A `MultilineTextInput`: a row with its label and `caption`, under it
+    /// the editor of its payload.
+    Editor(EditorLook),
 }
+
+/// How a `MultilineTextInput` is laid out and where its input goes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditorLook {
+    /// The tab the pointer's gestures go to, as on any pane.
+    pub tool: TabId,
+    /// The number of the pane there.
+    pub pane: usize,
+    /// The slot of the editor's layout note.
+    pub slot: usize,
+    /// The label is padded to this many cells.
+    pub label_w: u16,
+    /// What stands beside the label.
+    pub caption: String,
+}
+
+/// Cells before an editor's text: the cue column and an indent.
+const EDITOR_INDENT: u16 = 4;
 
 /// Where one node goes and how it looks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Slot {
-    /// Its rect (one row).
+    /// Its rect (one row, but for [`Look::Lines`] and [`Look::Editor`]).
     pub rect: Rect,
     /// How it is drawn.
     pub look: Look,
@@ -238,6 +267,18 @@ fn descend(
                 rect,
                 look: Look::Row { cue, pieces },
             }) => row(k, *cue, pieces, actions, *rect, frame, hits, theme),
+            Some(Slot {
+                rect,
+                look: Look::Lines(rows),
+            }) => {
+                let lines: Vec<Line> = rows.iter().map(|r| toned(r, theme)).collect();
+                frame.render_widget(Paragraph::new(lines), *rect);
+                hits.place(*rect, k.id, Part::Body);
+            }
+            Some(Slot {
+                rect,
+                look: Look::Editor(look),
+            }) => editor(k, look, paint, *rect, frame, hits, theme),
             None => {}
         }
         descend(tree, k, form, actions, paint, frame, hits, theme);
@@ -248,6 +289,57 @@ fn descend(
 /// it (the dispatcher's gesture), else nothing.
 fn press(node: &Node, actions: &Actions<'_>) -> Option<HitTarget> {
     crate::dispatch::gesture(node, *actions, false)
+}
+
+/// `pieces` in their tones.
+fn toned(pieces: &[Piece], theme: &Theme) -> Line<'static> {
+    let span = |(t, tone): &Piece| Span::styled(t.clone(), tone.style(theme));
+    Line::from(pieces.iter().map(span).collect::<Vec<_>>())
+}
+
+/// A `MultilineTextInput` (see the module header). It stands on `bg`, so
+/// that an empty one is seen on the form.
+fn editor(
+    node: &Node,
+    look: &EditorLook,
+    paint: &Paint<'_>,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let focused = node.state.contains(NodeState::FOCUSED);
+    let label = format!("{:<w$}", node.label.text, w = usize::from(look.label_w));
+    let mut head = toned(
+        &[(label, Tone::Muted), (look.caption.clone(), Tone::Text)],
+        theme,
+    );
+    head.spans.insert(0, Cue::focus(focused).span(theme));
+    frame.render_widget(Paragraph::new(head), Rect { height: 1, ..rect });
+    let pane = HitTarget::Pane {
+        tool: look.tool,
+        pane: look.pane,
+    };
+    hits.place_node(rect, node.id, Part::Body, Some(pane));
+    let area = Rect {
+        x: rect.x.saturating_add(EDITOR_INDENT),
+        y: rect.y.saturating_add(1),
+        width: rect.width.saturating_sub(EDITOR_INDENT),
+        height: rect.height.saturating_sub(1),
+    };
+    let Some(PaintItem::Editor(ed)) = paint.get(node.id) else {
+        return;
+    };
+    if area.is_empty() {
+        return;
+    }
+    let bg = Style::default().bg(theme.bg);
+    frame.buffer_mut().set_style(area, bg);
+    let view = ed.render(area, frame.buffer_mut(), theme, focused);
+    if let (true, Some(at)) = (focused, view.cursor) {
+        frame.set_cursor_position(at);
+    }
+    hits.note(look.tool, look.slot, LayoutNote::Editor(view));
 }
 
 /// One row of toned text (see the module header).

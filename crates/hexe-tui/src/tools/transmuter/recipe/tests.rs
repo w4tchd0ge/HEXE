@@ -322,10 +322,10 @@ fn the_mouse_adds_from_the_catalog_and_reorders_by_the_grip() {
     assert_eq!(view(&app).recipe().operations[2].op, "base64-encode");
     // The switch and the ✕ (release on it).
     let (x, y) = app.find(|t| {
-        *t == clicked(Click::Step {
+        *t == HitTarget::ReleaseButton(Box::new(rc(RecipeCmd::Click(Click::Step {
             step: 0,
             part: StepPart::Switch,
-        })
+        }))))
     });
     app.click(x, y);
     assert!(!view(&app).recipe().operations[0].enabled);
@@ -697,8 +697,14 @@ async fn tab_completes_a_recipe_path_argument() {
     let typed = format!("{}/read", dir.path().display());
     app.type_text(&typed);
     app.keys("tab");
-    app.pump(&mut rig, Duration::from_millis(500)).await;
     let want = format!("{}/readme.txt", dir.path().display());
+    for _ in 0..crate::testkit::engine::polls(25) {
+        let input = view(&app).form_view().and_then(|f| f.input);
+        if input.is_some_and(|i| i.text() == want) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     // The answer rewrote the field's text; the focus stayed (there was
     // something to complete).
     let f = view(&app).form_view().expect("the form is open");
@@ -735,23 +741,18 @@ async fn save_as_then_open_round_trips_through_the_library() {
     app.type_text("Prefs Dark");
     assert!(app.screen().contains("prefs-dark.toml"), "{}", app.screen());
     app.keys("enter");
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    app.wait_for_screen(&mut rig, "Saved Prefs Dark").await;
     assert_eq!(app.toast(), "Saved Prefs Dark");
     assert!(dir.join("prefs-dark.toml").exists());
     assert!(!view(&app).dirty());
     // A new recipe, then Open picks the saved one.
     app.act(rc(RecipeCmd::New));
     app.act(rc(RecipeCmd::Open));
-    app.pump(&mut rig, Duration::from_millis(300)).await;
-    assert!(
-        app.screen().contains("Prefs Dark · 1 step"),
-        "{}",
-        app.screen()
-    );
+    app.wait_for_screen(&mut rig, "Prefs Dark · 1 step").await;
     let (x, y) = app.find(|t| *t == clicked(Click::Dialog(DialogPart::Row(0))));
     app.click(x, y);
     app.click(x, y);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    app.wait_for_screen(&mut rig, "Opened Prefs Dark").await;
     assert!(
         app.toast().starts_with("Opened Prefs Dark"),
         "{}",
@@ -834,9 +835,10 @@ fn the_wheel_scrolls_steps_and_operations() {
     app.settle();
     assert!(app.screen().contains(" 1 [x]"), "kept: {}", app.screen());
     // The catalog scrolls under the wheel too.
-    let (x, y) = app.find_text("Upper case");
-    app.wheel(x, y, 5);
-    assert!(app.screen().contains("Encoding"), "{}", app.screen());
+    assert!(!app.screen().contains("Hex dump"), "{}", app.screen());
+    let (x, y) = app.find_text("Favourites");
+    app.wheel(x, y + 2, 12);
+    assert!(app.screen().contains("Hex dump"), "{}", app.screen());
 }
 // ---- review fix round (QA / UX TX-T8) -------------------------------------
 
@@ -916,6 +918,222 @@ fn a_bake_for_an_older_recipe_never_clears_stale() {
     assert!(v.output_bytes().starts_with(b"6161"));
 }
 
+/// The value under each step (`None`: no value of its own to show) and what
+/// stands in for it.
+fn values(v: &RecipeView) -> Vec<(Option<String>, Option<&'static str>)> {
+    let (run, states) = (v.own_run(), v.states());
+    (0..v.recipe().operations.len())
+        .map(|i| {
+            let own = render::step_value(v, run, i, &states)
+                .map(|s| String::from_utf8_lossy(s.head.get(..4).unwrap_or(&s.head)).into_owned());
+            (own, render::step_waits(v, run, i, &states))
+        })
+        .collect()
+}
+
+/// A bake off the UI thread: from the move to the answer no step shows a
+/// value, for it would be the one the step in its place made; the same
+/// after a bake that fails. An input change keeps each step's own, as old.
+#[test]
+fn a_moved_step_shows_no_value_until_its_own_bake_lands() {
+    let api = FakeBakes::default();
+    let mut cx = ToolCx::default();
+    let mut v = RecipeView::default();
+    v.command(RecipeCmd::Add("hex-encode"), &mut cx);
+    v.command(RecipeCmd::Add("upper-case"), &mut cx);
+    v.receive_input(&vec![b'a'; 64 * 1024], &mut cx);
+    let baking = (None, Some("↻ baking"));
+    let own = |s: &str| (Some(s.to_owned()), None);
+    let now = cx.now();
+    let sent = |n: u64| now + Duration::from_secs(n);
+    v.tick(sent(1), Some(&api));
+    v.on_baked(1, &api.answer(1), now, &mut cx);
+    assert_eq!(values(&v), [own("6161"), own("6161")]);
+    assert!(v.states().iter().all(|s| !s.stale));
+    // Moved: nothing is told as another step's, before and after it is sent.
+    v.command(RecipeCmd::Click(Click::Move { step: 1, up: true }), &mut cx);
+    assert_eq!(values(&v), [baking.clone(), baking.clone()]);
+    v.tick(sent(2), Some(&api));
+    assert_eq!(values(&v), [baking.clone(), baking]);
+    // The bake fails: still nothing, and the old output is marked.
+    v.on_baked(2, &Err("the engine stopped".to_owned()), now, &mut cx);
+    let not = (None, Some("not baked yet"));
+    assert_eq!(values(&v), [not.clone(), not]);
+    assert!(v.stale());
+    v.command(RecipeCmd::Bake, &mut cx);
+    v.tick(sent(3), Some(&api));
+    v.on_baked(3, &api.answer(3), now, &mut cx);
+    assert_eq!(values(&v), [own("AAAA"), own("4141")]);
+    assert!(!v.stale());
+    // Another input, the same steps: their own values, drawn as old.
+    v.receive_input(&vec![b'b'; 64 * 1024], &mut cx);
+    assert_eq!(values(&v), [own("AAAA"), own("4141")]);
+    assert!(v.states().iter().all(|s| s.stale));
+    v.tick(sent(4), Some(&api));
+    v.on_baked(4, &api.answer(4), now, &mut cx);
+    assert_eq!(values(&v), [own("BBBB"), own("4242")]);
+    assert!(v.states().iter().all(|s| !s.stale));
+}
+
+/// A plugin's operation as one version of its code has it: the version,
+/// then the first byte of the input.
+#[derive(Debug)]
+struct Version(&'static str);
+
+const VERSION_ID: &str = "version-fixture";
+
+impl OpDef for Version {
+    fn meta(&self) -> hexe_core::ops::OpMeta<'_> {
+        hexe_core::ops::OpMeta {
+            id: VERSION_ID,
+            title: "Version fixture",
+            group: hexe_core::ops::OpGroup::Text,
+            help: "A test operation that is reloaded",
+            description: "Test fixture: says which version of it ran.",
+            names: &[],
+            keywords: &[],
+            args: &[],
+            flow: false,
+            plugin: false,
+            checks: &[],
+        }
+    }
+
+    fn static_args(&self) -> Option<&'static [hexe_core::ops::ArgSpec<'static>]> {
+        Some(&[])
+    }
+
+    fn build(
+        &self,
+        _args: &hexe_core::ops::Args,
+    ) -> Result<Box<dyn hexe_core::ops::Operation>, hexe_core::ops::ArgsError> {
+        Ok(Box::new(VersionRun(self.0)))
+    }
+}
+
+#[derive(Debug)]
+struct VersionRun(&'static str);
+
+impl hexe_core::ops::Operation for VersionRun {
+    fn id(&self) -> &str {
+        VERSION_ID
+    }
+
+    fn apply_within(
+        &self,
+        input: &[u8],
+        _limit: usize,
+    ) -> Result<Vec<u8>, hexe_core::ops::OpError> {
+        let mut out = self.0.as_bytes().to_vec();
+        out.extend(input.first());
+        Ok(out)
+    }
+}
+
+/// A view over version 1 of the operation, its registry and slot; `a` is
+/// baked (job 1).
+fn versioned(
+    api: &FakeBakes,
+    cx: &mut ToolCx,
+) -> (RecipeView, OpRegistry, hexe_core::ops::LiveSlot) {
+    let ops = OpRegistry::live();
+    let alive = || Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let slot = ops.add(Arc::new(Version("v1")), alive()).expect("added");
+    let mut v = RecipeView::default();
+    v.set_ops(ops.clone());
+    v.command(RecipeCmd::Add(VERSION_ID), cx);
+    v.receive_input(&vec![b'a'; 64 * 1024], cx);
+    let now = cx.now();
+    v.tick(now + Duration::from_secs(1), Some(api));
+    v.on_baked(1, &api.answer(1), now, cx);
+    assert_eq!(v.output_bytes(), b"v1a");
+    (v, ops, slot)
+}
+
+fn reload(ops: &OpRegistry, slot: hexe_core::ops::LiveSlot) {
+    ops.remove(slot);
+    let alive = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    ops.add(Arc::new(Version("v2")), alive).expect("added");
+}
+
+fn landed(api: &FakeBakes, id: RequestId) -> EngineNotice {
+    EngineNotice::RecipeBaked {
+        request: id,
+        result: api.answer(id),
+    }
+}
+
+/// A plugin reloaded while a bake is out, noticed by a tick first: what the
+/// old code made is never shown as current, and the new code is run.
+#[test]
+fn a_plugin_reload_during_a_bake_bakes_again() {
+    let api = FakeBakes::default();
+    let mut cx = ToolCx::default();
+    let (mut v, ops, slot) = versioned(&api, &mut cx);
+    let now = cx.now();
+    let sent = |n: u64| now + Duration::from_secs(n);
+    v.receive_input(&vec![b'b'; 64 * 1024], &mut cx);
+    v.tick(sent(2), Some(&api));
+    assert_eq!(api.jobs.borrow().len(), 2, "on the engine");
+    reload(&ops, slot);
+    v.tick(sent(3), Some(&api));
+    assert_eq!(values(&v), [(None, Some("↻ baking"))]);
+    assert!(v.stale());
+    v.on_engine(&landed(&api, 2), &mut cx);
+    assert_eq!(v.output_bytes(), b"v1a", "the old code's answer is dropped");
+    assert_eq!(values(&v), [(None, Some("↻ baking"))]);
+    assert!(v.stale());
+    v.tick(sent(4), Some(&api));
+    v.on_engine(&landed(&api, 3), &mut cx);
+    assert_eq!(v.output_bytes(), b"v2b");
+    assert_eq!(values(&v), [(Some("v2b".to_owned()), None)]);
+    assert!(!v.stale());
+}
+
+/// Reloaded before a bake that is due was sent: the bake runs the new code,
+/// and one is enough. With nothing under way, the shown result is marked.
+#[test]
+fn a_plugin_reload_before_a_bake_is_sent_needs_one_bake() {
+    let api = FakeBakes::default();
+    let mut cx = ToolCx::default();
+    let (mut v, ops, slot) = versioned(&api, &mut cx);
+    let now = cx.now();
+    v.receive_input(&vec![b'b'; 64 * 1024], &mut cx);
+    reload(&ops, slot);
+    v.tick(now + Duration::from_secs(2), Some(&api));
+    v.on_engine(&landed(&api, 2), &mut cx);
+    assert_eq!(v.output_bytes(), b"v2b");
+    assert_eq!(values(&v), [(Some("v2b".to_owned()), None)]);
+    assert!(!v.stale() && !v.baking());
+    ops.touch();
+    v.tick(now + Duration::from_secs(3), Some(&api));
+    assert!(v.stale(), "no bake asked for yet");
+    assert_eq!(values(&v), [(None, Some("not baked yet"))]);
+}
+
+/// A bake the user cancelled is caught up on when auto-bake is turned on
+/// again; one that is out already is not started a second time.
+#[test]
+fn auto_bake_turned_on_again_bakes_what_was_cancelled() {
+    let api = FakeBakes::default();
+    let mut cx = ToolCx::default();
+    let mut v = RecipeView::default();
+    v.command(RecipeCmd::Add("hex-encode"), &mut cx);
+    v.receive_input(&vec![b'a'; 64 * 1024], &mut cx);
+    v.command(RecipeCmd::Cancel, &mut cx);
+    assert!(v.cancelled() && !v.baking());
+    v.command(RecipeCmd::AutoBake, &mut cx);
+    assert!(!v.baking(), "turned off");
+    v.command(RecipeCmd::AutoBake, &mut cx);
+    assert!(v.baking() && !v.cancelled());
+    v.tick(cx.now() + Duration::from_secs(1), Some(&api));
+    assert_eq!(api.jobs.borrow().len(), 1);
+    v.command(RecipeCmd::AutoBake, &mut cx);
+    v.command(RecipeCmd::AutoBake, &mut cx);
+    v.tick(cx.now() + Duration::from_secs(2), Some(&api));
+    assert_eq!(api.jobs.borrow().len(), 1, "still the same bake");
+}
+
 /// QA #12: a cancelled bake says so, and its late reply changes nothing.
 #[test]
 fn a_cancelled_bake_ignores_its_late_reply() {
@@ -944,18 +1162,10 @@ fn deleting_another_step_keeps_the_field_being_typed() {
     app.act(rc(RecipeCmd::Add("find-replace")));
     app.act(rc(RecipeCmd::EditArg));
     app.type_text("abc");
-    let (x, y) = app.find(|t| {
-        *t == clicked(Click::Step {
-            step: 0,
-            part: StepPart::Switch,
-        })
-    });
-    // Select step 0 by its grip, then its ✕ on release.
     app.act(rc(RecipeCmd::Click(Click::Step {
         step: 0,
         part: StepPart::Delete,
     })));
-    let _ = (x, y);
     let ops = &view(&app).recipe().operations;
     assert_eq!(ops.len(), 1);
     assert_eq!(ops[0].op, "find-replace");
@@ -1090,6 +1300,7 @@ async fn library_requests_are_one_at_a_time_and_never_rename() {
     // Enter twice before the answer: one file.
     app.keys("enter");
     app.keys("enter");
+    app.wait_for_screen(&mut rig, "Saved prefs-dark").await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     let files = || {
         let mut v: Vec<String> = std::fs::read_dir(&dir)
@@ -1108,7 +1319,13 @@ async fn library_requests_are_one_at_a_time_and_never_rename() {
     app.act(rc(RecipeCmd::Add("upper-case")));
     app.act(rc(RecipeCmd::Save));
     app.act(rc(RecipeCmd::Add("lower-case")));
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    // The first save's toast may still be up: wait for this one's answer.
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if view(&app).saving.is_none() {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     assert_eq!(app.toast(), "Saved prefs-dark");
     assert!(view(&app).dirty(), "the edit after the save is not saved");
     app.keys("ctrl+q");
@@ -1121,17 +1338,13 @@ async fn library_requests_are_one_at_a_time_and_never_rename() {
     app.keys("ctrl+u");
     app.type_text("prefs-dark");
     app.keys("enter");
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    // TX-T9: `Replace "prefs-dark"?` asks first (Cancel the default);
+    // Esc keeps the file and the refusal stays in place.
+    app.wait_for_screen(&mut rig, "Replace \"prefs-dark\"?")
+        .await;
     assert_eq!(
         view(&app).dialog().and_then(|d| d.note.clone()).as_deref(),
         Some("Not saved · prefs-dark already exists · Save as… picks another name"),
-        "{}",
-        app.screen()
-    );
-    // TX-T9: `Replace "prefs-dark"?` asks first (Cancel the default);
-    // Esc keeps the file and the refusal stays in place.
-    assert!(
-        app.screen().contains("Replace \"prefs-dark\"?"),
         "{}",
         app.screen()
     );
@@ -1151,9 +1364,7 @@ async fn library_requests_are_one_at_a_time_and_never_rename() {
         std::fs::write(dir.join(odd), b"id = 'x'\nsteps = []\n").expect("w");
     }
     app.act(rc(RecipeCmd::Open));
-    app.pump(&mut rig, Duration::from_millis(300)).await;
-    let screen = app.screen();
-    assert!(screen.contains("! garbage.toml"), "{screen}");
+    app.wait_for_screen(&mut rig, "! garbage.toml").await;
     // Open twice before the answer: one replace, one undo step.
     let undo = view(&app).undo_len();
     let row = view(&app)
@@ -1170,6 +1381,7 @@ async fn library_requests_are_one_at_a_time_and_never_rename() {
     }
     app.keys("enter");
     app.keys("enter");
+    app.wait_for_screen(&mut rig, "Opened prefs-dark").await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert!(
         app.toast().starts_with("Opened prefs-dark"),
@@ -1588,6 +1800,8 @@ fn plugin_operations_come_and_go_with_their_plugin() {
             .any(|(_, m)| m == "plugin hexe.demo not loaded or off · load it in Extensions"),
         "{errors:?}"
     );
+    // The reason is cut in a narrow column; a wider one shows it.
+    app.resize(160, 45);
     assert!(
         app.screen().contains("not loaded or off"),
         "{}",
@@ -1839,11 +2053,10 @@ fn suggest_says_when_it_finds_nothing_or_cannot_run() {
 fn suggest_names_its_place_and_explains_its_controls() {
     let mut app = recipe_app(120, 40);
     send(&mut app, LAYERED.as_bytes());
-    // The empty recipe offers Suggest once there is input (the lens
-    // Recipe pane wraps it after `guesses`).
+    // The empty recipe offers Suggest once there is input.
     assert!(
-        app.screen().contains("Suggest recipe (Magic)… guesses")
-            && app.screen().contains("the Input's layers"),
+        app.screen().contains("Suggest recipe (Magic)…")
+            && app.screen().contains("guesses the Input's layers"),
         "{}",
         app.screen()
     );
@@ -1962,7 +2175,7 @@ fn suggest_takes_the_wheel_and_sets_its_hints_apart() {
 // ---- TX-REV: review fixes ------------------------------------------------
 
 /// Opens the recipe `steps` (`[[steps]]` TOML) over `input` in the view.
-fn open_toml(app: &mut App, steps: &str, input: &[u8]) {
+pub(super) fn open_toml(app: &mut App, steps: &str, input: &[u8]) {
     let text = format!("id = \"t\"\nname = \"T\"\n{steps}");
     let recipe = hexe_core::recipe::Recipe::from_toml(text.as_bytes()).expect("parses");
     app.request(AppRequest::OpenRecipe {
@@ -2126,4 +2339,32 @@ fn a_second_click_on_the_selected_operation_adds_it() {
         "a second click adds"
     );
     assert_eq!(output(&app), "6869");
+}
+
+/// PT042-A P6: Input has find and replace (a replace bakes again), Output
+/// find only.
+#[test]
+fn input_has_find_and_replace_and_output_find_only() {
+    let mut app = recipe_app(160, 45);
+    send(&mut app, b"one two one");
+    app.act(rc(RecipeCmd::Add("base64-encode"))).settle();
+    let (x, y) = app.find_text("one two one");
+    app.click(x, y);
+    app.keys("ctrl+f")
+        .type_text("one")
+        .keys("tab")
+        .type_text("1");
+    app.act(Action::Find(crate::action::FindCmd::ReplaceAll))
+        .settle();
+    assert_eq!(view(&app).input_bytes(), b"1 two 1");
+    assert_eq!(output(&app), "MSB0d28gMQ==");
+    assert_screen!(app, "recipe_find");
+    app.act(Action::PaneFind {
+        response: true,
+        cmd: crate::action::FindCmd::Open,
+    });
+    app.type_text("0d2");
+    assert_eq!(view(&app).focused_title(), "Output");
+    assert!(view(&app).bar_typing(super::OUTPUT));
+    assert!(app.screen().contains("1/1"), "{}", app.screen());
 }

@@ -76,6 +76,8 @@ pub struct ProxyExchange {
     /// rows ([`ProxyConfig::tag_listener_port`](super::ProxyConfig), the
     /// managed browser's, Q10); `None` on the main listener.
     pub listener_port: Option<u16>,
+    /// What the messages do not show.
+    pub wire: WireFacts,
 }
 
 impl ProxyExchange {
@@ -83,6 +85,125 @@ impl ProxyExchange {
     /// rewrote it (MR), else the request.
     pub fn received(&self) -> &HttpMessage {
         self.request_original.as_ref().unwrap_or(&self.request)
+    }
+}
+
+/// What happened on the wire that an exchange's messages do not show. Kept
+/// with its history row.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub struct WireFacts {
+    /// HEXE sent the request a second time: the server had closed the
+    /// connection without answering, and the method is safe to repeat.
+    pub resent: bool,
+    /// Why the server's certificate would not have passed verification,
+    /// when it was accepted because verification is off
+    /// ([`TlsInfo::cert_error`]).
+    pub cert_error: Option<String>,
+    /// The request shown is HTTP/2 text, but the server only spoke
+    /// HTTP/1.1: it got that version, with split `cookie` fields joined and
+    /// a `Content-Length` where the body had none.
+    pub downgraded: bool,
+    /// The trailers of an HTTP/2 request, one `name: value` each: the
+    /// message text has no place for them. Not sent on when
+    /// [`Self::downgraded`].
+    pub request_trailers: Vec<String>,
+    /// The trailers of an HTTP/2 response, one `name: value` each (those of
+    /// a chunked HTTP/1.1 response are in its body).
+    pub response_trailers: Vec<String>,
+    /// The upstream proxy it went through, without the user name
+    /// ([`ProxyAddr::label`](crate::net::upstream::ProxyAddr::label));
+    /// `None`: straight to the server.
+    pub via: Option<String>,
+    /// The request was written without a tunnel and answered with a 407: the
+    /// upstream proxy or the server refused it, which of them is not known.
+    pub refused: bool,
+}
+
+/// How a request and a response trailer start their lines in the stored
+/// form of [`WireFacts`].
+const REQUEST_TRAILER_LINE: &str = "request-trailer: ";
+const RESPONSE_TRAILER_LINE: &str = "response-trailer: ";
+
+/// How [`WireFacts::cert_error`] starts its line in the stored form.
+const CERT_LINE: &str = "certificate: ";
+
+/// How [`WireFacts::via`] starts its line in the stored form.
+const VIA_LINE: &str = "via: ";
+
+/// The line of [`WireFacts::refused`] in the stored form.
+const REFUSED_LINE: &str = "refused: 407";
+
+impl WireFacts {
+    /// True when there is nothing to tell.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Takes over what the TLS connection to the server has to tell.
+    pub(crate) fn note_tls(&mut self, tls: Option<&TlsInfo>) {
+        self.cert_error = tls.and_then(|t| t.cert_error).map(str::to_owned);
+    }
+
+    /// Takes over what the failure `e` has to tell: which upstream proxy
+    /// failed, and whether the request was out by then.
+    pub fn note_failure(&mut self, e: &NetError) {
+        if let NetError::UpstreamProxy {
+            proxy, after_send, ..
+        } = e
+        {
+            self.via = Some(proxy.clone());
+            self.refused |= *after_send;
+        }
+    }
+
+    /// The stored form: one fact per line. `None` when there is none.
+    pub fn to_text(&self) -> Option<String> {
+        let mut lines = Vec::new();
+        if self.resent {
+            lines.push("resent".to_owned());
+        }
+        if self.downgraded {
+            lines.push("sent-as: HTTP/1.1".to_owned());
+        }
+        if let Some(why) = &self.cert_error {
+            lines.push(format!("{CERT_LINE}{why}"));
+        }
+        if let Some(proxy) = &self.via {
+            lines.push(format!("{VIA_LINE}{proxy}"));
+        }
+        if self.refused {
+            lines.push(REFUSED_LINE.to_owned());
+        }
+        for (tag, trailers) in [
+            (REQUEST_TRAILER_LINE, &self.request_trailers),
+            (RESPONSE_TRAILER_LINE, &self.response_trailers),
+        ] {
+            lines.extend(trailers.iter().map(|t| format!("{tag}{t}")));
+        }
+        (!lines.is_empty()).then(|| lines.join("\n"))
+    }
+
+    /// Reads [`Self::to_text`]; lines it does not know are ignored.
+    pub fn from_text(text: &str) -> Self {
+        let mut facts = Self::default();
+        for line in text.lines() {
+            if line == "resent" {
+                facts.resent = true;
+            } else if line == "sent-as: HTTP/1.1" {
+                facts.downgraded = true;
+            } else if line == REFUSED_LINE {
+                facts.refused = true;
+            } else if let Some(why) = line.strip_prefix(CERT_LINE) {
+                facts.cert_error = Some(why.to_owned());
+            } else if let Some(proxy) = line.strip_prefix(VIA_LINE) {
+                facts.via = Some(proxy.to_owned());
+            } else if let Some(t) = line.strip_prefix(REQUEST_TRAILER_LINE) {
+                facts.request_trailers.push(t.to_owned());
+            } else if let Some(t) = line.strip_prefix(RESPONSE_TRAILER_LINE) {
+                facts.response_trailers.push(t.to_owned());
+            }
+        }
+        facts
     }
 }
 
@@ -100,6 +221,9 @@ pub enum ProxyErrorKind {
     UpstreamConnect,
     /// The upstream TLS handshake failed (answered 502).
     UpstreamTls,
+    /// The upstream proxy HEXE is set to use failed; the server was not
+    /// asked (answered 502).
+    UpstreamProxy,
     /// The upstream did not answer in time (answered 504).
     UpstreamTimeout,
     /// The upstream sent something unusable (answered 502).
@@ -117,8 +241,12 @@ pub enum ProxyErrorKind {
     Refused,
     /// Accepting or serving a connection failed at the socket level.
     Io,
-    /// The client went away while its request waited in a hook (held for
-    /// intercept): nothing was sent upstream, and nobody is left to answer.
+    /// HEXE itself failed (a contained panic): the connection was closed,
+    /// everything else goes on. The log has the details.
+    Internal,
+    /// The client went away: while sending its request, while it waited in
+    /// a hook (held for intercept), or before the answer was relayed. The
+    /// message says which; nobody is left to answer.
     ClientGone,
 }
 
@@ -131,6 +259,7 @@ impl ProxyErrorKind {
             Self::BodyTooLarge => "body-too-large",
             Self::UpstreamConnect => "upstream-connect",
             Self::UpstreamTls => "upstream-tls",
+            Self::UpstreamProxy => "upstream-proxy",
             Self::UpstreamTimeout => "upstream-timeout",
             Self::UpstreamProtocol => "upstream-protocol",
             Self::ClientTls => "client-tls",
@@ -138,6 +267,7 @@ impl ProxyErrorKind {
             Self::Certificate => "certificate",
             Self::Refused => "refused",
             Self::Io => "io",
+            Self::Internal => "internal",
             Self::ClientGone => "client-gone",
         }
     }
@@ -156,7 +286,9 @@ impl ProxyErrorKind {
 
     /// Classifies an upstream client error.
     pub fn from_net(e: &NetError) -> Self {
-        if e.is_timeout() {
+        if matches!(e, NetError::UpstreamProxy { .. }) {
+            Self::UpstreamProxy
+        } else if e.is_timeout() {
             Self::UpstreamTimeout
         } else if matches!(e, NetError::Refused(_)) {
             // The client's connect policy refused the address (the managed
@@ -183,8 +315,15 @@ pub struct ProxyErrorEvent {
     pub target: Option<Target>,
     /// The request involved, if one was read.
     pub request: Option<HttpMessage>,
+    /// `request` is only the part that was read or sent.
+    pub request_truncated: bool,
+    /// What the server had sent of its response, as received: cut short,
+    /// malformed, or not relayed.
+    pub response: Option<HttpMessage>,
     /// Classification.
     pub kind: ProxyErrorKind,
     /// Human-readable cause.
     pub message: String,
+    /// What the request does not show.
+    pub wire: WireFacts,
 }

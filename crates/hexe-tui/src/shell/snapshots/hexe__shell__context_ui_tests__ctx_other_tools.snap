@@ -2,19 +2,6 @@
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
 expression: out
 ---
-Dashboard:
-80x24:
- Dashboard ▾                                                                    
- Dashboard › Tasks │ Intercept off  ? help · ^G go to · ^P palette · M-; menu   
-120x40:
- Dashboard ▾                                                                                                            
- Dashboard › Tasks │ Intercept off                      ? help · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
-200x60:
- ◆               │ Dashboard ▾                                                                                                                                                                          
- Dashboard › Tasks │ Intercept off                                                                                                      ? help · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
-60x16:
- Dashboard ▾                                                
- Dashboard │ Intercept off      ? help · F8 mode · ^G go to 
 Ritual:
 80x24:
  Ritual ▾ + New tab                                                             
@@ -59,40 +46,27 @@ Tools:
  Jobs ▾ tools  scans                                                     0 jobs 
  0/0 │ Intercept off     n run · M-V views · ^G go to · ^P palette · Space menu 
 120x40:
- Jobs ▾ tools  scans                                                                                             0 jobs 
- 0/0 │ Intercept off                         n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
+ ← Places      Jobs by host │ tools  scans                                                                       0 jobs 
+ Jobs › 0/0 │ Intercept off                  n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
- ◆               │ tools  scans                                                                                                                                                                  0 jobs 
+ ← Places      Jobs by host │ tools  scans                                                                                                                                                       0 jobs 
  Jobs › 0/0 │ Intercept off                                                                                                  n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Jobs ▾ tools  scans                                 0 jobs 
  0/0 │ Intercept off           n run · M-V views · ^G go to 
-Oracle:
+Signals:
 80x24:
- Signals ▾ oracle  canary                                                       
- Signals │ Intercept off         M-V views · ^G go to · ^P palette · M-; menu   
+ Signals ▾                                                   + payload + canary 
+ List │ Intercept off          n canary · M-C payload · ^P palette · M-; menu   
 120x40:
- Signals ▾ oracle  canary                                                                                               
- Signals │ Intercept off                             M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
+ ← Places                           │                                                                + payload + canary 
+ List │ Intercept off                   n canary · M-C payload · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
- ◆               │ oracle  canary                                                                                                                                                                       
- Signals │ Intercept off                                                                                                             M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
+ ← Places                           │                                                                                                                                                + payload + canary 
+ List │ Intercept off                                                                                                   n canary · M-C payload · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
- Signals ▾ oracle  canary                                   
- Signals │ Intercept off     M-V views · F8 mode · ^G go to 
-Canary:
-80x24:
- Signals ▾ oracle  canary                                            0 canaries 
- Canaries │ Intercept off   n new · y copy · ^G go to · ^P palette · M-; menu   
-120x40:
- Signals ▾ oracle  canary                                                                                    0 canaries 
- Canaries │ Intercept off      n new · y copy · Space active · M-V views · F8 mode · ^G go to · ^P palette · M-; menu   
-200x60:
- ◆               │ oracle  canary                                                                                                                                                            0 canaries 
- Canaries │ Intercept off                                                                            n new · y copy · Space active · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
-60x16:
- Signals ▾ oracle  canary                        0 canaries 
- Canaries │ Intercept off         n new · y copy · ^G go to 
+ Signals ▾                               + payload + canary 
+ List │ Intercept off     n canary · M-C payload · ^G go to 
 Extensions:
 80x24:
  Extensions ▾                                                                   

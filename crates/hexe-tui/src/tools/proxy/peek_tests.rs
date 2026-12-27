@@ -48,6 +48,9 @@ pub(super) fn app_at(w: u16, h: u16) -> App {
     p.show_record_for_test(cart_record(&all[10]));
     let mut app = App::with_state(state_with(p), w, h);
     app.lens();
+    // The list and its exchange; the filters' page beside them (§19) puts
+    // the pair elsewhere and has its own cases in `page_tests.rs`.
+    app.act(Action::History(HistoryAction::Places)).settle();
     app
 }
 
@@ -92,14 +95,15 @@ fn path_cells(app: &App) -> usize {
 
 /// 80×24, peek closed: 4 rows of chrome (stats bar, context line, column
 /// header, status line), all 20 requests, Path 40 cells. Open: 6 rows of
-/// chrome (plus the peek rule and the dashed rule), 9 requests, Path 38, both
+/// chrome (plus the peek rule and the dashed rule), 8 requests, Path 38, both
 /// whole messages in brief view (mock 4, header correction applied).
 #[test]
 fn acceptance_at_80x24() {
     let mut app = app_at(80, 24);
     let screen = app.screen();
     assert_eq!(list_rows(&app), 20, "{screen}");
-    assert_eq!(path_cells(&app), 40, "{screen}");
+    // 40 and the size bar's 5, which is off by default (§19).
+    assert_eq!(path_cells(&app), 45, "{screen}");
     assert!(
         !screen.contains('▀'),
         "nothing clipped: no minimap\n{screen}"
@@ -108,23 +112,29 @@ fn acceptance_at_80x24() {
 
     app.keys("v").settle();
     let screen = app.screen();
-    assert_eq!(list_rows(&app), 9, "{screen}");
-    assert_eq!(path_cells(&app), 38, "{screen}");
+    assert_eq!(list_rows(&app), 8, "{screen}");
+    assert_eq!(path_cells(&app), 43, "{screen}");
     // The peek rule (L18): the exchange header, size and time, the switch.
-    let rule = line(&app, app.below_bar(12));
-    assert!(rule.starts_with("─ #11 · proxy · 13:46:10 UTC ─"), "{rule}");
-    assert!(rule.ends_with("─ 193 B · 0 ms   brief  raw ─"), "{rule}");
+    let rule = line(&app, app.below_bar(11));
+    // At 80 the row's words (§19) take the cells of the time and the meta:
+    // the Size and Took columns say those.
+    assert!(rule.starts_with("─ #11 · 127.0.0.1:9000 ─"), "{rule}");
+    assert!(
+        rule.ends_with(" → Recast   → Ritual   ● mark   note…   brief  raw ─"),
+        "{rule}"
+    );
     assert!(!rule.contains("201"), "line 1 is on screen: {rule}");
-    let body: Vec<String> = (13..23)
+    let body: Vec<String> = (12..23)
         .map(|y| line(&app, y).trim_end().to_owned())
         .collect();
     assert_eq!(
         body,
         [
             " POST /api/v1/cart HTTP/1.1",
+            " Host: 127.0.0.1:9000",
             " Cookie: sid=c0ffee1234",
             " Content-Type: application/json",
-            " +5 Host · User-Agent · Accept · Proxy-Connection · Content-Length",
+            " +4 User-Agent · Accept · Proxy-Connection · Content-Length",
             r#" {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}"#,
             &format!(" {}", "┄".repeat(78)),
             " HTTP/1.1 201 Created",
@@ -230,7 +240,7 @@ fn keyboard_toggle_navigate_enter_esc() {
     let mut app = app_at(80, 24);
     app.keys("v").settle();
     assert!(
-        line(&app, app.below_bar(12)).starts_with("─ #11"),
+        line(&app, app.below_bar(11)).starts_with("─ #11"),
         "{}",
         app.screen()
     );
@@ -253,7 +263,7 @@ fn keyboard_toggle_navigate_enter_esc() {
     );
     assert!(screen.contains("▸  12"), "{screen}");
     assert!(
-        line(&app, app.below_bar(12)).starts_with("─ #11"),
+        line(&app, app.below_bar(11)).starts_with("─ #11"),
         "old picture kept:\n{screen}"
     );
     app.keys("k").settle();
@@ -270,14 +280,14 @@ fn keyboard_toggle_navigate_enter_esc() {
         !screen.contains("201 Created ·"),
         "status not repeated:\n{screen}"
     );
-    assert!(screen.contains("brief  raw  hex"), "{screen}");
+    assert!(screen.contains("brief  raw  pretty  hex"), "{screen}");
     assert_eq!(list_rows(&app), 0, "the list gives way:\n{screen}");
     insta::assert_snapshot!("exchange_80x24", screen);
     // Esc: back to the list with the peek, same row.
     app.keys("esc").settle();
     let screen = app.screen();
     assert!(
-        line(&app, app.below_bar(12)).starts_with("─ #11"),
+        line(&app, app.below_bar(11)).starts_with("─ #11"),
         "{screen}"
     );
     assert!(screen.contains("▸  11"), "{screen}");
@@ -362,9 +372,136 @@ fn the_sockets_view_peeks_its_message() {
         .lines()
         .position(|l| l.starts_with("─ Message"))
         .unwrap_or_else(|| panic!("{screen}"));
-    assert_eq!(rule, 12, "sized as the Traffic peek:\n{screen}");
+    assert_eq!(rule, 11, "sized as the Traffic peek:\n{screen}");
     app.keys("v").settle();
     assert!(!app.screen().contains("─ Message"), "{}", app.screen());
+}
+
+/// QA-INS-1: insertion mode opens on the selected row's request only. The last
+/// record stays loaded until that one is read: the mode opened on it, and then
+/// its points stood over the new request. A check was refused, and Send to
+/// Ritual took the last request to the new row's host.
+#[test]
+fn insertion_mode_opens_only_on_the_selected_rows_request() {
+    let toggle = Action::Insertion(crate::action::InsertionCmd::Toggle);
+    let mut app = app_at(120, 40);
+    app.keys("enter").act(toggle.clone()).settle();
+    assert!(app.state.insertion.is_some(), "{}", app.screen());
+
+    // The next row is opened, and nothing answers: its record is not there.
+    let mut app = app_at(120, 40);
+    app.keys("down enter").act(toggle).settle();
+    let facts = app.state.tutorial_probe().tool;
+    assert!(facts.selection.is_some() && facts.request.is_none());
+    assert!(app.state.insertion.is_none(), "{}", app.screen());
+    let toast = app.toast();
+    assert!(toast.contains("need a loaded request"), "{toast}");
+}
+
+/// QA-INS-3: insertion mode is on for one row, then `Go to request id…` shows
+/// another one. The mode stayed on over it, and Send to Ritual took the first
+/// request to the second one's host.
+#[test]
+fn insertion_mode_ends_with_its_request() {
+    use crate::action::InsertionCmd;
+    use crate::shell::quick_menu::ShellCmd;
+    let marks = |app: &mut App| {
+        let traffic = app.state.tools.get_mut(ToolId::Proxy.index());
+        let traffic = traffic.and_then(|t| t.as_any_mut()?.downcast_ref::<Proxy>());
+        let loaded = traffic.and_then(|p| p.loaded.as_ref());
+        loaded.map(|l| l.request.overlays().len())
+    };
+    let goes = [
+        ("another row", Action::Shell(ShellCmd::GoToId), "10"),
+        ("the response", Action::FocusNext, ""),
+        ("the list", Action::FocusPrev, ""),
+        (
+            "the find field",
+            Action::Find(crate::action::FindCmd::Open),
+            "",
+        ),
+        // The exchange closes: `Down` moved a point nobody saw, `Enter`
+        // opened its list instead of the selected row.
+        ("‹ back", Action::Shell(ShellCmd::Back), ""),
+        (
+            "Traffic's own key",
+            Action::GoLens(crate::shell::lens::Lens::Traffic),
+            "",
+        ),
+    ];
+    for (name, go, typed) in goes {
+        let mut app = app_at(120, 40);
+        let toggle = Action::Insertion(InsertionCmd::Toggle);
+        app.keys("enter").act(toggle).settle();
+        assert!(app.state.insertion.is_some(), "{name}:\n{}", app.screen());
+        assert!(marks(&mut app) > Some(0), "{name}");
+        app.act(go);
+        if !typed.is_empty() {
+            app.type_text(typed).keys("enter");
+        }
+        app.settle();
+        assert!(app.state.insertion.is_none(), "{name}:\n{}", app.screen());
+        assert_eq!(marks(&mut app), Some(0), "{name}");
+    }
+}
+
+/// QA-MENU-3: the text of the open request wraps anew (a tip strip closes,
+/// the terminal changes its size) and a point moves with it. The first frame
+/// after that already knows where, so a click right then opens the point.
+#[test]
+fn the_points_follow_the_text_in_the_same_draw() {
+    let points = |app: &App| -> Vec<(ratatui::layout::Rect, crate::hit::HitTarget)> {
+        let regions = app.hits().regions().iter();
+        regions
+            .filter(|(_, t)| matches!(t, crate::hit::HitTarget::Point { .. }))
+            .cloned()
+            .collect()
+    };
+    let toggle = Action::Insertion(crate::action::InsertionCmd::Toggle);
+    let mut app = app_at(120, 40);
+    app.keys("enter").act(toggle).settle();
+    let mut before = points(&app);
+    let mut moved = 0;
+    for width in (100..120).rev() {
+        app.resize(width, 40);
+        let now = points(&app);
+        assert!(!now.is_empty(), "{}", app.screen());
+        moved += usize::from(now != before);
+        app.state.dirty = true;
+        app.settle();
+        assert_eq!(points(&app), now, "{width} columns:\n{}", app.screen());
+        before = now;
+    }
+    assert!(moved > 0, "the points never moved");
+}
+
+/// QA-INS-2: a request is open and has no answer yet. When the answer comes,
+/// the record is read again and only the response is new: the points on the
+/// request stay. The request of another row starts afresh.
+#[test]
+fn an_answer_that_comes_leaves_the_request_pane_alone() {
+    use crate::editor::{Overlay, OverlayKind};
+    let all = rows_11();
+    let (_, mut p) = proxy_over(&all, 10, true);
+    let mut waiting = cart_record(&all[10]);
+    waiting.summary.outcome = HistoryOutcome::Pending;
+    waiting.response = None;
+    p.show_record_for_test(waiting);
+    let point = Overlay {
+        span: hexe_core::http::Span::new(5, 17),
+        kind: OverlayKind::Insertion,
+    };
+    let l = p.loaded.as_mut().expect("the record is loaded");
+    l.request.set_overlays(vec![point]);
+
+    p.show_record_for_test(cart_record(&all[10]));
+    let l = p.loaded.as_ref().expect("the record is loaded");
+    assert!(l.response.is_some(), "the answer is there");
+    assert_eq!(l.request.overlays(), [point]);
+
+    p.show_record_for_test(cart_record(&all[9]));
+    let l = p.loaded.as_ref().expect("the record is loaded");
+    assert!(l.request.overlays().is_empty());
 }
 
 /// QA-1623: the selected row's comment rides the peek's rule, muted (the
@@ -378,16 +515,17 @@ fn the_comment_rides_the_peek_rule() {
     let mut app = App::with_state(state_with(p), 80, 24);
     app.lens();
     app.keys("v").settle();
-    let rule = line(&app, app.below_bar(12));
-    assert!(rule.contains(" csrf missing "), "{rule}");
-    assert!(rule.ends_with("193 B · 0 ms   brief  raw ─"), "{rule}");
-    // U5: from 100 cells (and in an opened exchange) the comment is on the
-    // exchange header, right-aligned.
+    let rule = line(&app, app.below_bar(11));
+    // It is the note word (§19).
+    assert!(
+        rule.ends_with(" ● mark   csrf missing   brief  raw ─"),
+        "{rule}"
+    );
+    // From 100 cells the words, the comment among them, are on the list's
+    // line (§19).
     app.resize(120, 40).settle();
     assert!(
-        line(&app, app.below_bar(1))
-            .trim_end()
-            .ends_with("csrf missing"),
+        line(&app, app.below_bar(1)).contains("● mark csrf missing"),
         "{}",
         app.screen()
     );
@@ -452,8 +590,8 @@ fn mouse_on_the_peek() {
     app.keys("v").settle();
     let (x, y) = app.find_text("HTTP/1.1 201 Created");
     app.wheel(x, y, 1).settle();
-    let rule = line(&app, app.below_bar(12));
-    assert!(rule.contains("201 Created · 193 B · 0 ms"), "{rule}");
+    let rule = line(&app, app.below_bar(11));
+    assert!(rule.contains(" 201   brief"), "{rule}");
     assert!(
         !app.screen().contains("HTTP/1.1 201 Created"),
         "{}",
@@ -462,9 +600,9 @@ fn mouse_on_the_peek() {
     assert!(app.screen().contains("▸  11"), "the list keeps focus");
     app.wheel(x, y, -1).settle();
     assert!(
-        !line(&app, app.below_bar(12)).contains("201"),
+        !line(&app, app.below_bar(11)).contains("201"),
         "{}",
-        line(&app, app.below_bar(12))
+        line(&app, app.below_bar(11))
     );
     // A click in the peek: the list stays focused.
     let (x, y) = app.find_text("Cookie: sid");
@@ -476,18 +614,18 @@ fn mouse_on_the_peek() {
         app.screen()
     );
     // The fold line opens raw.
-    let (x, y) = app.find_text("+5 Host");
+    let (x, y) = app.find_text("+4 User-Agent");
     assert!(matches!(app.hits().hit(x, y), Some(HitTarget::Button(_))));
     app.click(x, y).settle();
     let screen = app.screen();
     assert!(screen.contains("User-Agent: Mozilla/5.0"), "raw:\n{screen}");
-    assert!(!screen.contains("+5 Host"), "{screen}");
+    assert!(!screen.contains("+4 User-Agent"), "{screen}");
     insta::assert_snapshot!("peek_raw_80x24", screen);
     // The `brief` item goes back.
     let (x, y) = app.find_text(" brief ");
-    assert_eq!(y, 12);
+    assert_eq!(y, 11);
     app.click(x + 1, y).settle();
-    assert!(app.screen().contains("+5 Host"), "{}", app.screen());
+    assert!(app.screen().contains("+4 User-Agent"), "{}", app.screen());
 }
 
 /// A double click on a row opens its exchange.
@@ -537,7 +675,7 @@ fn message_rules_show_the_status_only_off_screen() {
     // The request's brief view: read-only, folded, Copy = the shown bytes.
     app.act(Action::View(ViewCmd::Brief)).settle();
     let screen = app.screen();
-    assert!(screen.contains("+5 Host · User-Agent"), "{screen}");
+    assert!(screen.contains("+4 User-Agent"), "{screen}");
     insta::assert_snapshot!("exchange_brief_80x24", screen);
     app.act(Action::Copy).settle();
     assert!(app.toast().contains("Copied"), "{}", app.toast());
@@ -596,7 +734,7 @@ fn the_fold_list_key_validates_and_hot_reloads() {
     let screen = app.screen();
     assert!(screen.contains(" Host: 127.0.0.1:9000"), "{screen}");
     assert!(screen.contains(" Server: BaseHTTP"), "{screen}");
-    assert!(!screen.contains("+5 Host"), "{screen}");
+    assert!(!screen.contains("+4 User-Agent"), "{screen}");
     // Settings lists it under Display as text.
     let s = crate::config::schema::SETTINGS
         .iter()
@@ -649,7 +787,7 @@ fn view_switches_follow_the_focused_message_pane() {
     app.keys("tab").settle();
     let screen = app.screen();
     assert!(
-        screen.contains("raw  decoded  hex"),
+        screen.contains("raw  decoded  pretty  hex"),
         "the response's chips: {screen}"
     );
     app.act(Action::View(ViewCmd::Hex)).settle();

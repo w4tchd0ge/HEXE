@@ -1013,7 +1013,9 @@ plugin rarely builds one itself.
 
 ### Names and namespaces
 
-Everything a plugin writes is in its own namespace, `plugin.<plugin id>.`.
+Everything a plugin writes is in its own namespace, `plugin.<plugin id>.`. The
+name it declares has no dot in it (`acme` may not declare `notes.verdict`: that
+would be the `verdict` of the plugin `acme.notes`).
 A Rhai script loaded from `<config>/plugins/graph-risk.rhai` has the id
 `script.graph-risk`, so its `risk` component is
 `plugin.script.graph-risk.risk`. Built-in components are read by their
@@ -1249,15 +1251,23 @@ carry the plugin id.
 **Host-performed fetch.** Each request goes only to a host the plugin holds
 `net:` for (exact name, checked at every request, so a revoke is immediate),
 never to a host in the project's scope (`<host> in scope · use send`), at
-most 60 a minute per plugin, through HEXE's own client (no cookie jar,
+most 60 a minute per plugin, over `https` only (`http` just to a loopback
+address written as an IP, e.g. `http://127.0.0.1:8765` for a local test
+server; `localhost` or any other name does not count), through HEXE's own client (no cookie jar,
 redirects not followed), 5 s host-side timeout, 2 MiB answer cap. A name is
 resolved once and every address it resolves to is checked; the request then
 goes to the checked address. Refused: loopback, link-local, private, shared,
 unique-local, unspecified, multicast and broadcast addresses (unless the grant
 names the IP itself, e.g. `net:127.0.0.1` for a local test server), in-scope
-IPs, and HEXE's own listeners (the proxy; even by literal IP). HEXE writes `Host`, `Content-Length` and `Connection`; a request
+IPs, and HEXE's own listeners (the proxy, HEXE's browser, the Apprentice's MCP server; even
+by literal IP). HEXE writes `Host`, `Content-Length` and `Connection`; a request
 that sets them, or has control characters in a header, is refused. Every
 fetch is a line in the activity log.
+
+**A new host asks again.** The user agrees to a provider with the hosts it was
+granted at that time. A `net:` host granted later stops Oracle until the user
+has answered a notice that names it; nothing is sent there before. The answers
+are kept on the user's machine, not in the project.
 
 **Never a fallback.** Provider not loaded, not granted, faulted or failing to
 build: Oracle is off with the reason on the Oracle tab; it starts on the

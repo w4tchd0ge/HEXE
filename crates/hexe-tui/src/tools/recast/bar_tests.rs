@@ -125,9 +125,9 @@ fn every_bar_button_is_its_action() {
     // double click is swallowed. The whole filled block is the target.
     let (x, y) = app.find_text("▶ Cast");
     assert_eq!(
-        app.hits().hit(x + 11, y),
+        app.hits().hit(x + 7, y),
         Some(&super::bar::spot_hit(&Action::CastRequest)),
-        "the block's key label is the button too"
+        "the block's padding is the button too"
     );
     let spot = super::bar::spot_hit(&Action::CastRequest);
     assert_eq!(app.hits().hit(x + 1, y), Some(&spot));

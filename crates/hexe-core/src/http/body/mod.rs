@@ -33,7 +33,7 @@ mod markup;
 pub use detect::{detect, detect_with};
 
 use super::multipart::{parse_multipart, Multipart};
-use super::parse::{parse_params, trim_line_breaks, BodyParamFormat, ParsedMessage};
+use super::parse::{parse_form, BodyParamFormat, ParsedMessage};
 use super::span::Span;
 use super::token::{Token, TokenKind};
 
@@ -409,7 +409,7 @@ pub fn tokenize(
         BodyKind::FormUrlEncoded => {
             // As the declared form (QA-35): a trailing line break is not
             // part of the last value, sniffed or not.
-            let (params, seps) = parse_params(buf, trim_line_breaks(buf, body), b'&', false);
+            let (params, seps, _) = parse_form(buf, body);
             let already = p.body_param_format == Some(BodyParamFormat::UrlEncoded);
             for prm in &params {
                 sink.tok(BodyTokenKind::FormName, prm.name);

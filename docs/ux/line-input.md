@@ -13,8 +13,16 @@ its field is for, its placeholder and what committing does.
 
 ## 1. What it holds
 
-- One line of text. Control characters, line breaks included, are dropped
-  on insert, so a paste of several lines becomes one line.
+- One line of text. **A paste of several lines is never joined or cut in
+  silence** (QA-2442): when a paste holds a line break (other than at its
+  end), a tab or another control character, the larger editor opens with it
+  and shows them as `⏎`, `⇥` and `✗`; the line under the text says how many
+  lines the paste had, and nothing is accepted while a mark stands. So a
+  field whose text is run or sent never runs something the user did not
+  see. A secret refuses such a paste (`Not pasted · it has several
+  lines`). A host that has its own answer keeps it (`TextField::own_paste`:
+  Ritual's payload items take the lines as items, a stored credential
+  refuses inline).
 - At most 2048 characters (a filter field 1024; a host may ask for less).
   A paste or typing past the cap is cut; the field remembers that it was
   (`truncated`) so that its host can say so, and forgets it as soon as
@@ -37,8 +45,10 @@ its field is for, its placeholder and what committing does.
 - An empty field shows its host's placeholder in `text_muted`; the caret
   is at its first cell.
 - The mouse reaches a field through its host's hit target: a click
-  focuses the field. The component itself has no mouse handling (no
-  click-to-place, no drag selection); the selection is made by keys.
+  focuses the field, a double click opens it larger (§9). The component
+  itself has no other mouse handling (no click-to-place, no drag
+  selection): the selection is made by keys, or by mouse in the larger
+  editor.
 
 ## 3. Selection
 
@@ -135,7 +145,7 @@ is (a dialog, a toolbar, a filter bar). It has no children.
 Field(Text) "<the host's label>" value=«text» [focused?] [secret?]      #<host>/<field>
    state: caret=<char index>, selection=<start..end>?, truncated?,
           placeholder=«…» (only while empty), max=<cap>
-   {SetValue, nav.confirm, nav.cancel, editor.select_all, input.paste}
+   {SetValue, nav.confirm, nav.cancel, editor.select_all, input.paste, field.expand}
 ```
 
 - **Key**: the host's key plus the field's name (`#port-in-use/port`,
@@ -159,7 +169,70 @@ Field(Text) "<the host's label>" value=«text» [focused?] [secret?]      #<host
   with each host's tree builder in Phase ST, from `LineInput`'s state
   (`text`, `cursor`, `selection`, `truncated`).
 
-## 8. Tests
+## 8. Undo
+
+A field keeps its last 100 edits: Ctrl+Z goes back, Ctrl+Y or Ctrl+Shift+Z
+forward (editing keys inside the field, §5). A typed word is one step, and
+so is a paste, a deletion or a replaced selection. A secret keeps no
+history.
+
+## 9. The larger editor [PT042-A P12/P13, built]
+
+The user (2026-12-22): "double clicking find and replace should make the
+text input field larger", "same for a lot of input fields", "show a small
+help". It belongs to the role (rule 12): every node of role `TextInput`,
+`SearchBox` or `Field(Text | Path | Bytes)` offers **`field.expand`**
+("Open larger"), added by the dispatcher's finishing pass, and a
+double click on such a node runs it. **One gesture, one resolver**
+(contract with `docs/ux/search-menu.md` §6): a double click dispatches
+`field.expand` and nothing else, and `field::larger` alone says what a role
+opens. Ordinary text fields open the larger editor; a `SearchBox` (the find
+bar's **find** field) will open the search menu and until it is built opens
+the larger editor too; the **replace** field is text. In the box a double
+click selects a word and opens nothing. Code: `field_editor.rs` (state),
+`ui/field_editor.rs` (drawing).
+
+```text
+┏ Find ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ "user":"(\w+)"                                                         ┃
+┃                                                                        ┃
+┃ Regex: . any  \d digit  \w word  [ab] one of  * + ? repeat  ( ) group   ┃
+┃                                                                        ┃
+┃ [ Accept ]  [ Cancel ]                                   14 characters ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- **The same text**: content, caret, selection and undo history go in and
+  come back. It stays one line: it wraps, `Enter` accepts and does not
+  break it. At most 100 cells wide, 4 to 12 rows, scrolled with the caret.
+- **Accept** (`Enter`, `[ Accept ]`) puts the text into the field and the
+  view reacts as to typing (a live filter filters, a search runs); the
+  field stays open. **Cancel** (`Esc`, `[ Cancel ]`) changes nothing. A
+  press outside does neither, so an edit is not lost to a stray click.
+- **Help**: one muted line for the kind of field (`field::help`): the
+  regex or escape syntax by the find bar's mode, the replacement's groups,
+  the filter's fields, a target's form, a path, a command line.
+- **Double click and word select.** Only message editors and rendered text
+  use a double click to select a word; no one-line field did (a click
+  focuses the field, the selection was made by keys), so a double click
+  anywhere on a one-line field enlarges it and nothing is taken away. In
+  the box there is room to aim: a click puts the caret, a double click
+  selects the word, a triple click all, a drag selects.
+- **Secrets** are drawn as `•`, keep to buffers that are zeroed, and are
+  never put into an action, the log or the clipboard.
+- **Not covered**: fields that are not a view's (the palette's, help's and
+  the project picker's query, the port and tag dialogs). The one-line
+  prompt over the status line and the Quick Cast forms are.
+- **Test**: the vocabulary test (`testkit/capture/vocabulary.rs`) fails on
+  a view whose focused text field cannot be enlarged by the action and by
+  a double click.
+
+Tree (`Overlay::Field`; overlays stand in front of the view's tree, as the
+other dialogs do): `Dialog "<the field's label>"` holding
+`MultilineTextInput = «text»` (no value for a secret), `Button "Accept"`,
+`Button "Cancel"`; never an agent's.
+
+## 10. Tests
 
 `line_input.rs` unit tests (the word rule on the example of §4, the
 selection, the cap, hidden characters) and `line_input_app_tests.rs`
@@ -173,5 +246,5 @@ same keys; fields that need an engine have their tests beside them).
 - First visit:    none
 - Live tip:       none
 - Practice:       none
-- Last card/help: none (`editor.select_all` is in the palette and the help overlay already; the editing keys are in `docs/KEYBINDINGS.md`)
+- Last card/help: none for the larger editor (`field.expand` is on every text field's node, so help and the palette list it); none (`editor.select_all` is in the palette and the help overlay already; the editing keys are in `docs/KEYBINDINGS.md`)
 - Data and test:  not needed

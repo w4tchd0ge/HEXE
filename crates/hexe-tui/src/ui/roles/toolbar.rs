@@ -137,6 +137,14 @@ pub struct Hint {
     /// `[ Cancel ]`), so a double or middle press is swallowed
     /// ([`crate::dispatch::gesture`]).
     pub spot: bool,
+    /// Drawn like a disabled button although it is none: a press on it
+    /// does nothing for a moment (QA-3124).
+    pub dim: bool,
+    /// What a press does here instead of the node's own action: a button
+    /// that sends carries what it was drawn for (the held message, the
+    /// group), so it never acts on what took its place. Not for a
+    /// `DISABLED` node.
+    pub press: Option<crate::hit::HitTarget>,
 }
 
 /// The toolbar's hints, by node.
@@ -286,10 +294,18 @@ pub fn draw(
         }
         let tone = hint.map(|h| h.tone).unwrap_or_default();
         let weight = hint.map(|h| h.weight).unwrap_or_default();
-        let line = match look(n, tone) {
+        let look = match look(n, tone) {
+            Look::Default | Look::Plain if hint.is_some_and(|h| h.dim) => Look::Disabled,
+            other => other,
+        };
+        let line = match look {
             Look::Chip(tone) => chip_spans(&label, tone, theme),
             look => {
-                let plain = Style::default().fg(theme.text);
+                let plain = Style::default().fg(match tone {
+                    // A plain button that destroys something.
+                    Tone::Danger => theme.danger,
+                    _ => theme.text,
+                });
                 let style = match (look, weight) {
                     (Look::Disabled, Weight::Wide) => Style::default()
                         .fg(theme.text_disabled)
@@ -303,7 +319,7 @@ pub fn draw(
                     (Look::On, _) => plain.add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
                     (_, Weight::Quiet) => theme.muted(),
                     (_, Weight::Flat) => plain,
-                    _ => theme.button(false, false),
+                    _ => theme.button(tone == Tone::Danger, false),
                 };
                 Line::from(Span::styled(label.clone(), style))
             }
@@ -311,7 +327,10 @@ pub fn draw(
         frame.render_widget(Paragraph::new(line), rect);
         // Mouse → node (ST3, §9): the press runs what the node offers.
         let spot = hints.get(&n.id).is_some_and(|h| h.spot);
-        let gesture = crate::dispatch::gesture(n, actions, spot);
+        let gesture = match hint.and_then(|h| h.press.clone()) {
+            Some(press) => (!n.state.contains(NodeState::DISABLED)).then_some(press),
+            None => crate::dispatch::gesture(n, actions, spot),
+        };
         hits.place_node(rect, n.id, Part::Body, gesture);
     }
 }

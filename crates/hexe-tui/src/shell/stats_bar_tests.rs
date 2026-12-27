@@ -353,6 +353,7 @@ fn summary(seq: u64, title: &str, sev: Severity, passive: bool, txn: Option<i64>
                 }]
             })
             .unwrap_or_default(),
+        third_party: false,
     }
 }
 
@@ -566,6 +567,42 @@ fn send_to_recast_creates_one_item_and_sends_nothing() {
     );
 }
 
+/// SR8.a: a leak's evidence is a request to a host out of scope. The menu
+/// does not say it can go to Recast, and the key refuses with the reason.
+#[test]
+fn a_third_partys_request_stays_out_of_recast() {
+    let open = |third_party: bool| {
+        let mut app = open_menu(120, 40);
+        let title = "Referer leaked to cdn.other.test: api_key";
+        let mut leak = summary(7, title, Severity::Low, true, Some(11));
+        leak.third_party = third_party;
+        app.state.findings_menu_put_rows(vec![leak]);
+        menu_mut(&mut app).evidence.put(evidence(11));
+        app.state.dirty = true;
+        app.settle();
+        app
+    };
+    let offered = |app: &App| app.screen().contains("to Recast");
+
+    let mut app = open(true);
+    // The same row, had its request gone to a host in scope.
+    let mut other = open(false);
+    for view in [View::List, View::Detail] {
+        if view == View::Detail {
+            app.keys("enter");
+            other.keys("enter");
+        }
+        assert_eq!((menu(&app).view, menu(&other).view), (view, view));
+        assert!(offered(&other), "{view:?} hides it:\n{}", other.screen());
+        assert!(!offered(&app), "{view:?} offers it:\n{}", app.screen());
+        app.state.toast = None;
+        app.keys("ctrl+r");
+        assert_eq!(app.toast(), crate::tools::scanner::THIRD_PARTY_NOT_SENT);
+        assert_eq!(app.state.bench().first(), Some(&(ToolId::Recast, 0)));
+        assert!(matches!(app.state.overlay, Some(Overlay::Findings(_))));
+    }
+}
+
 #[test]
 fn the_empty_menu_says_how_to_start() {
     let f = feed();
@@ -642,12 +679,8 @@ async fn the_count_follows_passive_and_active_notices() {
     assert!(row0(&app).contains("findings 2 · 2 new"), "{}", row0(&app));
     // The menu lists both from the engine, ranked off the UI thread.
     app.keys("alt+o");
-    app.pump(&mut rig, Duration::from_millis(300)).await;
-    let screen = app.screen();
-    assert!(
-        screen.contains("passive-one") && screen.contains("active-one"),
-        "{screen}"
-    );
+    app.wait_for_screen(&mut rig, "passive-one").await;
+    app.wait_for_screen(&mut rig, "active-one").await;
     assert!(
         row0(&app).contains("findings 2 ") && !row0(&app).contains("new"),
         "{}",

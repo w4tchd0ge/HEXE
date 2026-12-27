@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 1876
 expression: app.styled()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
@@ -8,10 +9,10 @@ expression: app.styled()
     · 0-100 surface_raised
  ← Places                        │ Recast ▾ shop.test
     · 1-2 accent b | 3-9 text | 33-34 border | 34-35 @accent | 35-42 accent_fg@accent b | 42-44 text_muted@surface | 44-100 text@surface
-                                 │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off
-    · 33-34 border | 35-37 @accent | 37-52 accent_fg@accent b | 54-55 text | 57-58 r | 58-64 http.status_2xx br | 66-90 text
- / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
-    · 1-14 text_muted | 33-34 border | 34-35 border_focus | 36-45 accent b | 46-82 border_focus | 83-88 text_muted | 89-90 @selection | 90-94 selection_fg@selection b | 95-98 text_muted | 99-100 border_focus
+                                 │   ▶ Cast    ‹   1 200   ›  POST ▾  redirects off  → Ritual
+    · 33-34 border | 35-37 @accent | 37-45 accent_fg@accent b | 47-48 text | 50-51 r | 51-57 http.status_2xx br | 59-93 text
+ / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
+    · 1-14 text_muted | 33-34 border | 34-35 border_focus | 36-45 accent b | 46-74 border_focus | 75-80 text_muted | 81-82 @selection | 82-86 selection_fg@selection b | 87-98 text_muted | 99-100 border_focus
  1 tab · shop.test               │  1 POST /api/login HTTP/1.1
     · 1-18 text_muted | 33-34 border | 36-37 text | 38-42 http.method b | 43-44 plain | 44-47 http.path | 47-48 plain | 48-53 http.path | 54-62 http.version
 ▸ 1 POST   /api/login        200 │  2 Host: shop.test
@@ -36,8 +37,8 @@ expression: app.styled()
     · 33-34 border
                                  │ 144 B │ / find
     · 33-34 border | 35-40 text_muted | 41-42 border | 43-49 text_muted
-                                 │─ Response ──────────────────────────────── raw  decoded  render ─
-    · 33-35 border | 36-44 text_muted | 45-77 border | 77-78 @selection | 78-82 text_muted@selection b | 83-98 text_muted | 99-100 border
+                                 │─ Response ──────────────────────── raw  decoded  pretty  render ─
+    · 33-35 border | 36-44 text_muted | 45-69 border | 69-70 @selection | 70-74 text_muted@selection b | 75-98 text_muted | 99-100 border
                                  │  1 HTTP/1.1 200 OK
     · 33-34 border | 36-37 text_muted | 38-46 http.version | 47-50 http.status_2xx b | 51-53 http.reason
                                  │  2 Content-Type: application/json

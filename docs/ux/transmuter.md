@@ -294,6 +294,19 @@ follows the failure grammar. Two fold items (next Transmuter item):
 **UX SIGN-OFF [G2]**, with F1 and F2 folded into the next Transmuter item.
 
 
+## Find and replace [PT042-A P6, built]
+
+The user (2026-12-22): "transmuter input field should have find + match &
+replace". Every panel that holds bytes has the message role's bottom bar
+(`message-views.md` §3, `ui/roles/message/find.rs`: the same modes, keys,
+node and code), and so have Input and Output of the recipe view. Panels
+shown as text and the recipe's Input are edited, so they have the replace
+row; Output, hex and JWT have find only (`Read-only message · find only`).
+A replace is an edit like a typed one: the chain below the panel, or the
+bake, runs again, and one undo takes it back. An empty panel has no bar.
+The presses of the panels view name their panel (`find::Side::Panel`).
+Tutorial checklist: none (the bar teaches itself in Recast and Traffic).
+
 ## Tree schema [ST5, built]
 
 The panels view's semantic tree (`docs/arch/semantic-tree.md`, D13, WP-T5;

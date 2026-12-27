@@ -2080,6 +2080,7 @@ impl ApprenticeApi<'_> {
                 about: (!about.is_empty()).then(|| convo::about_line(&about)),
                 exchange: Some(exchange),
                 thread: Some(thread_ref),
+                step: None,
             })
             .with_stop(cancel.clone(), deny)
             .with_role(role, config.memory);

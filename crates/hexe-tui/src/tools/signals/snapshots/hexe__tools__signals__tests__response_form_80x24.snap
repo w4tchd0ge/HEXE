@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/signals/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Signals ▾ oast.fun ✓ 22:23:32 UTC [ Poll now ]  /        + payload + canary  3 
+▸ 22:23:32 UTC    HTTP DNS  203.0.113.7                ssrf1 · POST /api/import 
+ ┏ Edit Oracle's Response ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃ Link      c58bduhe008dovpvhvugmz6kfa5g00001ssrf1.oast.fun                  ┃ 
+ ┃ State default response                                                     ┃ 
+─┃                                                                            ┃─
+P┃                                                                            ┃ 
+H┃ ▸ Status    200 OK                                                         ┃ 
+ ┃   Headers   3 lines                                                        ┃5
+{┃     Content-Type: text/plain                                             █ ┃ 
+g┃     Server: hexe-oracle                                                  █ ┃ 
+ ┃     Cache-Control: no-store                                              │ ┃ 
+ ┃   Body      12 B                                                           ┃ 
+ ┃     hexe-oracle                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃                                                                            ┃ 
+ ┃ The server adds Content-Length and Connection itself                       ┃ 
+ ┃ [ Save ]  [ Reset to default ]  [ Cancel ]                                 ┃ 
+ ┃ Tab next field · Enter in Status saves · Esc cancels                       ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+  Edit Oracle's Response    Show in Traffic    Send to Recast    Create finding 
+ List │ Intercept off

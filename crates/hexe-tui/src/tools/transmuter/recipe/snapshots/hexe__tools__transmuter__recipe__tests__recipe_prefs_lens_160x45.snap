@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ Transmuter ▾ │ panels  recipe · Untitled •                                                                     payload-safe  open save share 
-                 │─ Operations · 146 ───────│━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ──────────────────────────────────────────────────────────
-  Traffic      – │ ›                        │ ≡ 1 [x] ✓ Base64 decode          17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                                                
-  Held         0 │ Text                  15 │▸≡ 2 [x] ✓ Find & replace  "ligh… 16 B ✕ │                                                                         
-  Map          0 │▸ Find & replace          │           Find        light             │                                                                         
-  Findings     – │  Upper case              │           Replace     dark              │                                                                         
-  Signals      0 │  Lower case              │           Regex       [ ]               │                                                                         
-  Jobs         0 │  Filter                  │           Match case  [x]               │                                                                         
-                 │  Sort                    │           Whole word  [ ]               │                                                                         
-  Bench          │  Unique                  │           Global      [x]               │                                                                         
-  Recast       0 │  Reverse                 │           Multiline   [ ]               │                                                                         
-  Ritual       0 │  Head                    │           Dot match…  [ ]               │                                                                         
-  Scanner      0 │  Tail                    │           Extended    [ ]               │                                                                         
-                 │  Split                   │           The text or regular expressio…│                                                                         
-                 │  Remove whitespace       │ ≡ 3 [x] ✓ Base64 encode          24 B   │                                                                         
-                 │  Remove null bytes       │                                         │                                                                         
-                 │  Pad lines               │                                         │                                                                         
-                 │  Count occurrences       │                                         │─ Output · 24 B ───────────────────────────────────────────── text  hex ─
-                 │  Diff                    │                                         │ eyJ0aGVtZSI6ImRhcmsifQ==                                                
-                 │ Encoding              35 │                                         │                                                                         
-                 │  Base64 encode           │                                         │                                                                         
-                 │  Base64 decode           │                                         │                                                                         
-                 │  Base32 encode           │                                         │                                                                         
-                 │  Base32 decode           │                                         │                                                                         
-                 │  Base58 encode           │                                         │                                                                         
-                 │  Base58 decode           │                                         │                                                                         
-                 │  Base85 encode           │                                         │                                                                         
-                 │  Base85 decode           │                                         │                                                                         
-                 │  URL encode              │                                         │                                                                         
-                 │  URL decode              │                                         │                                                                         
-                 │  Hex encode              │                                         │                                                                         
-                 │  Hex decode              │                                         │                                                                         
-                 │  Charcode encode         │                                         │                                                                         
-                 │  Charcode decode         │                                         │                                                                         
-                 │  Decimal encode          │                                         │                                                                         
-                 │  Decimal decode          │                                         │                                                                         
-                 │  Binary encode           │                                         │                                                                         
-                 │ ──────────────────────── │                                         │                                                                         
-                 │ Find & replace · Replace…│                                         │                                                                         
-  Apprentice   0 │ find · replace · regex o…│                                         │                                                                         
-  ○ off          │ Enter add · Esc back     │                                         │                                                                         
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                                                        payload-safe  open save share 
+                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ──────────────────────────────────────────────────────
+  Operations · 146            │ ≡ 1 [x] ✓ Base64 decode                            17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                                            
+ › search                     │           → {"theme":"light"}                             │                                                                     
+                              │▸≡ 2 [x] ✓ Find & replace  "light" → dark           16 B ✕ │                                                                     
+ Favourites                12 │           Find             light                          │                                                                     
+▸ URL decode                ★ │           Replace          dark                           │                                                                     
+  Base64 decode             ★ │           Regex            [ ]                            │                                                                     
+  Hex decode                ★ │           Match case       [x]                            │                                                                     
+  HTML decode               ★ │           Whole word       [ ]                            │                                                                     
+  JWT decode                ★ │           Global           [x]                            │                                                                     
+  JSON beautify             ★ │           Multiline        [ ]                            │                                                                     
+  Gzip decompress           ★ │           Dot matches all  [ ]                            │                                                                     
+  URL encode                ★ │           Extended         [ ]                            │                                                                     
+  Base64 encode             ★ │           The text or regular expression to look for; emp…│                                                                     
+  Hex encode                ★ │           → {"theme":"dark"}                              │  24 B │ / find                                                      
+  Find & replace            ★ │ ≡ 3 [x] ✓ Base64 encode                            24 B   │─ Output · 24 B ─────────────────────────────────── copy  text  hex ─
+  SHA-256                   ★ │           → eyJ0aGVtZSI6ImRhcmsifQ==                      │ eyJ0aGVtZSI6ImRhcmsifQ==                                            
+ Text                      15 │                                                           │                                                                     
+  Find & replace            ★ │                                                           │                                                                     
+  Upper case                  │                                                           │                                                                     
+  Lower case                  │                                                           │                                                                     
+  Filter                      │                                                           │                                                                     
+  Sort                        │                                                           │                                                                     
+  Unique                      │                                                           │                                                                     
+  Reverse                     │                                                           │                                                                     
+  Head                        │                                                           │                                                                     
+  Tail                        │                                                           │                                                                     
+  Split                       │                                                           │                                                                     
+  Remove whitespace           │                                                           │                                                                     
+  Remove null bytes           │                                                           │                                                                     
+  Pad lines                   │                                                           │                                                                     
+  Count occurrences           │                                                           │                                                                     
+  Diff                        │                                                           │                                                                     
+ ──────────────────────────── │                                                           │                                                                     
+ URL decode                   │                                                           │                                                                     
+ Decode percent-encoding      │                                                           │                                                                     
+                              │                                                           │                                                                     
+                              │                                                           │                                                                     
+  Apprentice                0 │                                                           │                                                                     
+  ○ off                       │                                                           │  24 B │ / find                                                      
  Transmuter │ Intercept off                                                             ✓ Sent 24 B to Transmuter › recipe · ^G go to · ^P palette · M-; menu

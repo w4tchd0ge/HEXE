@@ -33,7 +33,7 @@ async fn the_response_rule_does_not_repeat_the_status() {
     assert!(screen.contains("97 B"), "{screen}");
     assert!(!rule.contains("200 OK"), "{rule}");
     assert!(screen.contains("HTTP/1.1 200 OK"), "{screen}");
-    assert!(rule.contains("brief  raw  hex"), "{rule}");
+    assert!(rule.contains("brief  raw  pretty  hex"), "{rule}");
     insta::assert_snapshot!("recast_lens_rules_80x24", screen);
 }
 
@@ -47,7 +47,7 @@ async fn brief_is_read_only_and_typing_switches_to_raw() {
     app.act(Action::View(ViewCmd::Brief)).settle();
     let screen = app.screen();
     assert!(
-        screen.contains("+2 Host · Content-Length"),
+        screen.contains("+1 Content-Length"),
         "the fold line:\n{screen}"
     );
     insta::assert_snapshot!("recast_lens_brief_80x24", screen);
@@ -93,13 +93,17 @@ async fn insertion_mode_never_runs_over_the_brief_view() {
     let mut app = lens_app();
     let before = request_bytes(&app);
     app.act(Action::View(ViewCmd::Brief)).settle();
-    assert!(app.screen().contains("+2 Host"), "{}", app.screen());
+    assert!(
+        app.screen().contains("+1 Content-Length"),
+        "{}",
+        app.screen()
+    );
     app.keys("f9");
     app.settle();
     assert!(app.state.insertion.is_some());
     let screen = app.screen();
     assert!(
-        screen.contains("Host: shop.test") && !screen.contains("+2 Host"),
+        screen.contains("Host: shop.test") && !screen.contains("+1 Content-Length"),
         "raw is shown in the mode:\n{screen}"
     );
     // The points are cells on screen (hit regions), at raw offsets.
@@ -116,7 +120,11 @@ async fn insertion_mode_never_runs_over_the_brief_view() {
     // Brief from the mode: the mode ends first.
     app.act(Action::View(ViewCmd::Brief)).settle();
     assert!(app.state.insertion.is_none());
-    assert!(app.screen().contains("+2 Host"), "{}", app.screen());
+    assert!(
+        app.screen().contains("+1 Content-Length"),
+        "{}",
+        app.screen()
+    );
     assert_eq!(request_bytes(&app), before);
 }
 
@@ -156,7 +164,7 @@ async fn any_edit_in_brief_is_refused_by_the_editor_and_switches_to_raw() {
             app.screen()
                 .lines()
                 .nth(app.below_bar(2))
-                .is_some_and(|l| !l.contains("+2 Host")),
+                .is_some_and(|l| !l.contains("+1 Content-Length")),
             "{}",
             app.screen()
         );

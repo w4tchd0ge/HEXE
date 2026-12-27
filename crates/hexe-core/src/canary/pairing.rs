@@ -231,7 +231,8 @@ fn fence(text: &str) -> String {
     "`".repeat((longest + 1).max(3))
 }
 
-fn code(text: &str) -> String {
+/// `text` as a Markdown code block it cannot leave.
+pub(crate) fn code(text: &str) -> String {
     let f = fence(text);
     format!("{f}text\n{text}\n{f}")
 }
@@ -242,7 +243,8 @@ pub fn ms_text(ms: i64) -> String {
     rfc3339(t)
 }
 
-fn rfc3339(t: SystemTime) -> String {
+/// `t` as `YYYY-MM-DD HH:MM:SS UTC`.
+pub(crate) fn rfc3339(t: SystemTime) -> String {
     let secs = t
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));

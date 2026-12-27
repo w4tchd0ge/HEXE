@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use std::time::Duration;
 
 use super::{Cmp, Expr, Field, FilterError, Parsed, Span, Term, Value};
-use crate::history::{HistoryQuery, MimeKind, ToolSource, MAX_ALSO_HOSTS};
+use crate::history::{Highlight, HistoryQuery, MimeKind, ToolSource, MAX_ALSO_HOSTS};
 use crate::scanner::ScanId;
 
 /// Kinds `static:yes` hides: images, fonts, CSS, scripts and media.
@@ -72,6 +72,12 @@ pub struct FilterQuery {
     /// `assets:yes` / `assets:no`: the view's hide list on or off (the
     /// view decides what that list is; `None`: its default).
     pub assets: Option<bool>,
+    /// Colours (`mark:red,blue`).
+    pub highlights: Vec<Highlight>,
+    /// `mark:yes` / `mark:no`.
+    pub marked: Option<bool>,
+    /// `note:yes` / `note:no`.
+    pub noted: Option<bool>,
     /// Started within this long ago.
     pub since: Option<Duration>,
     /// Only the newest this many matching rows.
@@ -133,6 +139,9 @@ impl FilterQuery {
         q.session_id = self.session.clone();
         q.in_scope_only = self.scope == Some(true);
         q.has_params = self.params == Some(true);
+        q.highlights = self.highlights.clone();
+        q.marked = self.marked;
+        q.noted = self.noted;
         q.since = self.since;
         q.last = self.last;
         q.require = self
@@ -451,11 +460,13 @@ fn has(out: &FilterQuery, field: Field) -> bool {
         Field::Mime => !out.mime.is_empty(),
         Field::Source => !out.sources.is_empty(),
         Field::Scan => out.session.is_some(),
+        Field::Mark => !out.highlights.is_empty() || out.marked.is_some(),
         // Settings: the last one wins.
         Field::Scope
         | Field::Params
         | Field::Static
         | Field::Assets
+        | Field::Note
         | Field::Since
         | Field::Last => false,
     }
@@ -570,7 +581,26 @@ fn term(t: &Term, out: &mut FilterQuery, negated: bool) -> Result<(), FilterErro
                 .ok_or_else(|| err(v.span, "scan: expected a scan id like q-…"))?;
             out.session = Some(id.session());
         }
-        Field::Scope | Field::Params | Field::Static | Field::Assets => {
+        Field::Mark => {
+            no_cmp(t)?;
+            for v in &t.values {
+                if let Some(on) = flag(&v.text) {
+                    // `mark:yes,red` would be both a flag and a colour.
+                    one(t)?;
+                    out.marked = Some(on);
+                    continue;
+                }
+                let h = Highlight::from_db(&v.text.to_ascii_lowercase()).ok_or_else(|| {
+                    err(
+                        v.span,
+                        "mark: expected yes, no or a colour (red, orange, yellow, green, cyan, \
+                         blue, pink, magenta, gray)",
+                    )
+                })?;
+                push_unique(&mut out.highlights, h);
+            }
+        }
+        Field::Scope | Field::Params | Field::Static | Field::Assets | Field::Note => {
             no_cmp(t)?;
             let v = one(t)?;
             let on = flag(&v.text)
@@ -580,6 +610,7 @@ fn term(t: &Term, out: &mut FilterQuery, negated: bool) -> Result<(), FilterErro
                 Field::Scope => out.scope = Some(on),
                 Field::Params => out.params = Some(on),
                 Field::Static => out.hide_static = on,
+                Field::Note => out.noted = Some(on),
                 _ => out.assets = Some(on),
             }
         }

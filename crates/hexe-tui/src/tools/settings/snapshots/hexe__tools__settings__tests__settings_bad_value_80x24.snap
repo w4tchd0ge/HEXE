@@ -7,22 +7,22 @@ expression: app.screen()
 ─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  !   Problems     1█│ ✗ config.toml:2:16: invalid type: string "three",         
    Proxy           █│   expected i64                                            
-   Scope           █│   The last good settings stay active · fix this value     
-   Browser         █│                                                           
-   Display         █│   [ Copy path ]                                           
- ▸ Mouse         •1█│                                                           
-   Clipboard       █│   Double-click      400 ms                        50–2000 
-   Render          █│ ▸ Scroll lines    ✗ "three"                         1–100 
-   Oracle          █│                  invalid type: string "three", expected … 
-   Apprentice      █│   Hover highlight   [x] on                                
-   Scanner         █│                                                           
-   Jobs            █│   colour          ! unknown key · ignored             Del 
+   Upstream proxy  █│   The last good settings stay active · fix this value     
+   Scope           █│                                                           
+   Browser         █│   [ Copy path ]                                           
+   Display         █│                                                           
+ ▸ Mouse         •1█│   Double-click      400 ms                        50–2000 
+   Clipboard       █│ ▸ Scroll lines    ✗ "three"                         1–100 
+   Render          █│                  invalid type: string "three", expected … 
+   Oracle          █│   Hover highlight   [x] on                                
+   Apprentice      █│                                                           
+   Scanner         █│   colour          ! unknown key · ignored             Del 
+   Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [mouse] scroll_lines ─────────────────────────────────────
-   Keymap           │ Lines scrolled per mouse-wheel notch                      
- ── read-only ──    │ Default 3 · Enter fixes it · [ Reset to 3 ]               
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [mouse] scroll_lines ─────────────────────────────────────
+   Logging          │ Lines scrolled per mouse-wheel notch                      
+   Keymap           │ Default 3 · Enter fixes it · [ Reset to 3 ]               
  Settings ✗ Config not reloaded: config.t… · ^G go to · ^P palette · M-; menu

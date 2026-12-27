@@ -774,14 +774,23 @@ impl ProjectPicker {
             },
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 match at.target {
-                    Some(HitTarget::PaletteRow(i)) => self.selected = i.min(n.saturating_sub(1)),
+                    // As in the palette (UX-01-11): a press on a row leaves
+                    // the selection, and so the page, alone; its release
+                    // picks that row (`ActivateRow`). Selecting on the press
+                    // scrolled the list under the pointer, so the release
+                    // missed the row and the click was lost (QA-MENU-1).
+                    Some(HitTarget::PaletteRow(_)) => {}
                     Some(HitTarget::Backdrop) => return Outcome::Close,
                     _ => {}
                 }
             }
             Action::ActivateRow(i) => {
-                self.selected = (*i).min(n.saturating_sub(1));
-                return self.pick(&rows, *i);
+                let out = self.pick(&rows, *i);
+                // A row that cannot be picked does nothing at all.
+                if matches!(out, Outcome::Pick(_)) {
+                    self.selected = *i;
+                }
+                return out;
             }
             // A3: as in the palette, the bar moves the selection to the
             // last row of the page asked for.
@@ -846,6 +855,7 @@ mod tests {
             ],
             notes: Vec::new(),
             temporary: false,
+            left: None,
         }
     }
 
@@ -1374,9 +1384,48 @@ mod tests {
             Outcome::Pick(_)
         ));
         assert_eq!(p.handle(&Action::ActivateRow(1), &i, 3), Outcome::Open);
+        assert_eq!(p.selected, 0, "a row that cannot be picked moves nothing");
         assert_eq!(p.handle(&Action::ActivateRow(9), &i, 3), Outcome::Open);
         assert_eq!(p.handle(&Action::Cancel, &i, 3), Outcome::Close);
         assert_eq!(p.handle(&Action::Quit, &i, 3), Outcome::Quit);
+    }
+
+    /// QA-MENU-1: in a scrolled list a click on a row picks that row at
+    /// once. The press selected the row, which scrolled the list under the
+    /// pointer: the release met another row and the click was lost.
+    #[test]
+    fn a_click_in_a_scrolled_list_picks_the_row_that_was_pressed() {
+        let mut state = app();
+        state.project.known = (0..40)
+            .map(|n| KnownProject {
+                path: PathBuf::from(format!("/d/projects/p{n:02}")),
+                name: format!("p{n:02}"),
+            })
+            .collect();
+        let mut app = crate::testkit::App::with_state(state, 80, 24);
+        app.act(Action::ProjectOpen).keys("end");
+        let rows: Vec<(usize, ratatui::layout::Rect)> = app
+            .hits()
+            .regions()
+            .iter()
+            .filter_map(|(r, t)| match t {
+                HitTarget::PaletteRow(i) => Some((*i, *r)),
+                _ => None,
+            })
+            .collect();
+        assert!(rows[0].0 > 0, "the list is scrolled\n{}", app.screen());
+        let (i, r) = rows[rows.len() / 2];
+        app.press(r.x + 2, r.y);
+        assert_eq!(
+            app.hits().hit(r.x + 2, r.y),
+            Some(&HitTarget::PaletteRow(i)),
+            "the press moved the list\n{}",
+            app.screen()
+        );
+        app.release(r.x + 2, r.y);
+        // Picked: without an engine the app says so and closes the picker.
+        assert!(picker(&app.state).is_none(), "{}", app.screen());
+        assert!(app.toast().contains("Still starting"), "{}", app.toast());
     }
 
     /// Playtest B6: New project's placeholder is the day the picker opened,

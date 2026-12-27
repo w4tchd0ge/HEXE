@@ -1306,6 +1306,10 @@ fn plan_rows(snap: &Tier3Snapshot, theme: &Theme) -> Vec<BodyRow> {
             IntentStatus::Claimed if snap.ended => ("stopped", muted),
             IntentStatus::Pending => ("pending", muted),
             IntentStatus::Claimed => ("claimed", Style::default().fg(theme.info)),
+            // Every send of it was dropped or denied: not an observation.
+            IntentStatus::Observed if it.nothing_sent() => {
+                ("not sent", Style::default().fg(theme.warn))
+            }
             IntentStatus::Observed => ("observed", Style::default().fg(theme.ok)),
             IntentStatus::Failed => ("failed", Style::default().fg(theme.warn)),
         };
@@ -1435,6 +1439,13 @@ fn findings_rows(snap: &Tier3Snapshot, theme: &Theme) -> Vec<BodyRow> {
             spans.push((
                 format!("finding #{fid} · "),
                 Style::default().fg(theme.accent),
+            ));
+        }
+        // What the worker judged, before the text for the same reason.
+        if let Some(sev) = f.severity {
+            spans.push((
+                format!("severity {} · ", sev.tag()),
+                crate::tools::findings::render::severity_style(sev, theme),
             ));
         }
         spans.push((clamp(&f.text, 200), text));

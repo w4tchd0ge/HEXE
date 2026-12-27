@@ -137,6 +137,7 @@ pub fn render_form(
         crate::ui::scan_params::render_with(theme, pf, area, frame, hits.map);
     } else if f.focus == Field::Target && f.params_form.is_none() {
         let r = row(7 + extra);
+        hits.map.text_field(r);
         let x0 = r.x + 2 + LABEL_W;
         let cells = target_layout(f, r.right().saturating_sub(x0)).cells;
         let view = f.target.view(cells);
@@ -232,6 +233,19 @@ fn draw_field(
                 Style::default().fg(theme.danger)
             };
             (f.max.clone(), style)
+        }
+        Field::Delay | Field::Jitter => {
+            let style = if f.throttle_value().is_ok() {
+                theme.base()
+            } else {
+                Style::default().fg(theme.danger)
+            };
+            let ms = if field == Field::Delay {
+                format!("{} ms", f.delay)
+            } else {
+                format!("± {} ms", f.jitter)
+            };
+            (ms, style)
         }
         Field::Calibrate => (calibrate_text(f.calibrate, f.samples), theme.base()),
         Field::SharedCookies => (on_off(f.shared).to_owned(), theme.base()),

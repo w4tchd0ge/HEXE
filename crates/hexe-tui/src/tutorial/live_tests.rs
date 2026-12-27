@@ -49,6 +49,15 @@ fn to_question(app: &mut App) {
     app.settle();
     app.act(Action::Walkthrough(crate::onboarding::WalkCmd::Next));
     app.settle();
+    // FIRSTRUN: "Your setup" stands between the statement and the
+    // question (where a config directory can remember it).
+    if matches!(app.state.overlay, Some(Overlay::Setup(_))) {
+        app.keys("esc");
+        // Its closing toast (held under the question) is not what these
+        // tests are about.
+        app.state.setup_toast_later = None;
+        app.settle();
+    }
     if matches!(app.state.overlay, Some(Overlay::Terminal(_))) {
         app.keys("esc");
         app.settle();
@@ -307,7 +316,10 @@ fn the_moments_fire_from_actions() {
     assert_eq!(tip_id(&app), Some("held"));
     app.act(Action::Tutorial(TutorialCmd::TipOk));
     app.act(Action::ToggleIntercept);
-    // The rail hides when the window narrows below 150 columns.
+    // The places' rail hides when the window narrows below 150 columns
+    // (Traffic's page would stay).
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     app.resize(120, 40);
     assert_eq!(tip_id(&app), Some("rail-hidden"));
     app.act(Action::Tutorial(TutorialCmd::TipOk));
@@ -1049,6 +1061,7 @@ fn no_tip_before_the_first_action_or_while_the_example_seeds() {
             seeded: None,
             degraded: None,
             loopback_only: true,
+            full: false,
         }),
         tutorial_on_ready: false,
     });
@@ -1319,8 +1332,9 @@ fn rows_hidden_by_the_list_bring_the_assets_tip() {
     let row = usize::from(app.state.context_row());
     let line = app.screen().lines().nth(row).unwrap_or_default().to_owned();
     assert!(
-        line.contains("● assets") && line.contains("19 of 20"),
-        "{line}"
+        app.screen().contains("[x] assets") && line.contains("19 of 20"),
+        "{}",
+        app.screen()
     );
     assert_eq!(tip_id(&app), Some("assets-hidden"));
     let screen = app.screen();

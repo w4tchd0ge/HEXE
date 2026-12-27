@@ -45,6 +45,40 @@ ignore = [
     # is documented in crypto.rs's `# Marvin (RUSTSEC-2023-0071)` section.
     # Revisit when `rsa` 0.10 is stable.
     { id = "RUSTSEC-2023-0071", reason = "rsa 0.9 Marvin side-channel; only used to unwrap the interactsh server's AES key (oast/interactsh/crypto.rs), rate-limited and cached, not an attacker-controlled oracle — see the inline rationale in crypto.rs" },
+
+    # Carried dependency advisories, filed in docs/qa/ISSUES.md as QA-3127.
+    # Each is either not reachable in hexe or blocked by the Rust 1.88 MSRV;
+    # the reachable-and-fixable serde_json/url/serde advisories were bumped.
+    #
+    # RUSTSEC-2026-0459 — libsqlite3-sys 0.38.2 bundles SQLite < 3.54.0
+    # (CVE-2026-119375: uninitialized page-cache bytes when opening a DB with a
+    # mismatched sibling -wal). Fixed in libsqlite3-sys 0.39, which needs
+    # rusqlite 0.41, which declares Rust 1.89 — above hexe's MSRV 1.88. No
+    # SQL comes from the wire, but a project received from someone else can
+    # bring such a -wal file, so this one is reachable there. Carry until the
+    # MSRV moves to 1.89 (a user decision).
+    { id = "RUSTSEC-2026-0459", reason = "libsqlite3-sys 0.38.2 bundled SQLite CVE; fix needs rusqlite 0.41 => Rust 1.89 > MSRV 1.88; reachable only through a project received from someone else. Carry to post-0.4.2, see QA-3127" },
+
+    # RUSTSEC-2026-0253 — lru 0.16.4 use-after-free in LruCache::pop() ONLY
+    # when a stored key's Drop panics under catch_unwind. hexe's one pop()
+    # (crates/hexe-core/src/render/cache.rs:59) keys on CacheKey, which has no
+    # custom/panicking Drop, so the precondition cannot occur. Fixed 0.18.2;
+    # the 0.16->0.18 version jump is deferred to a post-0.4.2 lane.
+    { id = "RUSTSEC-2026-0253", reason = "lru pop() UAF needs a panicking key Drop under catch_unwind; hexe's CacheKey has none, so unreachable. 0.16->0.18 bump deferred post-0.4.2, see QA-3127" },
+
+    # RUSTSEC-2026-0194 — quick-xml 0.37.5 quadratic duplicate-attribute check
+    # in BytesStart::attributes(). NOT reachable from hostile HTTP: the XML
+    # response-body detector (plugin/detectors/xml.rs) uses hexe's own
+    # byte-exact attribute parser. The only quick-xml .attributes() callers
+    # parse local tool output: tools/nmap.rs (already caps the attribute count
+    # against exactly this quadratic) and tools/sslscan.rs (local sslscan
+    # output). Fixed 0.41; the 0.37->0.41 jump is deferred post-0.4.2.
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml quadratic attr check unreachable from hostile HTTP (detector uses hexe's own parser); only nmap (capped) and sslscan (local output) hit it. 0.37->0.41 bump deferred post-0.4.2, see QA-3127" },
+
+    # RUSTSEC-2026-0195 — quick-xml 0.37.5 unbounded namespace-declaration
+    # allocation in NsReader. NOT reachable: hexe only ever uses a plain
+    # Reader (Reader::from_reader / from_str), never NsReader. Fixed 0.41.
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml NsReader namespace-alloc DoS unreachable; hexe only uses plain Reader, never NsReader. 0.37->0.41 bump deferred post-0.4.2, see QA-3127" },
 ]
 
 # ---------------------------------------------------------------------------

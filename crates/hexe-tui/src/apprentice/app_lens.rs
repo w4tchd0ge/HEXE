@@ -168,7 +168,7 @@ pub(super) fn denied_toast(
         (1, Some(p)) => {
             let head = format!("{what} · denied {} ", cards::safe(&p.method, 16));
             let room = 48usize.saturating_sub(crate::ui::width(&head) as usize);
-            let url = crate::apprentice::ellipsize_middle(&cards::safe(&p.url, 512), room as u16);
+            let url = crate::apprentice::fit_url(&cards::safe(&p.url, 512), room as u16);
             Some(format!("{head}{url}"))
         }
         (1, None) => Some(format!("{what} · 1 pending request denied")),

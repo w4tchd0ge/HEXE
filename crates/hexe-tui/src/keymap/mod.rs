@@ -546,21 +546,11 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     &[Context::TextInput, Context::WsMessage, Context::Proxy],
     &[Context::TextInput, Context::Logger],
     &[Context::TextInput, Context::Oracle],
-    &[Context::TextInput, Context::Canary],
     &[Context::TextInput, Context::Findings],
     &[Context::TextInput, Context::Scanner],
     &[Context::Palette],
     &[Context::Menu],
     &[Context::Oracle],
-    &[Context::List, Context::Interactions, Context::Oracle],
-    &[Context::Editor, Context::Oracle],
-    &[Context::List, Context::Payloads, Context::Oracle],
-    &[
-        Context::TextInput,
-        Context::List,
-        Context::Payloads,
-        Context::Oracle,
-    ],
     &[Context::Target],
     &[Context::List, Context::Sitemap, Context::Target],
     &[
@@ -662,11 +652,25 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
         Context::SettingsFields,
         Context::Settings,
     ],
-    &[Context::Canary],
-    &[Context::List, Context::CanaryList, Context::Canary],
-    &[Context::CanaryForms, Context::Canary],
-    &[Context::List, Context::CanaryHits, Context::Canary],
-    &[Context::Editor, Context::Canary],
+    // The Signals view: a row of its list is a payload or a canary, a hit
+    // or not, so the keys of all four lists work on it.
+    &[
+        Context::List,
+        Context::CanaryList,
+        Context::CanaryForms,
+        Context::CanaryHits,
+        Context::Canary,
+        Context::Interactions,
+        Context::Payloads,
+        Context::Oracle,
+    ],
+    &[Context::Editor, Context::Canary, Context::Oracle],
+    &[
+        Context::TextInput,
+        Context::Editor,
+        Context::Canary,
+        Context::Oracle,
+    ],
     // Scanner tool (M6): tasks/issues lists and the issue-detail editor.
     &[Context::Scanner],
     &[Context::List, Context::Scanner],
@@ -1412,8 +1416,7 @@ mod tests {
         // chords inside Recast (UX spec section 3); in an
         // editor Alt+C / Ctrl+Shift+Y insert an Oracle payload instead of
         // copying one (oracle.md §8; read-only editors fall through to the
-        // copy); in the Payloads list Enter shows the payload's
-        // interactions and Esc goes back to them (§10). In Settings,
+        // copy). In Settings,
         // Ctrl+E copies the config.toml path (no message editor there) and
         // Enter edits the selected setting (settings.md §10.1). The No-ALT
         // remap (2026-11-10) reuses a few Ctrl+Shift letters a global also
@@ -1453,8 +1456,6 @@ mod tests {
                 "[ritual] `ctrl+shift+m` → `ritual.pause` shadows [global] `canary.show`",
                 "[editor] `alt+c` → `oast.insert_payload` shadows [global] `oast.copy_payload`",
                 "[editor] `ctrl+shift+y` → `oast.insert_payload` shadows [global] `oast.copy_payload`",
-                "[payloads] `enter` → `oast.filter.payload` shadows [global] `nav.confirm`",
-                "[payloads] `esc` → `oast.show_interactions` shadows [global] `nav.cancel`",
                 // U8 (`map.md` §4): in the Map lens's tree chain the site
                 // map's keys win over the Services tree's; the tool resolves
                 // each by the selected row's kind (one key, the existing ids).
@@ -1482,9 +1483,22 @@ mod tests {
                 "[websocket_message] `ctrl+shift+t` → `websockets.hex` shadows [global] `transmuter.send_to`",
                 "[settings] `ctrl+e` → `settings.open_file` shadows [global] `editor.external`",
                 "[settings_fields] `enter` → `settings.edit` shadows [global] `nav.confirm`",
+                // Signals: one list for payloads and canaries. A key that both
+                // had does the same to the selected token; `n` makes a canary
+                // there (`docs/ux/signals.md` section 8).
+                "[canary] `alt+left` → `canary.view_prev` shadows [oracle] `oast.view_prev`",
+                "[canary] `alt+right` → `canary.view_next` shadows [oracle] `oast.view_next`",
+                "[canary] `ctrl+<` → `canary.view_prev` shadows [oracle] `oast.view_prev`",
+                "[canary] `ctrl+>` → `canary.view_next` shadows [oracle] `oast.view_next`",
+                "[canary_list] `space` → `canary.toggle_active` shadows [interactions] `leader.open`",
+                "[canary_list] `space` → `canary.toggle_active` shadows [payloads] `leader.open`",
+                "[canary_list] `space` → `canary.toggle_active` shadows [canary_hits] `leader.open`",
+                "[canary_list] `n` → `canary.new` shadows [payloads] `oast.copy_payload_custom`",
+                "[canary_hits] `x` → `canary.filter.clear` shadows [interactions] `oast.filter.clear`",
                 // The hits table reads Enter to open the selected hit, as the
                 // Payloads and Settings-fields lists read it for their rows.
                 "[canary_hits] `enter` → `canary.hit.open` shadows [global] `nav.confirm`",
+                "[canary_hits] `enter` → `canary.hit.open` shadows [payloads] `oast.filter.payload`",
                 // M6: the Scanner issue/task list reads Enter to open the detail.
                 "[scanner] `enter` → `scanner.open` shadows [global] `nav.confirm`",
                 // M6: insertion-reveal mode is modal — its bare keys deliberately
@@ -2298,7 +2312,13 @@ mod tests {
                 | "proxy.forward_all"
                 | "proxy.forward_item"
                 | "proxy.drop_item"
-                | "proxy.forward_all_at"
+                | "proxy.forward_all_upto"
+                | "proxy.forward_kind"
+                | "proxy.forward_kind_upto"
+                | "proxy.drop_kind"
+                | "proxy.drop_kind_upto"
+                | "proxy.discard_edit"
+                | "proxy.discard_item"
                 | "proxy.restart"
                 | "recast.cast"
                 | "ritual.start"

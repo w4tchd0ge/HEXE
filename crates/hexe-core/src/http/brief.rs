@@ -20,7 +20,6 @@ use super::span::Span;
 
 /// The default fold list (`[ui] brief_fold_headers`).
 pub const DEFAULT_FOLD: &[&str] = &[
-    "Host",
     "User-Agent",
     "Accept*",
     "Connection",
@@ -333,19 +332,17 @@ mod tests {
         assert_eq!(msg.span_text(b.start), "POST /api/v1/cart HTTP/1.1");
         assert_eq!(
             kept(&msg, &b),
-            ["Cookie: sid=c0ffee1234", "Content-Type: application/json"]
+            [
+                "Host: 127.0.0.1:9000",
+                "Cookie: sid=c0ffee1234",
+                "Content-Type: application/json"
+            ]
         );
         assert_eq!(
             names(&msg, &b),
-            [
-                "Host",
-                "User-Agent",
-                "Accept",
-                "Proxy-Connection",
-                "Content-Length"
-            ]
+            ["User-Agent", "Accept", "Proxy-Connection", "Content-Length"]
         );
-        assert_eq!(b.folded, 5);
+        assert_eq!(b.folded, 4);
         assert_eq!(
             msg.span_text(b.body),
             r#"{"sku":"A-1001","qty":3,"coupon":"WELCOME10"}"#
@@ -361,12 +358,11 @@ mod tests {
             "Accept-Language",
             "sec-fetch-mode",
             "Sec-CH-UA",
-            "host",
             "SERVER",
         ] {
             assert!(f.folds(n.as_bytes()), "{n}");
         }
-        for n in ["Acc", "Sec", "Hosts", "X-Server", "Cookie", "Content-Type"] {
+        for n in ["Acc", "Sec", "Host", "X-Server", "Cookie", "Content-Type"] {
             assert!(!f.folds(n.as_bytes()), "{n}");
         }
         // A bare `*` folds everything; non-UTF-8 names never panic.
@@ -448,7 +444,7 @@ mod tests {
         let shown = b.shown_bytes(&msg);
         assert_eq!(
             String::from_utf8_lossy(&shown),
-            "POST /api/v1/cart HTTP/1.1\r\nCookie: sid=c0ffee1234\r\nContent-Type: application/json\r\n\r\n{\"sku\":\"A-1001\",\"qty\":3,\"coupon\":\"WELCOME10\"}"
+            "POST /api/v1/cart HTTP/1.1\r\nHost: 127.0.0.1:9000\r\nCookie: sid=c0ffee1234\r\nContent-Type: application/json\r\n\r\n{\"sku\":\"A-1001\",\"qty\":3,\"coupon\":\"WELCOME10\"}"
         );
         assert_eq!(msg.as_bytes(), before.as_slice(), "the view never mutates");
         // Nothing folded: the copy is the message itself.
@@ -484,25 +480,28 @@ mod tests {
         let (k, n, f) = shown(
             "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\nContent-Length: 50\r\n\r\nhello",
         );
-        assert_eq!(k, ["Content-Length: 5", "Content-Length: 50"]);
-        assert_eq!((n, f), (vec!["Host".to_owned()], 1));
+        assert_eq!(k, ["Host: a", "Content-Length: 5", "Content-Length: 50"]);
+        assert_eq!((n, f), (Vec::<String>::new(), 0));
         let (k, _, f) = shown("GET / HTTP/1.1\r\nHost: a\r\nhost: b\r\n\r\n");
         assert_eq!(k, ["Host: a", "host: b"]);
         assert_eq!(f, 0);
         let (k, n, _) = shown(
             "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
         );
-        assert_eq!(k, ["Content-Length: 4", "Transfer-Encoding: chunked"]);
-        assert_eq!(n, ["Host"]);
+        assert_eq!(
+            k,
+            ["Host: a", "Content-Length: 4", "Transfer-Encoding: chunked"]
+        );
+        assert!(n.is_empty(), "{n:?}");
         let (k, n, _) = shown("POST / HTTP/1.1\r\nHost: a\r\nContent-Length : 4\r\n\r\nbody");
-        assert_eq!(k, ["Content-Length : 4"]);
-        assert_eq!(n, ["Host"]);
+        assert_eq!(k, ["Host: a", "Content-Length : 4"]);
+        assert!(n.is_empty(), "{n:?}");
         let (k, _, _) = shown("GET / HTTP/1.1\r\nHost\r\n\r\n");
         assert_eq!(k, ["Host"]);
         // The ordinary case still folds, and `Server` twice is just noise.
         let (k, n, _) = shown("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\n\r\nbody");
-        assert!(k.is_empty());
-        assert_eq!(n, ["Host", "Content-Length"]);
+        assert_eq!(k, ["Host: a"]);
+        assert_eq!(n, ["Content-Length"]);
     }
 
     proptest::proptest! {

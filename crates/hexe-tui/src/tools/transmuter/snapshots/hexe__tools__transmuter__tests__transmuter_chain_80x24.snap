@@ -10,19 +10,19 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
-                                                                                
+  8 B │ / find                                                                  
 ─ Output 1 · Base64 decode · 5 B ─────────────────────────────────────────── ✕ ─
  Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                
  hello                                                                          
                                                                                 
                                                                                 
                                                                                 
-                                                                                
+  5 B │ / find                                                                  
 ━ ▸ Output 2 · Hex encode · 10 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━
  Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                
  68656c6c6f                                                                     
                                                                                 
                                                                                 
                                                                                 
-                                                                                
+  10 B │ / find                                                                 
  Transmuter │ Intercept off      M-S smart · ^G go to · ^P palette · M-; menu

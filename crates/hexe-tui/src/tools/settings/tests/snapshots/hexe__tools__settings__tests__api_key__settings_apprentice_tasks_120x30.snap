@@ -7,28 +7,28 @@ expression: app.screen()
  Settings ▾ / filter…                                                                                                   
 ─ Sections ───────────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↑ 1 above · ↓ 9 more ━
    Proxy                  │   Confirm checks      [x] on                                                               │
-   Scope                  │   Send timeout        30 s                                                            1–600█
-   Browser                │                                                                                            █
-   Display                │   Built-in model ────────────────────────────────────────                                  █
-   Mouse                  │   Model endpoint    • http://127.0.0.1:11434/v1                   http://127.0.0.1:11434/v1█
-   Clipboard              │   Model             • qwen                                                         model id█
-   Render                 │   [ Test connection ]                                                                      █
-   Oracle                 │   Allow remote        [ ] off                                                          asks█
- ▸ Apprentice          •3 │   Allow plain http    [ ] off                                                          asks█
-   Scanner                │   CA file             unset · none                                                 path.pem█
-   Jobs                   │   Use API key       • [x] on                                                               █
-   Findings               │   API key           • set                                                          keychain█
-   Target                 │   Answer time         120 s                                                         10–1800█
-   Wordlists              │   Idle timeout        30 s                                                            5–600█
-   Startup                │   Rounds per answer   8                                                                1–32█
-     Tutorial             │   Answer size         16384 B                                                   4096–262144█
-   Logging                │   Tool result size    8192 B                                                    2048–262144│
-   Keymap                 │   Earlier exchanges   6                                                                0–64│
- ── read-only ──          │   Context size        32768 B                                                  8192–2097152│
-   Editors                │   Project memory      [on]  review  off                                              1 of 3│
-     Tools                │   Memory per prompt   8192 B                                                       0–262144│
-     Actions              │ ▸ Open tasks          2                                                                 0–8│
-     Project              │ [apprentice] max_tasks ─────────────────────────────────────────────────────────────────────
-   Files                  │ Task threads open at once; 0 turns tasks off                                                
-                          │ Default 2 · not in config.toml · applies now                                                
+   Upstream proxy         │   Send timeout        30 s                                                            1–600█
+   Scope                  │                                                                                            █
+   Browser                │   Built-in model ────────────────────────────────────────                                  █
+   Display                │   Model endpoint    • http://127.0.0.1:11434/v1                   http://127.0.0.1:11434/v1█
+   Mouse                  │   Model             • qwen                                                         model id█
+   Clipboard              │   [ Test connection ]                                                                      █
+   Render                 │   Allow remote        [ ] off                                                          asks█
+   Oracle                 │   Allow plain http    [ ] off                                                          asks█
+ ▸ Apprentice          •3 │   CA file             unset · none                                                 path.pem█
+   Scanner                │   Use API key       • [x] on                                                               █
+   Jobs                   │   API key           • set                                                          keychain█
+   Findings               │   Answer time         120 s                                                         10–1800█
+   Target                 │   Idle timeout        30 s                                                            5–600█
+   Wordlists              │   Rounds per answer   8                                                                1–32█
+   Startup                │   Answer size         16384 B                                                   4096–262144█
+     Tutorial             │   Tool result size    8192 B                                                    2048–262144│
+   Logging                │   Earlier exchanges   6                                                                0–64│
+   Keymap                 │   Context size        32768 B                                                  8192–2097152│
+ ── read-only ──          │   Project memory      [on]  review  off                                              1 of 3│
+   Editors                │   Memory per prompt   8192 B                                                       0–262144│
+     Tools                │ ▸ Open tasks          2                                                                 0–8│
+     Actions              │ [apprentice] max_tasks ─────────────────────────────────────────────────────────────────────
+     Project              │ Task threads open at once; 0 turns tasks off                                                
+   Files                  │ Default 2 · not in config.toml · applies now                                                
  Settings │ Intercept off          Right more · Left less · Enter edit · Del reset · ^G go to · ^P palette · M-; menu

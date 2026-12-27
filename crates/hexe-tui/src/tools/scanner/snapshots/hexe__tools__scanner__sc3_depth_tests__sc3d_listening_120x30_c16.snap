@@ -16,8 +16,8 @@ expression: styled
     · 0-4 text r | 4-8 text_muted r | 8-24 text r | 24-32 text_disabled r | 32-60 text_muted r | 60-61 border | 62-76 text b
                                                             │ Passive checks run on in-scope traffic as you browse
     · 60-61 border | 62-114 text_muted
-                                                            │ (127.0.0.1:8080).
-    · 60-61 border | 62-79 text_muted
+                                                            │ (127.0.0.1:8080), and on its Referers to other hosts.
+    · 60-61 border | 62-115 text_muted
                                                             │ Active checks: F9 on a request, then pick a check.
     · 60-61 border | 62-76 text_muted | 77-79 key b | 80-112 text_muted
                                                             │

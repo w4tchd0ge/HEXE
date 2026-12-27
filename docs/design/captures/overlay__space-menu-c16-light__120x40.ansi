@@ -1,30 +1,30 @@
 [90m                                                                                                                        [0m
 [90m intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
 [90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
-[1;7;90m Traffic [0m[90m▾[0m[1;4;90m proxy [0m[90m▾    2xx 3xx 4xx 5xx [0m[1;7;90m● assets[0m[90m  [0m[1;90m19 of 20[0m[90m │ [0m[1;90m#11[0m[90m · proxy · 13:41:17 UTC             coupon applied twice? [0m
-[1;90m   #▼ Method Path                           Status  Size [0m[90m│─ Request ────────────────────────────────── brief [0m[1;4;90m raw [0m[90m hex ─[0m
-[90m   20 [0m[1;90mGET   [0m[90m /search?q=shoes&sort=name&page=2  [0m[1;90m200[0m[90m  2844 │  1 [0m[1;90mPOST[0m[90m /api/v1/cart HTTP/1.1                                [0m
-[90m   19 [0m[1;90mGET   [0m[90m /account                          [0m[1;90m200[0m[90m   441 │  2 Host: 127.0.0.1:9000                                      [0m
-[90m   18 [0m[1;90mGET   [0m[90m /api/v1/orders                    [0m[1;90m200[0m[90m  2299 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0 [0m
-[90m   17 [0m[1;90mGET   [0m[90m /favicon.ico                      [0m[1;90m404[0m[90m   182 │  4 Accept: */*                                               [0m
-[90m   16 [0m[1;90mDELETE[0m[90m /api/v1/users/42                  [0m[1;90m200[0m[90m   266 │  5 Cookie: sid=c0ffee1234                                    [0m
-[90m   15 [0m[1;90mPUT   [0m[90m /api/v1/users/42                  [0m[1;90m200[0m[90m   266 │  6 Content-Type: application/json                            [0m
-[90m   14 [0m[1;90mGET   [0m[90m /search?q=%3Cscript%3E&sort=price [0m[1;90m200[0m[90m  2852 │  7 Content-Length: 45                                        [0m
-[90m   13 [0m[1;90mGET   [0m[90m /admin                            [0m[1;90m401[0m[90m   216 │  8                                                           [0m
-[90m ● 12 [0m[1;90mGET   [0m[90m /api/v1/export?fmt=csv&from=2026… [0m[1;90m500[0m[90m   264 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}             [0m
-[90m▸● 11 [0m[1;90mPOST  [0m[90m /api/v1/cart                      [0m[1;90m201[0m[90m   193 │                                                              [0m
-[90m   10 [0m[1;90mGET   [0m[90m /api/v1/orders                    [0m[1;90m200[0m[90m  2299 │                                                              [0m
-[90m    9 [0m[1;90mGET   [0m[90m /api/v1/users/9001                [0m[1;90m404[0m[90m   196 │                                                              [0m
-[90m    8 [0m[1;90mGET   [0m[90m /api/v1/users/1                   [0m[1;90m403[0m[90m   219 │                                                              [0m
-[90m    7 [0m[1;90mGET   [0m[90m /api/v1/users/42                  [0m[1;90m200[0m[90m   266 │                                                              [0m
-[90m    6 [0m[1;90mGET   [0m[90m /search?q=hexe&sort=name&page=1   [0m[1;90m200[0m[90m  2844 │                                                              [0m
-[90m    5 [0m[1;90mGET   [0m[90m /account                          [0m[1;90m200[0m[90m   441 │ 245 B │ / find                                               [0m
-[90m    4 [0m[1;90mPOST  [0m[90m /login                            [0m[1;90m302[0m[90m   217 │─ Response ───────────────────────[0m[1;4;90m raw [0m[90m decoded  hex  render ─[0m
-[35m━[0m[1;35m Space [0m[35m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[90m                    [0m
+[1;90m ← [0m[90mPlaces     [0m[1;90mTraffic [0m[90m│ [0m[1;90m/[0m[90m filter…                                [0m[1;90m→ Recast[0m[90m [0m[1;90m→ Ritual[0m[90m [0m[1;90m● mark[0m[90m [0m[1;90mcoupon appl…[0m[90m   [0m[1;90m19 of 20[0m[90m flows [0m
+[90m all [0m[1;4;90m proxy [0m[90m sockets  │[0m[1;90m   #▼ Method│Path                                             Status│ Size│Type│ Took│UTC     │  [0m
+[90m                      │   18 [0m[1;90mGET   [0m[90m /api/v1/orders                                      [0m[1;90m200[0m[90m  2299 json 57 ms 13:42:06  [0m[90;100m▀[0m
+[90m [0m[1;90mHosts[0m[90m              1 │   17 [0m[1;90mGET   [0m[90m /favicon.ico                                        [0m[1;90m404[0m[90m   182 html 44 ms 13:41:59  [0m[90;100m▀[0m
+[90m▸[0m[1;90mall[0m[90m                  │   16 [0m[1;90mDELETE[0m[90m /api/v1/users/42                                    [0m[1;90m200[0m[90m   266 json 31 ms 13:41:52  ▀[0m
+[90m 127.0.0.1         19 │   15 [0m[1;90mPUT   [0m[90m /api/v1/users/42                                    [0m[1;90m200[0m[90m   266 json 18 ms 13:41:45  [0m[90;41m▀[0m
+[90m                      │   14 [0m[1;90mGET   [0m[90m /search?q=%3Cscript%3E&sort=price                   [0m[1;90m200[0m[90m  2852 html  5 ms 13:41:38  ▀[0m
+[90m [0m[1;90mStatus[0m[90m               │   13 [0m[1;90mGET   [0m[90m /admin                                              [0m[1;90m401[0m[90m   216 html 82 ms 13:41:31  ▀[0m
+[90m [ ] 2xx           13 │ ● 12 [0m[1;90mGET   [0m[90m /api/v1/export?fmt=csv&from=2026-01-01              [0m[1;90m500[0m[90m   264 text 69 ms 13:41:24  [0m[90;41m▀[0m
+[90m [ ] 3xx            1 │▸● 11 [0m[1;90mPOST  [0m[90m /api/v1/cart                                        [0m[1;90m201[0m[90m   193 json 56 ms 13:41:17  [0m[90;41m▀[0m
+[90m [ ] 4xx            4 │   10 [0m[1;90mGET   [0m[90m /api/v1/orders                                      [0m[1;90m200[0m[90m  2299 json 43 ms 13:41:10  ▀[0m
+[90m [ ] 5xx            1 │    9 [0m[1;90mGET   [0m[90m /api/v1/users/9001                                  [0m[1;90m404[0m[90m   196 json 30 ms 13:41:03  ▀[0m
+[90m                      │    8 [0m[1;90mGET   [0m[90m /api/v1/users/1                                     [0m[1;90m403[0m[90m   219 json 17 ms 13:40:56  [0m[90;41m▀[0m
+[90m [0m[1;90mMarks[0m[90m                │    7 [0m[1;90mGET   [0m[90m /api/v1/users/42                                    [0m[1;90m200[0m[90m   266 json  4 ms 13:40:49  [0m[90;41m▀[0m
+[90m [ ] ● marked       2 │    6 [0m[1;90mGET   [0m[90m /search?q=hexe&sort=name&page=1                     [0m[1;90m200[0m[90m  2844 html 81 ms 13:40:42  ▀[0m
+[90m [ ] with a note    1 │    5 [0m[1;90mGET   [0m[90m /account                                            [0m[1;90m200[0m[90m   441 html 68 ms 13:40:35  ▀[0m
+[90m                      │    4 [0m[1;90mPOST  [0m[90m /login                                              [0m[1;90m302[0m[90m   217 -    55 ms 13:40:28  ▀[0m
+[90m [0m[1;90mHide[0m[90m                 │    2 [0m[1;90mGET   [0m[90m /static/app.js                                      [0m[1;90m200[0m[90m  3784 js   29 ms 13:40:14  ▀[0m
+[90m [x] assets           │    1 [0m[1;90mGET   [0m[90m /                                                   [0m[1;90m200[0m[90m   481 html 16 ms 13:40:07  ▀[0m
+[35m━[0m[1;35m Space [0m[35m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[90mretty  hex  render ─[0m
   [0m[90mGo[0m                       [0m[90mAct on #11[0m               [0m[90mFind[0m                     [0m[90mApp[0m                    [0m[90m                    [0m
   [0m[1;4;35mT[0mraffic            [0m[90m20[0m  [0m[1;7m▸ [0m[1;4;7mr[0m[1;7mecast                 [0m  [0m[1;4;35m/[0m filter                 modes…                 [0m[90m                    [0m
-  [0m[1;4;35mH[0meld                [0m[90m0[0m    r[0m[1;4;35mi[0mtual                   [0m[1;4;35m;[0m search bodies          [0m[1;4;35mb[0mench               [0m[90m0[0m  [0m[90m                    [0m
-  [0m[1;4;35mM[0map                 [0m[90m0[0m    pi[0m[1;4;35mc[0mk scan points…        [0m[1;4;35m.[0m pivot                  [0m[1;4;35ml[0m dashboard            [0m[90m                    [0m
+  [0m[1;4;35mH[0meld                [0m[90m0[0m    r[0m[1;4;35mi[0mtual                   [0m[1;4;35m;[0m search bodies          [0m[1;4;35mb[0mench               [0m[90m0[0m  [0m[90m3:46:10 GMT         [0m
+  [0m[1;4;35mM[0map                 [0m[90m0[0m    pi[0m[1;4;35mc[0mk scan points…        [0m[1;4;35m.[0m pivot                  [0m[1;4;35ml[0m messages             [0m[90mn/json              [0m
 [90m  [0m[1;4;35mF[0m[90mindings[0m               [0m[90m  [0m[4;90mz[0m[90m cast check  on text[0m    [0m[1;4;35mg[0mo to id…                [0m[1;4;35me[0mxtensions             [0m[90m                    [0m
   [0m[1;4;35mS[0mignals             [0m[90m0[0m    [0m[1;4;35md[0m compare with…          [0m[1;4;35mp[0malette                  [0m[1;4;35m,[0m settings             [0m[90m                    [0m
   [0m[1;4;35mJ[0mobs                [0m[90m0[0m    [0m[1;4;35mx[0m transmute…             last 5 minutes           variables…             [0m[90m                    [0m

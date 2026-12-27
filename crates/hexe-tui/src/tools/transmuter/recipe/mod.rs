@@ -3,9 +3,10 @@
 //! The tab's second view: a recipe (an ordered list of steps, each one
 //! operation with its arguments and an on/off switch) baked over Input on
 //! every change, with per-step results. Four panes in reading order —
-//! Operations (`catalog`), Recipe, Input, Output — laid out by the tool
-//! area's width (§1): three columns from 140 cells, Operations over Recipe
-//! from 100, the picker as an overlay under 100, decks under 80.
+//! Operations (`catalog`), Recipe, Input, Output. Operations is a page on
+//! the left bar ([`shelf`]) while the bar shows it, else the picker, an
+//! overlay; the body is Recipe │ Input over Output, stacked under 80 cells
+//! beside the page and decks under 80 without it (§1).
 //!
 //! # State
 //!
@@ -35,6 +36,9 @@ pub mod cmd;
 mod dialog;
 pub mod model;
 mod render;
+pub(super) mod shelf;
+#[cfg(test)]
+mod shelf_tests;
 mod suggest;
 #[cfg(test)]
 mod tests;
@@ -73,7 +77,10 @@ use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::recast::input::{InputOutcome, LineInput};
 use crate::tools::tab::TabId;
-use crate::tools::{Hint, PaneSet, PaneSpec, Split, ToolCx};
+use crate::tools::{AppRequest, Hint, PaneSet, PaneSpec, Split, ToolCx};
+use crate::ui::roles::message::find::{Bars, Meta as FindMeta};
+use crate::ui::roles::message::Find;
+use crate::ui::roles::reorder::{Carried, Drop, Held, Reorder, Rows, Words};
 
 /// Pane index of Operations.
 pub const CATALOG: usize = 0;
@@ -102,6 +109,19 @@ pub(super) const SLOT_INPUT: usize = 202;
 pub(super) const SLOT_OUTPUT: usize = 203;
 /// Layout-note slot of the catalog list area.
 pub(super) const SLOT_CATALOG_AREA: usize = 204;
+/// Layout-note slot recorded while the left bar shows the Operations page.
+pub(super) const SLOT_PAGE: usize = 205;
+
+/// A second release on the highlighted operation this soon after one that
+/// added it (or a second press on a star) is the end of the same double
+/// click, not another step.
+const ADD_AGAIN: Duration = Duration::from_millis(400);
+
+/// What the recipe's drags are called (the reorder role's words).
+pub(super) const WORDS: Words = Words {
+    item: "step",
+    list: "the recipe",
+};
 
 /// Operations that are slow on purpose (`slow` tag, §2): key derivation
 /// and brute force.
@@ -118,6 +138,18 @@ pub(super) const RECIPE_EMPTY_INPUT: &[&str] = &[
     "No steps yet",
     "{transmuter.recipe.add_op} picks an operation",
     "{transmuter.recipe.open} loads a saved one",
+    "{transmuter.recipe.suggest} guesses the Input's layers",
+];
+/// The empty recipe beside the Operations page: the list is on screen.
+pub(super) const RECIPE_EMPTY_PAGE: &[&str] = &[
+    "No steps yet",
+    "Drag or double-click an operation",
+    "{transmuter.recipe.open} loads a saved one",
+];
+/// The same with some input.
+pub(super) const RECIPE_EMPTY_PAGE_INPUT: &[&str] = &[
+    "No steps yet",
+    "Drag or double-click an operation",
     "{transmuter.recipe.suggest} guesses the Input's layers",
 ];
 const INPUT_EMPTY: &[&str] = &[
@@ -230,43 +262,35 @@ impl RecipeApi for EngineHandle {
     }
 }
 
-/// The layout form, by the tool area's width (§1).
+/// The layout form, by the tool area's width and whether the left bar
+/// shows the Operations page (§1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Form {
-    /// ≥ 140: Operations │ Recipe │ Input over Output.
-    Three,
-    /// 100–139: Operations over Recipe │ Input over Output.
-    TwoOps,
-    /// 80–99: Recipe │ Input over Output; the picker is an overlay.
+    /// Beside the Operations page, or from 100 cells without it: Recipe │
+    /// Input over Output (one column under 80 cells).
+    Shelf,
+    /// 80–99 without the page: Recipe │ Input over Output, a narrower
+    /// Recipe.
     #[default]
     Two,
-    /// 60–79: `[Recipe │ Input]` over `[Output]`; the picker is an overlay.
+    /// Under 80 without the page: `[Recipe │ Input]` over `[Output]`.
     Decks,
 }
 
 /// The forms whose layout is saved, in `layout_views` order after the
 /// panels view (TX-T9): the decks follow the two-column form's sizes.
-pub const SAVED_FORMS: [Form; 3] = [Form::Three, Form::TwoOps, Form::Two];
+pub const SAVED_FORMS: [Form; 2] = [Form::Shelf, Form::Two];
 
 impl Form {
-    /// The form for a tool area `width` cells wide.
-    pub fn of(width: u16) -> Self {
+    /// The form for a tool area `width` cells wide; `page`: the left bar
+    /// shows Operations.
+    pub fn of(width: u16, page: bool) -> Self {
         match width {
-            w if w >= 140 => Form::Three,
-            w if w >= 100 => Form::TwoOps,
+            _ if page => Form::Shelf,
+            w if w >= 100 => Form::Shelf,
             w if w >= 80 => Form::Two,
             _ => Form::Decks,
         }
-    }
-
-    /// Operations is a pane (not an overlay).
-    pub fn catalog_pane(self) -> bool {
-        matches!(self, Form::Three | Form::TwoOps)
-    }
-
-    /// Summaries on every row (else only on the selected one).
-    pub fn all_summaries(self) -> bool {
-        self == Form::Three
     }
 
     /// Meta words shorten (`not run` → `·`).
@@ -325,7 +349,8 @@ struct Bakes {
     last_took: Duration,
     /// The user cancelled the last bake (`cancelled · last bake shown`).
     cancelled: bool,
-    /// The recipe or input changed since the shown bake (auto-bake off).
+    /// The recipe or input changed since the shown bake (auto-bake off, or
+    /// the bake asked for came to nothing).
     stale: bool,
 }
 
@@ -370,20 +395,13 @@ struct Form_ {
     note: Option<String>,
 }
 
-/// An item being dragged into or within Recipe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Dragged {
-    /// Step `n` by its grip.
-    Step(usize),
-    /// An operation from the catalog.
-    Op(&'static str),
-}
-
 /// One catalog line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatLine {
     /// A muted, unselectable group heading with its count.
     Heading(OpGroup, usize),
+    /// The heading of the Favourites, with their count.
+    Favourites(usize),
     /// An operation; `matched` are the title's matched char indices.
     Op {
         /// The registry entry.
@@ -413,9 +431,12 @@ struct Catalog {
 /// The recipe view.
 #[derive(Debug)]
 pub struct RecipeView {
-    /// The last single click on a catalog row added it (UX-02-01): the
-    /// double click that follows does not add it twice.
-    click_acted: bool,
+    /// When a release on the highlighted catalog row last added it: the
+    /// second release of a double click does not add it twice (UX-02-01).
+    picked_at: Option<Instant>,
+    /// When a star was last pressed: the second press of a double click
+    /// would hit the row that moved under the pointer.
+    starred_at: Option<Instant>,
     /// The catalog row the last click selected (a keyboard move does not
     /// count, so a first click never adds the preselected row).
     click_row: Option<usize>,
@@ -435,9 +456,27 @@ pub struct RecipeView {
     picker: bool,
     input: Editor,
     output: Editor,
+    /// Find (and replace, in Input) over Input and Output (PT042-A P6, the
+    /// message role's bars: Input is the request's side).
+    bars: Bars,
     out_view: OutView,
     /// The bake shown.
     run: Option<RunOutput>,
+    /// The steps `run` was made from. Reports go by position, so they are
+    /// read only while the recipe still has these
+    /// ([`RecipeView::own_run`]).
+    run_ops: Vec<RecipeOp>,
+    /// The steps the last bake was asked for with.
+    asked_ops: Vec<RecipeOp>,
+    /// The registry generation `run` was made with: after a plugin was
+    /// reloaded the same step may make something else.
+    run_ops_gen: u64,
+    /// The registry generation of the last bake asked for.
+    asked_ops_gen: u64,
+    /// The input's revision `run` was made from.
+    run_input: u64,
+    /// The input's revision of the last bake asked for.
+    asked_input: u64,
     /// The shown bake was a preview.
     run_preview: Option<Preview>,
     /// The output of the last completed final bake (the tutorial's
@@ -447,6 +486,9 @@ pub struct RecipeView {
     /// that ran every branch (a one-branch preview has none): the
     /// stepper's `n` and the paths it names.
     block_runs: Vec<Vec<hexe_core::recipe::BlockRun>>,
+    /// The recipe or input changed since `block_runs`: there may be more or
+    /// fewer branches now, so no count is told as the current one.
+    block_runs_old: bool,
     built: Option<Result<Arc<BuiltRecipe>, RecipeErrors>>,
     problems: Problems,
     bakes: Bakes,
@@ -461,7 +503,18 @@ pub struct RecipeView {
     lib_wait: Vec<(RequestId, LibWait)>,
     /// The save out and the recipe it writes.
     saving: Option<(RequestId, Recipe)>,
-    drag: Option<(Dragged, Option<usize>)>,
+    /// The drag of a step, or of an operation into the recipe.
+    drag: Reorder<&'static str>,
+    /// The left bar showed the Operations page last frame.
+    page: bool,
+    /// `← Places` was pressed: the left bar shows the places until the
+    /// view is left or `transmuter.recipe.add_op`.
+    places: bool,
+    /// `[transmutations] favourites`: the operations listed first.
+    favourites: Vec<String>,
+    /// The step the last drop put down, until the next action (eye candy
+    /// lights its row once).
+    landed: Option<usize>,
     /// First recipe line drawn.
     top: usize,
     /// The recipe rows drawn last frame: screen row → (step, is detail).
@@ -475,8 +528,6 @@ pub struct RecipeView {
     tree_for: Option<(Form, usize)>,
     /// The preview the last bake was asked for (the selection moves it).
     asked: Option<Preview>,
-    /// A drag cancelled with Esc: its remaining events are ignored.
-    drag_cancelled: bool,
     /// `Replace …?` questions out (TX-T9): the recipe and its file.
     replace_asked: crate::dialog::Questions<(Recipe, Option<String>)>,
     /// The trees of the other forms, as the user left them this session.
@@ -489,6 +540,9 @@ pub struct RecipeView {
     ops: OpRegistry,
     /// The registry generation the build and problems are of.
     ops_gen: u64,
+    /// The operations changed and no bake was asked for with them yet
+    /// (a tick notices the change but asks for none).
+    ops_changed: bool,
 }
 
 fn editor_options(mode: ViewMode, read_only: bool) -> EditorOptions {
@@ -505,7 +559,8 @@ fn editor_options(mode: ViewMode, read_only: bool) -> EditorOptions {
 impl Default for RecipeView {
     fn default() -> Self {
         let mut v = Self {
-            click_acted: false,
+            picked_at: None,
+            starred_at: None,
             click_row: None,
             recipe: Recipe::default(),
             clean: Recipe::default(),
@@ -522,11 +577,19 @@ impl Default for RecipeView {
                 .with_options(editor_options(ViewMode::Text, false)),
             output: Editor::new(HttpMessage::request(Vec::new()))
                 .with_options(editor_options(ViewMode::Text, true)),
+            bars: Bars::default(),
             out_view: OutView::Text,
             run: None,
+            run_ops: Vec::new(),
+            asked_ops: Vec::new(),
+            run_ops_gen: 0,
+            asked_ops_gen: 0,
+            run_input: 0,
+            asked_input: 0,
             run_preview: None,
             final_output: None,
             block_runs: Vec::new(),
+            block_runs_old: false,
             built: None,
             problems: Problems::default(),
             bakes: Bakes::default(),
@@ -539,7 +602,11 @@ impl Default for RecipeView {
             library: None,
             lib_wait: Vec::new(),
             saving: None,
-            drag: None,
+            drag: Reorder::default(),
+            page: false,
+            places: false,
+            favourites: crate::config::settings::TransmutationsConfig::default().favourites,
+            landed: None,
             top: 0,
             row_map: Vec::new(),
             recipe_area: None,
@@ -555,10 +622,10 @@ impl Default for RecipeView {
                 .map(|f| ((*f, RECIPE), render::tree(*f, RECIPE)))
                 .collect(),
             asked: None,
-            drag_cancelled: false,
             kept: None,
             ops: OpRegistry::default(),
             ops_gen: 0,
+            ops_changed: false,
         };
         v.sync_tree();
         v.panes.set_focus(RECIPE);
@@ -687,6 +754,10 @@ impl RecipeView {
         self.ops = ops;
         self.ops_gen = self.ops.generation();
         self.rebuild();
+        if self.run.is_some() && self.run_ops_gen != self.ops_gen {
+            self.ops_changed = true;
+            self.bakes.stale = true;
+        }
     }
 
     /// Builds again when a plugin's operations came or went since the
@@ -699,34 +770,61 @@ impl RecipeView {
         }
         self.ops_gen = now;
         self.rebuild();
+        self.ops_changed = true;
+        // The shown bake was made with the operations as they were.
+        self.bakes.stale |= self.run.is_some();
         true
     }
 
     /// [`sync_ops`](Self::sync_ops), then a bake (or `stale`) when the
-    /// build changed.
+    /// build changed, now or on a tick since the last bake asked for.
     fn follow_ops(&mut self, cx: &mut ToolCx) {
-        if self.sync_ops() {
+        self.sync_ops();
+        if std::mem::take(&mut self.ops_changed) {
             self.want_bake(false, cx);
         }
     }
 
     /// The rows of the recipe pane.
     pub fn rows(&self) -> Vec<Row> {
-        model::rows(&self.recipe, &self.ops, self.run.as_ref())
+        model::rows(&self.recipe, &self.ops, self.own_run())
+    }
+
+    /// The shown bake, while it is of the recipe and the operations as they
+    /// are now: its reports go by position, so after a step moved, came,
+    /// went or changed they would tell one step's result as another's, and
+    /// a reloaded plugin may make something else. Compares the steps: ask
+    /// once per frame, not once per row.
+    pub(super) fn own_run(&self) -> Option<&RunOutput> {
+        self.run.as_ref().filter(|_| {
+            matches!(self.built, Some(Ok(_)))
+                && self.run_ops_gen == self.ops_gen
+                && self.run_ops == self.recipe.operations
+        })
+    }
+
+    /// Why a step of a recipe that would run has no result to show yet.
+    /// `None` when there is nothing to wait for.
+    pub(super) fn waiting(&self) -> Option<&'static str> {
+        if !matches!(self.built, Some(Ok(_))) || self.input_bytes().is_empty() {
+            return None;
+        }
+        Some(if self.baking() {
+            "↻ baking"
+        } else {
+            "not baked yet"
+        })
     }
 
     /// Every row's state.
     pub fn states(&self) -> Vec<model::State> {
-        let stale = self.bakes.stale || self.bakes.cancelled;
-        let run = if matches!(self.built, Some(Ok(_))) {
-            self.run.as_ref()
-        } else {
-            None
-        };
+        // `own_run` answers for the steps and operations as they are: what
+        // is left to be old is the input.
+        let stale = self.run_input != self.input.revision();
         model::states(
             &self.recipe,
             &self.problems,
-            run,
+            self.own_run(),
             stale,
             self.shape.narrow(),
         )
@@ -738,7 +836,7 @@ impl RecipeView {
 
     /// The panes Tab visits in this form.
     fn tab_order(&self) -> &'static [usize] {
-        if self.shape.catalog_pane() {
+        if self.page {
             &[CATALOG, RECIPE, INPUT, OUTPUT]
         } else {
             &[RECIPE, INPUT, OUTPUT]
@@ -763,8 +861,91 @@ impl RecipeView {
                 Context::TransmuterSteps,
                 Context::TransmuterRecipe,
             ],
+            INPUT | OUTPUT if self.bar_typing(pane) => {
+                vec![Context::TextInput, Context::TransmuterRecipe]
+            }
             _ => vec![Context::Editor, Context::TransmuterRecipe],
         }
+    }
+
+    /// The find bar of `pane` and what it says; `None` while the pane has
+    /// nothing to search.
+    pub(super) fn bar(&self, pane: usize) -> Option<(&Find, FindMeta)> {
+        let bytes = if pane == INPUT {
+            self.input_bytes()
+        } else {
+            self.output_bytes()
+        };
+        (!bytes.is_empty()).then(|| {
+            let meta = FindMeta {
+                size: bytes.len(),
+                time: None,
+            };
+            (self.bars.get(pane == OUTPUT), meta)
+        })
+    }
+
+    /// A field of `pane`'s find bar has the keys.
+    pub(super) fn bar_typing(&self, pane: usize) -> bool {
+        self.bar(pane).is_some_and(|(f, _)| f.typing())
+    }
+
+    /// The find bars: a press names its side and takes the focus there, a
+    /// `find.*` command goes to the focused pane, and so does typing while
+    /// a field of its bar has the keys. A replace in Input is an edit like
+    /// a typed one (it bakes again).
+    fn find_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        let focused = match self.focus() {
+            INPUT => Some(false),
+            OUTPUT => Some(true),
+            _ => None,
+        };
+        let Some(out) = self.bars.side(action, focused) else {
+            return false;
+        };
+        let pane = if out { OUTPUT } else { INPUT };
+        if self.bar(pane).is_none() {
+            return false;
+        }
+        if matches!(action, Action::PaneFind { .. }) {
+            self.panes.set_focus(pane);
+        }
+        let ed = if out {
+            &mut self.output
+        } else {
+            &mut self.input
+        };
+        let before = ed.revision();
+        let took = self.bars.handle(out, action, ed, cx);
+        if !out && self.input.revision() != before {
+            self.want_bake(false, cx);
+        }
+        took
+    }
+
+    /// The one-line text field with the keys.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if self.dialog.is_some() {
+            return self.dialog.as_mut()?.text_field();
+        }
+        if self.suggest.is_some() {
+            let s = self.suggest.as_mut()?;
+            return (s.focus == SuggestFocus::Crib)
+                .then(|| TextField::new(&mut s.crib, help::FIND));
+        }
+        if self.picker || self.focus() == CATALOG {
+            return Some(TextField::new(&mut self.catalog.query, help::SEARCH));
+        }
+        if matches!(self.focus(), INPUT | OUTPUT) {
+            let pane = self.focus();
+            if !self.bar_typing(pane) {
+                return None;
+            }
+            return self.bars.text_field(pane == OUTPUT);
+        }
+        let f = self.form.as_mut().filter(|f| f.focused)?;
+        f.input.as_mut().map(TextField::from)
     }
 
     /// The status-bar title of the focused pane.
@@ -874,6 +1055,8 @@ impl RecipeView {
     /// Bakes now when auto-bake is on (or `force`), else marks the output
     /// stale.
     fn want_bake(&mut self, force: bool, cx: &mut ToolCx) {
+        // A forced bake is a preview or `bake`: nothing changed.
+        self.block_runs_old |= !force;
         if !self.auto_bake && !force {
             // Every edit is a new generation: a bake already out answers
             // for the recipe as it was and must not clear `stale`
@@ -908,6 +1091,10 @@ impl RecipeView {
     /// debounce.
     fn bake(&mut self, cx: &mut ToolCx) {
         self.asked = self.preview;
+        self.asked_ops.clone_from(&self.recipe.operations);
+        self.asked_ops_gen = self.ops_gen;
+        self.asked_input = self.input.revision();
+        self.ops_changed = false;
         self.bakes.cancelled = false;
         self.bakes.gen += 1;
         let built = match &self.built {
@@ -962,6 +1149,7 @@ impl RecipeView {
         }
         if preview.is_none_or(|p| p.branch.is_none()) {
             self.block_runs = out.steps.iter().map(|s| s.block_runs.clone()).collect();
+            self.block_runs_old = false;
         }
         self.output_set(bytes);
         // The byte at the error's offset is marked and scrolled to.
@@ -980,6 +1168,9 @@ impl RecipeView {
         self.output.set_marks(marks);
         // A failed step's stepper opens on its first failed branch.
         self.run = Some(out);
+        self.run_ops.clone_from(&self.asked_ops);
+        self.run_ops_gen = self.asked_ops_gen;
+        self.run_input = self.asked_input;
         self.run_preview = preview;
     }
 
@@ -1015,6 +1206,11 @@ impl RecipeView {
             limits: self.limits(),
         };
         let id = api.recipe_run(job);
+        // The build sent is the current one, also when the operations
+        // changed during the debounce.
+        self.asked_ops_gen = self.ops_gen;
+        self.asked_input = self.input.revision();
+        self.ops_changed = false;
         self.bakes.in_flight = Some((id, gen, now));
         self.bakes.running_for = Duration::ZERO;
         self.bakes.wanted = None;
@@ -1048,7 +1244,12 @@ impl RecipeView {
                 }
                 self.apply_run((**out).clone(), self.preview);
             }
-            Err(e) => cx.toast(format!("Bake failed · {e}"), ToastLevel::Error),
+            Err(e) => {
+                // Nothing answers for the recipe as it is: the old bytes
+                // must not look current, and `bake` tries again.
+                self.bakes.stale = true;
+                cx.toast(format!("Bake failed · {e}"), ToastLevel::Error);
+            }
         }
     }
 
@@ -1325,8 +1526,7 @@ impl RecipeView {
     /// first failed branch of its innermost block.
     fn first_failed(&self, i: usize) -> Option<u32> {
         let failed = self
-            .run
-            .as_ref()
+            .own_run()
             .and_then(|r| r.steps.get(i))
             .is_some_and(|s| s.failed > 0);
         if !failed {
@@ -2010,7 +2210,20 @@ impl RecipeView {
         let reg = &self.ops;
         if q.is_empty() {
             let all = reg.catalog();
-            let mut out = Vec::with_capacity(all.len() + 16);
+            let mut out = Vec::with_capacity(all.len() + 32);
+            let favs: Vec<&CatalogEntry> = self
+                .favourites
+                .iter()
+                .filter_map(|f| all.iter().find(|e| e.id == *f))
+                .collect();
+            if !favs.is_empty() {
+                out.push(CatLine::Favourites(favs.len()));
+                out.extend(favs.into_iter().map(|e| CatLine::Op {
+                    entry: e.clone(),
+                    matched: Vec::new(),
+                    alias: None,
+                }));
+            }
             for g in OpGroup::ALL {
                 let n = all.iter().filter(|e| e.group == g).count();
                 if n == 0 {
@@ -2059,14 +2272,116 @@ impl RecipeView {
             .into_iter()
             .filter_map(|l| match l {
                 CatLine::Op { entry, .. } => Some(entry),
-                CatLine::Heading(..) => None,
+                CatLine::Heading(..) | CatLine::Favourites(..) => None,
             })
             .collect()
+    }
+
+    /// How many of the first operations are the Favourites section's (none
+    /// while a search is typed: its list is ranked).
+    pub fn favourite_rows(&self) -> usize {
+        match self.catalog_lines().first() {
+            Some(CatLine::Favourites(n)) => *n,
+            _ => 0,
+        }
+    }
+
+    /// `op` is a favourite.
+    pub fn is_favourite(&self, op: &str) -> bool {
+        self.favourites.iter().any(|f| f == op)
+    }
+
+    /// Takes the favourites of the config (a start, a reload), keeping the
+    /// highlight on its operation.
+    pub fn set_favourites(&mut self, list: &[String]) {
+        let mut seen = std::collections::HashSet::new();
+        let list: Vec<String> = list
+            .iter()
+            .filter(|f| seen.insert(f.as_str()))
+            .cloned()
+            .collect();
+        if self.favourites != list {
+            self.with_highlight_kept(|v| v.favourites = list);
+        }
+    }
+
+    /// Marks or unmarks `op` and asks the app to save the list.
+    fn toggle_favourite(&mut self, op: &str, cx: &mut ToolCx) {
+        let title = self
+            .ops
+            .lookup(op)
+            .map_or_else(|| op.to_owned(), |d| d.meta().title.to_owned());
+        let mut list = self.favourites.clone();
+        let said = match list.iter().position(|f| f == op) {
+            Some(i) => {
+                list.remove(i);
+                "is no favourite now"
+            }
+            None => {
+                list.push(op.to_owned());
+                "is a favourite"
+            }
+        };
+        self.with_highlight_kept(|v| v.favourites.clone_from(&list));
+        cx.request(AppRequest::TransmuterFavourites {
+            list,
+            said: format!("{} {said}", crate::ui::ellipsize(&title, 24)),
+        });
+    }
+
+    /// Runs `change` on the catalog's rows with the highlight kept on the
+    /// operation it is on, in the section it is in (or the operation's
+    /// group when it left the Favourites).
+    fn with_highlight_kept(&mut self, change: impl FnOnce(&mut Self)) {
+        let held = self.catalog_selected().map(|e| e.id);
+        let favs_before = self.favourite_rows();
+        let lines_before = self.catalog_lines().len();
+        let in_favs = self.catalog.sel < favs_before;
+        change(self);
+        self.click_row = None;
+        let ops = self.catalog_ops();
+        let favs = self.favourite_rows();
+        let (from, upto) = if in_favs {
+            (0, favs)
+        } else {
+            (favs, ops.len())
+        };
+        let found = held.and_then(|id| {
+            ops.iter()
+                .enumerate()
+                .take(upto)
+                .skip(from)
+                .find(|(_, e)| e.id == id)
+                .map(|(i, _)| i)
+        });
+        // A favourite just unmarked leaves the highlight to its neighbour.
+        let last = if in_favs && favs > 0 { favs } else { ops.len() }.saturating_sub(1);
+        self.catalog.sel = found.unwrap_or(self.catalog.sel.min(last));
+        // Scrolled past the Favourites, the rows on screen stay put.
+        if self.catalog.top > favs_before {
+            let lines = self.catalog_lines().len();
+            self.catalog.top = (self.catalog.top + lines).saturating_sub(lines_before);
+        }
     }
 
     /// The highlighted operation.
     pub fn catalog_selected(&self) -> Option<CatalogEntry> {
         self.catalog_ops().into_iter().nth(self.catalog.sel)
+    }
+
+    /// The catalog row a click selected and a further click adds.
+    pub(super) fn clicked_row(&self) -> Option<usize> {
+        self.click_row.filter(|r| *r == self.catalog.sel)
+    }
+
+    /// The left bar showed the Operations page last frame.
+    pub fn page_on(&self) -> bool {
+        self.page
+    }
+
+    /// The Operations page is offered to the left bar.
+    pub fn page_offered(&self) -> bool {
+        !self.places
     }
 
     /// The highlighted index among the selectable operations.
@@ -2148,12 +2463,21 @@ impl RecipeView {
         if let Some(f) = self.form.as_mut() {
             f.focused = false;
         }
-        if self.shape.catalog_pane() {
+        self.show_operations();
+        self.catalog.query.select_all();
+    }
+
+    /// Gives the keys to Operations: the page on the left bar, or the
+    /// picker where the bar does not show it. After `← Places` the page
+    /// comes back; until a frame has drawn it the picker is what is open,
+    /// and [`Self::on_layout`] hands over.
+    fn show_operations(&mut self) {
+        if self.page && !self.places {
             self.panes.set_focus(CATALOG);
         } else {
             self.picker = true;
         }
-        self.catalog.query.select_all();
+        self.places = false;
     }
 
     fn catalog_key(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
@@ -2204,7 +2528,9 @@ impl RecipeView {
                 let before = self.catalog.query.text().to_owned();
                 match self.catalog.query.handle(action) {
                     InputOutcome::Edited => {
-                        if self.catalog.query.text() != before {
+                        // The empty paste: the larger editor put its text in.
+                        let put = matches!(action, Action::Paste(t) if t.is_empty());
+                        if put || self.catalog.query.text() != before {
                             self.catalog.sel = 0;
                             self.catalog.top = 0;
                             self.catalog.help = false;
@@ -2706,6 +3032,8 @@ impl RecipeView {
         if let Some(f) = self.form.as_mut() {
             f.focused = false;
         }
+        self.places = false;
+        self.drag.pressed();
     }
 
     /// Reads the library when the view is first shown.
@@ -2721,6 +3049,9 @@ impl RecipeView {
     /// Handles `action` while the recipe view is shown. True if it was taken.
     pub fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
         self.follow_ops(cx);
+        if !matches!(action, Action::PointerMoved(_)) {
+            self.landed = None;
+        }
         let taken = self.handle_inner(action, cx);
         // The preview follows the selection: a step newly previewed is
         // baked, so the bytes always belong to the step the rule names
@@ -2739,8 +3070,22 @@ impl RecipeView {
             return self.suggest_action(action, cx);
         }
         if let Action::Transmuter(TransmuterCmd::Recipe(c)) = action {
+            // The button went up on the control the press began on: the
+            // drag ends as its drop line said, the control does not fire.
+            if matches!(c, RecipeCmd::Click(_)) {
+                if let Some(drop) = self.drag.settle(self.recipe.operations.len()) {
+                    self.dropped(drop, cx);
+                    return true;
+                }
+            }
             self.command(*c, cx);
             return true;
+        }
+        if matches!(
+            action,
+            Action::Click(_) | Action::DoubleClick(_) | Action::TripleClick(_)
+        ) {
+            self.drag.pressed();
         }
         match action {
             Action::Drag { from, to } => return self.drag(from, to, false, cx),
@@ -2752,9 +3097,7 @@ impl RecipeView {
             }
             _ => {}
         }
-        if self.drag.is_some() && *action == Action::Cancel {
-            self.drag = None;
-            self.drag_cancelled = true;
+        if *action == Action::Cancel && self.drag.cancel() {
             return true;
         }
         if self.picker {
@@ -2762,6 +3105,9 @@ impl RecipeView {
                 return true;
             }
             return self.catalog_key(action, cx);
+        }
+        if self.find_action(action, cx) {
+            return true;
         }
         match action {
             Action::FocusNext | Action::FocusPrev => {
@@ -2951,7 +3297,37 @@ impl RecipeView {
     /// The runs of the innermost block around step `i` in the last bake
     /// that ran every branch (none outside a block).
     fn runs_around(&self, i: usize) -> &[hexe_core::recipe::BlockRun] {
-        let rows = self.rows();
+        self.runs_in(&self.rows(), i)
+    }
+
+    /// The branch `value` (of step `i`) was made in, as the stepper counts
+    /// them, and how many there are; `None` outside a block and in one of a
+    /// single branch, and while the counts are from before a change.
+    pub(super) fn value_branch(
+        &self,
+        rows: &[Row],
+        i: usize,
+        value: &hexe_core::recipe::StepValue,
+    ) -> Option<(u32, u32)> {
+        if self.block_runs_old {
+            return None;
+        }
+        let (last, outer) = value.branch.split_last()?;
+        let runs = self.runs_in(rows, i);
+        let mut before = 0u32;
+        let mut at = None;
+        for run in runs {
+            if run.path == outer && *last < run.branches {
+                at = Some(before.saturating_add(*last));
+                break;
+            }
+            before = before.saturating_add(run.branches);
+        }
+        let total = runs.iter().fold(0u32, |n, r| n.saturating_add(r.branches));
+        at.filter(|_| total > 1).map(|b| (b, total))
+    }
+
+    fn runs_in(&self, rows: &[Row], i: usize) -> &[hexe_core::recipe::BlockRun] {
         let Some(depth) = rows.get(i).map(|r| r.depth) else {
             return &[];
         };
@@ -2980,6 +3356,12 @@ impl RecipeView {
         self.runs_around(i)
             .iter()
             .fold(0u32, |n, r| n.saturating_add(r.branches))
+    }
+
+    /// False while the branches were counted before the recipe or input
+    /// changed (one branch is previewed, so no bake has run them all).
+    pub(super) fn branches_counted(&self) -> bool {
+        !self.block_runs_old
     }
 
     /// The core's focus path (one branch per block around step `i`,
@@ -3031,12 +3413,8 @@ impl RecipeView {
                         self.catalog.sel = all.iter().position(|e| e.id == id).unwrap_or(i);
                         self.catalog.reveal = true;
                     }
+                    self.show_operations();
                     self.catalog.help = true;
-                    if self.shape.catalog_pane() {
-                        self.panes.set_focus(CATALOG);
-                    } else {
-                        self.picker = true;
-                    }
                 } else {
                     cx.toast("Select a step or an operation", ToastLevel::Info);
                 }
@@ -3148,7 +3526,10 @@ impl RecipeView {
             C::Bake => self.want_bake(true, cx),
             C::AutoBake => {
                 self.auto_bake = !self.auto_bake;
-                if self.auto_bake && self.bakes.stale {
+                // Whatever left the shown bake behind: an edit while it was
+                // off, or a bake the user cancelled.
+                let b = &self.bakes;
+                if self.auto_bake && !self.baking() && (b.stale || b.cancelled) {
                     self.bake(cx);
                 }
                 cx.toast(
@@ -3227,6 +3608,27 @@ impl RecipeView {
             }
             // Handled by the tool (it holds the panels chain).
             C::Suggest => self.open_suggest(cx),
+            C::Favourite => {
+                let op = if self.picker || self.focus() == CATALOG {
+                    self.catalog_selected().map(|e| e.id)
+                } else {
+                    self.selected_op().map(|o| o.op.clone())
+                };
+                match op {
+                    Some(op) if self.ops.lookup(&op).is_some() => self.toggle_favourite(&op, cx),
+                    _ => cx.toast("Select a step or an operation", ToastLevel::Info),
+                }
+            }
+            C::Places => {
+                if !self.page {
+                    cx.toast("Operations is not on the left bar", ToastLevel::Info);
+                    return;
+                }
+                self.places = true;
+                if self.focus() == CATALOG {
+                    self.panes.set_focus(RECIPE);
+                }
+            }
             C::FromPanels | C::OnSelection => {}
             C::OutputView => {
                 let hex = self.out_view == OutView::Text;
@@ -3296,6 +3698,21 @@ impl RecipeView {
                             self.select(i);
                             self.command(RecipeCmd::EditArg, cx);
                         }
+                    }
+                    StepPart::Value => {
+                        let shown = self.preview.is_some_and(|p| p.step == i);
+                        self.select(i);
+                        // Inside a block: the branch the row shows.
+                        let own = self
+                            .own_run()
+                            .and_then(|r| r.steps.get(i)?.value.as_ref())
+                            .and_then(|s| self.value_branch(&self.rows(), i, s))
+                            .map(|(b, _)| b);
+                        self.preview = (!shown).then(|| Preview {
+                            step: i,
+                            branch: own.or_else(|| self.first_failed(i)),
+                        });
+                        self.want_bake(true, cx);
                     }
                     StepPart::Problem => {
                         self.select(i);
@@ -3397,13 +3814,53 @@ impl RecipeView {
                 self.focus_pane(usize::from(p));
                 self.sync_tree();
             }
+            Click::Pick(op) => {
+                let now = cx.now();
+                let again = self
+                    .picked_at
+                    .is_some_and(|t| now.saturating_duration_since(t) < ADD_AGAIN);
+                self.picked_at = Some(now);
+                if again {
+                    return;
+                }
+                if !self.picker {
+                    self.panes.set_focus(CATALOG);
+                }
+                // The row pressed is the highlighted one; a list that
+                // changed under the press adds what was pressed.
+                if self.catalog_selected().is_some_and(|e| e.id == op) {
+                    self.catalog_add(cx);
+                } else {
+                    let at = self.insert_at();
+                    self.add(op, at, cx);
+                }
+            }
+            Click::Fav(op) => {
+                let now = cx.now();
+                let again = self
+                    .starred_at
+                    .is_some_and(|t| now.saturating_duration_since(t) < ADD_AGAIN);
+                self.starred_at = Some(now);
+                if !again {
+                    self.toggle_favourite(op, cx);
+                }
+            }
+            Click::Move { step, up } => {
+                let i = usize::from(step);
+                let to = if up { i.checked_sub(1) } else { Some(i + 1) };
+                if let Some(to) = to {
+                    self.move_step(i, to, cx);
+                }
+            }
         }
     }
 
     // ---- mouse ----------------------------------------------------------------
 
     /// A click on a row target (`HitTarget::Row`): catalog rows select (a
-    /// double click adds), recipe rows select (a double click expands).
+    /// double click adds, and so does a click on the row the last click
+    /// selected: that one is a [`Click::Pick`]), recipe rows select (a
+    /// double click expands).
     fn click(&mut self, at: &MouseAt, double: bool, cx: &mut ToolCx) -> bool {
         let Some(HitTarget::Row { pane, row, .. }) = at.target else {
             // An editor click: focus moved by the app; the editor acts.
@@ -3421,19 +3878,15 @@ impl RecipeView {
         let row = usize::try_from(row).unwrap_or(usize::MAX);
         match pane {
             CATALOG => {
-                // UX-02-01: a click on the operation already selected adds
-                // it, as Enter does; a double click on any row adds once.
-                let again = self.click_row == Some(row) && self.catalog.sel == row;
                 self.click_row = Some(row);
                 if !self.picker {
                     self.panes.set_focus(CATALOG);
                 }
                 self.catalog.sel = row;
                 self.catalog.help = false;
-                let act = if double { !self.click_acted } else { again };
-                self.click_acted = !double && again;
-                if act {
+                if double {
                     self.catalog_add(cx);
+                    self.picked_at = Some(cx.now());
                 }
                 true
             }
@@ -3477,35 +3930,94 @@ impl RecipeView {
             .map(|(p, _)| p)
     }
 
-    /// The step a screen row of the recipe list shows, and whether the
-    /// pointer is in the upper half of it (for a drop line).
-    fn step_at_row(&self, row: u16) -> Option<usize> {
-        self.row_map
-            .iter()
-            .find(|(r, _)| *r == row)
-            .map(|(_, s)| *s)
-    }
-
-    /// A drag (§7.3): from a grip moves the step, from a catalog row adds
-    /// the operation at the drop line; editor drags select text.
-    fn drag(&mut self, from: &MouseAt, to: &MouseAt, end: bool, cx: &mut ToolCx) -> bool {
-        let dragged = match &from.target {
-            Some(HitTarget::Button(a)) => match **a {
-                Action::Transmuter(TransmuterCmd::Recipe(RecipeCmd::Click(Click::Step {
-                    step,
-                    part: StepPart::Grip,
-                }))) => Some(Dragged::Step(usize::from(step))),
+    /// What a drag that began at `from` carries: the step whose row was
+    /// pressed (the whole row is the grip, but not its `✕`: sliding off
+    /// that cancels it), or an operation of the catalog.
+    fn carried(&self, from: &MouseAt) -> Option<Carried<&'static str>> {
+        match from.target.as_ref()? {
+            HitTarget::Button(a) | HitTarget::ReleaseButton(a) => match **a {
+                Action::Transmuter(TransmuterCmd::Recipe(RecipeCmd::Click(c))) => match c {
+                    Click::Step {
+                        part: StepPart::Delete,
+                        ..
+                    } => None,
+                    Click::Step { step, .. } => Some(Carried::Item(usize::from(step))),
+                    Click::Pick(op) => Some(Carried::New(op)),
+                    _ => None,
+                },
                 _ => None,
             },
-            Some(HitTarget::Row {
+            HitTarget::Row {
+                pane: RECIPE, row, ..
+            } => usize::try_from(*row).ok().map(Carried::Item),
+            HitTarget::Row {
                 pane: CATALOG, row, ..
-            }) => self
+            } => self
                 .catalog_ops()
                 .get(usize::try_from(*row).unwrap_or(usize::MAX))
                 .and_then(|e| cmd::add_for(e))
-                .map(Dragged::Op),
+                .map(Carried::New),
             _ => None,
+        }
+    }
+
+    /// Does what letting go did (the reorder role's outcome).
+    fn dropped(&mut self, drop: Drop<&'static str>, cx: &mut ToolCx) {
+        match drop {
+            Drop::Move { from, to } => {
+                self.move_step(from, to, cx);
+                self.landed = Some(to);
+            }
+            Drop::Insert { what, at } => {
+                if self.add(what, at, cx) {
+                    self.panes.set_focus(RECIPE);
+                    self.picker = false;
+                    self.landed = Some(at);
+                }
+            }
+            Drop::Out(i) => self.delete(i, cx),
+            Drop::Nothing => {}
+        }
+    }
+
+    /// The step a drop just put down (eye candy lights its row).
+    pub fn landed(&self) -> Option<usize> {
+        self.landed
+    }
+
+    /// The drag under way, for the renderer.
+    pub(super) fn in_hand(&self) -> Option<&Held<&'static str>> {
+        self.drag.held()
+    }
+
+    /// Step `i` is in the air: `Some(over the recipe)`.
+    pub(super) fn lifted(&self, i: usize) -> Option<bool> {
+        self.drag.lifted(i)
+    }
+
+    /// The title of what is dragged, for the drop line and the chip.
+    pub(super) fn held_title(&self) -> String {
+        let title = match self.drag.held().map(|h| h.what) {
+            Some(Carried::Item(i)) => self.rows().get(i).map(|r| r.title.clone()),
+            Some(Carried::New(op)) => self.ops.lookup(op).map(|d| d.meta().title.to_owned()),
+            None => None,
         };
+        // A comment's title is the user's or a file's text.
+        crate::ui::ellipsize(
+            &crate::ui::escape::escaped_text(&title.unwrap_or_default()),
+            32,
+        )
+    }
+
+    /// A drag (§7.3): a step's row moves the step, or takes it out when it
+    /// is let go outside the recipe; an operation is added at the drop
+    /// line; an editor drag selects text.
+    fn drag(&mut self, from: &MouseAt, to: &MouseAt, end: bool, cx: &mut ToolCx) -> bool {
+        // The picker lies over the recipe: there is nowhere to drop.
+        if self.picker {
+            return true;
+        }
+        let dragged = self.carried(from);
         let Some(dragged) = dragged else {
             // An editor drag selects text.
             if let Some(p) = self.editor_at(from) {
@@ -3524,58 +4036,48 @@ impl RecipeView {
             }
             return false;
         };
-        // Esc cancelled this drag: the rest of it does nothing (QA-TX8-T5).
-        if self.drag_cancelled {
-            if end {
-                self.drag_cancelled = false;
-            }
+        let at = (to.column, to.row);
+        // Esc cancelled this drag: the rest of it does nothing (QA-TX8-T5);
+        // the role keeps that.
+        let list = Rows {
+            area: self.recipe_area,
+            rows: &self.row_map,
+            items: self.recipe.operations.len(),
+        };
+        if end {
+            let drop = self.drag.release(at, &list);
+            self.dropped(drop, cx);
             return true;
         }
-        let drop = self.drop_index(to);
-        if !end {
-            self.drag = Some((dragged, drop));
-            // Autoscroll at the list's edges.
-            if let Some(area) = self.recipe_area {
-                if to.row <= area.y && self.top > 0 {
-                    self.top -= 1;
-                } else if to.row + 1 >= area.bottom() {
-                    self.top += 1;
+        if self.drag.over(dragged, at, &list) {
+            if let Carried::Item(i) = dragged {
+                self.panes.set_focus(RECIPE);
+                self.select(i);
+                if let Some(f) = self.form.as_mut() {
+                    f.focused = false;
                 }
             }
-            return true;
         }
-        self.drag = None;
-        let Some(gap) = drop else { return true };
-        match dragged {
-            Dragged::Step(from) => {
-                // `gap` is a gap index (0 = before the first step).
-                let to = if gap > from { gap - 1 } else { gap };
-                self.move_step(from, to, cx);
-            }
-            Dragged::Op(op) => {
-                self.add(op, gap, cx);
+        // Autoscroll at the list's edges.
+        if let Some(area) = self.recipe_area.filter(|_| self.drag.gap().is_some()) {
+            if to.row <= area.y && self.top > 0 {
+                self.top -= 1;
+            } else if to.row + 1 >= area.bottom() {
+                self.top += 1;
             }
         }
         true
     }
 
-    /// The landing gap under the pointer (0 = before the first step), if it
-    /// is over the recipe list.
-    fn drop_index(&self, to: &MouseAt) -> Option<usize> {
-        let area = self.recipe_area?;
-        if !area.contains(Position::new(to.column, to.row)) {
-            return None;
-        }
-        let n = self.recipe.operations.len();
-        match self.step_at_row(to.row) {
-            Some(s) => Some(s),
-            None => Some(n),
-        }
-    }
-
     /// The drop line being dragged: the gap index.
     pub fn drop_line(&self) -> Option<usize> {
-        self.drag.and_then(|(_, d)| d)
+        self.drag.gap()
+    }
+
+    /// Steps as [`Rows`]' screen rows: tests aim their pointer with it.
+    #[cfg(test)]
+    pub fn step_rows(&self) -> &[(u16, usize)] {
+        &self.row_map
     }
 
     // ---- dialogs ----------------------------------------------------------------
@@ -3667,11 +4169,16 @@ impl RecipeView {
             MenuTarget::Pointer(p) => match &p.target {
                 Some(HitTarget::Row { pane, row, .. }) => (*pane, usize::try_from(*row).ok()),
                 Some(HitTarget::Pane { pane, .. }) => (*pane, None),
-                Some(HitTarget::Button(a)) => match **a {
-                    Action::Transmuter(TransmuterCmd::Recipe(RecipeCmd::Click(Click::Step {
-                        step,
-                        ..
-                    }))) => (RECIPE, Some(usize::from(step))),
+                Some(HitTarget::Button(a) | HitTarget::ReleaseButton(a)) => match **a {
+                    Action::Transmuter(TransmuterCmd::Recipe(c)) => match c {
+                        RecipeCmd::Click(Click::Step { step, .. }) => {
+                            (RECIPE, Some(usize::from(step)))
+                        }
+                        RecipeCmd::Click(Click::Pick(_) | Click::Fav(_)) => (CATALOG, None),
+                        // The empty recipe, and `+ add step…`.
+                        RecipeCmd::AddOp => (RECIPE, None),
+                        _ => return None,
+                    },
                     _ => return None,
                 },
                 _ => return None,
@@ -3737,6 +4244,13 @@ impl RecipeView {
                     .into(),
                 Entry::Separator,
                 item(RecipeCmd::OpHelp).label("Describe operation").into(),
+                item(RecipeCmd::Favourite)
+                    .label(if self.is_favourite(&op.op) {
+                        "Remove from favourites"
+                    } else {
+                        "Add to favourites"
+                    })
+                    .into(),
             ]);
         } else {
             entries.extend([
@@ -3785,6 +4299,15 @@ impl RecipeView {
             entries.push(
                 Item::new(rc(RecipeCmd::Click(Click::AddAt { op, after: None })))
                     .label("Add at the end")
+                    .into(),
+            );
+            entries.push(
+                Item::new(rc(RecipeCmd::Favourite))
+                    .label(if self.is_favourite(op) {
+                        "Remove from favourites"
+                    } else {
+                        "Add to favourites"
+                    })
                     .into(),
             );
             entries.push(Entry::Separator);
@@ -3877,8 +4400,18 @@ impl RecipeView {
 
     /// Takes the geometry the last frame noted.
     pub fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
-        let before = (self.shape, self.top);
+        let before = (self.shape, self.top, self.page, self.picker);
         self.row_map.clear();
+        self.drag.drew_line(None);
+        self.page = hits.notes_for(index).any(|(slot, _)| slot == SLOT_PAGE);
+        if self.page {
+            // The page has what the picker had: its keys go there.
+            if std::mem::take(&mut self.picker) {
+                self.panes.set_focus(CATALOG);
+            }
+        } else if self.focus() == CATALOG {
+            self.panes.set_focus(RECIPE);
+        }
         self.recipe_area = None;
         self.catalog_area = None;
         self.views = [None, None];
@@ -3886,16 +4419,7 @@ impl RecipeView {
             match (slot, note) {
                 (SLOT_AREA, LayoutNote::Area(r)) => {
                     self.width = r.width;
-                    let shape = Form::of(r.width);
-                    if shape != self.shape {
-                        self.shape = shape;
-                        if !shape.catalog_pane() && self.focus() == CATALOG {
-                            self.panes.set_focus(RECIPE);
-                        }
-                        if shape.catalog_pane() {
-                            self.picker = false;
-                        }
-                    }
+                    self.shape = Form::of(r.width, self.page);
                 }
                 (SLOT_RECIPE_AREA, LayoutNote::Area(r)) => self.recipe_area = Some(r),
                 (SLOT_CATALOG_AREA, LayoutNote::Area(r)) => self.catalog_area = Some(r),
@@ -3918,6 +4442,9 @@ impl RecipeView {
                 if dy >= area.height {
                     break;
                 }
+                if line.kind == render::LineKind::Drop {
+                    self.drag.drew_line(Some(area.y + dy));
+                }
                 if let Some(step) = line.owner {
                     self.row_map.push((area.y + dy, step));
                 }
@@ -3927,7 +4454,10 @@ impl RecipeView {
         self.keep_in_view();
         let cat_before = self.catalog.top;
         self.keep_catalog_in_view();
-        (self.shape, self.top) != before || cat_before != self.catalog.top
+        let found = self.bars.sync(&mut self.input, Some(&mut self.output));
+        found
+            || (self.shape, self.top, self.page, self.picker) != before
+            || cat_before != self.catalog.top
     }
 
     /// The layout tree of `form` (shown or kept), as saved in
@@ -4085,13 +4615,22 @@ impl RecipeView {
             }
             // A step row's parts are buttons: the step under the pointer is
             // the menu's subject, so it is selected first (QA-TX17-T1).
-            Some(HitTarget::Button(a)) => {
-                if let Action::Transmuter(TransmuterCmd::Recipe(RecipeCmd::Click(Click::Step {
-                    step,
-                    ..
-                }))) = **a
-                {
-                    self.select(usize::from(step));
+            Some(HitTarget::Button(a) | HitTarget::ReleaseButton(a)) => {
+                if let Action::Transmuter(TransmuterCmd::Recipe(RecipeCmd::Click(c))) = **a {
+                    match c {
+                        Click::Step { step, .. } => self.select(usize::from(step)),
+                        // The star of another row: its operation is the
+                        // menu's subject.
+                        Click::Fav(op) => {
+                            let ops = self.catalog_ops();
+                            if self.catalog_selected().is_none_or(|e| e.id != op) {
+                                if let Some(i) = ops.iter().position(|e| e.id == op) {
+                                    self.catalog.sel = i;
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
                 }
             }
             Some(HitTarget::Row {
@@ -4118,6 +4657,14 @@ impl RecipeView {
         // operations came or went (TX-T10).
         self.follow_ops(cx);
         match notice {
+            EngineNotice::Find { .. } => {
+                let before = self.input.revision();
+                self.bars
+                    .on_engine(notice, &mut self.input, Some(&mut self.output));
+                if self.input.revision() != before {
+                    self.want_bake(false, cx);
+                }
+            }
             EngineNotice::RecipeBaked { request, result } => {
                 let now = cx.now();
                 self.on_baked(*request, result, now, cx);

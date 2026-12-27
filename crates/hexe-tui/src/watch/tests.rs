@@ -495,3 +495,283 @@ fn a_key_under_an_overlay_names_no_node() {
         "{esc:?}"
     );
 }
+
+/// Full control (`--fully-controlled`): a request runs on the UI thread as
+/// the event loop runs it, each answered by what it did.
+mod control {
+    use super::*;
+    use crate::hit::{self, ClickTracker, HitMap};
+    use crate::watch::control::{Answer, Input};
+
+    fn run(app: &mut App, input: &Input) -> Answer {
+        app.settle();
+        let mut hits: HitMap = app.hits().clone();
+        let config = hit::click_config(&app.state.mouse);
+        let mut clicks = ClickTracker::new(hit::SystemClock, config);
+        let shown = hits.clone();
+        let answer = app
+            .state
+            .control_run(input, &mut hits, &mut clicks, &mut |_| Ok(shown.clone()))
+            .expect("drawn");
+        app.settle();
+        answer
+    }
+
+    fn keys(s: &str) -> Input {
+        Input::Key { keys: s.into() }
+    }
+
+    /// The id of the first shown node that offers `action`.
+    fn offering(app: &App, action: &str) -> String {
+        let view = app.state.window_view().expect("view");
+        let id = view
+            .tree()
+            .preorder()
+            .find(|n| crate::a11y::allow::resolve_any(&view, n.id, action).is_ok())
+            .map(|n| n.id.to_string());
+        id.unwrap_or_else(|| panic!("no node offers {action}"))
+    }
+
+    #[test]
+    fn an_action_the_agent_allowlist_refuses_runs_here_and_is_marked() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let mut app = watched(tmp.path());
+        app.act(Action::SwitchToRecast).settle();
+        let node = offering(&app, "recast.tab_new");
+        let args = hexe_core::apprentice::ui_tools::UiActArgs {
+            node: node.clone(),
+            action: "recast.tab_new".into(),
+        };
+        assert!(
+            app.state.ui_act(&args).is_err(),
+            "the MCP port still refuses"
+        );
+        let applied = app.state.applied.len();
+        let act = Input::Act {
+            node,
+            action: "recast.tab_new".into(),
+        };
+        assert_eq!(run(&mut app, &act), Ok(None));
+        assert!(app.state.applied.len() > applied, "it ran");
+        assert!(events(&app).iter().any(|e| matches!(
+            e.kind,
+            Kind::Action {
+                id: "recast.tab_new",
+                agent: true,
+                ..
+            }
+        )));
+        assert!(!app.state.watch.agent, "the person's next key is theirs");
+        // A stale or made-up node, and an action the node does not offer.
+        for (node, action) in [("1", "recast.tab_new"), ("zz", "x"), ("0", "")] {
+            let bad = Input::Act {
+                node: node.into(),
+                action: action.into(),
+            };
+            assert!(run(&mut app, &bad).is_err(), "{node} {action}");
+        }
+    }
+
+    #[test]
+    fn a_dialog_is_read_and_answered() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let mut app = watched(tmp.path());
+        let node = offering(&app, "app.palette");
+        app.act(Action::CommandPalette).settle();
+        assert!(app.state.overlay.is_some(), "the palette is open");
+        // What is behind it cannot be acted on; it says what to do.
+        let act = Input::Act {
+            node,
+            action: "app.palette".into(),
+        };
+        assert!(run(&mut app, &act).is_err_and(|e| e.contains("screen")));
+        let typed = Input::Type {
+            text: "zqxj".into(),
+        };
+        assert_eq!(run(&mut app, &typed), Ok(None));
+        let screen = run(&mut app, &Input::Screen {});
+        assert!(
+            matches!(&screen, Ok(Some(s)) if s.contains("zqxj")),
+            "{screen:?}"
+        );
+        assert_eq!(run(&mut app, &keys("esc")), Ok(None));
+        assert!(app.state.overlay.is_none(), "esc closed it");
+    }
+
+    #[test]
+    fn a_click_lands_on_its_cell_and_bad_input_is_refused() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let mut app = watched(tmp.path());
+        let applied = app.state.applied.len();
+        assert!(run(&mut app, &keys("ctrl+nope")).is_err());
+        assert!(run(&mut app, &keys(" ")).is_err());
+        let off = Input::Click {
+            x: 120,
+            y: 0,
+            right: false,
+        };
+        assert!(run(&mut app, &off).is_err(), "past the last column");
+        assert_eq!(app.state.applied.len(), applied, "nothing ran");
+        let (x, y) = app
+            .hits()
+            .regions()
+            .iter()
+            .find_map(|(r, t)| match t {
+                crate::hit::HitTarget::Button(_) => Some((r.x, r.y)),
+                _ => None,
+            })
+            .expect("a button on screen");
+        let click = Input::Click { x, y, right: false };
+        assert_eq!(run(&mut app, &click), Ok(None));
+        assert!(app.state.applied.len() > applied, "the button ran");
+    }
+
+    /// The last row of the whole screen, `w` cells wide.
+    fn last_row(app: &App, w: u16) -> String {
+        use ratatui::{backend::TestBackend, Terminal};
+        let mut term = Terminal::new(TestBackend::new(w, 24)).expect("terminal");
+        term.draw(|f| drop(crate::ui::render(&app.state, f)))
+            .expect("draw");
+        let buf = term.backend().buffer();
+        (0..w).map(|x| buf[(x, 23)].symbol()).collect()
+    }
+
+    /// AGENT-1: whatever takes the last row over, it says that an agent has
+    /// control, at every width; without the flag it never does.
+    #[test]
+    fn the_last_row_says_agent_control_in_every_state() {
+        use crate::app::Overlay;
+        use crate::dialog::Dialog;
+        use crate::shell::quick_menu::ShellMode;
+        use crate::toast::ToastLevel;
+        use crate::tutorial::{Card, CardKind, TutorialCmd};
+
+        fn dialog() -> Dialog {
+            Dialog::confirm(
+                ToolId::Target,
+                "Already imported",
+                vec!["Import again".to_owned()],
+                "Enter imports again".to_owned(),
+                "Import again",
+                false,
+            )
+        }
+        type Setup = fn(&mut App);
+        let states: [(&str, Setup); 12] = [
+            ("plain", |_| {}),
+            ("long toast", |app| {
+                let text = "The proxy could not listen on that address, ".repeat(6);
+                app.state.toast(text, ToastLevel::Error);
+            }),
+            ("insertion mode", |app| {
+                let msg = hexe_core::http::HttpMessage::request(
+                    b"GET /a?x=1&y=2 HTTP/1.1\r\nHost: t.test\r\n\r\n".to_vec(),
+                );
+                app.state.insertion =
+                    crate::tools::insertion::InsertionView::discover(app.state.active, 0, &msg);
+                assert!(app.state.insertion.is_some());
+            }),
+            ("Mark rows", |app| {
+                app.state.mode = Some(ShellMode::MarkRows);
+            }),
+            ("Resize panes", |app| {
+                app.state.mode = Some(ShellMode::Resize {
+                    boundary: 0,
+                    changed: false,
+                    at_limit: true,
+                });
+            }),
+            ("dialog", |app| {
+                app.state.overlay = Some(Overlay::Dialog(dialog()));
+            }),
+            ("dialog with a status", |app| {
+                let status = "R import again · Esc close · ".repeat(8);
+                app.state.overlay = Some(Overlay::Dialog(dialog().with_status(status)));
+            }),
+            ("held requests", |app| {
+                app.state.proxy.intercept = true;
+                app.state.proxy.pending = 12_345;
+            }),
+            ("palette", |app| {
+                app.act(Action::CommandPalette);
+            }),
+            ("tutorial step", |app| {
+                app.state.start_example(None, false);
+                app.act(Action::Tutorial(TutorialCmd::Start));
+                assert!(app.state.tutorial.running());
+            }),
+            ("tutorial question", |app| {
+                let kind = CardKind::Question;
+                app.state.overlay = Some(Overlay::Tutorial(Card { kind, row: 0 }));
+            }),
+            ("tutorial last card", |app| {
+                let kind = CardKind::Last;
+                app.state.overlay = Some(Overlay::Tutorial(Card { kind, row: 0 }));
+            }),
+        ];
+        for (name, setup) in states {
+            let tmp = tempfile::tempdir().expect("tmp");
+            let mut app = watched(tmp.path());
+            setup(&mut app);
+            for w in [60, 80, 100, 120, 160] {
+                let row = last_row(&app, w);
+                assert!(!row.contains("ontrol"), "{name} at {w}, no flag: {row:?}");
+            }
+            let _requests = app.state.watch.allow_control();
+            app.state.watch_configure(true);
+            assert!(app.state.watch.active() && app.state.watch.controlled());
+            for w in [60, 80, 100, 120, 160] {
+                let row = last_row(&app, w);
+                let want = if w >= 100 {
+                    " Agent control on "
+                } else {
+                    " Controlled "
+                };
+                assert!(row.ends_with(want), "{name} at {w}: {row:?}");
+            }
+            // Too small for the layout: the notice, and still the word.
+            assert!(last_row(&app, 40).ends_with(" Controlled "), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_socket_takes_requests_only_with_the_flag() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let mut app = watched(tmp.path());
+        let path = app.state.watch.socket().expect("socket").to_path_buf();
+        for r in [
+            r#"{"req":"key","keys":"esc"}"#,
+            r#"{"req":"screen"}"#,
+            r#"{"req":"type","text":"x"}"#,
+            r#"{"req":"click","x":0,"y":0}"#,
+        ] {
+            let why = ask(&path, r)[0]["error"].to_string();
+            assert!(why.contains("--fully-controlled"), "{r}: {why}");
+        }
+        assert_eq!(ask(&path, r#"{"req":"nodes"}"#)[0]["ok"], true);
+
+        let mut requests = app.state.watch.allow_control();
+        app.state.watch_configure(true);
+        app.state.dirty = true;
+        app.settle();
+        // The setting (a config reload) cannot take the flag's socket away.
+        app.state.watch_configure(false);
+        assert!(app.state.watch.active() && app.state.watch.controlled());
+        let path = app.state.watch.socket().expect("socket").to_path_buf();
+        assert_eq!(ask(&path, r#"{"req":"key","chord":"esc"}"#)[0]["ok"], false);
+        let client = std::thread::spawn({
+            let path = path.clone();
+            move || ask(&path, r#"{"req":"key","keys":"ctrl+s"}"#)
+        });
+        let request = requests.blocking_recv().expect("queued");
+        assert_eq!(request.input, keys("ctrl+s"));
+        request.reply.send(Ok(None)).expect("the client waits");
+        let answer = client.join().expect("client");
+        assert_eq!(answer[0]["ok"], true, "{}", answer[0]);
+        assert!(answer[0]["path"].is_array(), "the focus path after it");
+        // The loop ended with the request in hand.
+        let client = std::thread::spawn(move || ask(&path, r#"{"req":"screen"}"#));
+        drop(requests.blocking_recv());
+        assert_eq!(client.join().expect("client")[0]["error"], "HEXE closed");
+    }
+}

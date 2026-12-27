@@ -35,6 +35,24 @@ pub struct SaveSource {
     /// The request's URL or path (target-controlled: only a sanitised last
     /// segment of it is ever used).
     pub url: Option<String>,
+    /// The request goes to an https target; its bytes do not say so.
+    pub https: bool,
+}
+
+/// What a request file sent to an https target needs, in the prompt.
+pub const HTTPS_NOTE: &str = "https · sqlmap needs --force-ssl";
+/// The same after the saved toast.
+const HTTPS_TOAST: &str = " · https: sqlmap --force-ssl";
+/// The prompt's note when the saved length is not the body's (a request
+/// whose length HEXE leaves as written).
+pub const LENGTH_NOTE: &str = "Content-Length does not match the body";
+
+/// True when `msg` names another length than its body has. HTTP/2 and
+/// HTTP/3 frame the body themselves.
+fn length_off(msg: &HttpMessage) -> bool {
+    use hexe_core::http::HttpVersion;
+    !matches!(msg.version(), Some(HttpVersion::Http2 | HttpVersion::Http3))
+        && msg.content_length_mismatch().is_some()
 }
 
 /// The prompt's note under a path whose file exists.
@@ -67,6 +85,9 @@ pub struct SaveJob {
     part: SavePart,
     /// The default file name (used when the typed path is a directory).
     name: String,
+    /// A whole request to an https target: the toast names what `sqlmap
+    /// -r` needs then.
+    https: bool,
     /// The write in flight.
     run: Option<RequestId>,
     /// The path field's Tab completion (the role's, rule 12).
@@ -76,6 +97,14 @@ pub struct SaveJob {
     /// The path the write in flight was sent for (what an "exists" answer
     /// is about, whatever the field says by then).
     checked: Option<String>,
+}
+
+#[cfg(test)]
+impl SaveJob {
+    /// The message it will write.
+    pub(crate) fn message(&self) -> &HttpMessage {
+        &self.message
+    }
 }
 
 /// `Saved 1.2 KiB to …/dir/name.json`: the path cut from the left so the
@@ -247,6 +276,10 @@ impl AppState {
     /// `save.*`: opens the path prompt for a part of the shown exchange,
     /// or says why there is nothing to save. Writes nothing.
     pub(crate) fn save_open(&mut self, cmd: SaveCmd) {
+        // What the screen says is what is saved.
+        if !self.settle_field() {
+            return;
+        }
         let source = self
             .active_tool()
             .and_then(|t| crate::tools::sources_of(t).save_source());
@@ -254,6 +287,7 @@ impl AppState {
             self.toast(NO_MESSAGE, ToastLevel::Info);
             return;
         };
+        let https = source.https && !cmd.response && cmd.part == SavePart::Whole;
         let message = if cmd.response {
             source.response
         } else {
@@ -284,10 +318,23 @@ impl AppState {
         } else {
             format!("{}/{name}", dir.trim_end_matches('/'))
         };
+        let mut note = format!(
+            "{} · {}",
+            if cmd.response { "response" } else { "request" },
+            cmd.part.label()
+        );
+        if https {
+            note.push_str(&format!(" · {HTTPS_NOTE}"));
+        }
+        if !cmd.response && cmd.part == SavePart::Whole && length_off(&message) {
+            note.push_str(&format!(" · {LENGTH_NOTE}"));
+        }
+        note.push_str(" · Tab completes");
         self.save = Some(SaveJob {
             message,
             part: cmd.part,
             name,
+            https,
             run: None,
             complete: Default::default(),
             confirm: None,
@@ -295,11 +342,7 @@ impl AppState {
         });
         self.overlay = Some(Overlay::GoToId(GoToPrompt {
             input: LineInput::with_text(&text),
-            error: Some(format!(
-                "{} · {} · Tab completes",
-                if cmd.response { "response" } else { "request" },
-                cmd.part.label()
-            )),
+            error: Some(note),
             kind: PromptKind::SaveFile,
             busy: false,
             quiet: true,
@@ -431,7 +474,10 @@ impl AppState {
             matches!(&self.overlay, Some(Overlay::GoToId(p)) if p.kind == PromptKind::SaveFile);
         match result {
             Ok((path, bytes)) => {
-                let text = saved_toast(path, *bytes);
+                let mut text = saved_toast(path, *bytes);
+                if job.https {
+                    text.push_str(HTTPS_TOAST);
+                }
                 self.save = None;
                 if open {
                     self.overlay = None;
@@ -579,6 +625,7 @@ mod tests {
             message: response(),
             part: SavePart::Body,
             name: "x".to_owned(),
+            https: false,
             run: Some(7),
             complete: Default::default(),
             confirm: None,

@@ -26,7 +26,10 @@ use crate::keymap::Keymap;
 use crate::testkit::engine::{START_BOUND, START_STALLED};
 use crate::tools::{Handled, PaneSet, PaneSpec, Split, ToolCx, ToolId, ToolView};
 
-const WAIT: Duration = Duration::from_secs(10);
+use crate::testkit::engine::{quiet_here, Quiet, WAIT};
+
+/// Longer than Held holds its keys back after a message arrived.
+const SETTLED: Duration = Duration::from_millis(500);
 
 fn any_port() -> SocketAddr {
     SocketAddr::from(([127, 0, 0, 1], 0))
@@ -44,13 +47,18 @@ fn ephemeral_floor() -> u16 {
 /// other test's `bind(:0)` can ever be handed this port. That lets a test
 /// free it and rebind the *same* address without racing the ephemeral pool
 /// (QA-520). Falls back to an ephemeral port if no low port is free.
-fn reserved_listener() -> (std::net::TcpListener, SocketAddr) {
+pub(super) fn reserved_listener() -> (std::net::TcpListener, SocketAddr) {
     let floor = ephemeral_floor();
     let base = 20_000u16;
     if floor > base {
         // Spread concurrent test binaries so two rarely start on one port.
         let span = floor - base;
-        let start = base + (std::process::id() as u16 % span);
+        // And two tests of this one: each call starts further on, so a port a
+        // test let go of to bind it again is not the next one handed out.
+        static CALLS: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+        let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let offset = std::process::id() + u32::from(call) * 97;
+        let start = base + u16::try_from(offset % u32::from(span)).unwrap_or(0);
         for port in (start..floor).chain(base..start) {
             let addr = SocketAddr::from(([127, 0, 0, 1], port));
             if let Ok(l) = std::net::TcpListener::bind(addr) {
@@ -81,6 +89,7 @@ fn options(dir: &Path, listen: SocketAddr, intercept: bool) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }
@@ -93,12 +102,12 @@ fn upstream_tls_follows_the_setting() {
     let mut o = options(dir.path(), any_port(), false);
     o.upstream_tls_verify = false;
     assert_eq!(
-        client_config_for(&o, None).tls,
+        client_config_for(&o, None, &Default::default()).tls,
         UpstreamTls::InsecureNoVerify
     );
     o.upstream_tls_verify = true;
     assert_eq!(
-        client_config_for(&o, None).tls,
+        client_config_for(&o, None, &Default::default()).tls,
         UpstreamTls::Verify {
             extra_roots: Vec::new()
         }
@@ -250,6 +259,14 @@ async fn a_proxied_request_reaches_the_ui_and_the_database() {
     assert_eq!(summary.url, "/w1?x=1");
     assert_eq!(summary.status, Some(200));
     assert_eq!(summary.title.as_deref(), Some("w1 origin"));
+    // TRAFFICVIEW-4: a stored mark is told to the lists.
+    rig.engine
+        .handle()
+        .set_history_highlight(summary.id, Some(hexe_core::history::Highlight::Red));
+    rig.wait_for("the mark is told", |n| {
+        matches!(n, EngineNotice::HistoryAnnotated)
+    })
+    .await;
 
     let db = rig.db_path();
     let report = rig.engine.shutdown(SHUTDOWN_BOUND).await;
@@ -404,10 +421,7 @@ async fn an_unusable_data_dir_degrades_instead_of_failing() {
         Ok(e) => e,
         Err(e) => panic!("{e}"),
     };
-    let mut seen = Vec::new();
-    while let Ok(Some(n)) = tokio::time::timeout(Duration::from_millis(500), rx.recv()).await {
-        seen.push(n);
-    }
+    let seen = drain(&mut rx, Duration::from_millis(500)).await;
     assert!(
         seen.iter()
             .any(|n| matches!(n, EngineNotice::Warning(t) if t.starts_with("History in memory"))),
@@ -448,6 +462,7 @@ fn exchange(id: u64) -> ProxyExchange {
         listener_port: None,
         request_original: None,
         rewritten_by: Vec::new(),
+        wire: Default::default(),
     }
 }
 
@@ -464,13 +479,14 @@ async fn a_flood_never_blocks_the_proxy_and_the_counters_add_up() {
     let ui = rig.engine.handle.inner.ui.clone();
 
     // The proxy's side of the channel: N sends, none of which may wait.
-    let started = std::time::Instant::now();
+    // (This thread's own work: no await below, and preemption is not waiting.)
+    let started = crate::testkit::cpu::Work::start();
     for id in 1..=N {
         assert!(events
             .send(EngineEvent::ProxyExchange(Box::new(exchange(id))))
             .is_ok());
     }
-    let emit = started.elapsed();
+    let emit = started.cpu();
     assert!(emit < Duration::from_secs(2), "emitting took {emit:?}");
 
     // With the UI channel full, the real proxy still serves traffic.
@@ -495,7 +511,7 @@ async fn a_flood_never_blocks_the_proxy_and_the_counters_add_up() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     // Let the fan-out finish with the history feed.
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    tokio::time::sleep(quiet_here(Duration::from_millis(300))).await;
     let before = ui.stats();
     assert!(before.dropped > 0, "the channel overflowed: {before:?}");
     assert_eq!(
@@ -512,7 +528,8 @@ async fn a_flood_never_blocks_the_proxy_and_the_counters_add_up() {
     // Notices read while waiting for the listener count as received too.
     let mut received = rig.seen.len() as u64;
     let mut last_resync = None;
-    while let Ok(Some(n)) = tokio::time::timeout(Duration::from_millis(500), rig.rx.recv()).await {
+    let quiet = Quiet::new(Duration::from_millis(500));
+    while let Some(n) = quiet.next(&mut rig.rx).await {
         received += 1;
         if let EngineNotice::Resync(s) = &n {
             last_resync = Some(*s);
@@ -634,6 +651,8 @@ async fn ctrl_t_round_trips_through_the_engine_to_the_status_bar() {
     })
     .await;
     state.attach_engine(rig.engine.handle());
+    // The places, not Traffic's page, count the held requests.
+    state.apply(Action::History(crate::action::HistoryAction::Places));
     let row = status_row(&state);
     assert!(row.contains("Intercept off"), "{row}");
     let rail = rail_traffic(&state);
@@ -675,6 +694,7 @@ async fn ctrl_t_round_trips_through_the_engine_to_the_status_bar() {
     state.apply(Action::Intercept(
         crate::action::InterceptCmd::ShowIntercept,
     ));
+    tokio::time::sleep(SETTLED).await;
     state.apply(Action::Forward);
     pump(&mut rig, &mut state, |s| s.proxy.pending == 0).await;
     let resp = match tokio::time::timeout(WAIT, client).await {
@@ -689,6 +709,8 @@ async fn ctrl_t_round_trips_through_the_engine_to_the_status_bar() {
         .is_some_and(|t| t.text.starts_with("Forwarded GET")));
     // The toast takes the listener's room; without it the count shows.
     state.toast = None;
+    // Held's kinds stand where the places were.
+    state.apply(Action::Intercept(crate::action::InterceptCmd::HeldPlaces));
     let rail = rail_traffic(&state);
     assert!(rail.ends_with(" 1"), "{rail:?}");
 
@@ -786,8 +808,9 @@ async fn tools_query_history_through_cx_engine_and_get_the_reply_as_a_notice() {
 
 /// Collects notices until none arrives for `quiet`.
 async fn drain(rx: &mut mpsc::Receiver<EngineNotice>, quiet: Duration) -> Vec<EngineNotice> {
+    let quiet = Quiet::new(quiet);
     let mut seen = Vec::new();
-    while let Ok(Some(n)) = tokio::time::timeout(quiet, rx.recv()).await {
+    while let Some(n) = quiet.next(rx).await {
         seen.push(n);
     }
     seen
@@ -1172,11 +1195,9 @@ async fn a_dropped_intercept_toggle_is_repaired_by_the_resync() {
 async fn restart_proxy_binds_the_address_configured_now() {
     let mut rig = rig(false).await;
     let first = rig.proxy_addr().await;
-    // A port that is free right now (the listener that found it is gone).
-    let free = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap()
-    };
+    // A free port no other test's `bind(:0)` can be handed meanwhile.
+    let (finder, free) = reserved_listener();
+    drop(finder);
     assert_ne!(free, first);
     let handle = rig.engine.handle();
     handle.restart_proxy_on(Some(free));
@@ -1382,6 +1403,8 @@ async fn proxied_requests_show_up_in_the_history_table() {
         Err(e) => panic!("{e}"),
     };
     state.attach_engine(rig.engine.handle());
+    // The list and the exchange beside it (§19's page has its own tests).
+    state.apply(Action::History(crate::action::HistoryAction::Places));
     get_via(proxy, origin, "/b7-one").await;
     pump_screen(&mut rig, &mut state, |s| s.contains("/b7-one")).await;
     // Live: rows recorded while the table is up appear without any input.
@@ -1487,7 +1510,7 @@ async fn an_intercepted_request_edited_in_the_view_reaches_the_origin_edited() {
         s.contains("GET /b3-edit HTTP/1.1")
     })
     .await;
-    assert!(s.contains("Intercept · request 1 of 1"), "{s}");
+    assert!(s.contains("▶ Forward"), "{s}");
     assert!(!client.is_finished(), "parked");
 
     // Ln 2 is `Host: …`; type a header in front of it.
@@ -1500,6 +1523,7 @@ async fn an_intercepted_request_edited_in_the_view_reaches_the_origin_edited() {
     state.apply(key(Key::Enter));
     let s = screen(&mut state);
     assert!(s.contains("· edited"), "{s}");
+    tokio::time::sleep(SETTLED).await;
     state.apply(Action::Forward);
 
     let resp = match tokio::time::timeout(WAIT, client).await {
@@ -1521,6 +1545,7 @@ async fn an_intercepted_request_edited_in_the_view_reaches_the_origin_edited() {
         s.contains("GET /b3-drop HTTP/1.1")
     })
     .await;
+    tokio::time::sleep(SETTLED).await;
     state.apply(Action::Drop);
     let resp = match tokio::time::timeout(WAIT, client).await {
         Ok(Ok(r)) => r,
@@ -1529,8 +1554,8 @@ async fn an_intercepted_request_edited_in_the_view_reaches_the_origin_edited() {
     assert!(!resp.contains("200 OK"), "dropped: {resp}");
     let got = seen.lock().map(|l| l.len()).unwrap_or_default();
     assert_eq!(got, 1, "nothing reached the origin");
-    let s = pump_screen(&mut rig, &mut state, |s| s.contains("Waiting for requests")).await;
-    assert!(s.contains("Intercept is on"), "{s}");
+    let s = pump_screen(&mut rig, &mut state, |s| s.contains("Intercept is on")).await;
+    assert!(s.contains("nothing waits"), "{s}");
     rig.engine.shutdown(SHUTDOWN_BOUND).await;
 }
 
@@ -1746,4 +1771,60 @@ async fn recast_search_streams_its_hits_as_notices() {
         matches!(n, EngineNotice::RecastSearch { ref hits, done: true, .. } if hits.is_empty()),
         "{n:?}"
     );
+}
+
+/// A rig over `dir`, whose files are made before the engine starts.
+async fn started_over(dir: tempfile::TempDir) -> Rig {
+    let (tx, rx) = notice::channel(64);
+    let started = Engine::start(options(dir.path(), any_port(), false), tx).await;
+    match started {
+        Ok(engine) => Rig {
+            engine,
+            rx,
+            dir,
+            seen: Vec::new(),
+        },
+        Err(e) => panic!("{e}"),
+    }
+}
+
+/// CRASHFILES-4: a link in the history's place is named to the user, and
+/// nothing is written through it.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_linked_history_is_refused_and_said() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let db = DataPaths::under(dir.path()).history_db;
+    let outside = dir.path().join("outside.sqlite");
+    let folder = db.parent().unwrap_or_else(|| panic!("no folder"));
+    std::fs::create_dir_all(folder).unwrap_or_else(|e| panic!("{e}"));
+    std::os::unix::fs::symlink(&outside, &db).unwrap_or_else(|e| panic!("{e}"));
+    let mut rig = started_over(dir).await;
+    rig.wait_for(
+        "the refusal",
+        |n| matches!(n, EngineNotice::Warning(t) if t.contains("is a link or not a regular file")),
+    )
+    .await;
+    rig.engine.shutdown(SHUTDOWN_BOUND).await;
+    assert!(!outside.exists(), "written through the link");
+}
+
+/// CRASHFILES-7: a `canary.toml` that does not load is set aside, so the
+/// next save does not write over it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unreadable_canary_file_is_set_aside() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let file = DataPaths::under(dir.path()).canary_file();
+    let folder = file.parent().unwrap_or_else(|| panic!("no folder"));
+    std::fs::create_dir_all(folder).unwrap_or_else(|e| panic!("{e}"));
+    std::fs::write(&file, "[[canary]\n").unwrap_or_else(|e| panic!("{e}"));
+    let mut rig = started_over(dir).await;
+    rig.wait_for(
+        "the warning",
+        |n| matches!(n, EngineNotice::Warning(t) if t.contains("set aside as canary.toml.bad")),
+    )
+    .await;
+    rig.engine.shutdown(SHUTDOWN_BOUND).await;
+    let kept = std::fs::read_to_string(file.with_file_name("canary.toml.bad"));
+    assert_eq!(kept.ok().as_deref(), Some("[[canary]\n"));
 }

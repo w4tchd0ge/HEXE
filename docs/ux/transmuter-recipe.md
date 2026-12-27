@@ -1,6 +1,7 @@
 # Transmuter › recipe view (TX-T8) and its selection entry points (TX-T9)
 
-Owner: ux-engineer. Status: **spec, no code (2026-11-30).** Design note:
+Owner: ux-engineer. Status: **built (2026-11-30); layout and drags redone by
+TX-SHELF (2026-12-22).** Design note:
 `docs/design/transmutations-engine.md` (§2 operation model, §4 format and
 secrets, §5 executor and reports, §6 profiles, §9 TUI). Neighbours:
 `transmuter.md` (the panels view, unchanged), `shell.md` (lens L5–L7, L12,
@@ -36,160 +37,140 @@ dialog rules and file-name slugging, read with TOML for JSON.
 
 ---
 
-## 1. Layout
+## 1. Layout [TX-SHELF, 2026-12-22]
 
-Four panes, ids `catalog` (Operations), `recipe`, `input`, `output`, in
-one PL layout tree persisted as `[layout.transmuter.recipe]` (gutters
-draggable, `layout.*` actions, `panels.md` §3). Reading order = Tab order:
-**Operations → Recipe → Input → Output** (left to right, top to bottom).
-Where Operations is not a pane (under 100 columns) it is an overlay and
-the Tab order is Recipe → Input → Output.
+Operations is a **page on the left bar** (as Recast's tabs and the Map's
+hosts are), so the body is only what changes while you work: **Recipe**
+beside **Input over Output**. Pane ids stay `catalog` (Operations),
+`recipe`, `input`, `output`; Tab order Operations → Recipe → Input → Output.
 
-The width that decides the form is the **tool area** `A` (the terminal
-width, less the lens rail when it is shown):
+The left bar shows the page from 100 columns. The form of the body follows
+the **tool area** `A` (the terminal's width less the bar):
 
-| `A` | Form | Operations | Per-step results |
-|---|---|---|---|
-| ≥ 140 | **three columns**: Operations `clamp(26, 18 %, 36)` │ Recipe `clamp(40, 30 %, 60)` │ Input over Output (40/60) | pane | row meta + detail lines; Output previews a step |
-| 100–139 | **two columns**: Operations over Recipe (left, `clamp(38, 36 %, 48)`; Operations `clamp(8, 35 %, 14)` rows) │ Input over Output (40/60) | pane | same |
-| 80–99 | **two columns**: Recipe (left, 40) │ Input over Output (35/65) | overlay picker (§2) | same; summaries only on the selected row |
-| 60–79 | **two deck slots**, stacked: `[Recipe │ Input]` (45 %) over `[Output]` | overlay picker | same; Input's rule carries the result (`24 B → 17 B`, `→ ✗ step 4`) while Input shows |
-| below 60×16 | the shell's "Terminal too small" (`shell.md` §9) | | |
+| Terminal, `A` | Form | Operations |
+|---|---|---|
+| ≥ 100 columns, page shown | **shelf**: Recipe `clamp(34, 46 %, 70)` │ Input over Output (38/62); under 80 body cells Recipe over Input over Output | the page (30 cells asked) |
+| `A` ≥ 100, after `← Places` | the same form | picker (§2.3) |
+| `A` 80–99 without the page | **two columns**: Recipe │ Input over Output | picker |
+| `A` 60–79 without the page | **two deck slots**, stacked: `[Recipe │ Input]` (45 %) over `[Output]` | picker |
+| below 60×16 | the shell's "Terminal too small" (`shell.md` §9) | |
 
-Lens panes are a header rule plus content, the view switch and the recipe
-bar live on the **context line** (L7), the status line is L12.
+The body's gutters drag and reset; the shelf and the two columns persist as
+`[layout.transmuter.recipe_shelf]` and `[layout.transmuter.recipe_two]`.
+(`recipe` and `recipe_two_ops` held the forms with Operations as a pane and
+are no longer read.) No step, action or key depends on the bar: without the
+page the picker and the row `+ add step…` offer the same.
 
-### 1.1 80×24, lens (design target)
-
-```
- Transmuter  panels  recipe · prefs-dark •       payload-safe   open save share
-━ ▸ Recipe · 4 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ────────────────────────
- Flip the theme in the prefs cookie     │ eyJ0aGVtZSI6ImxpZ2h0In0=
- ≡ 1 [x] ✓ Base64 decode         17 B   │
-▸≡ 2 [x] ✓ Find & replace        16 B ✕ │
-      Find     simple ▾ light           │
-      Replace  dark                     │
-      Global   [x]   Case  [x]          │
-      the text to look for              │
- ≡ 3 [x] ✓ Base64 encode         24 B   │─ Output · 24 B ─────────── text  hex ─
- ≡ 4 [ ] ○ URL encode             off   │ eyJ0aGVtZSI6ImRhcmsifQ==
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
- Transmuter › Recipe              □ done · □ revert · □ next field · □ add step
-```
-
-- Row 0 (context line): chip ` Transmuter `, views `panels  recipe`
-  (active `active_subtab()`), ` · `, the recipe name (bold `text`,
-  `Untitled` in `text_muted`, ≤ 24 cells, `…`) and `•` (`warn`) when
-  unsaved; right-aligned state chips (`2 to fill in` `warn`, `auto-bake
-  off` `warn`, `payload-safe` / `not for payloads · 2` `text_muted` /
-  `warn`), then command chips `open` `save` `share`. **Give-way:** command
-  chips (`share`, `open`, `save` last) → the payload chip → the
-  description crumb; the name, `•`, `to fill in` and `auto-bake off` never
-  drop (they are state).
-- The description (first recipe row, `text_muted`, one line, `…`) is
-  shown when the recipe has one; a click opens Details (§6).
-- The expanded step's last line is the **focused field's help**
-  (`ArgSpec::help`, `text_muted`, cut with `…`).
-
-### 1.3 120×40, lens (rows 1–16 shown; the rail is hidden under 150)
+### 1.1 120×40 (the page, a step being dragged in)
 
 ```
- Transmuter  panels  recipe · uid-sign •                          1 to fill in   not for payloads · 1   open save share
-━ ▸ Operations · 3 of 96 ━━━━━━━━━━━━━━━━━━━│─ Input · 41 B ────────────────────────────────────────────────────────────
- › hm                                       │ 42:{"role":"user"}
-▸ HMAC             key               Crypto │ 43:{"role":"admin"}
-  Hexdump encode                   Encoding │
-  Hexdump decode                   Encoding │
-                                            │
- HMAC · keyed hash with a secret key        │
- key ? · hash ‹ sha256 › · output hex       │
-─ Recipe · 7 steps ─────────────────────────│─ Output · stopped at step 5 · 41 B in ──────────────────────── text  hex ─
-   ≡ 1 [x]   # one uid:payload per line     │ ✗ Step 5 · Hex decode, branch 2: invalid hex digit 0x75 at byte 0
-   ≡ 2 [x] ✓ Register ^(\w+): $R0    41 B   │ 42:{"role":"user"}
-   ≡ 3 [x] ✗ Fork \n → \n   ×2 · 1 failed   │ 43:{"role":"admin"}
-   ≡ 4 [x] ? │ HMAC sha256 · key? fill in   │
- ▸ ≡ 5 [x] ✗ │ Hex decode   1 of 2 failed ✕ │
-       ✗ branch 2: invalid hex digit 0x75 a…│
-   ≡ 6 [x]   └ Merge                        │
-   ≡ 7 [x] · Base64 encode        not run   │
+ ← Places                      │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━│─ Input · 48 B ─────────
+   Operations · 146            │ ≡ 1 [x] ✗ Base64 decode    error  │ eyJ1c2VyIjoiZGVtbyIsIn…
+ › search                      │       ✗ invalid Base64 …          │
+                               │ ──▸ URL decode lands as step 2 ── │
+ Favourites                 12 │ ≡ 2 [x] · Hex decode     not run  │─ Output · … copy text hex
+ ▸ URL decode                ★ │                                   │
+   Base64 decode             ★ │                                   │
+ …                             │                                   │
+ ───────────────────────────── │                                   │
+ URL decode                    │                                   │
+ what it does, two rows        │                                   │
 ```
 
-At 100–139 the Operations pane is always on screen: typing in it filters,
-`nav.confirm` adds after the selected step. Operations takes `clamp(8, 35 %, 14)`
-rows; the PL gutter between it and Recipe is draggable.
-
-### 1.4 ≥ 160, lens (scaled: at 200×60 the columns are 36 │ 60 │ 102)
+### 1.2 80×24 (no page)
 
 ```
- Transmuter  panels  recipe · jwt-forge •                                                  payload-safe   open save share
-━ ▸ Operations · 96 ━━━━━━━━│─ Recipe · 5 steps ───────────────────────────│─ Input · 189 B ──────────────────────────────
- ›                          │ Re-sign a JWT with a new payload             │ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2…
- Text                    15 │ ≡ 1 [x] ✓ JWT decode  HS256          118 B   │
-▸ Find & replace            │ ≡ 2 [x] ✓ Find & replace 123 → 1     116 B   │
-  Upper case                │ ≡ 3 [x] ✓ JWT sign  HS256 · key •••• 186 B   │
-  …                         │ ≡ 4 [ ] ○ Base64 encode                off   │─ Output · 186 B ───────────────── text  hex ─
- Encoding                35 │ ≡ 5 [x]   # keep the header as is            │ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.Vb7…
-  …                         │                                              │
-                            │                                              │
- Find & replace · replace   │                                              │
- text or regex matches      │                                              │
+━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────
+ ≡ 1 [x] ✓ URL decode           46 B   │ eyJ1c2VyIjoi…
+       → eyJ1c2VyIjoiZGVtbyIsInJvbGU…  │
+ ≡ 2 [x] ✓ Base64 decode        34 B ✕ │─ Output · 34 B ───── copy  text  hex ──
+       → {"user":"demo","role":"admin… │ {"user":"demo","role":"admin"}
+ + add step…                           │
 ```
 
-Every pane has the full body height; Recipe rows show summary and size on
-every row (§3.1). The catalog's help footer is the last two rows of its
-pane.
+The cell snapshots (`shelf_*` in `tools/transmuter/recipe/snapshots/`) and
+the captures (`transmuter__recipe*`) are the exact pictures.
 
-### 1.5 60–79 (decks)
-
-`[Recipe │ Input]` on top, `[Output]` below; the top slot shows Recipe by
-default. While Input is shown its rule carries the result
-(`Input · 24 B → 17 B`, `→ ✗ step 4`, `→ ↻ baking`), as `cauldron.md`
-§1.3. The picker overlay is full width. An expanded step scrolls Recipe so
-the focused field stays visible.
+- **Context line**: chip ` Transmuter `, views `panels  recipe`, the recipe
+  name (`Untitled` in `text_muted`, ≤ 24 cells) and `•` when unsaved; right:
+  state chips (`2 to fill in`, `auto-bake off`, `payload-safe` / `not for
+  payloads · 2`), then `open` `save` `share`. **Give-way:** `share`, `open`,
+  `save` → the payload chip → the description crumb; a name the user
+  gave, `•`, `to fill in` and `auto-bake off` never drop. `Untitled` says
+  nothing yet and gives way before the command chips.
+- The description is the first recipe row (`text_muted`, one line) when the
+  recipe has one; a click opens Details (§6).
+- The expanded step's last line is the **focused field's help**.
+- **Decks**: the top slot shows Recipe by default; while Input shows, its
+  rule carries the result (`Input · 24 B → 17 B`, `→ ✗ step 4`).
 
 ---
 
-## 2. Operation picker (`catalog`)
+## 2. Operations (`catalog`) [TX-SHELF]
 
-The same widget is a pane (A ≥ 100) or an overlay (A < 100) anchored over
-the Recipe column at full body height (`┏ Add operation · 96 ┓`, modal, the
-shell's overlay rules: it owns focus, the rest draws unfocused).
+### 2.1 The page
+
+Bar entries `transmuter-back` (`← Places`) and `transmuter-operations`:
+the title with the count (`Operations · 146`, `· 3 of 146` for a search),
+the search row, the list, and from ten list rows on the highlighted
+operation's title and help at the foot. A press on the title or the search
+gives them the keys (`transmuter.recipe.add_op` does the same). The wheel
+over the page scrolls the list (`ToolView::side_wheel`).
+
+`← Places` (`transmuter.recipe.places`) puts the places back on the bar;
+`transmuter.recipe.add_op`, or leaving and returning to the view, brings
+Operations again. While a step is dragged the page is where it leaves the
+recipe: `✕ drop here to take it out`, and over the page the list steps aside
+for `✕ Drop the step here / to take it out`.
+
+### 2.2 Favourites
+
+The list starts with **Favourites** (a heading with their count), in the
+order of `[transmutations] favourites`, then every group; a favourite stays
+in its group too. A favourite carries `★` at the right end of its row, the
+highlighted row offers `☆` (`*` / `o` in plain glyphs). A click on it,
+`transmuter.recipe.favourite` (the highlighted operation, or the selected
+step's) or the row's menu toggles; the toast says which (`URL decode is a
+favourite`). The list is saved to `config.toml` through the settings queue
+(comments kept); in the tutorial, the Settings preview, the example project
+and without a config folder it holds for the session (`· this session`).
+Unknown ids are skipped, one named twice counts once, `[]` lists none. A
+search is one ranked list without the section.
+
+### 2.3 The picker
+
+Where the bar does not show the page, `transmuter.recipe.add_op` (or
+`+ add step…`) opens the same list as an overlay anchored over the Recipe
+column at full body height (`┏ Add operation · 146 ┓`, modal, the shell's
+overlay rules: it owns focus, the rest draws unfocused). It lies over the
+recipe, so nothing is dragged out of it. A terminal that gets wider hands
+the keys from the picker to the page.
 
 ```
 ┏━ Add operation · 5 of 96 ━━━━━━━━━━━━━━━━━━┓
 ┃ › sha                                      ┃
-┃▸ SHA-2                             Hashing ┃
-┃  SHA-3                             Hashing ┃
-┃  HMAC              key              Crypto ┃
-┃  PBKDF2            key slow         Crypto ┃
-┃  Sha-shuffle ◇ my-plugin           Plugins ┃
+┃▸ SHA-2                          Hashing ☆  ┃
+┃  SHA-3                          Hashing    ┃
+┃  HMAC              key           Crypto    ┃
+┃  Sha-shuffle ◇ my-plugin        Plugins    ┃
 ┃ ────────────────────────────────────────── ┃
 ┃ SHA-2 · digest with SHA-224/256/384/512    ┃
 ┃ size ‹ 256 › · rounds 64                   ┃
-┃ □ add after step 2 · □ details · □ close   ┃
+┃ □ add · □ details · □ close                ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
+
+### 2.4 Both
 
 - **Search** (first row `› `, live while focused, like the palette):
   `OpRegistry::search` (title, alias, id, then help line; one matcher with
   the palette). Matched characters `accent`. An alias match shows the
   alias muted after the title (`= To Base64`).
-- **Empty query: grouped** under muted, unselectable headings with counts,
+- **Empty query: grouped** (after the Favourites) under muted, unselectable headings with counts,
   catalog order: Text 15, Encoding 35, Formats 2, Compression 2, Hashing
   16, Extract 7, Crypto 10, Flow 9, then Plugins (only when loaded) and
   any later group. **With a query: flat, ranked**, the group in a muted
-  right column.
+  right column (the picker; the page is too narrow for it).
 - **Tags** between title and group, `text_muted`, words not colours:
   `key` (has a required argument, `ArgSpec::required`), `slow`
   (`OpClass::Kdf` / `BruteForce`), `flow` (flow control). **Plugin
@@ -197,12 +178,14 @@ shell's overlay rules: it owns focus, the rest draws unfocused).
   not a pointer, so never `accent`; the plugin id is the word cue in every
   colour mode) and are listed under Plugins; their Recipe rows carry the
   same marker before the title.
-- **Footer** (3 rows): the highlighted operation's title · help line; its
+- **Footer** (the picker: 3 rows; the page: title and help): the highlighted operation's title · help line; its
   arguments with defaults (`key ? · hash ‹ sha256 ›`; `?` = required, a
   secret shows `secret`); the key line. `transmuter.recipe.op_help`
   replaces the footer with the description paragraph (up to 6 rows; again
   or `nav.cancel` returns).
-- **Adding** (`nav.confirm`, double click, or drag a row into Recipe): the
+- **Adding** (`nav.confirm`, double click, a click on the row the last click
+  highlighted, or drag a row of the page into Recipe, which lands at the drop
+  row): the
   step goes **after the selected step, in its block** (inside a Fork body
   when the selection is there), at the end when nothing is selected; the
   new step is selected. An operation with a required argument is added
@@ -224,13 +207,13 @@ shell's overlay rules: it owns focus, the rest draws unfocused).
 | Part | Glyph | Style | Notes |
 |---|---|---|---|
 | focus marker | `▸` | `accent` (focused pane), `text_muted` (unfocused) | plus the `selection` band (L6 rules) |
-| grip | `≡` | `border`; `border_focus` hovered | drag handle (§7.2) |
+| grip | `≡` | `border`; `border_focus` hovered | the mark; the **whole row** drags (§7.3) |
 | position | `12` | `text_muted` | the index in `[[steps]]`, comments included (matches core `step N`) |
 | switch | `[x]` / `[ ]` | `key` | off rows: title `text_disabled` |
 | status | see §3.2 | | always one cell |
 | nesting | `│ ` per open block, `└ ` on a `merge` | `border` | 2 cells per level |
 | title | op title | `text`; `danger` on error | ≥ 6 cells, then `…` |
-| summary | `OpDef::summarize` | `text_muted` | every row at A ≥ 140; selected row only below; secrets `••••` |
+| summary | `OpDef::summarize` | `text_muted` | every row from a Recipe pane of 56 cells; selected row only below; secrets `••••` |
 | payload mark | `⊘` | `text_muted` | the step is refused in a payload context (§8.4) |
 | meta | size or state word | `text_muted` | right-aligned; see §3.2 |
 | delete | `✕` | `text_muted`, `danger` hovered | selected and hovered rows only; fires on release |
@@ -241,6 +224,26 @@ missing argument (`? <key>: fill in`, `warn`), a jump at its limit
 (`! jumped 10 times, fell through`, `warn`), a `merge` that closes nothing
 (`! closes nothing`, `warn`). The selected row adds `⊘ <why>` when it is
 refused in payloads.
+
+**The value line** [TX-SHELF]. Under every step that ran, `→ ` and the start
+of the bytes it made, in one row (core `StepReport::value`: the first 512
+bytes and the full length). `\n`, `\r`, `\t` and other control characters,
+invalid UTF-8 and invisible marks are drawn as escapes (`escape`), so what a
+target wrote stays on its row; `…` when there is more, `(empty)` for no
+bytes. Inside a block it is that of the first branch that got through, and
+says which (`→ 2 of 12 · …`; a click opens that branch). A result belongs to
+the steps it was made from: once a step moved, came, went or changed, every
+line reads `→ ↻ baking` until the new bake lands, or `→ not baked yet` when
+none is on its way (auto-bake off, cancelled, a bake that failed), never what
+the step in that place made before. When only the input changed, each step
+keeps its own last value until then, in `text_disabled` and marked
+(`→ old · …`; the node's value is `old`). A plugin loaded, unloaded or
+reloaded counts as changed steps. While one branch is previewed after a
+change, no count of branches is shown until all of them ran again. A step that
+is off, did not run or is a comment has none. **To read the whole value,
+click the line**: Output shows it (§4, `after step 2 of 3`), the same click
+or `final` goes back; `transmuter.recipe.preview_step` does it by key, menu
+and Space menu, and the arrows then walk the steps.
 
 ### 3.2 Status
 
@@ -254,7 +257,8 @@ refused in payloads.
 | skipped (block not entered, after `return`, jumped over) | `–` | `skipped` | |
 | note (comment, merge, label) | blank | merge: `closes 2` when `all` closes more than one | |
 | built at run (reads a register) | as ran/failed | `$` before the size (`$ 16 B`) | |
-| stale (auto-bake off, recipe changed) | the last state, `text_disabled` | | the Output rule says `stale` |
+| recipe changed, no bake of it yet | `·` | `not run` | the value line says `↻ baking` or `not baked yet` |
+| stale (input changed, no bake of it yet) | the last state, `text_disabled` | | the Output rule says `baking` or `stale` |
 
 ### 3.3 Flow steps
 
@@ -349,7 +353,8 @@ field editing session = one recipe undo step.
   `✗ Step 5 · Hex decode, branch 2: invalid hex digit 0x75 at byte 0`
   (`danger` bold). For a top-level step the byte at the error's offset is
   marked (`danger` underline, `none`: reverse) and scrolled into view. The
-  rule reads `Output · stopped at step 5 · 41 B in`. Under `keep`/`drop`
+  rule reads `Output · stopped at step 5 · 41 B in` (the size gives way
+  before the `text` / `hex` chips do; the Input rule has it too). Under `keep`/`drop`
   the run goes on; the fork row shows `1 of 12 failed` and the Output is
   final.
 - **Size and caps.** The rule shows the size; a step over the workbench's
@@ -374,7 +379,8 @@ field editing session = one recipe undo step.
   superseded bake cancelled).
 - **While a bake is in flight** the Output keeps its last bytes and the
   rule reads `Output · ↻ baking 1.4 s · cancel` (`cancel` is a rule button,
-  `transmuter.recipe.cancel`); rows keep their last status. When empty:
+  `transmuter.recipe.cancel`); rows as in §3.2 (recipe or input changed).
+  A bake that fails outright leaves the Output `stale`. When empty:
   `Baking 10.0 MiB…` centred.
 - **Cancelled**: `Output · cancelled · last bake shown`; rows go `stale`.
 - **Auto-bake off** (`transmuter.recipe.auto_bake` toggles; context chip
@@ -464,6 +470,8 @@ chain. The view switch ids are in `[global]` so they work from anywhere.
 | `transmuter.show_panels` | global | Transmuter: panels view |
 | `transmuter.recipe.add_op` | transmuter_recipe | Add step… (opens or focuses Operations) |
 | `transmuter.recipe.add.<op-id>` | runtime, palette only | Add step: Base64 decode (one per registry operation, plugins included) |
+| `transmuter.recipe.favourite` | transmuter_catalog, transmuter_steps | Add or remove favourite operation |
+| `transmuter.recipe.places` | transmuter_recipe | Show places instead of operations |
 | `transmuter.recipe.op_help` | transmuter_catalog, transmuter_steps | Describe operation |
 | `transmuter.recipe.edit_arg` | transmuter_steps | Edit step arguments |
 | `transmuter.recipe.arg_done` | transmuter_args | Done editing argument |
@@ -512,16 +520,20 @@ Reused, not new: `focus.next` / `focus.prev` (pane order §1),
 | | click name or description | `details` |
 | | click `open` `save` `share` | the action |
 | | click `N to fill in` / `not for payloads · N` / `auto-bake off` | `next_error` / `next_refused` / `auto_bake` |
-| Operations | click row · double click · drag into Recipe | select · add · add at the drop line |
+| Operations | click row · double click · drag from the page into Recipe | select · add · add at the drop row; let go elsewhere: nothing |
+| | click `★` / `☆` | `favourite` |
+| | click `← Places` | `places` |
 | | wheel | scroll |
+| Recipe, no page | click `+ add step…` or the empty recipe | `add_op` |
 | Recipe | click row | select (never expands) |
 | | click title, double click row | `edit_arg` (expand / collapse) |
 | | click `[x]` | `toggle_step` |
 | | press and release on `✕` | `delete_step` (drag off to cancel) |
-| | **drag `≡`** | move: an `accent` drop line `────` (bold in `none`) shows the landing gap, the list autoscrolls at its edges; release moves (one undo step); `nav.cancel` cancels |
+| | click the value line | the whole value in Output, again: back to final |
+| | **drag any part of a step** (not `✕`) | over the recipe: a drop row says `Hex decode becomes step 1`, the list autoscrolls at its edges, release moves (one undo step). Outside it: the step is struck out, `✕ take out` follows the pointer, release deletes it (undo restores it). `nav.cancel` cancels |
 | | click a `✗`/`?` detail line or the meta | select the step and focus the error's field / `preview_step` with the first failed branch |
 | Arguments | click field · checkbox · `‹ ›` · `hex ▾` · `reveal` · `random` | edit · toggle · cycle · format menu · `arg_reveal` · `arg_random` |
-| Output rule | click `text` / `hex` · `final` · `‹` `›` · `cancel` · `bake` | `output_view` · `preview_step` · `branch_prev/next` · `cancel` · `bake` |
+| Output rule | click `copy` · `text` / `hex` · `final` · `‹` `›` · `cancel` · `bake` | `copy_output` · `output_view` · `preview_step` · `branch_prev/next` · `cancel` · `bake` |
 | Input, Output | drag, double, triple click | editor selection (E6) |
 | gutters | drag / double click | PL resize / reset |
 | any pane | right click | the pane's menu (§7.4) |
@@ -548,7 +560,8 @@ status/meta and every field widget.
   Details…, Share…, Import…, Export… (`empty recipe` disables Save, Share,
   Export).
 - **Operations row**: Add after step N, Add at the end · Describe
-  operation · Clear search.
+  operation · Add to / Remove from favourites · Clear search. The step row's
+  menu has the favourites row for its operation too.
 - **Output**: the read-only editor menu · Copy output, Use output as
   input, Send to Transmuter panels, Send to Scry · Show final output
   (when previewing) · View ▸ text, hex.
@@ -562,7 +575,7 @@ Empty states follow `shell.md` §6 (headline bold `text`, lines
 
 | Where, state | Headline | Lines |
 |---|---|---|
-| Recipe, no steps | No steps yet | `{transmuter.recipe.add_op} adds an operation` / `{transmuter.recipe.open} opens a saved recipe` |
+| Recipe, no steps | No steps yet | `{transmuter.recipe.add_op} adds an operation` / `{transmuter.recipe.open} opens a saved recipe`; beside the page `Drag or double-click an operation` / `{transmuter.recipe.open} loads a saved one` (with some input: `{transmuter.recipe.suggest} guesses the Input's layers`) |
 | Operations, no match | No operation matches "xor9" | `Backspace edits the search` / `Names, ids and keywords are searched` |
 | Input, empty | No input yet | `Type or paste here` / `{transmuter.send_to} sends a selection from any message` |
 | Output, input empty | No output yet | `It bakes as you type in Input` |
@@ -677,7 +690,8 @@ payloads · step 2: loops are not allowed`):
 ## 10. Accessibility
 
 - **Never colour-only**: every state is a glyph plus a word (§3.2 table);
-  the drop line is bold `────` in `none`; the focused pane's rule is `━` +
+  the drop row is words (`URL decode lands as step 1`), bold in `none`; a
+  step being taken out is struck out and says so; the focused pane's rule is `━` +
   `▸` (L6); the previewed step's position is bold + `accent` (bold alone in
   `none`); error bytes are underlined (reverse in `none`).
 - **16 colours**: `ok`/`danger`/`warn` map through `c16`; `selection`
@@ -774,7 +788,8 @@ Where the build differs from the sections above:
   first-visit card names add and save only (the card has three lines and
   unbound keys read as palette routes; `on_selection`'s menu is TX-T9):
   `A recipe's steps run on Input as you change it. {add_op} adds one,
-  {save} keeps it.`
+  {save} keeps it.` (TX-SHELF: it names dragging instead of save, whose
+  chip is on the context line.)
 - **Open picker** (QA-TX8-T6): unreadable files are listed disabled with
   the core's reason and Enter says it in the help line; symlinks,
   subfolders and non-UTF-8 file names are left out by the library scan
@@ -954,10 +969,10 @@ sent.
 
 ### 14.4 The rest of the §13 list
 
-- **Layout**: the recipe view's three wide forms persist their sizes
+- **Layout**: the recipe view's wide forms persist their sizes
   through the J5 config writer, each as a PL2 view table with its
-  `tree`: `[layout.transmuter.recipe]` (three columns),
-  `[layout.transmuter.recipe_two_ops]`, `[layout.transmuter.recipe_two]`
+  `tree`: `[layout.transmuter.recipe_shelf]`,
+  `[layout.transmuter.recipe_two]` (TX-SHELF, §1)
   (the panels view is `[layout.transmuter.main]`; the decks keep none).
 - **`Replace …?`** (`cauldron.md` §3.7): built. Save as onto a taken
   name and Save over a file changed on disk ask `Replace "prefs-dark"?`
@@ -1140,6 +1155,10 @@ this section only ties them together so the three lanes build one thing:
 
 ## Tree schema [ST5, built]
 
+PT042-A P6: Input and Output hold the message role's `SearchBox "Find"`
+and `Status "Size"` (`message-views.md` §3.3, `transmuter.md` "Find and
+replace") while they have bytes.
+
 The recipe workbench's semantic tree (`docs/arch/semantic-tree.md`, D13,
 WP-T5; builder `crates/hexe-tui/src/tools/transmuter/recipe/tree.rs`, pinned
 by the `tree__transmuter__recipe-*` snapshots in
@@ -1151,11 +1170,12 @@ field).
 ```text
 Window "HEXE"                                                     #root
 └─ Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe   #transmuter
-   ├─ Region "Operations" = "146 of 146" ctx=transmuter_catalog   #catalog
-   │  │   (Dialog [modal] instead while the picker is open in a narrow layout)
+   ├─ Dialog "Operations" = "146 of 146" [modal] ctx=transmuter_catalog   #catalog   (the picker, while open)
    │  ├─ TextInput "Search" = «query»                             #search
    │  └─ ListBox "Operations" count={total, first on screen}      #operations
-   │     └─ ListBoxOption "Operation" = "Find & replace" [selected?]   #<op id>   (rows on screen)
+   │     └─ ListBoxOption "Operation" = "Find & replace" [selected?]   #<op id> | #favourite:<op id>   (rows on screen)
+   │        │    actions: Add to the recipe
+   │        └─ CheckBox "Favourite" = on|off                      #favourite
    ├─ Region "Recipe" = "2 steps"                                 #recipe
    │  ├─ Button "Description" / "Show input" {mouse.transmuter_recipe}   #description, #show-input
    │  ├─ Group "Steps" ctx=transmuter_steps                       #steps
@@ -1163,14 +1183,17 @@ Window "HEXE"                                                     #root
    │  │     └─ ListItem "Step N" = "Base64 decode" — «summary» [selected?, expanded?]   #ordinal:i
    │  │        ├─ Button "Move", CheckBox "On", Button "Edit", Button "Problem"
    │  │        │    {mouse.transmuter_recipe}                     #move, #switch, #edit, #problem
-   │  │        └─ Button "Delete" (selected step only)            #delete
+   │  │        ├─ Button "Show the whole value" (a step that ran)  #value
+   │  │        ├─ Label "↻ baking" | "not baked yet" (instead, §3.1)  #waiting
+   │  │        └─ Button "Move up" | "Move down" | "Take out"     #up, #down, #delete   (the reorder role's; what would change nothing is left out)
+   │  ├─ Button "Add step" (no page)                              #add
    │  └─ Group "Arguments" = "step N" ctx=transmuter_args          #args
    │     └─ Field(<kind>) "Find" = «value» [invalid: fill in] {mouse.transmuter_recipe}   #field-k
    │        └─ Button "Previous"/"Next"/"Format"/"Reveal"/"Random"   #prev, #next, #format, #reveal, #random
    ├─ MultilineTextInput "Input" = "8 B" ctx=editor               #input
    │  └─ Button "Show recipe" (decks)                             #show-recipe
    ├─ Document "Output" = "5 B" [read-only] ctx=editor            #output
-   │  └─ Toolbar "Output actions" → Cancel | Bake | ‹ | Branch | › | Final | Text | Hex   #bar/<key>
+   │  └─ Toolbar "Output actions" → Cancel | Bake | ‹ | Branch | › | Final | Copy | Text | Hex   #bar/<key>
    ├─ Dialog "Dialog" = «Save recipe as» [modal] ctx=text_input    #dialog   (save, open, rename …)
    │  ├─ TextInput «field» {mouse.transmuter_recipe}               #field-n
    │  ├─ ListItem per library row                                  #rows/ordinal:i
@@ -1180,6 +1203,23 @@ Window "HEXE"                                                     #root
       └─ Button "Insert" [disabled: none chosen] | "Close" | CheckBox "Intensive" | TextInput "Crib"
 ```
 
+While the left bar shows the page (§2.1) the catalog is under the bar's
+entry instead, with the same rows and actions:
+
+```text
+Bar(left) "Rail"                                                  #rail
+├─ Button "Places"                                                #transmuter-back
+└─ Region "Operations page" ctx=transmuter_recipe                 #transmuter-operations
+   └─ Region "Operations" = "146 of 146" ctx=transmuter_catalog   #catalog   (search, operations: as above)
+```
+
+Dragging is the role's (`ui/roles/reorder.rs`): `Reorder` holds the state,
+`Drop` says what letting go does, `draw_line` and `draw_chip` draw it, and
+`moves` gives every item its Move up, Move down and Take out nodes, so any
+list whose order the user owns gets the same drags and the same actions.
+Target-controlled text: the value line and Output (drawn escaped; the tree
+carries no value text, only its button).
+
 Chain: the holder (dialog, then suggest, then picker, then the focused
 pane) gives the contexts the pane chain already had. Every click target is
 placed as its node with its old press; the picker, dialog and suggest
@@ -1188,9 +1228,9 @@ overlay's rectangle from the raw regions).
 
 ## Tutorial checklist
 
-- Main tutorial:  none (the mission teaches Traffic, Recast, insertion points and Scan; Transmuter stays outside it, as today; the tour, tip and practice task below cover the recipe view). TX-T9 adds none: `Transmute with recipe…` is a selection verb found where Pipe to shell… is (the editor menus' `Selection ▸`, the Quick Cast menu's last row, the palette); the Ritual `Saved recipe` rule and the insertion dropdown's `Checks with recipe ▸` sit in surfaces whose tour and steps already teach them, and the mission uses no recipe. TX-T10 adds none: a plugin operation is one more picker row (marked `◇ <plugin>`) and only exists once the user loads a plugin from Extensions; no tour card, tip, practice task or last-card row
-- First visit:    Transmuter recipe view (`tours.toml` id `transmuter-recipe`, shown the first time the recipe view is shown, instead of the panels view's card; one card, `tour.md` §11): lit `button:transmuter.show_recipe` (the classic strip's tab) / fallback `region:context line` · "A recipe's steps run on Input as you change it. `{transmuter.recipe.add_op}` adds one, `{transmuter.recipe.save}` keeps it." (as built, §13; `on_selection` is a selection verb since TX-T9, not taught on the card)
+- Main tutorial:  none (the mission teaches Traffic, Recast, insertion points and Scan; Transmuter stays outside it, as today; the tour, tip and practice task below cover the recipe view). TX-T9 adds none: `Transmute with recipe…` is a selection verb found where Pipe to shell… is (the editor menus' `Selection ▸`, the Quick Cast menu's last row, the palette); the Ritual `Saved recipe` rule and the insertion dropdown's `Checks with recipe ▸` sit in surfaces whose tour and steps already teach them, and the mission uses no recipe. TX-T10 adds none: a plugin operation is one more picker row (marked `◇ <plugin>`) and only exists once the user loads a plugin from Extensions; no tour card, tip, practice task or last-card row. TX-SHELF adds none for the same reason
+- First visit:    Transmuter recipe view (`tours.toml` id `transmuter-recipe`, shown the first time the recipe view is shown, instead of the panels view's card; one card, `tour.md` §11): lit `button:transmuter.show_recipe` (the classic strip's tab) / fallback `region:context line` · "A recipe's steps run on Input as you change it. `{transmuter.recipe.add_op}` adds one; drag a step to move it, or out of the recipe to remove it." [TX-SHELF] (built, §13; `on_selection` is a selection verb since TX-T9, not taught on the card)
 - Live tip:       the panels view reaches three transforms for the first time → `A chain you use again can be a recipe: {transmuter.recipe.from_panels}.` (short: `Make it a recipe: {transmuter.recipe.from_panels}.`). TX-T17 adds one: the recipe view shows an empty recipe over some input (a rising edge, `tips.toml` id `transmuter-suggest`) → `Unknown encoding? {transmuter.recipe.suggest} guesses the layers.` (short: `Guess the layers: {transmuter.recipe.suggest}.`); no tour card, practice task or last-card row for Suggest (it is in the palette and both Recipe menus, and the tip names it where the question arises)
 - Practice:       "Turn the prefs cookie dark with a recipe" (the example project's `prefs` cookie, `eyJ0aGVtZSI6ImxpZ2h0In0=`) · hint: `Send the prefs cookie to a recipe: decode, light → dark, encode.` · done when: `recipe output is` `eyJ0aGVtZSI6ImRhcmsifQ==` (a check added to `tour.md` §6.2 by this item: the recipe view's last completed bake equals the bytes, final output, not a preview)
 - Last card/help: none on the last card; help and palette list every `transmuter.recipe.*` action from the live keymap (no hand-written row)
-- Data and test:  the tour card, the tip and the practice task are in the tutorial data (`tours.toml`, the tips table, the practice list) and the tutorial test passes (the tour's anchor resolves at 80×24 and 160×45 in both shells; the practice check is performed headlessly by building the three-step recipe through `transmuter.recipe.add.*` actions and by mouse via catalog double clicks)
+- Data and test:  the tour card, the tip and the practice task are in the tutorial data (`tours.toml`, the tips table, the practice list) and the tutorial test passes (the tour's anchor resolves at 80×24 and 160×45 in both shells; the practice check is performed headlessly by building the three-step recipe through `transmuter.recipe.add.*` actions and by mouse via double clicks on the Operations page)

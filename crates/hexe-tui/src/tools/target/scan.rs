@@ -321,6 +321,7 @@ impl ScanAsk {
             ToolOptions {
                 binary_path: self.program.clone(),
                 args: Some(self.args.clone().unwrap_or_else(|| self.profile.args_vec())),
+                output_file: Some(hexe_core::jobs::OUTPUT_FILE.into()),
                 ..ToolOptions::default()
             },
             Some(self.profile.args_vec()),
@@ -483,6 +484,7 @@ impl Scans {
         );
         // QA-CQ1-2: a wide range is never one Enter away, in scope or not.
         crate::tools::jobs::guard_wide_range(&mut d, &scan.request);
+        crate::tools::jobs::note_direct(&mut d, cx);
         // H2: the typed Edit command (the nmap form's fields).
         if form_for(NMAP).is_some() {
             d = d.with_extra(super::run::EDIT_COMMAND, 'e');

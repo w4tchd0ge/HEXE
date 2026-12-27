@@ -1,17 +1,18 @@
 ---
 source: crates/hexe-tui/src/tools/recast/brief_tests.rs
+assertion_line: 53
 expression: screen
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Recast ▾ 1 POST /api/login  shop.test                                          
-   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual     Tab list 
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ───── raw  decoded  render ─
+   ▶ Cast    ‹   1 200   ›  POST ▾  redirects off  → Ritual            Tab list 
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ───── raw  decoded  render ─
  POST /api/login HTTP/1.1               │  1 HTTP/1.1 200 OK                    
- Content-Type: application/json         │  2 Content-Type: application/json     
- Cookie: sid=abc123                     │  3 Content-Length: 27                 
- +2 Host · Content-Length               │  4                                    
- {"user":"alice","pass":"x"}            │  5 {"ok":true,"user":"alice"}         
-                                        │                                       
+ Host: shop.test                        │  2 Content-Type: application/json     
+ Content-Type: application/json         │  3 Content-Length: 27                 
+ Cookie: sid=abc123                     │  4                                    
+ +1 Content-Length                      │  5 {"ok":true,"user":"alice"}         
+ {"user":"alice","pass":"x"}            │                                       
                                         │                                       
                                         │                                       
                                         │                                       

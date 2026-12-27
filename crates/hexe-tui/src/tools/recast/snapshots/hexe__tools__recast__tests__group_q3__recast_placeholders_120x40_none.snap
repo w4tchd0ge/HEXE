@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 1038
 expression: none
 ---
 
@@ -9,10 +10,10 @@ expression: none
     · 0-120 border
  ← Places                           │ Recast ▾ http 127.0.0.1:9000
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
-                                    │   ▶ Cast ^Space    [ Cast group ]  group flow ▾  GET ▾  redirects off  → Ritual
-    · 36-37 border | 38-40 r | 40-55 accent br | 57-71 accent | 73-78 text_muted | 79-83 text | 84-85 text_muted | 87-117 text
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
-    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-61 border_focus | 62-67 text_muted | 69-72 text bu | 74-77 text_muted | 78-79 border_focus | 79-81 border | 82-90 text | 91-120 border
+                                    │   ▶ Cast    [ Cast group ]  group flow ▾  GET ▾  redirects off  → Ritual
+    · 36-37 border | 38-40 r | 40-48 accent br | 50-64 accent | 66-71 text_muted | 72-76 text | 77-78 text_muted | 80-110 text
+ / search tabs                      │━ ▸ Request ━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────
+    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-53 border_focus | 54-59 text_muted | 61-64 text bu | 66-77 text_muted | 78-79 border_focus | 79-81 border | 82-90 text | 91-120 border
  2 tabs · http 127.0.0.1:9000       │  1 GET /account HTTP/1.1                 │
     · 1-29 text_muted | 36-37 border | 39-40 text | 41-44 http.method b | 45-46 plain | 46-53 http.path | 54-62 http.version | 79-80 border
   1 GET    /login                   │  2 Host: 127.0.0.1:9000                  │

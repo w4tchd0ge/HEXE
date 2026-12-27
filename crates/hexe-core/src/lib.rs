@@ -56,6 +56,7 @@ pub mod rtree;
 pub mod scanner;
 pub mod scope;
 pub mod send;
+pub mod signals;
 pub mod sitemap;
 pub mod surface;
 pub mod sys;
@@ -63,6 +64,7 @@ pub mod tools;
 pub mod transmuter;
 pub mod tree;
 pub mod vars;
+pub mod waiting;
 pub mod websocket;
 
 pub use event::EngineEvent;

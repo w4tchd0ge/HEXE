@@ -1,40 +1,40 @@
 
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Findings ▾                                                                                                  5 findings
-━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────────────────────────
- / filter                                                   │ Title       Missing HSTS header
- crit high med low info none                                │ Status       Draft  Confirmed [False positive] Fixed
- draft conf fp fixed retest                                 │ Severity     None  Info [Low] Medium  High  Critical
-   #▼     Sev      Status         Title                CVSS │ CVSS 4.0    not set · Enter sets one
- ▸ F-5    Low      False positive Missing HSTS header       │ Asset       shop.test
-   F-4    Critical Retest         Default credentials…      │             + add asset
-   F-3    Critical Draft          SQL injection in lo…  9.3 │             + add reference
-   F-2    Medium   Confirmed      Reflected XSS in se…      │ Tags        none
-   F-1    Info     Draft          Verbose error page …      │ Description empty · Enter writes it
-                                                            │ Risk        empty · Enter writes it
-                                                            │ Remediation empty · Enter writes it
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │─ Description ─────────────────────────────────────────────
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
- 1/5 │ Intercept off     / filter · . pivot · n new · s status · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ ← Places                      / filter │                                                                    5 findings
+                                        │─ Detail · F-5 · v1 ───────────────────────────────────────────────────────────
+▸  Missing HSTS header                ✗ │ Title       Missing HSTS header
+   Default credentials on…       retest │ Status       New  Confirmed [Not real] Fixed  Retest
+   SQL injection in login           new │ Severity     None  Info [Low] Medium  High  Critical
+   Reflected XSS in search            ✓ │ CVSS 4.0    not set · Enter sets one
+   Verbose error page lea…          new │ Asset       shop.test
+                                        │             + add asset
+                                        │             + add reference
+                                        │ Tags        none
+                                        │ Description empty · Enter writes it
+                                        │ Risk        empty · Enter writes it
+                                        │ Remediation empty · Enter writes it
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │─ Description ─────────────────────────────────────────────────────────────────
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+  Apprentice                          0 │
+  ○ off                                 │
+ Findings › 1/5 │ Intercept off    / filter · . pivot · n new · s status · F8 mode · ^G go to · ^P palette · Space menu

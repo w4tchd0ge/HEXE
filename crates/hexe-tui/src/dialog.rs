@@ -341,6 +341,9 @@ pub struct Dialog {
     grace_until: Option<Instant>,
     /// [`Self::message`] is paragraphs to word-wrap, not one line each.
     pub paragraphs: bool,
+    /// Without [`Self::paragraphs`]: a [`Self::message`] line too wide for
+    /// the dialog wraps instead of being cut ([`Self::wrapping`]).
+    pub wrap: bool,
     /// Indices into [`Self::message`] drawn **exactly** (with
     /// `paragraphs`): through the escape model (`\xNN`, `\u{…}`) and
     /// wrapped by cells, never by words, so no character (not even a run
@@ -370,6 +373,12 @@ pub struct Dialog {
     /// First body row shown when a [`Self::review`] dialog scrolls (0 at
     /// the top); clamped to the content by [`Self::handle_reviewed`].
     pub scroll: u16,
+    /// With [`Self::review`]: a yes counts only once every body row was on
+    /// screen. Until then it scrolls on to the next unread rows instead.
+    pub read_all: bool,
+    /// How far down from the top the body was shown without a gap: `(all
+    /// rows, rows shown)`, for the layout with that many rows.
+    shown_rows: (u16, u16),
     /// Buttons drawn between Confirm and Cancel ([`DialogExtra`]).
     pub extras: Vec<DialogExtra>,
     /// What the status bar says while it is open, instead of the title
@@ -479,6 +488,7 @@ impl Dialog {
             grace: Duration::ZERO,
             grace_until: None,
             paragraphs: false,
+            wrap: false,
             exact: Vec::new(),
             warn: None,
             check: None,
@@ -486,6 +496,8 @@ impl Dialog {
             fill: false,
             review: false,
             scroll: 0,
+            read_all: false,
+            shown_rows: (0, 0),
             extras: Vec::new(),
             status: None,
             fit_content: false,
@@ -598,6 +610,7 @@ impl Dialog {
             grace: Duration::ZERO,
             grace_until: None,
             paragraphs: false,
+            wrap: false,
             exact: Vec::new(),
             warn: None,
             check: None,
@@ -605,6 +618,8 @@ impl Dialog {
             fill: false,
             review: false,
             scroll: 0,
+            read_all: false,
+            shown_rows: (0, 0),
             extras: Vec::new(),
             status: None,
             fit_content: false,
@@ -641,6 +656,13 @@ impl Dialog {
     /// Sizes the dialog to its content, up to 100 columns (QA-403).
     pub fn sized_to_content(mut self) -> Self {
         self.fit_content = true;
+        self
+    }
+
+    /// Wraps a message line too wide for the dialog instead of cutting it:
+    /// for a line that names where traffic goes.
+    pub fn wrapping(mut self) -> Self {
+        self.wrap = true;
         self
     }
 
@@ -869,21 +891,58 @@ impl Dialog {
                 }
                 ReviewView::Scroll { max, page } => {
                     self.scroll = self.scroll.min(max);
+                    self.note_shown(max, page);
                     // A3: the body's scroll bar was dragged or paged.
                     if let Action::ScrollTo { offset, .. } = action {
                         self.scroll = u16::try_from(*offset).unwrap_or(u16::MAX).min(max);
+                        self.note_shown(max, page);
                         return Outcome::Open;
                     }
                     if let Some(delta) = scroll_delta(action, page, scroll_lines) {
                         let at = i32::from(self.scroll).saturating_add(delta);
                         self.scroll = u16::try_from(at.clamp(0, i32::from(max))).unwrap_or(0);
+                        self.note_shown(max, page);
                         return Outcome::Open;
                     }
+                    let outcome = self.handle_at(action, now);
+                    if matches!(outcome, Outcome::Confirmed(_)) && self.unread(max, page) {
+                        // On to the first row not shown yet, below the last
+                        // one that was.
+                        self.scroll = self.shown_rows.1.saturating_sub(1).min(max);
+                        self.note_shown(max, page);
+                        return Outcome::Open;
+                    }
+                    return outcome;
                 }
                 ReviewView::Full => {}
             }
         }
         self.handle_at(action, now)
+    }
+
+    /// Counts the rows on screen now as shown, when no unread row lies above
+    /// them. A layout with another number of rows starts over.
+    fn note_shown(&mut self, max: u16, page: u16) {
+        let viewport = page.saturating_add(1);
+        let all = max.saturating_add(viewport);
+        let shown = if self.shown_rows.0 == all {
+            self.shown_rows.1
+        } else {
+            0
+        };
+        let shown = if self.scroll <= shown {
+            shown.max(self.scroll.saturating_add(viewport))
+        } else {
+            shown
+        };
+        self.shown_rows = (all, shown);
+    }
+
+    /// Whether a [`Self::read_all`] dialog scrolled as in
+    /// [`ReviewView::Scroll`] still has rows that were never on screen.
+    pub fn unread(&self, max: u16, page: u16) -> bool {
+        let all = max.saturating_add(page).saturating_add(1);
+        self.read_all && max > 0 && (self.shown_rows.0 != all || self.shown_rows.1 < all)
     }
 
     /// Handles an action while open; everything else is swallowed.
@@ -1296,6 +1355,54 @@ mod tests {
     /// body (arrows, page keys and the wheel, clamped to the content) while
     /// Enter still confirms and the session toggle `S` still works; below a
     /// usable viewport it fails closed (only Esc/Cancel).
+    /// A `read_all` dialog takes no yes before every row was on screen: a
+    /// jump to the end leaves a gap that does not count, Enter reads on,
+    /// and another layout starts over. A no always counts.
+    #[test]
+    fn a_read_all_dialog_takes_no_yes_before_every_row_was_shown() {
+        let mut d = Dialog::confirm(
+            ToolId::Oast,
+            "Turn on?",
+            vec!["hosts".into()],
+            "Enter turns it on".into(),
+            "Turn on",
+            false,
+        );
+        d.review = true;
+        d.read_all = true;
+        let now = Instant::now();
+        // 20 rows, 5 on screen.
+        let view = ReviewView::Scroll { max: 15, page: 4 };
+        let yes = Outcome::Confirmed(Purpose::Tool(ToolId::Oast));
+        assert!(d.unread(15, 4));
+        d.handle_reviewed(&key(Key::End), now, view, 3);
+        assert_eq!(d.scroll, 15);
+        assert!(d.unread(15, 4), "the rows between were skipped");
+        for at in [4, 8, 12, 15] {
+            assert_eq!(
+                d.handle_reviewed(&Action::Confirm, now, view, 3),
+                Outcome::Open
+            );
+            assert_eq!(d.scroll, at, "reads on where it stopped");
+        }
+        assert!(!d.unread(15, 4));
+        // A narrower window has more rows: read again.
+        let narrow = ReviewView::Scroll { max: 30, page: 4 };
+        assert_eq!(
+            d.handle_reviewed(&Action::Confirm, now, narrow, 3),
+            Outcome::Open
+        );
+        assert_eq!(
+            d.clone().handle_reviewed(&Action::Cancel, now, narrow, 3),
+            Outcome::Cancelled
+        );
+        d.handle_reviewed(&key(Key::Home), now, view, 3);
+        while d.unread(15, 4) {
+            d.handle_reviewed(&key(Key::PageDown), now, view, 3);
+        }
+        assert_eq!(d.handle_reviewed(&Action::Confirm, now, view, 3), yes);
+    }
+
     #[test]
     fn a_review_dialog_scrolls_and_stays_answerable() {
         use crate::action::ScrollDir;

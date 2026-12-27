@@ -90,6 +90,10 @@ pub enum EditValue {
     /// typed number the loader should judge); the dry run rejects text
     /// that is not a value.
     Raw(String),
+    /// TOML text of an array, written with its line breaks and comments
+    /// (`[upstream_proxy] rules`, where a comment belongs to a rule). Text
+    /// that is not one array is treated as [`Self::Raw`].
+    Lines(String),
 }
 
 impl fmt::Debug for EditValue {
@@ -101,6 +105,7 @@ impl fmt::Debug for EditValue {
             // Strings may be secrets (an Oracle token): never logged.
             EditValue::Str(s) => write!(f, "Str(<{} bytes>)", s.len()),
             EditValue::Raw(s) => write!(f, "Raw(<{} bytes>)", s.len()),
+            EditValue::Lines(s) => write!(f, "Lines(<{} bytes>)", s.len()),
         }
     }
 }
@@ -113,6 +118,11 @@ impl EditValue {
             EditValue::Int(i) => toml_edit::Value::from(*i).to_string(),
             EditValue::Float(x) => toml_edit::Value::from(*x).to_string(),
             EditValue::Str(s) => basic_string(s),
+            // One value by its own parse, so it cannot add keys either.
+            EditValue::Lines(s) => match s.trim().parse::<toml_edit::Value>() {
+                Ok(toml_edit::Value::Array(_)) => s.trim().to_owned(),
+                _ => EditValue::Raw(s.clone()).repr(),
+            },
             // One line only: a raw value never adds keys or tables. A
             // value written over several lines (an array of keys, one per
             // line, as an undo restores it) is put on one line (QA-261).
@@ -1047,7 +1057,7 @@ fn apply_mut(text: &str, edit: &KeyEdit) -> Result<String, ApplyError> {
                 EditValue::Int(i) => (*i).into(),
                 EditValue::Float(x) => (*x).into(),
                 // Our escaping (bidi, invisible), not toml_edit's.
-                EditValue::Str(_) | EditValue::Raw(_) => {
+                EditValue::Str(_) | EditValue::Raw(_) | EditValue::Lines(_) => {
                     v.repr().parse().map_err(|e: toml_edit::TomlError| {
                         ApplyError::Unparseable(super::one_line(e.message()))
                     })?
@@ -1159,7 +1169,8 @@ fn text_of(sources: &Sources, file: ConfigFile) -> Option<String> {
 
 /// The §5.1 rule over already-read texts: `candidate` replaces `file` and
 /// must load, with no warning the current text does not have (a current
-/// text that does not load allows any candidate that does). Pure, so the UI
+/// text that does not load allows any candidate that does). A notice
+/// ([`super::ConfigWarning::is_notice`]) never refuses (QA-3068). Pure, so the UI
 /// runs it while the user types and the worker runs it on the file as it
 /// is. For `keymap.toml` (J2) a new conflict is a new loader warning, so
 /// it is refused the same way.
@@ -1172,7 +1183,11 @@ pub fn check_candidate_file(
     let now = dry_run(dir, sources, file, text_of(sources, file));
     let next = dry_run(dir, sources, file, Some(candidate.to_owned()))?;
     if let Ok(now) = now {
-        if let Some(w) = next.warnings.iter().find(|w| !now.warnings.contains(w)) {
+        if let Some(w) = next
+            .warnings
+            .iter()
+            .find(|w| !w.is_notice() && !now.warnings.contains(w))
+        {
             return Err(ConfigError::Parse {
                 path: w.file.clone(),
                 location: None,
@@ -1287,6 +1302,13 @@ fn replace(
     created: bool,
     file: ConfigFile,
 ) -> Result<(), SaveError> {
+    // A file the loader would refuse is not written (CRASHFILES-7).
+    if u64::try_from(text.len()).unwrap_or(u64::MAX) > MAX_FILE_BYTES {
+        return Err(SaveError::Io(format!(
+            "the file would be over {} KiB",
+            MAX_FILE_BYTES / 1024
+        )));
+    }
     if std::fs::metadata(target).is_ok_and(|m| m.permissions().readonly()) {
         return Err(SaveError::Io(file.read_only_reason().to_owned()));
     }

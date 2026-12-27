@@ -55,17 +55,27 @@ pub(crate) async fn run_race_jobs(
     // 1. Open every connection (HTTP/1: the race primes raw request bytes).
     let mut primed = Vec::with_capacity(parallel);
     let hold = sync.hold();
+    // Decided once, so that all copies go the same way.
+    let proven = jobs.iter().all(|j| client.login_is_proven(&j.target));
+    // One refused proxy login is enough: the other copies would repeat it.
+    let mut refused = false;
     for job in jobs {
-        if cancel.is_cancelled() {
+        if refused || cancel.is_cancelled() {
             primed.push(Err(SendError::Cancelled));
             continue;
         }
-        match client.connect(&job.target, false).await {
+        match client
+            .connect_for_race(&job.target, &job.request, proven)
+            .await
+        {
             Ok(mut conn) => match conn.prime_race(&job.request, hold).await {
                 Ok(tail) => primed.push(Ok((conn, tail))),
                 Err(e) => primed.push(Err(SendError::from(e))),
             },
-            Err(e) => primed.push(Err(SendError::from(e))),
+            Err(e) => {
+                refused = e.is_login_refused();
+                primed.push(Err(SendError::from(e)));
+            }
         }
     }
 

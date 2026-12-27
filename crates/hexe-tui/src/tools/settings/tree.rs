@@ -159,6 +159,21 @@ fn row_text(t: &Settings, row: &Row) -> (String, Option<TreeText>) {
         Row::Unknown(_) => ("Unknown key".to_owned(), None),
         Row::Wordlist(name) => ("Wordlist".to_owned(), Some(untrusted(name))),
         Row::ApiKey => ("API key".to_owned(), None),
+        Row::UpstreamRule(i) => {
+            let rules = t.rule_views();
+            (
+                "Rule".to_owned(),
+                rules.get(*i).map(|r| untrusted(&r.shown)),
+            )
+        }
+        Row::UpstreamPassword(i) => {
+            // `set` or why not; the password itself is nowhere here.
+            let v = t.upstream_password(*i);
+            (
+                "Proxy password".to_owned(),
+                v.map(|(who, value, _)| untrusted(&format!("{who} · {value}"))),
+            )
+        }
         Row::Note { text, .. } => ("Note".to_owned(), Some(untrusted(text))),
         Row::Button(_, text) => ((*text).to_owned(), None),
         Row::Problem(_) => ("Problem".to_owned(), None),

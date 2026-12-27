@@ -657,19 +657,7 @@ impl ProjectTrustStore {
     /// Holds the store's advisory lock until dropped (`None` where it
     /// cannot be had: the change goes on unlocked, as before).
     fn lock(&self) -> Option<fs::File> {
-        let dir = self.path.parent()?;
-        fsutil::create_private_dir_all(dir).ok()?;
-        let mut o = fs::OpenOptions::new();
-        o.read(true).write(true).create(true).truncate(false);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            o.mode(0o600);
-        }
-        let file = o.open(dir.join(LOCK_FILE)).ok()?;
-        #[cfg(unix)]
-        rustix::fs::flock(&file, rustix::fs::FlockOperation::LockExclusive).ok()?;
-        Some(file)
+        fsutil::lock_exclusive(self.path.parent()?, LOCK_FILE)
     }
 
     /// Creates the store with the upgrade list when there is none yet and

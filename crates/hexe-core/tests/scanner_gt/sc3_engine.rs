@@ -39,6 +39,7 @@ fn interaction(id: &PayloadId, kind: InteractionKind, offset_secs: i64, n: u32) 
         now + off
     };
     Interaction {
+        no_server_time: false,
         id: InteractionId::new(format!("virt{n}")),
         kind,
         at,
@@ -530,13 +531,13 @@ async fn qa_a_late_hit_flood_is_bounded() {
     let flood: Vec<Interaction> = (0..10_000u32)
         .map(|n| interaction(&id, InteractionKind::Http, 30, n))
         .collect();
-    let t = std::time::Instant::now();
+    let t = crate::test_clock::Work::start();
     let issue = late_issue(&f, watch, &flood);
     assert!(
-        t.elapsed() < Duration::from_secs(2),
+        t.cpu() < Duration::from_secs(2),
         "{}: took {:?}",
         f.id,
-        t.elapsed()
+        t.cpu()
     );
     assert!(
         issue.oast.len() <= hexe_core::scanner::oast::MAX_ISSUE_INTERACTIONS,

@@ -4,22 +4,22 @@ expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Jobs ▾ tools  scans                                                     0 jobs 
-━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
+━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━━
  ! HEXE's browser: No Chromium found · install your distribution's chromium     
    package · then Open HEXE's browser… in the palette · looked for chromium, …  
                                                                                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
                                    No jobs yet                                  
                n runs nmap, ffuf, subfinder or sslscan on a target              
+                 Scans you start from a request show up here too                
                     You see the exact command before it runs                    
                Out-of-scope targets ask first · excluded never run              
                                                                                 
-─ Output ───────────────────────────────────────────────────────────────────────
                                                                                 
-                                                                                
-                                                                                
-                                                                                
-                                 No job selected                                
-                    A job's live output and results show here                   
                                                                                 
                                                                                 
                                                                                 

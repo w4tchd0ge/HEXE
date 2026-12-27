@@ -13,8 +13,11 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[path = "../src/test_clock.rs"]
+mod test_clock;
+
 use std::collections::BTreeSet;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use hexe_core::findings::Severity;
 use hexe_core::http::HttpMessage;
@@ -291,14 +294,14 @@ fn qa2825_huge_value_is_cut_to_the_cap_before_the_regex() {
     assert!(!c.hinted(&p), "a shape past the cap was read");
     // Bounded time: 200 rankings of an 8 MiB value that does not match.
     p.base_value = vec![b'a'; 8 << 20];
-    let t = Instant::now();
+    let t = test_clock::Work::start();
     for _ in 0..200 {
         assert!(!c.hinted(&p));
     }
     assert!(
-        t.elapsed() < Duration::from_secs(2),
+        t.cpu() < Duration::from_secs(2),
         "200 hint checks took {:?}",
-        t.elapsed()
+        t.cpu()
     );
 }
 

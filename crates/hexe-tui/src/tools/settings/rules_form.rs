@@ -141,6 +141,18 @@ pub fn test_rows(test: &(TestOutcome, String)) -> Vec<Vec<Piece>> {
     }
 }
 
+/// `line` of a tested request for the tree: the value of a credential
+/// header or a cookie is its length (`semantic-tree.md` §12).
+fn tree_line(line: &str) -> String {
+    match line.split_once(':') {
+        Some((name, value)) if hexe_core::redact::secret_header_name(name) => format!(
+            "{name}: {}",
+            crate::apprentice::request_view::masked(value.trim().as_bytes())
+        ),
+        _ => line.to_owned(),
+    }
+}
+
 /// The open form `f` as a `MODAL` `Dialog` node keyed [`KEY`] under
 /// `place`, its actions pushed to `resolve`.
 pub fn tree(f: &RuleForm, place: NodeId, resolve: &mut Resolve) -> NodeSpec {
@@ -156,12 +168,20 @@ pub fn tree(f: &RuleForm, place: NodeId, resolve: &mut Resolve) -> NodeSpec {
         }
         let action = Action::Rules(RulesCmd::Field(field.index()));
         let node_id = id.child(&key);
+        // On screen in full (the input paints it); a secret is its length.
+        let secret =
+            field == Field::Value && hexe_core::redact::secret_header_name(f.header.text());
+        let value = if secret {
+            crate::apprentice::request_view::masked(f.value.text().as_bytes())
+        } else {
+            f.shown(field)
+        };
         let mut node = NodeSpec::new(
             key.clone(),
             Role::Field(kind(field)),
             TreeText::hexe(field.label()),
         )
-        .value(TreeText::hexe(f.shown(field)))
+        .value(TreeText::hexe(value))
         .state(state)
         .action(act(resolve, node_id, action.clone(), ActionKind::Primary));
         if field.typed() && f.focus == field {
@@ -188,7 +208,11 @@ pub fn tree(f: &RuleForm, place: NodeId, resolve: &mut Resolve) -> NodeSpec {
     if let Some(t) = &f.test {
         let text: String = test_rows(t)
             .into_iter()
-            .map(|r| r.into_iter().map(|(s, _)| s).collect::<String>())
+            .map(|r| {
+                r.into_iter()
+                    .map(|(s, _)| tree_line(&s))
+                    .collect::<String>()
+            })
             .collect::<Vec<_>>()
             .join("\n");
         n = n.child(

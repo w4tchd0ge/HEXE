@@ -67,7 +67,7 @@ fn open_with_id_selected(app: &mut App, path: &str) {
 /// Opens the pivot menu until its title names `want` (the world takes the
 /// traffic in its own time), then closes it.
 async fn title_until(app: &mut App, rig: &mut RealEngine, want: &str) -> String {
-    for _ in 0..60 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         app.act(Action::PivotOpen);
         app.wait_for_screen(rig, "id · ").await;
         let screen = app.screen();
@@ -158,7 +158,7 @@ async fn pivot_rows_escape_a_hostile_param_name() {
     app.state.dirty = true;
     app.settle();
     let mut screen = String::new();
-    for _ in 0..60 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         app.act(Action::PivotOpen);
         app.wait_for_screen(&mut rig, "→ requests carrying").await;
         screen = app.screen();

@@ -10,6 +10,7 @@ pub mod disclosure;
 pub mod headers;
 pub mod mixed;
 pub mod secrets;
+pub mod sr8;
 
 use crate::passive::PassiveFixture;
 
@@ -23,5 +24,6 @@ pub fn all() -> Vec<PassiveFixture> {
     v.extend(disclosure::all());
     v.extend(secrets::all());
     v.extend(adversarial::all());
+    v.extend(sr8::all());
     v
 }

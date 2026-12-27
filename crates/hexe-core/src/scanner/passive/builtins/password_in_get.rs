@@ -31,7 +31,7 @@ pub(super) fn check() -> Native {
 }
 
 /// Names that hold a password.
-fn password_name(name: &str) -> bool {
+pub(super) fn password_name(name: &str) -> bool {
     matches!(
         name,
         "password" | "passwd" | "pwd" | "pass" | "passphrase" | "passcode"

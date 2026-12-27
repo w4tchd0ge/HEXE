@@ -3,8 +3,8 @@ source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: steady(app.screen())
 ---
  intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000 
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows 
-   #▼┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓Time 
+ Traffic ▾ proxy ▾   /     2xx  3xx  4xx  5xx   static  scope● assets  19 of 20 
+   #▼┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓Took│
 ▸  20┃ An error page, a cart that takes negative amounts, and a search    ┃0 ms 
    19┃ that echoes input. You wrote down 2 as findings.                   ┃0 ms 
    18┃                                                                    ┃0 ms 
@@ -23,6 +23,6 @@ expression: steady(app.screen())
     5┃  [ Keep exploring ]  [ Open a project ]                            ┃0 ms 
     4┃                                                                    ┃0 ms 
     2┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0 ms 
-    1 GET    /                                        200   914 █▊   html  0 ms 
+    1 GET    /                                             200   914 html  0 ms 
                                                                                 
  Tutorial │ Practice tasks · palette           Enter keep exploring · Esc close

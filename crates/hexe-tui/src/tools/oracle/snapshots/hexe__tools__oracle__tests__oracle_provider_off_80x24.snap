@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Signals ▾ oracle ▾ · ✗ stopped · ◇ example.line-oast is not lo…                
-━ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-dns http smtp  payload:all                                                      
-                                                                                
-                                                                                
-                                                                                
-                                 Oracle stopped                                 
-                        ◇ example.line-oast is not loaded                       
-                           Details are in the hexe log                          
+ Signals ▾ ✗ stopped · ◇ example.line-oast is not loaded     + payload + canary 
                                                                                 
                                                                                 
                                                                                 
                                                                                 
-─ Interaction ──────────────────────────────────────────────────────────────────
                                                                                 
                                                                                 
                                                                                 
-                             No interaction selected                            
-                           Select one in Interactions                           
+                                                                                
+                                                                                
+                               Nothing planted yet                              
+               Oracle stopped · ◇ example.line-oast is not loaded               
+         n makes a canary · it shows where a value comes back in traffic        
                                                                                 
                                                                                 
                                                                                 
- Interactions │ Intercept off · OAST ✗     · ^G go to · ^P palette · Space menu
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ List │ Intercept off · OAST ✗    n canary · ^G go to · ^P palette · M-; menu

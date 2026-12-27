@@ -9,8 +9,8 @@ Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
           ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
           ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
           ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
-          ColumnHeader "Size bar" #bar
           ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
-          ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+          ColumnHeader "Took" {history.sort.duration "Sort history by Took" primary agent=read} #time
+          ColumnHeader "UTC" {history.sort.time "Sort history by Time (UTC)" primary agent=read} #utc
     Splitter "Divider" = "default" [hidden] {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
     Region "Exchange" [focusable, hidden] {traffic.peek "Peek / close peek" secondary} #exchange

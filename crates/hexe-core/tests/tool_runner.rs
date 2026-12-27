@@ -3,6 +3,9 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test code: failures should be loud
 
+#[path = "../src/test_clock.rs"]
+mod test_clock;
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -176,7 +179,8 @@ async fn background_grandchild_does_not_hang_the_run() {
 #[tokio::test]
 async fn dropping_the_handle_kills_the_child() {
     let runner = ToolRunner::default();
-    let h = runner.spawn(&sh("exec sleep 30")).unwrap();
+    // It sleeps longer than the loop below waits: only a kill ends it in time.
+    let h = runner.spawn(&sh("exec sleep 120")).unwrap();
     let pid = h.pid().unwrap().to_string();
     drop(h);
     let alive = || {
@@ -187,7 +191,7 @@ async fn dropping_the_handle_kills_the_child() {
             .map(|s| s.success())
             .unwrap_or(false)
     };
-    for _ in 0..100 {
+    for _ in 0..test_clock::polls(50) {
         if !alive() {
             return;
         }

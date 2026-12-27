@@ -3,9 +3,8 @@
 //! Fields that cannot be reached without an engine (Oracle's custom data,
 //! the API key, the Apprentice prompt) have their tests beside them.
 
-use crate::action::Action;
+use crate::action::{Action, CanaryCmd};
 use crate::testkit::App;
-use crate::tools::canary::CanaryCmd;
 use crate::tools::ToolId;
 
 /// A lens-shell app with one field opened by `open`.
@@ -100,7 +99,7 @@ fn the_palette_help_and_project_picker_have_the_word_keys_and_select_all() {
 #[test]
 fn the_canary_field_has_the_word_keys_and_select_all() {
     let mut app = opened(&[
-        Action::SelectTab(ToolId::Canary.tab()),
+        Action::SelectTab(ToolId::Oast.tab()),
         Action::Canary(CanaryCmd::New),
     ]);
     exercise("canary label", &mut app);

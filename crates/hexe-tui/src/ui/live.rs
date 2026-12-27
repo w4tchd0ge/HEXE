@@ -269,7 +269,7 @@ fn draw_card_status(
     buf: &mut Buffer,
 ) {
     let theme = &state.theme;
-    let status = Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1);
+    let status = super::status_bar::row(state, area);
     let bar = Style::default().bg(theme.surface).fg(theme.text);
     for xx in status.left()..status.right() {
         if let Some(c) = buf.cell_mut(Position::new(xx, status.y)) {
@@ -436,7 +436,7 @@ pub fn draw_tour(state: &AppState, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
     let scene = Scene {
         screen: area,
-        context_row: crate::shell::top_panel::rows(area.height),
+        context_row: state.context_row_at(area.height),
         ..Scene::default()
     };
     let lit = step

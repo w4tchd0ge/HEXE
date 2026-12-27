@@ -10,16 +10,16 @@ use hexe_core::oast::store::{CLIENT_FILE, DB_FILE};
 use hexe_core::oast::testing::MockInteractsh;
 use hexe_core::oast::{
     ClientState, InteractionKind, InteractionSummary, MemoryBackend, OastError, OastQuery,
-    PollerConfig, SecretKey,
+    PayloadSummary, PollerConfig, SecretKey,
 };
 use tokio::sync::mpsc;
 
-use super::notice::{self, EngineNotice, OastHealth};
+use super::notice::{self, EngineNotice, OastAsk, OastHealth};
 use super::{
-    DataPaths, Engine, EngineHandle, EngineOptions, OastBackendChoice, OastOptions, SHUTDOWN_BOUND,
+    DataPaths, Engine, EngineHandle, EngineOptions, OastAnswer, OastBackendChoice, OastOptions,
+    SHUTDOWN_BOUND,
 };
-
-const WAIT: Duration = Duration::from_secs(20);
+use crate::testkit::engine::WAIT;
 
 fn slow() -> PollerConfig {
     PollerConfig {
@@ -28,9 +28,20 @@ fn slow() -> PollerConfig {
     }
 }
 
+/// The project under `dir`, on the machine whose data directory it is.
 fn options(dir: &Path, backend: Option<OastBackendChoice>) -> EngineOptions {
+    let paths = DataPaths::under(dir);
+    // As the app does before it starts the engine: the project has an id.
+    if let Some(projects) = paths.project_dir.parent() {
+        std::fs::create_dir_all(projects).unwrap_or_else(|e| panic!("{e}"));
+    }
+    hexe_core::project::Project::open(
+        &paths.project_dir,
+        hexe_core::project::OpenMode::OpenOrCreate,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
     EngineOptions {
-        paths: Some(DataPaths::under(dir)),
+        paths: Some(paths),
         listen: SocketAddr::from(([127, 0, 0, 1], 0)),
         intercept_on_start: false,
         upstream_tls_verify: true,
@@ -42,7 +53,7 @@ fn options(dir: &Path, backend: Option<OastBackendChoice>) -> EngineOptions {
         jobs: Default::default(),
         keychain: Default::default(),
         plugins_dir: None,
-        data_dir: None,
+        data_dir: Some(dir.to_owned()),
         checks_dir: None,
         casts_dir: None,
         recipes_dir: None,
@@ -50,6 +61,7 @@ fn options(dir: &Path, backend: Option<OastBackendChoice>) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }
@@ -94,6 +106,36 @@ impl Rig {
         }
     }
 
+    /// Waits for Oracle's next question.
+    async fn question(&mut self) -> OastAsk {
+        match self
+            .wait_for("a question", |n| {
+                matches!(n, EngineNotice::OastConsent { .. })
+            })
+            .await
+        {
+            EngineNotice::OastConsent { ask, .. } => ask,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// The number of the last question seen.
+    fn last_question(&self) -> u64 {
+        self.seen
+            .iter()
+            .rev()
+            .find_map(|n| match n {
+                EngineNotice::OastConsent { id, .. } => Some(*id),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("nothing asked: {:?}", self.seen))
+    }
+
+    /// Answers the last question seen.
+    fn answer(&self, answer: OastAnswer) {
+        self.handle().oast_consent(self.last_question(), answer);
+    }
+
     async fn health(&mut self, want: OastHealth) {
         let what = format!("{want:?}");
         self.wait_for(
@@ -112,6 +154,29 @@ impl Rig {
         {
             EngineNotice::OastInteraction(s) => *s,
             other => panic!("{other:?}"),
+        }
+    }
+
+    /// Asks for the payload list until `want` holds: a payload and its note
+    /// are stored in the background.
+    async fn payloads(&mut self, want: impl Fn(&[PayloadSummary]) -> bool) {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        loop {
+            let req = self.handle().oast_payloads(0, 0);
+            match self
+                .wait_for(
+                    "payloads",
+                    |n| matches!(n, EngineNotice::OastPayloads { request, .. } if *request == req),
+                )
+                .await
+            {
+                EngineNotice::OastPayloads { result: Ok(l), .. } if want(&l) => return,
+                EngineNotice::OastPayloads { result: Ok(l), .. } => {
+                    assert!(tokio::time::Instant::now() < deadline, "{l:?}");
+                }
+                other => panic!("{other:?}"),
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
         }
     }
 
@@ -334,6 +399,7 @@ async fn a_mismatched_saved_client_is_kept_until_a_new_one_is_asked_for() {
             .await
             .unwrap_or_else(|e| panic!("{e}"));
     }
+    made_here(dir.path(), &saved);
     let mock = MockInteractsh::start(None).await;
     let mut rig = start(
         dir.path(),
@@ -395,6 +461,7 @@ async fn a_bad_interactsh_config_stops_oracle_with_an_error() {
 
 fn summary(n: u64) -> InteractionSummary {
     InteractionSummary {
+        no_server_time: false,
         seq: hexe_core::oast::OastSeq(i64::try_from(n).unwrap_or(i64::MAX)),
         id: hexe_core::oast::InteractionId::new(format!("i{n}")),
         kind: InteractionKind::Dns,
@@ -587,11 +654,12 @@ async fn heartbeats_coalesce_behind_a_flood_keeping_requested_and_hits() {
 }
 
 /// A memory backend whose client creation hangs once `hang` is set (a
-/// registration stuck on the network).
+/// registration stuck on the network); `stuck` says that one does.
 #[derive(Debug, Clone, Default)]
 struct HangingBackend {
     inner: MemoryBackend,
     hang: Arc<std::sync::atomic::AtomicBool>,
+    stuck: Arc<std::sync::atomic::AtomicBool>,
 }
 
 type ClientFuture<'a> =
@@ -600,6 +668,7 @@ type ClientFuture<'a> =
 impl hexe_core::oast::OastBackend for HangingBackend {
     fn create_client(&self) -> ClientFuture<'_> {
         if self.hang.load(std::sync::atomic::Ordering::SeqCst) {
+            self.stuck.store(true, std::sync::atomic::Ordering::SeqCst);
             Box::pin(std::future::pending())
         } else {
             self.inner.create_client()
@@ -615,24 +684,37 @@ impl hexe_core::oast::OastBackend for HangingBackend {
 /// share of the shutdown bound, never the history flush's.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stuck_reset_does_not_starve_the_history_flush() {
-    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
-    let backend = HangingBackend::default();
-    let choice = Some(OastBackendChoice::Custom(Arc::new(backend.clone())));
-    let mut rig = start(dir.path(), choice).await;
-    rig.health(OastHealth::Ok).await;
-    backend
-        .hang
-        .store(true, std::sync::atomic::Ordering::SeqCst);
-    rig.handle().oast_reset_client();
-    // Let the reset reach the poller.
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let bound = Duration::from_millis(600);
-    let started = std::time::Instant::now();
-    let report = rig.engine.shutdown(bound).await;
-    // The backend hangs forever: the slack is for a loaded machine only.
-    assert!(started.elapsed() < bound + Duration::from_secs(5));
-    assert_eq!(report.cut_off, ["oracle poller"]);
-    assert!(report.recorder.is_some(), "history flushed");
+    let mut cut_off = Vec::new();
+    // The stuck poller always takes the whole bound, so the first one is
+    // short. A busy machine may need longer for the rest and gets a second
+    // try; a flush that waits for the poller is cut off at any bound.
+    for bound in [Duration::from_millis(600), Duration::from_secs(20)] {
+        let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        let backend = HangingBackend::default();
+        let choice = Some(OastBackendChoice::Custom(Arc::new(backend.clone())));
+        let mut rig = start(dir.path(), choice).await;
+        rig.health(OastHealth::Ok).await;
+        backend
+            .hang
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        rig.handle().oast_reset_client();
+        // Let the reset reach the poller.
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while !backend.stuck.load(std::sync::atomic::Ordering::SeqCst) {
+            assert!(tokio::time::Instant::now() < deadline, "no reset");
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // The backend hangs forever: the slack is for a loaded machine only.
+        let report = tokio::time::timeout(bound + WAIT, rig.engine.shutdown(bound))
+            .await
+            .unwrap_or_else(|_| panic!("the shutdown hangs with the poller"));
+        if report.cut_off == ["oracle poller"] {
+            assert!(report.recorder.is_some(), "history flushed");
+            return;
+        }
+        cut_off = report.cut_off;
+    }
+    panic!("more than the poller was cut off: {cut_off:?}");
 }
 
 async fn start_asking(dir: &Path, backend: &MemoryBackend) -> Rig {
@@ -667,7 +749,7 @@ async fn registration_waits_for_consent_and_remembers_it() {
     let mut rig = start_asking(dir.path(), &backend).await;
     rig.wait_for(
         "consent",
-        |n| matches!(n, EngineNotice::OastConsent { server } if server == "memory"),
+        |n| matches!(n, EngineNotice::OastConsent { ask: OastAsk::Server { server }, .. } if server == "memory"),
     )
     .await;
     assert_eq!(rig.handle().oast_status(), OastHealth::Starting);
@@ -675,7 +757,7 @@ async fn registration_waits_for_consent_and_remembers_it() {
         rig.handle().oast_generate_payload(None),
         Err(OastError::Unreachable(_))
     ));
-    rig.handle().oast_consent(false);
+    rig.answer(OastAnswer::No);
     rig.health(OastHealth::Off).await;
     let oast = DataPaths::under(dir.path()).oast_dir;
     assert!(!oast.join(CLIENT_FILE).exists(), "nothing registered");
@@ -687,33 +769,21 @@ async fn registration_waits_for_consent_and_remembers_it() {
         matches!(n, EngineNotice::OastConsent { .. })
     })
     .await;
-    rig.handle().oast_consent(true);
+    rig.answer(OastAnswer::Yes);
     rig.health(OastHealth::Ok).await;
     let p = rig
         .handle()
         .oast_generate_payload(None)
         .unwrap_or_else(|e| panic!("{e}"));
     // A second answer is ignored.
-    rig.handle().oast_consent(false);
-    // E2: the note is stored.
+    rig.answer(OastAnswer::No);
     tokio::time::sleep(Duration::from_millis(200)).await;
+    // E2: the note is stored (its payload is by then).
+    rig.payloads(|l| l.len() == 1).await;
     rig.handle()
         .oast_set_note(p.id().clone(), Some("Ritual #2".into()));
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    let req = rig.handle().oast_payloads(0, 0);
-    match rig
-        .wait_for(
-            "payloads",
-            |n| matches!(n, EngineNotice::OastPayloads { request, .. } if *request == req),
-        )
-        .await
-    {
-        EngineNotice::OastPayloads { result: Ok(l), .. } => {
-            assert_eq!(l[0].record.note.as_deref(), Some("Ritual #2"));
-            assert_eq!(l[0].hits, 0);
-        }
-        other => panic!("{other:?}"),
-    }
+    rig.payloads(|l| l[0].record.note.as_deref() == Some("Ritual #2") && l[0].hits == 0)
+        .await;
     assert_eq!(rig.handle().oast_status(), OastHealth::Ok);
     rig.stop().await;
 
@@ -754,7 +824,7 @@ async fn consent_is_per_server_and_ignores_url_spelling() {
     rig.wait_for("consent", |n| matches!(n, EngineNotice::OastConsent { .. }))
         .await;
     assert!(!client.exists(), "nothing registered before the answer");
-    rig.handle().oast_consent(true);
+    rig.answer(OastAnswer::Yes);
     rig.health(OastHealth::Ok).await;
     rig.stop().await;
 
@@ -778,7 +848,11 @@ async fn consent_is_per_server_and_ignores_url_spelling() {
         assert!(!client.exists(), "{other}: registered without consent");
         assert_eq!(rig.handle().oast_status(), OastHealth::Starting);
         let accept = other == "oast.other";
-        rig.handle().oast_consent(accept);
+        rig.answer(if accept {
+            OastAnswer::Yes
+        } else {
+            OastAnswer::No
+        });
         rig.health(if accept {
             OastHealth::Ok
         } else {
@@ -857,13 +931,12 @@ fn oracle_parse(name, cfg, session, response) {{
         api_version: hexe_core::plugin::ApiVersion::new(1, 7),
         description: String::new(),
     };
-    hexe_core::plugin::rhai_bridge::load_rhai_with(
-        meta,
-        &src,
-        hexe_core::plugin::rhai_bridge::Budget::default(),
-        None,
-    )
-    .unwrap()
+    // Time to spare: a busy machine must not stop a call here.
+    let budget = hexe_core::plugin::rhai_bridge::Budget {
+        max_time: Duration::from_secs(20),
+        ..Default::default()
+    };
+    hexe_core::plugin::rhai_bridge::load_rhai_with(meta, &src, budget, None).unwrap()
 }
 
 /// §19: the provider not loaded leaves Oracle off with the reason (no
@@ -897,14 +970,15 @@ async fn a_plugin_provider_is_off_until_it_loads_then_asks_and_polls() {
         PluginAccess::manifest(caps.clone(), caps, None, vec!["line".into()]),
     );
     handle.plugins().load_plugin(line_provider(&url));
-    let consent = rig
-        .wait_for("consent", |n| matches!(n, EngineNotice::OastConsent { .. }))
-        .await;
-    let EngineNotice::OastConsent { server } = consent else {
-        unreachable!()
-    };
-    assert_eq!(server, "◇ example.line-oast (127.0.0.1)");
-    handle.oast_consent(true);
+    assert_eq!(
+        rig.question().await,
+        OastAsk::Provider {
+            plugin: "example.line-oast".into(),
+            hosts: vec!["127.0.0.1".into()],
+            new_hosts: Vec::new(),
+        }
+    );
+    rig.answer(OastAnswer::Yes);
     // The first poll runs as the client registers; the hit may arrive
     // before or after the health turns Ok.
     let hit = rig.interaction().await;
@@ -919,9 +993,12 @@ fn load_line_provider(handle: &EngineHandle, url: &str) {
         Capability::OracleProvider,
         Capability::Net("127.0.0.1".into()),
     ];
+    // More hosts asked for than granted: `set_host` grants them later.
+    let mut requested = caps.clone();
+    requested.extend(["b", "c", "d"].map(|h| Capability::Net(format!("{h}.example"))));
     handle.plugin_registry().set_access(
         "example.line-oast",
-        PluginAccess::manifest(caps.clone(), caps, None, vec!["line".into()]),
+        PluginAccess::manifest(requested, caps, None, vec!["line".into()]),
     );
     handle.plugins().load_plugin(line_provider(url));
 }
@@ -951,7 +1028,7 @@ async fn another_backends_saved_client_never_skips_a_providers_notice() {
             rsa_private_key_pkcs8: SecretBytes::new(vec![1; 16]),
         };
         store.save_client(&saved).await.unwrap();
-        store.save_consent("https://oast.example").await.unwrap();
+        made_here(dir.path(), &saved);
     }
     let mut rig = start(dir.path(), line_choice()).await;
     rig.health(OastHealth::Stopped {
@@ -969,10 +1046,10 @@ async fn another_backends_saved_client_never_skips_a_providers_notice() {
         })
         .await;
     assert!(
-        matches!(&asked, EngineNotice::OastConsent { server } if server.starts_with("◇ example.line-oast")),
+        matches!(&asked, EngineNotice::OastConsent { ask: OastAsk::Provider { plugin, .. }, .. } if plugin == "example.line-oast"),
         "{asked:?}"
     );
-    handle.oast_consent(false);
+    rig.answer(OastAnswer::No);
     rig.health(OastHealth::Off).await;
 
     handle.oast_reset_client();
@@ -985,10 +1062,646 @@ async fn another_backends_saved_client_never_skips_a_providers_notice() {
         })
         .await;
     assert!(
-        matches!(&again, EngineNotice::OastConsent { server } if server.starts_with("◇ example.line-oast")),
+        matches!(&again, EngineNotice::OastConsent { ask: OastAsk::Provider { plugin, .. }, .. } if plugin == "example.line-oast"),
         "{again:?}"
     );
     assert!(handle.oast_generate_payload(None).is_err(), "no client");
+    rig.stop().await;
+}
+
+/// Answers yes to the provider's first notice and waits for its first hit.
+async fn agreed_line_provider(rig: &mut Rig, url: &str) {
+    let handle = rig.handle();
+    load_line_provider(&handle, url);
+    rig.wait_for("consent", |n| matches!(n, EngineNotice::OastConsent { .. }))
+        .await;
+    rig.answer(OastAnswer::Yes);
+    rig.interaction().await;
+    rig.health(OastHealth::Ok).await;
+}
+
+/// Grants or revokes `net:<host>` as Extensions does, then says so.
+fn set_host(handle: &EngineHandle, host: &str, on: bool) {
+    let cap = hexe_core::plugin::Capability::Net(host.into());
+    let registry = handle.plugin_registry();
+    if on {
+        registry.grant("example.line-oast", &[cap]);
+    } else {
+        registry.revoke("example.line-oast", &cap);
+    }
+    handle.inner.plugins.changed();
+}
+
+/// QA-3017: a host granted after the consent stops the provider until a
+/// notice naming that host is answered. A no keeps Oracle off, revoking the
+/// host again resumes it, and a yes counts across a restart.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_host_granted_after_the_consent_is_asked_about_by_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let url = line_server().await;
+    let mut rig = start(dir.path(), line_choice()).await;
+    agreed_line_provider(&mut rig, &url).await;
+    let handle = rig.handle();
+    let want = |hosts: &[&str]| {
+        let new: Vec<String> = hosts.iter().map(|h| (*h).to_owned()).collect();
+        move |n: &EngineNotice| matches!(n, EngineNotice::OastConsent { ask: OastAsk::Provider { new_hosts, .. }, .. } if *new_hosts == new)
+    };
+
+    set_host(&handle, "b.example", true);
+    rig.wait_for("the new host's notice", want(&["b.example"]))
+        .await;
+    assert!(handle.oast_generate_payload(None).is_err(), "stopped");
+    rig.answer(OastAnswer::No);
+    rig.health(OastHealth::Off).await;
+    // Without the refused host the earlier yes holds: no question.
+    set_host(&handle, "b.example", false);
+    rig.health(OastHealth::Ok).await;
+
+    // A host granted while the notice is open was not agreed to with it.
+    set_host(&handle, "b.example", true);
+    rig.wait_for("asked again", want(&["b.example"])).await;
+    set_host(&handle, "c.example", true);
+    rig.answer(OastAnswer::Yes);
+    rig.wait_for("the other host", want(&["c.example"])).await;
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    // Fewer hosts, or one agreed to before, is no question.
+    set_host(&handle, "c.example", false);
+    set_host(&handle, "c.example", true);
+    rig.stop().await;
+
+    // The next start compares too: the saved client is no consent.
+    let mut rig = start(dir.path(), line_choice()).await;
+    rig.health(OastHealth::Stopped {
+        reason: "◇ example.line-oast is not loaded".into(),
+        new_client: false,
+    })
+    .await;
+    let handle = rig.handle();
+    load_line_provider(&handle, &url);
+    rig.health(OastHealth::Ok).await;
+    assert!(
+        !rig.seen
+            .iter()
+            .any(|n| matches!(n, EngineNotice::OastConsent { .. })),
+        "agreed to before"
+    );
+    set_host(&handle, "d.example", true);
+    rig.wait_for("d.example", want(&["d.example"])).await;
+    rig.stop().await;
+}
+
+/// QA-3012: granting a revoked host again resumes polling by itself (the
+/// rig's next regular poll is an hour away).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn granting_the_host_again_resumes_polling() {
+    let dir = tempfile::tempdir().unwrap();
+    let url = line_server().await;
+    let mut rig = start(dir.path(), line_choice()).await;
+    agreed_line_provider(&mut rig, &url).await;
+    let handle = rig.handle();
+    set_host(&handle, "127.0.0.1", false);
+    handle.oast_poll_now();
+    rig.wait_for("the refusal", |n| {
+        matches!(n, EngineNotice::OastStatus(OastHealth::Unreachable { error, .. })
+            if error.contains("not granted"))
+    })
+    .await;
+    // The revoke's own change is handled before the grant's.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !handle.inner.oast.seen_hosts.lock().unwrap().is_empty() {
+        assert!(tokio::time::Instant::now() < deadline, "no change");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    set_host(&handle, "127.0.0.1", true);
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+}
+
+/// A yes to a question that a newer one replaced does nothing: it named
+/// other hosts than the engine now waits for.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_to_a_replaced_question_is_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let url = line_server().await;
+    let mut rig = start(dir.path(), line_choice()).await;
+    agreed_line_provider(&mut rig, &url).await;
+    let handle = rig.handle();
+    let asks = |hosts: &[&str]| {
+        let want: Vec<String> = hosts.iter().map(|h| (*h).to_owned()).collect();
+        move |ask: OastAsk| matches!(ask, OastAsk::Provider { new_hosts, .. } if new_hosts == want)
+    };
+    set_host(&handle, "b.example", true);
+    assert!(asks(&["b.example"])(rig.question().await));
+    let first = rig.last_question();
+    set_host(&handle, "c.example", true);
+    handle.oast_reset_client();
+    assert!(asks(&["b.example", "c.example"])(rig.question().await));
+    assert_ne!(rig.last_question(), first);
+
+    handle.oast_consent(first, OastAnswer::Yes);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(handle.oast_generate_payload(None).is_err(), "not started");
+    assert_eq!(handle.oast_status(), OastHealth::Starting);
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+}
+
+// ---- QA-3105: what a project folder brings with it ------------------------------
+
+/// Records `client` as made on the machine with data directory `dir`, for
+/// the project under it.
+fn made_here(dir: &Path, client: &ClientState) {
+    use hexe_core::project::{consent::ConsentStore, OpenMode, Project};
+    let project = Project::open(&DataPaths::under(dir).project_dir, OpenMode::OpenOrCreate)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let key =
+        hexe_core::actions::ProjectKey::for_dir(project.dir()).unwrap_or_else(|e| panic!("{e}"));
+    let print = client.fingerprint().unwrap_or_default();
+    ConsentStore::in_data_dir(dir)
+        .grant(&key, &[("oracle-client".to_owned(), print)])
+        .unwrap_or_else(|e| panic!("{e}"));
+}
+
+const SERVER: &str = "https://oast.example";
+
+/// Starts the project under `project` on the machine `machine`, with
+/// [`SERVER`] configured.
+async fn start_on(machine: &Path, project: &Path, backend: &MemoryBackend) -> Rig {
+    let mut opts = options(project, memory(backend));
+    opts.data_dir = Some(machine.to_owned());
+    if let Some(c) = opts.oracle.as_mut() {
+        c.consent = Some(SERVER.into());
+    }
+    let (tx, rx) = notice::channel(notice::UI_CHANNEL_CAPACITY);
+    Rig {
+        engine: Engine::start(opts, tx)
+            .await
+            .unwrap_or_else(|e| panic!("{e}")),
+        rx,
+        seen: Vec::new(),
+    }
+}
+
+/// A project with an Oracle client, made and agreed to on `machine`.
+async fn project_made_on(machine: &Path, project: &Path, backend: &MemoryBackend) {
+    let mut rig = start_on(machine, project, backend).await;
+    rig.question().await;
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+}
+
+/// The yes older builds kept inside the project.
+fn add_consent_row(project: &Path) {
+    let db = DataPaths::under(project).oast_dir.join(DB_FILE);
+    rusqlite::Connection::open(db)
+        .and_then(|c| {
+            c.execute_batch(&format!(
+                "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                 INSERT INTO settings VALUES ('consent.server:{SERVER}', '{SERVER}');"
+            ))
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+}
+
+fn client_file(project: &Path) -> std::path::PathBuf {
+    DataPaths::under(project).oast_dir.join(CLIENT_FILE)
+}
+
+/// Nothing in a received project answers for the user: not the consent
+/// row, not the client, not both. Its client is neither used nor deleted;
+/// a new identity sets it aside, and the server is asked about as ever.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_received_project_answers_nothing_for_the_user() {
+    for (row, client) in [(true, false), (false, true), (true, true)] {
+        let case = format!("row {row}, client {client}");
+        let backend = MemoryBackend::default();
+        let (theirs, mine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let project = theirs.path();
+        project_made_on(theirs.path(), project, &backend).await;
+        if row {
+            add_consent_row(project);
+        }
+        let file = client_file(project);
+        let sent = std::fs::read(&file).unwrap();
+        if !client {
+            std::fs::remove_file(&file).unwrap();
+        }
+
+        let mut rig = start_on(mine.path(), project, &backend).await;
+        if client {
+            assert_eq!(rig.question().await, OastAsk::Identity, "{case}");
+            assert!(rig.handle().oast_generate_payload(None).is_err(), "{case}");
+            assert_eq!(rig.handle().oast_status(), OastHealth::Starting, "{case}");
+            // A no changes nothing, and the next start asks again.
+            rig.answer(OastAnswer::No);
+            rig.health(OastHealth::Off).await;
+            rig.stop().await;
+            assert_eq!(std::fs::read(&file).unwrap(), sent, "{case}: kept");
+            rig = start_on(mine.path(), project, &backend).await;
+            assert_eq!(rig.question().await, OastAsk::Identity, "{case}");
+            rig.answer(OastAnswer::Yes);
+        }
+        let asked = rig.question().await;
+        assert!(
+            matches!(&asked, OastAsk::Server { server } if server == SERVER),
+            "{case}: {asked:?}"
+        );
+        assert!(!file.exists(), "{case}: nothing registered yet");
+        rig.answer(OastAnswer::Yes);
+        rig.health(OastHealth::Ok).await;
+        assert!(rig.handle().oast_generate_payload(None).is_ok(), "{case}");
+        rig.stop().await;
+        assert_ne!(std::fs::read(&file).unwrap(), sent, "{case}: a new client");
+        let backups: Vec<Vec<u8>> = std::fs::read_dir(DataPaths::under(project).oast_dir)
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".bak"))
+            .filter_map(|e| std::fs::read(e.path()).ok())
+            .collect();
+        let want = if client { vec![sent] } else { Vec::new() };
+        assert_eq!(backups, want, "{case}: the old client is a backup");
+
+        // Now it is this machine's own: no question.
+        let mut rig = start_on(mine.path(), project, &backend).await;
+        rig.health(OastHealth::Ok).await;
+        rig.stop().await;
+    }
+}
+
+/// `New identity` loses nothing for good: with HEXE closed, the backup put
+/// back as `client.json` is offered again, and `Old identity…` then fetches
+/// the hits on payloads placed before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_backup_of_a_new_identity_brings_the_old_one_back() {
+    let backend = MemoryBackend::default();
+    let (machine, root) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let project = root.path();
+    let other = tempfile::tempdir().unwrap();
+    project_made_on(other.path(), project, &backend).await;
+    let mut rig = start_on(other.path(), project, &backend).await;
+    rig.health(OastHealth::Ok).await;
+    let placed = rig.handle().oast_generate_payload(None).unwrap();
+    rig.stop().await;
+    let old = std::fs::read(client_file(project)).unwrap();
+
+    let mut rig = start_on(machine.path(), project, &backend).await;
+    assert_eq!(rig.question().await, OastAsk::Identity);
+    rig.answer(OastAnswer::Yes);
+    let said = rig
+        .wait_for(
+            "where the backup is",
+            |n| matches!(n, EngineNotice::Message(m) if m.starts_with("Old identity kept")),
+        )
+        .await;
+    let EngineNotice::Message(said) = said else {
+        unreachable!()
+    };
+    let backup = DataPaths::under(project)
+        .oast_dir
+        .join(said.rsplit('/').next().unwrap());
+    assert_eq!(std::fs::read(&backup).unwrap(), old, "{said}");
+    rig.question().await;
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+
+    std::fs::rename(&backup, client_file(project)).unwrap();
+    backend.simulate(&placed, InteractionKind::Http);
+    let mut rig = start_on(machine.path(), project, &backend).await;
+    assert_eq!(rig.question().await, OastAsk::Identity);
+    rig.answer(OastAnswer::KeepIdentity);
+    assert_eq!(rig.interaction().await.payload_id, *placed.id());
+    rig.stop().await;
+}
+
+/// ORACLE-1: a linked `oast/` keeps Oracle off with the reason, and what it
+/// points at (here another project's store) is not touched.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_linked_oracle_folder_keeps_oracle_off() {
+    let backend = MemoryBackend::default();
+    let (machine, root) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (own, received) = (root.path().join("own"), root.path().join("received"));
+    project_made_on(machine.path(), &own, &backend).await;
+    let client = std::fs::read(client_file(&own)).unwrap();
+    let link = DataPaths::under(&received).oast_dir;
+    std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(DataPaths::under(&own).oast_dir, &link).unwrap();
+
+    let mut rig = start_on(machine.path(), &received, &backend).await;
+    rig.health(OastHealth::Stopped {
+        reason: "oast/ is a link".into(),
+        new_client: false,
+    })
+    .await;
+    assert!(rig.handle().oast_generate_payload(None).is_err());
+    // Asking for a new client does not go through the link either.
+    rig.handle().oast_reset_client();
+    rig.wait_for(
+        "refusal",
+        |n| matches!(n, EngineNotice::Error(e) if e.starts_with("Oracle cannot start")),
+    )
+    .await;
+    rig.stop().await;
+    assert_eq!(std::fs::read(client_file(&own)).unwrap(), client);
+}
+
+/// ORACLE-3: the project folder is swapped while a question is open. The
+/// answer was about the project that was opened, so nothing is recorded for
+/// the one that is at the path now.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_is_not_recorded_for_a_swapped_folder() {
+    use hexe_core::project::{consent::ConsentStore, OpenMode, Project, ProjectDir};
+    let backend = MemoryBackend::default();
+    let (machine, root) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let at = root.path().join("acme");
+    let dir = DataPaths::under(&at).project_dir;
+    std::fs::create_dir_all(dir.parent().unwrap()).unwrap();
+    let received = root.path().join("received");
+    for made in [&dir, &received] {
+        drop(Project::open(made, OpenMode::OpenOrCreate).unwrap());
+    }
+    let mut rig = start_on(machine.path(), &at, &backend).await;
+    assert!(matches!(rig.question().await, OastAsk::Server { .. }));
+
+    std::fs::rename(&dir, root.path().join("old")).unwrap();
+    std::fs::rename(&received, &dir).unwrap();
+    let key = hexe_core::actions::ProjectKey::for_dir(&ProjectDir::new(&dir)).unwrap();
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+    assert!(ConsentStore::in_data_dir(machine.path())
+        .load(&key)
+        .is_empty());
+}
+
+/// After a no the same question can be asked again without a restart; once
+/// Oracle runs, asking again does nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_question_answered_no_can_be_asked_again() {
+    let backend = MemoryBackend::default();
+    let (theirs, mine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    project_made_on(theirs.path(), theirs.path(), &backend).await;
+    let sent = std::fs::read(client_file(theirs.path())).unwrap();
+    let mut rig = start_on(mine.path(), theirs.path(), &backend).await;
+    for _ in 0..2 {
+        assert_eq!(rig.question().await, OastAsk::Identity);
+        rig.answer(OastAnswer::No);
+        rig.health(OastHealth::Off).await;
+        assert_eq!(std::fs::read(client_file(theirs.path())).unwrap(), sent);
+        rig.handle().oast_ask_again();
+    }
+    assert_eq!(rig.question().await, OastAsk::Identity);
+    rig.answer(OastAnswer::KeepIdentity);
+    rig.question().await;
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    rig.handle().oast_ask_again();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(rig.handle().oast_status(), OastHealth::Ok);
+    rig.stop().await;
+}
+
+/// The request that carried a payload is recorded when Oracle was refused
+/// first and turned on later: the store it opened then is another one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn links_are_recorded_after_a_no_and_a_yes() {
+    use hexe_core::history::{NewEntry, ToolSource};
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let backend = MemoryBackend::default();
+    let mut rig = start_asking(dir.path(), &backend).await;
+    rig.question().await;
+    rig.answer(OastAnswer::No);
+    rig.health(OastHealth::Off).await;
+    rig.handle().oast_ask_again();
+    rig.question().await;
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    let h = rig.handle();
+    let p = h
+        .oast_generate_payload(None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let raw = format!("GET /?u={p} HTTP/1.1\r\nHost: shop.test\r\n\r\n");
+    let row = NewEntry::new(
+        ToolSource::Recast,
+        hexe_core::net::Target::new(hexe_core::net::Scheme::Http, "shop.test", 80),
+        hexe_core::http::HttpMessage::request(raw.into_bytes()),
+        None,
+    );
+    let history = h
+        .inner
+        .history
+        .as_ref()
+        .unwrap_or_else(|| panic!("history"));
+    history
+        .insert(vec![row])
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    h.inner.planted.flush().await;
+    let store = h.inner.oast.store().unwrap_or_else(|| panic!("store"));
+    let links = store.plantings().await.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(links.get(p.id()).map(Vec::len), Some(1), "{links:?}");
+    rig.stop().await;
+}
+
+/// With Oracle off the hits of earlier sessions are read from the project,
+/// and nothing is asked of the server. A project without them gets no store.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stored_hits_are_read_while_oracle_is_off() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let backend = MemoryBackend::default();
+    let custom = OastBackendChoice::Custom(Arc::new(backend.clone()));
+    let mut rig = start(dir.path(), Some(custom)).await;
+    rig.health(OastHealth::Ok).await;
+    let p = rig
+        .handle()
+        .oast_generate_payload(None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    backend.simulate(&p, InteractionKind::Http);
+    rig.handle().oast_poll_now();
+    rig.interaction().await;
+    rig.stop().await;
+    let client = std::fs::read(client_file(dir.path())).unwrap_or_else(|e| panic!("{e}"));
+    // Waits on the server: Oracle off must not fetch it.
+    backend.simulate(&p, InteractionKind::Dns);
+    assert_eq!(backend.pending_len(), 1);
+
+    let rig = start(dir.path(), None).await;
+    let h = rig.handle();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while h.inner.oast.store().is_none() {
+        assert!(tokio::time::Instant::now() < deadline, "no store");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    h.oast_poll_now();
+    let snap = super::signals::snapshot(&h.inner, None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(snap.hits.len(), 1, "{:?}", snap.hits);
+    assert_eq!(snap.hits[0].returns.len(), 1);
+    assert_eq!(h.oast_status(), OastHealth::Off);
+    assert!(h.inner.oast.poller.lock().await.is_none());
+    assert!(matches!(
+        h.oast_generate_payload(None),
+        Err(OastError::Disabled)
+    ));
+    rig.stop().await;
+    assert_eq!(backend.pending_len(), 1, "nothing was fetched");
+    let now = std::fs::read(client_file(dir.path())).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(now, client);
+}
+
+/// The snapshot reads from the history that a canary's request was refused.
+#[tokio::test]
+async fn a_canarys_refused_request_is_a_doubt_in_the_snapshot() {
+    use hexe_core::history::{NewEntry, ToolSource};
+    use hexe_core::http::HttpMessage;
+    use hexe_core::net::{Scheme, Target};
+    use hexe_core::signals::Cause;
+    for refused in [false, true] {
+        let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        let rig = start(dir.path(), None).await;
+        let h = rig.handle();
+        let c = h.canary_create("probe").unwrap_or_else(|e| panic!("{e}"));
+        let history = h.inner.history.clone();
+        let history = history.unwrap_or_else(|| panic!("history"));
+        let row = |path: &str, page: Option<String>| {
+            let raw = format!("GET {path} HTTP/1.1\r\nHost: shop.test\r\n\r\n");
+            let request = HttpMessage::request(raw.into_bytes());
+            let to = Target::new(Scheme::Http, "shop.test", 80);
+            let page = page.map(|p| HttpMessage::response(p.into_bytes()));
+            NewEntry::new(ToolSource::Recast, to, request, page)
+        };
+        let mut sent = row(&format!("/store?q={}", c.id), None);
+        sent.wire.refused = refused;
+        let page = format!("HTTP/1.1 200 OK\r\n\r\n{}", c.id);
+        for entry in [sent, row("/profile", Some(page))] {
+            let stored = history.insert(vec![entry]).await;
+            stored.unwrap_or_else(|e| panic!("{e}"));
+        }
+        let snap = super::signals::snapshot(&h.inner, None).await;
+        let snap = snap.unwrap_or_else(|e| panic!("{e}"));
+        let want = if refused {
+            Cause::Unsure
+        } else {
+            Cause::Request(0)
+        };
+        assert_eq!(snap.hits[0].cause_of(0), want, "refused: {refused}");
+        assert_eq!(snap.hits[0].plants[0].refused, refused);
+        rig.stop().await;
+    }
+}
+
+/// SIGNALSR2-2: a hit that comes in while a request with its payload runs is
+/// not put down to the request before, and the clients tell of such requests.
+#[tokio::test]
+async fn a_hit_during_a_request_does_not_blame_the_one_before() {
+    use hexe_core::history::{NewEntry, ToolSource};
+    use hexe_core::net::{Scheme, SendObserver as _, SendWatch, Target};
+    use hexe_core::signals::Cause;
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let backend = MemoryBackend::default();
+    let custom = OastBackendChoice::Custom(Arc::new(backend.clone()));
+    let mut rig = start(dir.path(), Some(custom)).await;
+    rig.health(OastHealth::Ok).await;
+    let h = rig.handle();
+    assert_ne!(super::client_config(&h.inner).watch, SendWatch::default());
+    let p = h
+        .oast_generate_payload(None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let row = |path: &str| {
+        let raw = format!("GET {path}?u={p} HTTP/1.1\r\nHost: shop.test\r\n\r\n");
+        let to = Target::new(Scheme::Http, "shop.test", 80);
+        let request = hexe_core::http::HttpMessage::request(raw.into_bytes());
+        NewEntry::new(ToolSource::Recast, to, request, None)
+    };
+    let history = h.inner.history.clone();
+    let history = history.unwrap_or_else(|| panic!("history"));
+    let mut before = row("/before");
+    before.started -= Duration::from_secs(60);
+    let stored = history.insert(vec![before]).await;
+    stored.unwrap_or_else(|e| panic!("{e}"));
+    h.inner.planted.flush().await;
+
+    let running = row("/running");
+    let way = h.inner.planted.sending(running.request.as_bytes());
+    assert!(way.is_some(), "it carries the payload");
+    backend.simulate(&p, InteractionKind::Http);
+    h.oast_poll_now();
+    rig.interaction().await;
+    let look = || async {
+        let snap = super::signals::snapshot(&h.inner, None).await;
+        let snap = snap.unwrap_or_else(|e| panic!("{e}"));
+        let card = &snap.hits[0];
+        let named = card.plant_of(0).map(|i| card.plants[i].path.clone());
+        (card.cause_of(0), named)
+    };
+    assert_eq!(look().await, (Cause::Unsure, None));
+    // Over: its row may name it now, never the one before.
+    drop(way);
+    assert_eq!(look().await.0, Cause::Unsure);
+    let stored = history.insert(vec![running]).await;
+    stored.unwrap_or_else(|e| panic!("{e}"));
+    h.inner.planted.flush().await;
+    let (cause, named) = look().await;
+    assert!(
+        cause == Cause::Unsure || named.is_some_and(|p| p.starts_with("/running")),
+        "{cause:?}"
+    );
+    rig.stop().await;
+}
+
+/// The user's own project moved to another folder: asked once, and the old
+/// identity can stay. Another client put in its place asks again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_moved_project_can_keep_its_identity() {
+    let backend = MemoryBackend::default();
+    let (machine, root) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (from, to) = (root.path().join("a"), root.path().join("b"));
+    project_made_on(machine.path(), &from, &backend).await;
+    let own = std::fs::read(client_file(&from)).unwrap();
+    // Where it is, nothing is asked.
+    let mut rig = start_on(machine.path(), &from, &backend).await;
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+
+    std::fs::rename(&from, &to).unwrap();
+    let mut rig = start_on(machine.path(), &to, &backend).await;
+    assert_eq!(rig.question().await, OastAsk::Identity);
+    rig.answer(OastAnswer::KeepIdentity);
+    assert!(matches!(rig.question().await, OastAsk::Server { .. }));
+    rig.answer(OastAnswer::Yes);
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+    assert_eq!(std::fs::read(client_file(&to)).unwrap(), own, "kept");
+    let mut rig = start_on(machine.path(), &to, &backend).await;
+    rig.health(OastHealth::Ok).await;
+    rig.stop().await;
+
+    let other = tempfile::tempdir().unwrap();
+    project_made_on(other.path(), other.path(), &backend).await;
+    std::fs::copy(client_file(other.path()), client_file(&to)).unwrap();
+    let mut rig = start_on(machine.path(), &to, &backend).await;
+    assert_eq!(rig.question().await, OastAsk::Identity, "swapped");
+    rig.stop().await;
+}
+
+/// `net:127.0.0.1` covers every port of this machine, so HEXE's own
+/// listeners are refused one by one: the Apprentice's MCP server too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_apprentices_server_is_an_own_listener_for_providers() {
+    let dir = tempfile::tempdir().unwrap();
+    let rig = start(dir.path(), None).await;
+    let handle = rig.handle();
+    let mcp = handle
+        .apprentice()
+        .start(Some(SocketAddr::from(([127, 0, 0, 1], 0))))
+        .unwrap();
+    let own = super::own_listeners_of(&handle.inner)();
+    assert!(own.contains(&mcp), "{mcp} not in {own:?}");
     rig.stop().await;
 }
 
@@ -1008,7 +1721,7 @@ async fn unloading_the_provider_drops_its_backend() {
     load_line_provider(&handle, &url);
     rig.wait_for("consent", |n| matches!(n, EngineNotice::OastConsent { .. }))
         .await;
-    handle.oast_consent(true);
+    rig.answer(OastAnswer::Yes);
     rig.interaction().await;
     assert!(handle.inner.oast.backend.lock().unwrap().is_some());
     handle.plugins().unload("example.line-oast".into());

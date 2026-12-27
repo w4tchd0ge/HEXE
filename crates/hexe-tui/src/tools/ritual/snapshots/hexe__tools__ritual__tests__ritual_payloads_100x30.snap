@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                        │ Ritual ▾ a.test                                        3 results 
+                                 │─ Template · 2 ¤ ─────────────────────────────────────────────────
+ POST /login                     │  1 POST /login?q=abc HTTP/1.1                                    
+                                 │  2 Host: a.test                                                  
+ Points                          │  3 Cookie: s=1                                                   
+▸ 1 user                 2 items │  4 Content-Type: application/x-www-form-urlencoded               
+  2 pass              3 payloads │  5 Content-Length: 15                                            
+  + Add point   Auto points      │  6                                                               
+                                 │  7 user=al&pass=pw                                               
+ Run                             │                                                                  
+  Attack            Combinations │                                                                  
+  Checks            grep Welcome │                                                                  
+  Options      8 at once · delay │                                                                  
+                                 │                                                                  
+  ‖ Pause   ■ Cancel             │                                                                  
+ █████░░░░░  3 of 6              │                                                                  
+  Results ›                    3 │ 141 B │ / find                                                   
+                                 │━ ▸ Point 1 · user ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                 │  Place         body param · line 7                              █
+                                 │  Encode        ‹ URL (form) ›                                   █
+                                 │                                                                 █
+                                 │  Payloads      ‹ Simple list ›                                  █
+                                 │                admin                                            █
+                                 │                root                                             │
+                                 │                + Add item · or paste lines here                 │
+  Apprentice                   0 │                ✕ Clear 2 items                                  │
+  ○ off                          │                                                                 │
+ Ritual │ Intercept off    M-Right view · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

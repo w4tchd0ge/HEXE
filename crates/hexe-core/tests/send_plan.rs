@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Barrier;
 use tokio_util::sync::CancellationToken;
 
 use hexe_core::http::HttpMessage;
@@ -19,12 +20,14 @@ use hexe_core::send::{
     Capture, CaptureSource, CaptureVia, SendEngine, SendParams, SendPlan, Step, Sync,
 };
 
+/// The longest wait for a race: it only ends a hang.
+const HANG: Duration = Duration::from_secs(60);
+
 /// What the server saw, shared with the test.
 #[derive(Default)]
 struct Hits {
     conns: AtomicUsize,
     requests: AtomicUsize,
-    arrivals: Mutex<Vec<Instant>>,
     heads: Mutex<Vec<Vec<u8>>>,
 }
 
@@ -38,16 +41,17 @@ impl Hits {
     fn heads(&self) -> Vec<Vec<u8>> {
         self.heads.lock().unwrap().clone()
     }
-    fn arrival_window(&self) -> Option<Duration> {
-        let a = self.arrivals.lock().unwrap();
-        let min = a.iter().min()?;
-        let max = a.iter().max()?;
-        Some(max.duration_since(*min))
-    }
 }
 
 /// Starts the test server; returns its address and the hit log.
 async fn start_server() -> (std::net::SocketAddr, Arc<Hits>) {
+    start_gated_server(Arc::new(Barrier::new(1))).await
+}
+
+/// [`start_server`] that holds its answers until as many requests are in as
+/// `gate` is wide. So a race that wide ends only if no request waits for the
+/// answer to another; a busy machine changes nothing about that.
+async fn start_gated_server(gate: Arc<Barrier>) -> (std::net::SocketAddr, Arc<Hits>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let hits = Arc::new(Hits::default());
@@ -59,14 +63,14 @@ async fn start_server() -> (std::net::SocketAddr, Arc<Hits>) {
             };
             srv.conns.fetch_add(1, Ordering::SeqCst);
             let hits = srv.clone();
-            tokio::spawn(handle_conn(stream, hits));
+            tokio::spawn(handle_conn(stream, hits, gate.clone()));
         }
     });
     (addr, hits)
 }
 
 /// Reads keep-alive requests off one connection and answers each.
-async fn handle_conn(mut stream: TcpStream, hits: Arc<Hits>) {
+async fn handle_conn(mut stream: TcpStream, hits: Arc<Hits>, gate: Arc<Barrier>) {
     let mut buf: Vec<u8> = Vec::new();
     loop {
         // Read until the head terminator arrives.
@@ -92,11 +96,10 @@ async fn handle_conn(mut stream: TcpStream, hits: Arc<Hits>) {
                 Err(_) => return,
             }
         }
-        let now = Instant::now();
-        hits.arrivals.lock().unwrap().push(now);
         hits.heads.lock().unwrap().push(head.clone());
         let n = hits.requests.fetch_add(1, Ordering::SeqCst);
         buf.drain(..(head_end + clen).min(buf.len()));
+        gate.wait().await;
 
         let body: &[u8] = if find(&head, b"/form").is_some() {
             b"<input name=\"csrf\" value=\"TOK-42\">"
@@ -208,18 +211,22 @@ async fn sequence_multi_conn_opens_one_per_step() {
 
 #[tokio::test]
 async fn parallel_single_packet_fires_within_a_tight_window() {
-    let (addr, hits) = start_server().await;
     let n = 10;
-    let report = engine()
-        .execute(
+    // The window is the time before the first answer, however long that is.
+    let (addr, hits) = start_gated_server(Arc::new(Barrier::new(n))).await;
+    let report = tokio::time::timeout(
+        HANG,
+        engine().execute(
             &SendPlan::parallel(n, Sync::SinglePacket),
             &target(addr),
             &[Step::insertion(get("/race"))],
             &SendParams::default(),
             &CancellationToken::new(),
-        )
-        .await
-        .unwrap();
+        ),
+    )
+    .await
+    .expect("no copy waits for the answer to another")
+    .unwrap();
     let ok = report.iterations[0]
         .runs
         .iter()
@@ -228,29 +235,26 @@ async fn parallel_single_packet_fires_within_a_tight_window() {
     assert_eq!(ok, n, "every raced request got a response");
     assert_eq!(hits.conn_count(), n);
     assert_eq!(hits.request_count(), n);
-    let window = hits.arrival_window().expect("arrivals recorded");
-    assert!(
-        window < Duration::from_millis(100),
-        "requests completed within a tight window, got {window:?}"
-    );
 }
 
 #[tokio::test]
 async fn last_byte_sync_also_races() {
-    let (addr, hits) = start_server().await;
     let n = 6;
-    engine()
-        .execute(
+    let (addr, hits) = start_gated_server(Arc::new(Barrier::new(n))).await;
+    tokio::time::timeout(
+        HANG,
+        engine().execute(
             &SendPlan::parallel(n, Sync::LastByte),
             &target(addr),
             &[Step::insertion(get("/race"))],
             &SendParams::default(),
             &CancellationToken::new(),
-        )
-        .await
-        .unwrap();
+        ),
+    )
+    .await
+    .expect("no copy waits for the answer to another")
+    .unwrap();
     assert_eq!(hits.request_count(), n);
-    assert!(hits.arrival_window().unwrap() < Duration::from_millis(100));
 }
 
 #[tokio::test]
@@ -454,10 +458,11 @@ async fn race_against_a_hanging_server_times_out_without_deadlock() {
 /// waited on, so there is no deadlock.
 #[tokio::test]
 async fn race_with_all_connections_refused_returns_errors_not_a_hang() {
-    // Bind then drop, so the port is (almost certainly) closed.
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addr = listener.local_addr().unwrap();
-    drop(listener);
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let addr = held.local_addr().unwrap();
     let n = 5;
     let report = tokio::time::timeout(
         Duration::from_secs(10),
@@ -637,23 +642,28 @@ async fn target_vars_follow_the_steps_target() {
 
 #[tokio::test]
 async fn a_race_over_distinct_requests_sends_each_once_together() {
-    let (a, hits_a) = start_server().await;
-    let (b, hits_b) = start_server().await;
+    // One gate for both servers: neither answers before all three are in.
+    let gate = Arc::new(Barrier::new(3));
+    let (a, hits_a) = start_gated_server(gate.clone()).await;
+    let (b, hits_b) = start_gated_server(gate).await;
     let steps = [
         Step::template(get("/r1")),
         Step::template(get("/r2")),
         Step::template(get("/r3")).with_target(target(b)),
     ];
-    let report = engine()
-        .execute(
+    let report = tokio::time::timeout(
+        HANG,
+        engine().execute(
             &SendPlan::parallel(steps.len(), Sync::SinglePacket),
             &target(a),
             &steps,
             &SendParams::default(),
             &CancellationToken::new(),
-        )
-        .await
-        .unwrap();
+        ),
+    )
+    .await
+    .expect("no request waits for the answer to another")
+    .unwrap();
     let runs = &report.iterations[0].runs;
     assert_eq!(runs.len(), 3);
     assert_eq!(
@@ -681,10 +691,6 @@ async fn a_race_over_distinct_requests_sends_each_once_together() {
         paths,
         vec!["GET /r1 HTTP/1.1", "GET /r2 HTTP/1.1", "GET /r3 HTTP/1.1"]
     );
-    let mut all = hits_a.arrivals.lock().unwrap().clone();
-    all.extend(hits_b.arrivals.lock().unwrap().iter().copied());
-    let (min, max) = (all.iter().min().unwrap(), all.iter().max().unwrap());
-    assert!(max.duration_since(*min) < Duration::from_millis(100));
 }
 
 #[tokio::test]

@@ -132,6 +132,7 @@ pub(crate) fn row(id: i64) -> HistorySummary {
         session_id: None,
         listener_port: None,
         rewritten_by: None,
+        wire: Default::default(),
     }
 }
 
@@ -653,6 +654,42 @@ fn a_pending_rows_end_updates_the_logger_row_and_its_exchange() {
     );
 }
 
+/// QA-LOG-1: the answer came while the exchange was being read. It was read
+/// without one, and stood there without one until the selection moved.
+#[test]
+fn an_answer_that_comes_during_the_read_is_shown() {
+    let mut all = rows(3);
+    all[2].status = None;
+    all[2].response_len = None;
+    all[2].outcome = HistoryOutcome::Pending;
+    let fake = Fake::default();
+    let mut l = loaded(&all, &fake);
+    act(&mut l, &fake, Action::ScrollBottom);
+    serve(&mut l, &fake, &all);
+    act(&mut l, &fake, Action::ScrollTop);
+    let calls = fake.take();
+    let read = calls.iter().find_map(|c| match c {
+        Call::Load(request, HistoryId(3)) => Some(*request),
+        _ => None,
+    });
+    let early = EngineNotice::HistoryRecord {
+        request: read.unwrap_or_else(|| panic!("no read of the row: {calls:?}")),
+        result: Ok(Some(Box::new(record(&all[2])))),
+    };
+    all[2] = row(3);
+    let ended = EngineNotice::HistoryUpdated {
+        summary: Box::new(row(3)),
+    };
+    for notice in [ended, early] {
+        l.on_notice(&notice, Some(&fake), Instant::now());
+    }
+    serve(&mut l, &fake, &all);
+    assert_eq!(
+        l.loaded.as_ref().map(|x| x.record.summary.outcome),
+        Some(HistoryOutcome::Completed)
+    );
+}
+
 #[test]
 fn pausing_is_bounded() {
     let mut all = rows(1);
@@ -997,7 +1034,18 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
     }
     let (x, y) = app.find_text("/qa100-one");
     app.click(x, y);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    // This row's record is the loaded one, so the other row's is not.
+    for _ in 0..crate::testkit::engine::polls(25) {
+        let tool = app.state.tools.get(ToolId::Logger.index());
+        if tool.is_some_and(|t| {
+            crate::tools::sources_of(t.as_ref())
+                .compare_source(ComparePart::Request)
+                .is_some()
+        }) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     let (x, y) = app.find_text("/qa100-two");
     app.right_click(x, y);
     let state = |app: &App, a: &Action| match &app.state.overlay {
@@ -1009,7 +1057,12 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
         Some(Some("loading")),
         "built before the record"
     );
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if state(&app, &Action::SendResponseToScry) == Some(None) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     for a in [
         Action::SendToScry,
         Action::SendResponseToScry,
@@ -1154,7 +1207,7 @@ fn every_active_filter_has_a_visible_chip() {
         let mut l2 = Logger::default();
         l2.table.filter = l.table.filter.clone();
         let mut app = App::with_state(state_with(l2), w, h);
-        app.settle();
+        app.act(Action::History(HistoryAction::Places)).settle();
         let screen = app.screen();
         // QA-2754: under the lens the on chips that do not fit are counted
         // in one `● +N` chip, and the view menu it opens lists each.
@@ -1203,7 +1256,8 @@ fn every_active_filter_has_a_visible_chip() {
     }
     // Clicking a filter's row in that menu turns it off (one fewer folded).
     let mut app = App::with_state(state_with(l), 120, 40);
-    app.settle();
+    // The chips stand on the line while the page is away (§19).
+    app.act(Action::History(HistoryAction::Places)).settle();
     // The filters that are on: the chips shown plus the folded count.
     let on = |line: &str| {
         let shown = line.matches("● ").count() - line.matches("● +").count();
@@ -1305,7 +1359,9 @@ fn a_late_source_chip_shows_once_its_tool_has_rows() {
     assert!(!l.has_rows_from(SourceChip::Extension));
     let mut app = App::with_state(state_with(l), 160, 45);
     app.lens();
-    app.settle();
+    // The chips on the line (§19's page lists the tools as rows).
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let screen = app.screen();
     let bar = line_with(&screen, "ritual");
     assert!(bar.contains("scanner"), "{screen}");
@@ -1327,7 +1383,8 @@ fn a_late_source_chip_shows_once_its_tool_has_rows() {
     serve(&mut l, &fake, &all);
     let mut app = App::with_state(state_with(l), 160, 45);
     app.lens();
-    app.settle();
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let screen = app.screen();
     assert!(line_with(&screen, "ritual").contains("scanner"), "{screen}");
 }
@@ -1346,7 +1403,8 @@ fn the_lens_says_paused_and_resumes_by_badge_and_key() {
         added(&mut l, &fake, &mut more, Instant::now());
     }
     let mut app = App::with_state(state_with(l), 120, 40);
-    app.settle();
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let screen = app.screen();
     line_with(&screen, "paused · 3 left out");
     let bar = screen.lines().last().unwrap_or_default();
@@ -1506,6 +1564,9 @@ fn the_lens_log_folds_constant_columns() {
 fn the_lens_log_has_the_exchange_column_from_100() {
     let mut app = App::with_state(one_selected_state(), 120, 40);
     app.lens();
+    // Without the page the exchange stands beside the list.
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let screen = app.screen();
     let sep = |app: &App| {
         (0..120u16)
@@ -1520,7 +1581,10 @@ fn the_lens_log_has_the_exchange_column_from_100() {
         .nth(app.below_bar(1))
         .unwrap_or_default()
         .to_owned();
-    assert!(first.contains("│ #23 · ritual ·"), "{first}");
+    assert!(
+        first.contains("│ #23 ") && first.contains("→ Recast"),
+        "{first}"
+    );
     assert!(screen.contains("─ Request ─"), "{screen}");
     assert!(screen.contains("─ Response ─"), "{screen}");
     let focus = |app: &App| {
@@ -1554,6 +1618,9 @@ fn the_lens_log_split_resizes_by_drag_and_key_and_persists() {
     use crate::shell::levels::{list_width, Level, LIST_MIN};
     let mut app = App::with_state(one_selected_state(), 120, 40);
     app.lens();
+    // Without the page the exchange stands beside the list.
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let sep = |app: &App| {
         (0..120u16)
             .filter(|&x| {

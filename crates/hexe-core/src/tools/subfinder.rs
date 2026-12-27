@@ -12,7 +12,7 @@
 use serde::Deserialize;
 
 use super::command::CommandSpec;
-use super::discovery::Discovery;
+use super::discovery::{Discovery, MAX_LINE_RESULTS};
 use super::error::ToolError;
 use super::target::ToolTarget;
 use super::{base_args, program_for, HostOs, Tool, ToolOptions, ToolResult};
@@ -24,10 +24,12 @@ pub struct Subfinder;
 /// A parsed subfinder JSON-lines report.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SubfinderReport {
-    /// Valid entries in output order.
+    /// Valid entries in output order, at most [`MAX_LINE_RESULTS`].
     pub entries: Vec<SubfinderEntry>,
     /// Non-empty lines that were not valid entries.
     pub bad_lines: usize,
+    /// Lines after the cap was reached: counted, not read.
+    pub over_cap: usize,
 }
 
 /// One discovered subdomain.
@@ -61,6 +63,10 @@ pub fn parse_subfinder_jsonl(output: &[u8]) -> SubfinderReport {
     let text = String::from_utf8_lossy(output);
     let mut report = SubfinderReport::default();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        if report.entries.len() >= MAX_LINE_RESULTS {
+            report.over_cap += 1;
+            continue;
+        }
         match serde_json::from_str::<RawEntry>(line) {
             Ok(raw) if !raw.host.trim().is_empty() => {
                 let mut sources = raw.sources;
@@ -135,6 +141,10 @@ impl Tool for Subfinder {
         Ok(ToolResult::Subfinder(parse_subfinder_jsonl(output)))
     }
 
+    fn line_based(&self) -> bool {
+        true
+    }
+
     fn into_discoveries(&self, result: &ToolResult) -> Vec<Discovery> {
         let ToolResult::Subfinder(report) = result else {
             return Vec::new();
@@ -146,12 +156,15 @@ impl Tool for Subfinder {
                 name: e.host.clone(),
                 source: (!e.sources.is_empty()).then(|| e.sources.join(",")),
             })
+            .chain(Discovery::lines_over_cap(report.over_cap))
             .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use proptest::strategy::Strategy as _;
+
     use super::*;
 
     #[test]
@@ -191,5 +204,48 @@ mod tests {
         let r = parse_subfinder_jsonl(b"\xff\xfe\n\n{\"host\":\"a.example\"}\n{\"host\":\"  \"}\n");
         assert_eq!(r.entries.len(), 1);
         assert_eq!(r.bad_lines, 2);
+    }
+
+    /// CRASHTOOLS-1: a run's stdout is captured up to 64 MiB, so a flood of
+    /// names must not become as many results (ffuf keeps 10,000 and says
+    /// how many it dropped).
+    #[test]
+    fn a_flood_of_names_is_capped_and_the_rest_counted() {
+        let doc: String = (0..200_000)
+            .map(|i| format!("{{\"host\":\"h{i}.example\"}}\n"))
+            .collect();
+        let d = Subfinder.into_discoveries(&Subfinder.parse(doc.as_bytes()).unwrap());
+        let kept = d.iter().filter(|d| d.is_result()).count();
+        assert_eq!(kept, MAX_LINE_RESULTS, "{kept} names kept");
+        assert_eq!(
+            d.last(),
+            Discovery::lines_over_cap(200_000 - MAX_LINE_RESULTS).as_ref()
+        );
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_lines_never_panic(
+            lines in proptest::collection::vec(
+                proptest::prop_oneof![
+                    "\\PC{0,40}",
+                    "[a-z\\x00-\\x1f]{0,12}".prop_map(|h| serde_json::json!({
+                        "host": h, "source": "a", "sources": ["a", "b"], "ip": "",
+                    }).to_string()),
+                ],
+                0..20,
+            ),
+            tail in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..64),
+        ) {
+            let mut doc = lines.join("\n").into_bytes();
+            doc.push(b'\n');
+            doc.extend(tail);
+            let r = parse_subfinder_jsonl(&doc);
+            let text = String::from_utf8_lossy(&doc).into_owned();
+            proptest::prop_assert!(r.entries.len() + r.bad_lines <= text.lines().count());
+            for e in &r.entries {
+                proptest::prop_assert!(!e.host.trim().is_empty());
+            }
+        }
     }
 }

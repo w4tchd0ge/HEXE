@@ -12,7 +12,6 @@ use crate::shell::lens::{Lens, LensView};
 use crate::testkit::{notices, App};
 use crate::tools::proxy::actions::{FilterToggle, HistoryAction};
 use crate::tools::proxy::Proxy;
-use crate::tools::ToolId;
 
 /// Replaces the app with one over `s` at the same size, lens shell.
 pub fn use_state(app: &mut App, s: AppState) {
@@ -179,6 +178,16 @@ fn held(app: &mut App) {
     app.act(Lens::Held.go_action());
 }
 
+/// One of the view's own states (kinds, an edit, a response with its
+/// request, a kept edit, the chooser, hostile rows).
+fn held_state(app: &mut App, name: &str) {
+    use_state(
+        app,
+        crate::tools::proxy::intercept_tests::held_capture_state(name),
+    );
+    app.act(Lens::Held.go_action());
+}
+
 fn held_empty(app: &mut App) {
     app.notice(notices::intercept(true, 0));
     app.act(Lens::Held.go_action());
@@ -246,9 +255,22 @@ fn failed_row(app: &mut App) {
     show(app, &h, |h| selected(h, 20));
 }
 
-fn tools_only(app: &mut App) {
+/// A project opened again with all three kinds of waiting things.
+fn waiting(app: &mut App) {
     traffic(app);
-    app.act(Action::SelectTab(ToolId::Dashboard.tab()));
+    app.state.waiting.counts = crate::shell::waiting::sample();
+}
+
+fn messages_open(app: &mut App) {
+    traffic(app);
+    for text in [
+        "Cannot save the project: disk full",
+        "Extension notes stopped: it took too long",
+        "Oracle unreachable · retrying",
+    ] {
+        app.state.toast(text, crate::toast::ToastLevel::Error);
+    }
+    app.act(Action::Messages(crate::messages::MessagesCmd::Show));
 }
 
 const SMALL: &[(u16, u16)] = &[(50, 14), (60, 16)];
@@ -289,11 +311,19 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("held", "parked-response", "held", held),
         sc("held", "find-replace", "message-bottom-bar", held_find),
         sc("held", "empty", "held", held_empty),
+        sc("held", "kinds", "held", |a| held_state(a, "kinds")),
+        sc("held", "edited", "held", |a| held_state(a, "edited")),
+        sc("held", "answers", "held", |a| held_state(a, "answers")),
+        sc("held", "gave-up", "held", |a| held_state(a, "gave-up")),
+        sc("held", "let-pass", "held", |a| held_state(a, "let-pass")),
+        sc("held", "chooser", "held", |a| held_state(a, "chooser")),
+        sc("held", "hostile", "held", |a| held_state(a, "hostile")),
         sc("traffic", "long-url", "hostile: long URL", long_url),
         sc("traffic", "non-utf8", "hostile: non-UTF-8 body", non_utf8),
         sc("traffic", "many-rows", "hostile: 50k rows", many_rows),
         sc("traffic", "failed-row", "hostile: failed send", failed_row),
-        sc("dashboard", "stub", "dashboard", tools_only),
+        sc("traffic", "waiting", "no-dashboard", waiting),
+        sc("traffic", "messages", "no-dashboard", messages_open),
     ]
 }
 
@@ -304,12 +334,6 @@ pub fn skipped() -> Vec<Skipped> {
             "hover",
             "shell-hover",
             "the hover highlight shows in the .ansi of any capture with a pointer; no dedicated state",
-        ),
-        skip(
-            "held",
-            "parked-request",
-            "held",
-            "parking a request needs the intercept view's private API (intercept tests' park()); held__parked-response uses the public fixture",
         ),
         skip(
             "external-editor",

@@ -10,7 +10,7 @@ expression: app.screen()
  ┃  x/my  lists/raft-large-words.txt' -noninteractive -o  ┃ 
  ┃  f json -o '{output_file}'                             ┃ 
  ┃  Not in scope: https://app.test/api/v2/FUZZ?debug=1 ·  ┃ 
-─┃  runs only if you confirm (recorded)                   ┃─
+ ┃  runs only if you confirm (recorded)                   ┃ 
  ┃  Add to scope adds the host · nothing runs             ┃ 
  ┃   Tab, Enter runs it · A adds to scope · Esc cancels   ┃ 
  ┃                                                        ┃ 

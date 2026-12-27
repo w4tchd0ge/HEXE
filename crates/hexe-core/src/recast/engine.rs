@@ -19,6 +19,7 @@ use super::RecastError;
 use crate::history::{EntryTimings, HistoryId, HistoryOutcome, HistoryStore, NewEntry, ToolSource};
 use crate::http::{HttpMessage, HttpVersion};
 use crate::net::{h2conv, Client, Exchange, NetError, Target};
+use crate::proxy::WireFacts;
 use crate::send::{self, SendEngine, SendParams};
 
 /// Why one exchange of a send failed.
@@ -44,6 +45,15 @@ impl SendError {
             Self::Net(e) => e.is_timeout(),
             Self::Cancelled => false,
         }
+    }
+
+    /// What a history row of the failure says about the wire.
+    fn wire_facts(&self) -> WireFacts {
+        let mut facts = WireFacts::default();
+        if let Self::Net(e) = self {
+            facts.note_failure(e);
+        }
+        facts
     }
 }
 
@@ -432,6 +442,12 @@ impl RecastEngine {
     /// exactly its target (scheme, host and port), else
     /// [`RecastError::CastOutOfScope`]. [`CastGate::Unchecked`] (manual
     /// enforcement off) sends as before.
+    ///
+    /// Enforced, an automatic redirect hop is checked too, on the bytes
+    /// that would go out: an excluded one is never sent, and one out of
+    /// scope only on the cast's own origin when `accepted` was needed for
+    /// the cast. A hop not sent is on
+    /// [`HistoryItem::redirect_held`].
     pub fn send_accepting(
         &self,
         set: &mut RecastSet,
@@ -445,19 +461,22 @@ impl RecastEngine {
         }
         let send = SendId(self.next_send.fetch_add(1, Ordering::Relaxed));
         let spec = t.begin_send(send)?;
-        let spec = self.prepare(t, spec)?;
-        if let (Some(scope), CastGate::Enforced(accepted)) = (&self.scope, gate) {
-            let scope = scope.get();
+        let mut spec = self.prepare(t, spec)?;
+        if let (Some(shared), CastGate::Enforced(accepted)) = (&self.scope, gate) {
+            let scope = shared.get();
             if scope.excluding_rule(&spec.target, &spec.request).is_some() {
                 t.finish_send(send, None);
                 return Err(RecastError::CastExcluded(spec.target.host.clone()));
             }
-            let ok = scope.request_in_scope_or_everything(&spec.target, &spec.request)
-                || accepted.is_some_and(|a| same_target(a, &spec.target));
-            if !ok {
+            let in_scope = scope.request_in_scope_or_everything(&spec.target, &spec.request);
+            if !in_scope && !accepted.is_some_and(|a| same_target(a, &spec.target)) {
                 t.finish_send(send, None);
                 return Err(RecastError::CastOutOfScope(spec.target.host.clone()));
             }
+            spec.hops = Some(HopScope {
+                scope: shared.clone(),
+                confirmed: !in_scope,
+            });
         }
         Ok(self.launch(rt, spec))
     }
@@ -851,6 +870,16 @@ impl RecastEngine {
                 hooked: (hooked, applied),
                 left,
             } = hop;
+            // The scope reads the bytes that would go out, as for the cast
+            // itself: a hook may have changed the path.
+            if let Some(why) = spec
+                .hops
+                .as_ref()
+                .and_then(|h| h.hold(&spec.target, &loc.target, &hooked))
+            {
+                item.redirect_held = Some(why);
+                break;
+            }
             // QA-2492: a hop's own names left as typed are on the attempt.
             item.add_withheld(left.0, left.1);
             let at = SystemTime::now();
@@ -982,6 +1011,7 @@ impl RecastEngine {
             total: Some(x.timings.total),
         };
         entry.response_truncated = x.response_truncated;
+        entry.wire.via.clone_from(&x.via);
         if let Some(tag) = tag {
             entry.origin_ref = Some(tag.origin_ref.clone());
             entry.session_id = Some(tag.session_id.clone());
@@ -997,16 +1027,18 @@ impl RecastEngine {
         e: &SendError,
         ids: &mut Vec<HistoryId>,
     ) {
-        self.record_failure_tagged(target, request, at, &e.to_string(), None, ids)
+        let failure = (e.to_string(), e.wire_facts());
+        self.record_failure_tagged(target, request, at, failure, None, ids)
             .await;
     }
 
+    /// `failure`: the message, and what the wire has to tell of it.
     pub(super) async fn record_failure_tagged(
         &self,
         target: &Target,
         request: &HttpMessage,
         at: SystemTime,
-        error: &str,
+        failure: (String, WireFacts),
         tag: Option<&RowTag>,
         ids: &mut Vec<HistoryId>,
     ) {
@@ -1014,7 +1046,8 @@ impl RecastEngine {
         entry.started = at;
         entry.completed = Some(SystemTime::now());
         entry.outcome = HistoryOutcome::Failed;
-        entry.error = Some(error.to_owned());
+        entry.error = Some(failure.0);
+        entry.wire = failure.1;
         if let Some(tag) = tag {
             entry.origin_ref = Some(tag.origin_ref.clone());
             entry.session_id = Some(tag.session_id.clone());
@@ -1042,6 +1075,33 @@ pub enum CastGate<'a> {
     /// On: excluded never sends; out of scope sends only to the accepted
     /// target (`None`: nothing accepted).
     Enforced(Option<&'a Target>),
+}
+
+/// How [`HistoryItem::redirect_held`] ends for a hop an exclude rule
+/// matches: following it by hand is refused as well.
+pub const HELD_EXCLUDED: &str = "is excluded from the scope";
+
+/// The scope an enforced cast's automatic redirect hops are held to.
+#[derive(Debug, Clone)]
+pub(crate) struct HopScope {
+    /// Read again for every hop: the scope may change during the send.
+    scope: crate::scope::SharedScope,
+    /// The cast itself was out of scope and its target was accepted.
+    confirmed: bool,
+}
+
+impl HopScope {
+    /// Why `request` to `hop` is not sent for a cast to `cast`; `None`: it
+    /// may go out.
+    fn hold(&self, cast: &Target, hop: &Target, request: &HttpMessage) -> Option<String> {
+        let scope = self.scope.get();
+        if scope.excluding_rule(hop, request).is_some() {
+            return Some(format!("the URL on {hop} {HELD_EXCLUDED}"));
+        }
+        let allowed = scope.request_in_scope_or_everything(hop, request)
+            || (self.confirmed && redirect::same_origin(cast, hop));
+        (!allowed).then(|| format!("the URL on {hop} is out of scope"))
+    }
 }
 
 /// The same service: scheme, host (case-insensitive) and port. The SNI
@@ -1138,6 +1198,13 @@ fn apply_protocol(
             _ => request.clone(),
         },
     })
+}
+
+/// `request` with its `Content-Length` as a cast with `options` writes it:
+/// what a file of the request holds (Save to file). Unchanged when the tab
+/// switched the update off, or when it cannot be made.
+pub fn with_length_fix(request: &HttpMessage, options: &TabOptions) -> HttpMessage {
+    apply_length_fix(request, options).unwrap_or_else(|_| request.clone())
 }
 
 /// The tab's `Content-Length` update alone (on unless the tab switched it

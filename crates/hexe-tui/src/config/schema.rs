@@ -17,6 +17,8 @@ pub enum SectionId {
     Problems,
     /// `[proxy]`
     Proxy,
+    /// `[upstream_proxy]`: the proxy HEXE itself uses.
+    UpstreamProxy,
     /// `[scope]` (SCOPE-MAN)
     Scope,
     /// `[browser]` (Q10)
@@ -65,9 +67,10 @@ pub enum SectionId {
 
 impl SectionId {
     /// Every section in list order (Problems first; shown only when any).
-    pub const ALL: [SectionId; 24] = [
+    pub const ALL: [SectionId; 25] = [
         SectionId::Problems,
         SectionId::Proxy,
+        SectionId::UpstreamProxy,
         SectionId::Scope,
         SectionId::Browser,
         SectionId::Display,
@@ -97,6 +100,7 @@ impl SectionId {
         match self {
             SectionId::Problems => "Problems",
             SectionId::Proxy => "Proxy",
+            SectionId::UpstreamProxy => "Upstream proxy",
             SectionId::Scope => "Scope",
             SectionId::Browser => "Browser",
             SectionId::Display => "Display",
@@ -126,6 +130,7 @@ impl SectionId {
     pub fn table(self) -> Option<&'static str> {
         Some(match self {
             SectionId::Proxy => "[proxy]",
+            SectionId::UpstreamProxy => "[upstream_proxy]",
             SectionId::Scope => "[scope]",
             SectionId::Browser => "[browser]",
             SectionId::Display => "[ui]",
@@ -153,6 +158,7 @@ impl SectionId {
     pub fn root_key(self) -> Option<&'static str> {
         Some(match self {
             SectionId::Proxy => "proxy",
+            SectionId::UpstreamProxy => "upstream_proxy",
             SectionId::Scope => "scope",
             SectionId::Browser => "browser",
             SectionId::Display => "ui",
@@ -215,6 +221,8 @@ pub enum Guard {
     NonLoopback,
     /// `[proxy] upstream_tls_verify = false`.
     StopVerifying,
+    /// `[upstream_proxy] allow_unchecked_names = true`.
+    UncheckedNames,
     /// `[oracle] accept_invalid_certs = true`.
     SkipCertChecks,
     /// `[oracle] server_url` with plain http to another machine.
@@ -303,6 +311,9 @@ pub enum Kind {
 /// (`["a", "b"]`), shown and edited as comma-separated text (SC2:
 /// `[scanner] trusted_origins`).
 pub const LIST_HINT: &str = "comma-separated";
+
+/// The hint of an upstream proxy row.
+pub const PROXY_HINT: &str = "http:// or socks5://";
 
 /// One editable key of `config.toml`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -452,9 +463,10 @@ const TRAFFIC_LAYOUTS: &[Choice] = &[
     choice("bottom", "List on top, request │ response under it"),
 ];
 const RECAST_LAYOUTS: &[Choice] = &[
-    choice("auto", "Side by side from 80 columns, else stacked"),
+    choice("auto", "By size: side by side, stacked or one"),
     choice("side", "Request │ response at any width"),
     choice("stacked", "Request above response at any width"),
+    choice("single", "One at a time, switch in the header"),
 ];
 const TERMINALS: &[Choice] = &[
     choice("auto", "Detected from TERM, TERM_PROGRAM, …"),
@@ -649,6 +661,53 @@ pub const SETTINGS: &[Setting] = &[
         Now,
         "image, media, css, font, sourcemap, script; empty: none",
     ),
+    // [upstream_proxy]
+    unset(
+        setting(
+            S::UpstreamProxy,
+            &["upstream_proxy"],
+            "http",
+            "HTTP targets",
+            Kind::Str { hint: PROXY_HINT },
+            Now,
+            "The proxy for http targets; a rule below comes first",
+        ),
+        "direct",
+    ),
+    unset(
+        setting(
+            S::UpstreamProxy,
+            &["upstream_proxy"],
+            "https",
+            "HTTPS targets",
+            Kind::Str { hint: PROXY_HINT },
+            Now,
+            "The proxy for https targets; a rule below comes first",
+        ),
+        "direct",
+    ),
+    guarded(
+        setting(
+            S::UpstreamProxy,
+            &["upstream_proxy"],
+            "allow_unchecked_names",
+            "Allow unchecked names",
+            Kind::Bool,
+            Now,
+            "Browser, redirects, replay: the proxy resolves names",
+        ),
+        Guard::UncheckedNames,
+    ),
+    // Drawn and edited one row per rule (`tools::settings::upstream`).
+    setting(
+        S::UpstreamProxy,
+        &["upstream_proxy"],
+        "rules",
+        "Upstream rules",
+        Kind::Str { hint: LIST_HINT },
+        Now,
+        "Which hosts use which proxy; the first match wins",
+    ),
     // [scope] (SCOPE-MAN)
     setting(
         S::Scope,
@@ -838,6 +897,17 @@ pub const SETTINGS: &[Setting] = &[
         Kind::Bool,
         Now,
         "hexe ui reads the screen's tree over a local socket",
+    ),
+    // Not `unset`: it has a default of its own, so emptying it is `[]`
+    // (none) and the footer's reset is the way back to the default.
+    setting(
+        S::Display,
+        &["transmutations"],
+        "favourites",
+        "Recipe favourites",
+        Kind::Str { hint: LIST_HINT },
+        Now,
+        "Operations listed first: ids, commas; empty: none",
     ),
     // [mouse]
     setting(
@@ -1398,11 +1468,20 @@ pub const SETTINGS: &[Setting] = &[
     setting(
         S::Scanner,
         &["scanner"],
+        "active_checks",
+        "Active checks",
+        Kind::Bool,
+        Now,
+        "Offer checks that send requests (off: none starts)",
+    ),
+    setting(
+        S::Scanner,
+        &["scanner"],
         "intrusive_checks",
         "Intrusive checks",
         Kind::Bool,
-        Restart,
-        "Offer checks that change state on the target",
+        Now,
+        "Checks that change state (needs active checks)",
     ),
     setting(
         S::Scanner,
@@ -1411,7 +1490,7 @@ pub const SETTINGS: &[Setting] = &[
         "Passive checks",
         Kind::Bool,
         Now,
-        "Check recorded in-scope traffic (sends nothing)",
+        "Check in-scope traffic and its Referers (sends nothing)",
     ),
     unset(
         setting(
@@ -1543,6 +1622,15 @@ pub const SETTINGS: &[Setting] = &[
         Kind::Bool,
         Restart,
         "Off: the first start asks for your terminal again",
+    ),
+    setting(
+        S::Startup,
+        &["startup"],
+        "setup_seen",
+        "Setup card seen",
+        Kind::Bool,
+        Restart,
+        "Off: the next start shows Your setup again",
     ),
     // [logging]
     setting(
@@ -1694,7 +1782,11 @@ pub(crate) mod tests {
             // "restart" or show a restart-pending mark for them.
             let scanner_live = matches!(
                 s.dotted().as_str(),
-                "scanner.passive" | "scanner.trusted_origins"
+                "scanner.passive"
+                    | "scanner.trusted_origins"
+                    // FIRSTRUN: the class switches are one live gate.
+                    | "scanner.active_checks"
+                    | "scanner.intrusive_checks"
             );
             let restart = (matches!(
                 s.path.first(),

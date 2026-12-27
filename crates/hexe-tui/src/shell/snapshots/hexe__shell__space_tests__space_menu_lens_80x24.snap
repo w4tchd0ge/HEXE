@@ -3,16 +3,16 @@ source: crates/hexe-tui/src/shell/space_tests.rs
 expression: a.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
-   #▼ Method Host             Path                            Status  Size      
-   20 GET    www.example.com  /                                  200  1740      
-▸  19 GET    www.example.com  /search?q=hexe                     200  1703      
-   18 GET    api.example.com  /static/app.js                     500  1666      
+ Traffic ▾ proxy ▾   / filter…    2xx  3xx  4xx  5xx   static  scope   20 flows 
+   #▼ Method│Host            │Path                            Status│ Size│Type│
+   20 GET    www.example.com  /                                  200  1740 html 
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html 
+   18 GET    api.example.com  /static/app.js                     500  1666 js   
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on #19          Find                App               
   Traffic       20  ▸ recast              / filter            modes…            
   Held           0    ritual              ; search bodies     bench          0  
-  Map            0    scan points         . pivot             l dashboard       
+  Map            0    scan points         . pivot             l messages        
   Findings            z cast…  on text    go to id…           extensions        
   Signals        0    d compare with…     palette             , settings        
   Jobs           0    x transmute…        last 5 minutes      variables…        

@@ -38,10 +38,13 @@ fn walkthrough_check(app: &mut App) {
     walk_at(app, Step::Check);
 }
 
-/// First start: the statement acknowledged hands over to "Your terminal".
+/// "Your terminal" in its first-start form. Since FIRSTRUN the chain no
+/// longer opens it by itself (it is a row of "Your setup"); the form is
+/// kept and captured as it was.
 fn terminal_first(app: &mut App) {
-    app.act(Action::Walkthrough(WalkCmd::Open));
-    app.act(Action::Walkthrough(WalkCmd::Next));
+    app.state.open_terminal_choice(true);
+    app.state.dirty = true;
+    app.settle();
 }
 
 fn terminal(app: &mut App) {

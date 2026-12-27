@@ -157,11 +157,20 @@ async fn first_poll_is_immediate_then_on_the_interval() {
     backend.simulate(&p, InteractionKind::Dns);
     let got = rig.interaction().await;
     assert_eq!(got.payload_id, *p.id());
-    // ~10 ticks in 400 ms at a 40 ms interval; loose bounds for slow CI.
+    // It goes on polling, and never faster than the interval over the time
+    // that really passed (a loaded machine stretches both).
+    let interval = fast().interval;
+    let started = std::time::Instant::now();
     let before = rig.handle().stats().polls;
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    let ticks = rig.handle().stats().polls - before;
-    assert!((3..=15).contains(&ticks), "{ticks} polls in 400 ms");
+    let mut ticks = 0;
+    while ticks < 5 {
+        assert!(started.elapsed() < WAIT, "{ticks} more polls in {WAIT:?}");
+        tokio::time::sleep(interval).await;
+        ticks = rig.handle().stats().polls.saturating_sub(before);
+    }
+    // One may have been due at the start, one at the end.
+    let most = started.elapsed().as_millis() / interval.as_millis() + 2;
+    assert!(u128::from(ticks) <= most, "{ticks} polls, at most {most}");
     // Status is reported on change only.
     assert!(!rig
         .drain()
@@ -506,6 +515,29 @@ async fn state_mismatch_keeps_the_file_and_start_fresh_backs_it_up() {
     assert!(text.contains(&saved.key.to_base64()));
     let now = store.load_client().await.unwrap().unwrap();
     assert_ne!(now.key, saved.key);
+    assert!(poller.shutdown(WAIT).await);
+}
+
+/// Review of QA-3105: the client file was read once to check whose client it
+/// is and again to start it, so another client could slip in between.
+#[tokio::test]
+async fn a_checked_client_is_the_one_that_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = disk_store(dir.path()).await;
+    let checked = ClientState::new(SecretKey::from_bytes(&[1; 32]).unwrap());
+    store.save_client(&checked).await.unwrap();
+    let loaded = store.load_client().await.unwrap();
+    // The file changes after the check.
+    let swapped = ClientState::new(SecretKey::from_bytes(&[2; 32]).unwrap());
+    store.save_client(&swapped).await.unwrap();
+    let (tx, _rx) = mpsc::unbounded_channel();
+    let backend = Arc::new(MemoryBackend::default());
+    let poller = OastPoller::start_with(backend, store, slow(), tx, loaded)
+        .await
+        .unwrap();
+    let runs = poller.handle.shared.client().unwrap().state();
+    assert_eq!(runs.key, checked.key);
+    assert_ne!(runs.key, swapped.key);
     assert!(poller.shutdown(WAIT).await);
 }
 

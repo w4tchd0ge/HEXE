@@ -221,6 +221,7 @@ impl Mix {
             listener_port: None,
             request_original: None,
             rewritten_by: Vec::new(),
+            wire: Default::default(),
         }
     }
 

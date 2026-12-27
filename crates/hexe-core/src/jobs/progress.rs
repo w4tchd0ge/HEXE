@@ -8,7 +8,10 @@
 //! [`LIVE_INTERVAL`]. When the
 //! line looks like ffuf's progress it is also parsed ([`parse_progress`]);
 //! any other format is just the line, so a tool or a version that words
-//! it differently still shows its last line.
+//! it differently still shows its last line. nmap (`--stats-every`) ends its
+//! progress lines (`SYN Stealth Scan Timing: About 48.00% done; …`), so
+//! output lines are read too; its percentage is of the phase it names, not
+//! of the whole run ([`JobProgress::phase`]).
 
 use std::time::Duration;
 
@@ -19,13 +22,67 @@ pub const LIVE_INTERVAL: Duration = Duration::from_millis(250);
 /// Most characters of a live line kept.
 pub const LIVE_MAX_CHARS: usize = 512;
 
+/// What part of an nmap run a percentage is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JobPhase {
+    /// Looking for hosts that answer.
+    Hosts,
+    /// Resolving names.
+    Names,
+    /// Probing ports.
+    Ports,
+    /// Asking open ports what they run.
+    Services,
+    /// Running scripts.
+    Scripts,
+    /// Anything else nmap names.
+    Other,
+}
+
+impl JobPhase {
+    /// The phase of nmap's name for it (`Service scan`, `NSE`).
+    fn of(name: &str) -> Self {
+        if name.contains("Ping Scan") {
+            Self::Hosts
+        } else if name.contains("DNS resolution") {
+            Self::Names
+        } else if name.eq_ignore_ascii_case("service scan") {
+            Self::Services
+        } else if name == "NSE" {
+            Self::Scripts
+        } else if name.ends_with("Scan") {
+            Self::Ports
+        } else {
+            Self::Other
+        }
+    }
+
+    /// In a few words, for the reader.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Hosts => "finding hosts",
+            Self::Names => "host names",
+            Self::Ports => "ports",
+            Self::Services => "service versions",
+            Self::Scripts => "scripts",
+            Self::Other => "working",
+        }
+    }
+}
+
 /// How far a tool says it is (parsed from its progress line).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JobProgress {
-    /// Requests (or items) done.
+    /// Requests (or items) done; with a [`Self::phase`], hundredths of a
+    /// percent of that phase.
     pub done: u64,
     /// Of this many.
     pub total: u64,
+    /// What the numbers are about, for a tool that counts each phase of its
+    /// run on its own (nmap); `None` when they are the whole run's.
+    pub phase: Option<JobPhase>,
+    /// Time the tool itself says is left.
+    pub left: Option<Duration>,
     /// Rate the tool reports, per second.
     pub rate: Option<u64>,
     /// Run time the tool reports.
@@ -35,9 +92,18 @@ pub struct JobProgress {
 }
 
 impl JobProgress {
-    /// Time left at the reported rate (`None` without a rate, or once
-    /// done).
+    /// Whole percent done, 0 to 100.
+    pub fn percent(&self) -> u8 {
+        let pct = u128::from(self.done) * 100 / u128::from(self.total.max(1));
+        u8::try_from(pct.min(100)).unwrap_or(100)
+    }
+
+    /// Time left: what the tool says, else at the reported rate (`None`
+    /// without either, or once done).
     pub fn eta(&self) -> Option<Duration> {
+        if self.left.is_some() {
+            return self.left;
+        }
         let rate = self.rate.filter(|r| *r > 0)?;
         let left = self.total.checked_sub(self.done).filter(|l| *l > 0)?;
         Some(Duration::from_secs(left.div_ceil(rate)))
@@ -82,8 +148,56 @@ fn clock(s: &str) -> Option<Duration> {
 /// ffuf's progress line, `:: Progress: [412/4614] :: Job [1/1] :: 38
 /// req/sec :: Duration: [0:00:12] :: Errors: 0 ::`. Only `Progress: [x/y]`
 /// is required; each other field is read if it is there and parses.
-/// Anything else: `None`.
+/// nmap's timing line is read too ([`parse_nmap`]). Anything else: `None`.
 pub fn parse_progress(line: &str) -> Option<JobProgress> {
+    parse_nmap(line).or_else(|| parse_ffuf(line))
+}
+
+/// nmap's `Service scan Timing: About 48.00% done; ETC: 14:03 (0:00:48
+/// remaining)`: the phase, its percentage and, when it says so, the time
+/// left. The line has to start with the phase, so a script's output (`| …`)
+/// is never read as one.
+fn parse_nmap(line: &str) -> Option<JobProgress> {
+    let (phase, rest) = line.split_once(" Timing: About ")?;
+    if phase.len() > 80 || !phase.starts_with(|c: char| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    let (pct, rest) = rest.split_once('%')?;
+    let rest = rest.strip_prefix(" done")?;
+    let (whole, part) = pct.split_once('.').unwrap_or((pct, "0"));
+    let digits = |s: &str| !s.is_empty() && s.len() <= 3 && s.bytes().all(|b| b.is_ascii_digit());
+    if !digits(whole) || !part.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let hundredths: u64 = format!("{:0<2}", part.get(..2).unwrap_or(part))
+        .parse()
+        .ok()?;
+    let done = whole.parse::<u64>().ok()? * 100 + hundredths;
+    if done > 10_000 {
+        return None;
+    }
+    let left = rest
+        .split_once('(')
+        .and_then(|(_, r)| r.split_once(" remaining)"))
+        .and_then(|(t, _)| clock(t));
+    Some(JobProgress {
+        done,
+        total: 10_000,
+        phase: Some(JobPhase::of(phase)),
+        left,
+        rate: None,
+        elapsed: None,
+        errors: None,
+    })
+}
+
+/// Whether nmap says a phase is over (`Completed Service scan at 14:03, …`):
+/// its percentage no longer says anything.
+pub(crate) fn ends_phase(line: &str) -> bool {
+    line.starts_with("Completed ") && line.contains(" at ") && line.contains(" elapsed")
+}
+
+fn parse_ffuf(line: &str) -> Option<JobProgress> {
     let at = line.find("Progress: [")?;
     let rest = line.get(at + "Progress: [".len()..)?;
     let (done, rest) = number(rest)?;
@@ -111,6 +225,8 @@ pub fn parse_progress(line: &str) -> Option<JobProgress> {
     Some(JobProgress {
         done,
         total,
+        phase: None,
+        left: None,
         rate,
         elapsed,
         errors,
@@ -140,6 +256,8 @@ mod tests {
             JobProgress {
                 done: 412,
                 total: 4614,
+                phase: None,
+                left: None,
                 rate: Some(38),
                 elapsed: Some(Duration::from_secs(12)),
                 errors: Some(3),
@@ -150,6 +268,54 @@ mod tests {
         let h = parse_progress(":: Progress: [1/2] :: Duration: [1:02:03] ::").unwrap();
         assert_eq!(h.elapsed, Some(Duration::from_secs(3723)));
         assert_eq!((h.rate, h.errors, h.eta()), (None, None, None));
+    }
+
+    /// nmap's timing lines, as its documentation shows them.
+    #[test]
+    fn nmap_timing_parses_with_its_phase() {
+        let p = parse_progress(
+            "Service scan Timing: About 48.00% done; ETC: 14:03 (0:00:48 remaining)",
+        )
+        .unwrap();
+        assert_eq!((p.percent(), p.phase), (48, Some(JobPhase::Services)));
+        assert_eq!(p.eta(), Some(Duration::from_secs(48)));
+        let phase = |l: &str| parse_progress(l).and_then(|p| p.phase);
+        for (line, want) in [
+            ("SYN Stealth Scan Timing: About 9.5% done", JobPhase::Ports),
+            ("UDP Scan Timing: About 0.10% done", JobPhase::Ports),
+            ("ARP Ping Scan Timing: About 1.00% done", JobPhase::Hosts),
+            (
+                "NSE Timing: About 99.30% done; ETC: 1:2 (x remaining)",
+                JobPhase::Scripts,
+            ),
+            (
+                "Parallel DNS resolution of 1 host. Timing: About 0.00% done",
+                JobPhase::Names,
+            ),
+        ] {
+            assert_eq!(phase(line), Some(want), "{line}");
+        }
+        assert_eq!(
+            parse_progress("UDP Scan Timing: About 9.5% done")
+                .unwrap()
+                .done,
+            950
+        );
+        for bad in [
+            "| Service scan Timing: About 48.00% done",
+            "Service scan Timing: About 101% done",
+            "Service scan Timing: About -1% done",
+            "Service scan Timing: About 9999999999999999999999% done",
+            "Service scan Timing: About é.é% done",
+            "Service scan Timing: About 4.é% done",
+            "Service scan Timing: About 48%",
+        ] {
+            assert_eq!(parse_progress(bad), None, "{bad}");
+        }
+        assert!(ends_phase(
+            "Completed Service scan at 14:03, 6.02s elapsed (1 service on 1 host)"
+        ));
+        assert!(!ends_phase("Completed"));
     }
 
     #[test]
@@ -177,5 +343,30 @@ mod tests {
     fn the_live_line_is_capped_on_a_char_boundary() {
         assert_eq!(cap_live("é".repeat(600)).chars().count(), LIVE_MAX_CHARS);
         assert_eq!(cap_live("ab".into()), "ab");
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_progress_never_panics(
+            n in proptest::array::uniform7(proptest::prelude::any::<u64>()),
+            junk in "\\PC{0,40}",
+        ) {
+            let [done, total, rate, h, m, s, errors] = n;
+            let line = format!(
+                "{junk}:: Progress: [{done}/{total}] :: Job [1/1] :: {rate} req/sec :: \
+                 Duration: [{h}:{m}:{s}] :: Errors: {errors} ::{junk}"
+            );
+            let p = parse_progress(&line);
+            // Junk that itself holds a progress line would be read first.
+            if !junk.contains("Progress: [") {
+                proptest::prop_assert_eq!(p.is_some(), done <= total);
+            }
+            if let Some(p) = p {
+                proptest::prop_assert!(p.done <= p.total);
+                let _ = p.eta();
+            }
+            let _ = parse_progress(&junk);
+            let _ = parse_progress(&format!("Progress: [{junk}"));
+        }
     }
 }

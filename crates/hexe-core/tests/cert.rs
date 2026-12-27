@@ -513,3 +513,17 @@ async fn tls_handshake_rejects_wrong_name() {
     assert!(res.is_err(), "client must reject a leaf for another host");
     assert!(server.await.unwrap());
 }
+
+/// QA-PX-12: a key others can read (a restored backup) is closed on load.
+#[cfg(unix)]
+#[test]
+fn a_readable_ca_key_is_tightened_on_load() {
+    use std::os::unix::fs::PermissionsExt;
+    let (dir, ca) = new_ca();
+    let key = dir.path().join(KEY_FILE);
+    fs::set_permissions(&key, fs::Permissions::from_mode(0o644)).unwrap();
+    let again = CertAuthority::load_or_create(dir.path()).unwrap();
+    assert_eq!(again.fingerprint_sha256(), ca.fingerprint_sha256());
+    let mode = fs::metadata(&key).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600);
+}

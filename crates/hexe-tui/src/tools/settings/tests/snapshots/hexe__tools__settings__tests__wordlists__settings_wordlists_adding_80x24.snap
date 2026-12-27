@@ -6,8 +6,9 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy           █│   common                   /nonexis…ommon.txt ! not found 
-   Scope           █│   raft-small-directories   /nonexis…ories.txt ! not found 
-   Browser         █│ ▸ big = [▏                                           ]    
+   Upstream proxy  █│   raft-small-directories   /nonexis…ories.txt ! not found 
+   Scope           █│ ▸ big = [▏                                           ]    
+   Browser         █│                                                           
    Display         █│                                                           
    Mouse           █│                                                           
    Clipboard       █│                                                           
@@ -20,9 +21,8 @@ expression: app.screen()
    Target          █│                                                           
  ▸ Wordlists      2█│                                                           
    Startup         █│                                                           
-     Tutorial      █│                                                           
-   Logging         █│                                                           
-   Keymap           │ [wordlists] big ──────────────────────────────────────────
- ── read-only ──    │ A text file, one word per line · ~ is your home           
-   Editors          │ Tab completes, else moves on · Shift+Tab out              
+     Tutorial       │                                                           
+   Logging          │ [wordlists] big ──────────────────────────────────────────
+   Keymap           │ A text file, one word per line · ~ is your home           
+ ── read-only ──    │ Tab completes, else moves on · Shift+Tab out              
  Settings │ Intercept off     Enter save · Esc cancel · ^P palette · M-; menu

@@ -101,6 +101,22 @@ impl<S: AsyncRead + AsyncWrite + Unpin> BufConn<S> {
         }
     }
 
+    /// True if the peer has neither closed the connection nor sent anything
+    /// that was not asked for: only then may an idle one carry another
+    /// request. Does not wait. After `false` the connection is spent (a byte
+    /// may have been read off it).
+    pub async fn is_quiet(&mut self) -> bool {
+        if !self.buf.is_empty() {
+            return false;
+        }
+        std::future::poll_fn(|cx| {
+            let mut byte = [0u8; 1];
+            let mut buf = ReadBuf::new(&mut byte);
+            Poll::Ready(Pin::new(&mut self.io).poll_read(cx, &mut buf).is_pending())
+        })
+        .await
+    }
+
     /// Writes all of `bytes` and flushes.
     pub async fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
         self.io.write_all(bytes).await?;
@@ -202,5 +218,18 @@ mod tests {
         let mut c = BufConn::with_buffered(b, b"abc", None);
         assert_eq!(&c.consume(10)[..], b"abc");
         assert!(c.buffer().is_empty());
+    }
+
+    #[tokio::test]
+    async fn quiet_means_open_and_silent() {
+        let (mut a, b) = tokio::io::duplex(64);
+        let mut c = BufConn::new(b, None);
+        assert!(c.is_quiet().await);
+        a.write_all(b"x").await.unwrap();
+        assert!(!c.is_quiet().await, "unasked bytes");
+        let (a, b) = tokio::io::duplex(64);
+        let mut c = BufConn::new(b, None);
+        drop(a);
+        assert!(!c.is_quiet().await, "closed");
     }
 }

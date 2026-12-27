@@ -19,7 +19,7 @@ use ratatui::layout::{Position, Rect};
 use unicode_width::UnicodeWidthChar;
 
 use super::actions::JobsCmd;
-use super::{Jobs, Lower, OUTPUT};
+use super::{Jobs, Lower};
 use crate::action::Action;
 use crate::keymap::chord::Key;
 use crate::keymap::KeyChord;
@@ -479,7 +479,7 @@ impl Jobs {
 
     /// `nav.search`: opens the field (or gives it the keys again).
     fn find_open(&mut self) {
-        self.panes.set_focus(OUTPUT);
+        self.open_pane();
         match self.find.as_mut() {
             Some(f) => {
                 f.editing = true;

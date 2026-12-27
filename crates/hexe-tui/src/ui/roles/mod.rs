@@ -21,16 +21,18 @@
 //! button rows, toned rows, a strip) and [`field`] (the `Field` role);
 //! ST5 adds [`table`] (`Table` with its `ColumnHeader`s and a virtualised
 //! window of `Row`s of `Cell`s) and [`document`] (a read-only `Document`
-//! viewer).
+//! viewer). [`reorder`] is behaviour, not a look: dragging the items of a
+//! list whose order the user owns.
 
 use std::collections::HashMap;
 
 use hexe_core::tree::{ActionKind, ActionName, NodeId};
 
 use crate::action::Action;
-use crate::tree::Node;
+use crate::tree::{Node, Tree};
 
 use crate::editor::Editor;
+use crate::hit::HitMap;
 use crate::line_input::LineInput;
 use crate::render_view::RenderPane;
 
@@ -43,6 +45,7 @@ pub mod form;
 pub mod label;
 pub mod message;
 pub mod notice;
+pub mod reorder;
 pub mod rule;
 pub mod table;
 pub mod tablist;
@@ -126,6 +129,22 @@ impl<'a> Actions<'a> {
             .filter(|a| a.kind == kind)
             .filter_map(|a| self.get(node.id, a.name.as_str()))
             .collect()
+    }
+
+    /// The wheel over a list that scrolls by itself (a page of the left
+    /// bar): `node`'s two navigation actions, down then up, over its blank
+    /// cells and over everything in it (a row is the topmost region of its
+    /// cells). The two need names of their own: [`Self::get`] finds an
+    /// action by its name.
+    pub fn wheel(&self, tree: &Tree, node: &Node, hits: &mut HitMap) {
+        if let [down, up] = self.all_of_kind(node, ActionKind::Navigation).as_slice() {
+            debug_assert_ne!(down, up, "both directions resolve to one action");
+            let mut inside = vec![node];
+            while let Some(n) = inside.pop() {
+                hits.wheel_node(n.id, (*up).clone(), (*down).clone());
+                inside.extend(tree.children(n));
+            }
+        }
     }
 }
 

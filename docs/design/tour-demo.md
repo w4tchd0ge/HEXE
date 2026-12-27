@@ -291,3 +291,69 @@ Approved with this answer; the note's other recommendations stand.
   as this note names it (the specs' `project.example` is the same action);
   the rail row is `example :<port>` (17 cells cannot hold
   `example shop · 127.0.0.1:<port>`).
+
+## 15. The full example project (DEMO2, 2026-12-22)
+
+The user, P1: "more synthetic data to play around: nmap scans, nxc smb file
+tree, scanner checks on the demo shop etc etc".
+
+**Two example projects.** The tutorial's steps name rows (`#11`), counts ("one
+request failed") and a Map with one host, so it keeps the twenty requests of §5
+unchanged (`ExampleOptions::full = false`, `HEXE_EXAMPLE=tutorial`). `Open
+example project` and `hexe --example` open the **full** one. `tutorial.start`
+in the full one asks to restart into the tutorial's, `example.open` in the
+tutorial's asks to restart into the full one; the user's own project stays the
+way back in both directions.
+
+**Where the data comes from.** Nothing is a stored database. Every piece is
+generated and takes the road real data takes:
+
+| View | Data | Road |
+|---|---|---|
+| Map: hosts | 7 made-up machines, a few `subfinder` names, the shop | nmap XML → importer; job output → parser → `file_job_results` |
+| Map: shares | 8 SMB shares, 2 NFS exports, 1 FTP root; two passes, so `+ − ~` show; refused folders; folders not opened yet | `demo/lab/trees.txt` → what nxc would print → browse gate → parser → `rtree` |
+| Jobs | nmap, subfinder, sslscan, ffuf, nxc; one failed, one cancelled | `insert_job` / `finish_job` |
+| Traffic | the twenty, then 280 requests from a fixed seed (`demo/browsing.rs`) and a WebSocket chat | HEXE's own proxy |
+| Scans | seven runs of built-in checks; passive issues | the real checks against the running shop |
+| Findings, marks, notes, tags | 4 findings, 7 marked rows, 2 tagged hosts | the stores |
+| Oracle | 3 payloads, 3 made-up callbacks | an in-process `MemoryBackend`, no socket |
+| Signals | 1 canary planted in the traffic, 1 sighting, paired with a payload | the canary engine |
+| Recast, Ritual | a `login flow` group with a capture, two single requests; one Ritual tab | `recast.json`; `Send to Ritual`. Nothing is sent |
+
+**Names and addresses** are reserved ones only: `acme.example`, 192.0.2.0/24,
+198.51.100.0/24, 2001:db8::/32. They are in the example's scope so that the views
+treat them as targets; the connect policy of §3 still refuses every address but
+the shop's, before a socket or a DNS question.
+
+**Listing a folder, fetching a file.** nxc is never looked up or started. The
+gate runs as always (scope, the confirm, the grant), the confirm adds `Example
+project: nxc is not started, made-up data answers.`, and `demo::lab::browse`
+answers from the trees: the job, the listing and the evidence file with its
+SHA-256 are filed as after a real run. Every made-up file starts with `EXAMPLE
+FILE`, every made-up job ends with `nothing was started`. All other tools (Run ▸,
+the Jobs form, rerun, replay, the Apprentice) stay refused.
+
+**More planted flaws** (`demo/shop/annex.rs`; none is on a route the tutorial
+visits):
+
+| # | Route | Flaw | Found by |
+|---|---|---|---|
+| 5 | `/api/v2/stock?supplier=` | database error after a quote | `error-dialect-sql` |
+| 6 | `/go?next=` | open redirect, to `.example` and `.test` hosts only | `open-redirect` |
+| 7 | `/download?file=` | `../etc/passwd` answers with made-up text, no file is opened | by hand (`path-traversal` is a template without real payloads) |
+| 8 | `/.git/HEAD`, `/.git/config` | repository metadata | `vcs-metadata-exposed` |
+| 9 | `/static/app.js.bak` | old copy | `backup-file-probe` |
+| 10 | `/crossdomain.xml` | allows every domain | `crossdomain-policy-probe` |
+| 11 | `OPTIONS /legacy/` | advertises write methods | `broad-allow`, `http-methods-probe` |
+| 12 | `/static/` | directory listing | `directory-listing` |
+| 13 | `/api/v2/config` | a made-up payment key | `secret-in-response` |
+| 14 | `/api/v2/me` | reflects `Origin` with credentials | `cors-reflected-origin` |
+| 15 | `/reset?token=` | token in the address | `jwt-in-query`, `credentials-in-url` |
+| 16 | `/legacy/login?password=` | password in the address | `password-in-get` |
+| 17 | `/newsletter` | form without a token | `form-without-csrf-token` |
+| 18 | `/static/shop.js` | names its source map | `source-map-reference` |
+| 19 | `/api/openapi.json` | API description | `api-description-exposed` |
+
+**The same every time** except the clock of recorded rows and hosts, the shop's port and
+Oracle's payload names (fresh from its key). **Time:** see the decisions line.
+Tests: `hexe-core/tests/demo_lab.rs`, `hexe-tui/src/engine/engagement_tests.rs`.

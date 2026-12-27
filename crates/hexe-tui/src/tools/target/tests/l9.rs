@@ -277,7 +277,7 @@ fn review_looks_nmap_up_then_shows_the_exact_command_and_queues_the_job() {
     assert_eq!(d.title, "Run nmap: Quick (top 1000)?");
     assert_eq!(
         d.message[0],
-        "/usr/bin/nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test"
+        "/usr/bin/nmap -sV -T4 --top-ports 1000 --stats-every 2s -oX '{output_file}' 192.0.2.0/24 app.test"
     );
     assert_eq!(d.exact.first(), Some(&0));
     // UX §15.26 #4: the command lists the targets; no second list.
@@ -291,7 +291,7 @@ fn review_looks_nmap_up_then_shows_the_exact_command_and_queues_the_job() {
         api.calls(),
         vec![Call::ScanSubmit(
             "nmap.scan.quick".to_owned(),
-            "/usr/bin/nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test".to_owned(),
+            "/usr/bin/nmap -sV -T4 --top-ports 1000 --stats-every 2s -oX '{output_file}' 192.0.2.0/24 app.test".to_owned(),
             false
         )]
     );
@@ -327,7 +327,10 @@ fn an_out_of_scope_target_needs_the_recorded_override() {
     let reqs = act(&mut t, &api, Action::Confirm);
     let d = dialogs(&reqs)[0];
     assert_eq!(d.title, "Run nmap: Scripts + versions?");
-    assert_eq!(d.message[0], "/usr/bin/nmap -sC -sV -oX - 203.0.113.5");
+    assert_eq!(
+        d.message[0],
+        "/usr/bin/nmap -sC -sV -v --stats-every 2s -oX '{output_file}' 203.0.113.5"
+    );
     assert!(d.destructive && !d.accelerators);
     assert_eq!(d.selected, Button::Cancel);
     assert!(
@@ -400,7 +403,7 @@ fn the_udp_profile_warns_without_root() {
     let reqs = act(&mut t, &api, Action::Confirm);
     let d = dialogs(&reqs)[0];
     assert_eq!(d.title, "Run nmap: UDP top 100 (root)?");
-    assert!(d.message[0].contains("-sU --top-ports 100 -oX -"), "{d:?}");
+    assert!(d.message[0].contains("-sU --top-ports 100 "), "{d:?}");
     let warned = d.message.iter().any(|m| m == scan::ROOT_WARNING);
     assert_eq!(warned, !hexe_core::actions::running_as_root());
     if warned {
@@ -453,12 +456,18 @@ fn the_host_menu_rescans_the_host_with_each_profile() {
     t.scans.nmap = Nmap::Present(PathBuf::from(NMAP));
     let reqs = act(&mut t, &api, Action::Target(TargetCmd::RescanHost(1)));
     let d = dialogs(&reqs)[0];
-    assert_eq!(d.message[0], "/usr/bin/nmap -p- -sV -T4 -oX - 192.0.2.10");
+    assert_eq!(
+        d.message[0],
+        "/usr/bin/nmap -p- -sV -T4 -v --stats-every 2s -oX '{output_file}' 192.0.2.10"
+    );
     // A host without an address is scanned by its name.
     select_host(&mut t, 3);
     let reqs = act(&mut t, &api, Action::Target(TargetCmd::RescanHost(0)));
     let d = dialogs(&reqs)[0];
-    assert!(d.message[0].ends_with("-oX - internal.example"), "{d:?}");
+    assert!(
+        d.message[0].ends_with("-v --stats-every 2s -oX '{output_file}' internal.example"),
+        "{d:?}"
+    );
     // Out of scope there: the override confirm.
     assert!(d.destructive);
 }
@@ -573,7 +582,7 @@ fn snapshots_the_form_and_the_confirm() {
         app.keys("enter");
         let screen = app.screen();
         assert!(screen.contains("Run nmap: Scripts + versions?"), "{screen}");
-        assert!(screen.contains("-sC -sV -oX -"), "{screen}");
+        assert!(screen.contains("-sC -sV "), "{screen}");
         assert_screen!(app, "target_l9_confirm");
         app.keys("esc");
         assert!(!app.screen().contains("Run nmap"), "{}", app.screen());

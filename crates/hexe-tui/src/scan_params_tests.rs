@@ -287,3 +287,22 @@ fn a_click_on_a_field_focuses_it() {
         other => panic!("{other:?}"),
     }
 }
+
+/// CRASHSCREEN-2: a long host must not push the scope verdict (nor its own
+/// last labels) off the target row.
+#[test]
+fn a_long_target_keeps_its_owner_and_the_scope_verdict() {
+    let mut f = form();
+    f.target =
+        "http://accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test:8443".to_owned();
+    f.target_in_scope = false;
+    let mut a = App::sized(120, 40);
+    a.lens();
+    a.state.overlay = Some(Overlay::ScanParams(Box::new(f)));
+    a.state.dirty = true;
+    a.settle();
+    let screen = a.screen();
+    assert!(screen.contains("Target "), "{screen}");
+    assert!(screen.contains("out of scope"), "{screen}");
+    assert!(screen.contains("evil.test"), "{screen}");
+}

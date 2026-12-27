@@ -7,7 +7,8 @@
 //! one cell of every kind of hit region (panes, list rows, labels, tabs,
 //! bench rows) and each quick-menu chord. Every distinct menu found is
 //! replayed from a fresh app once per enabled row, and that row is clicked
-//! (press and release, as a terminal sends it).
+//! (press and release, as a terminal sends it). At 80×24, where a long menu
+//! scrolls, rows are clicked from the list's end as well (QA-MENU-1).
 
 use std::collections::BTreeSet;
 
@@ -38,16 +39,34 @@ struct Case {
     rows: Vec<String>,
 }
 
+/// Every menu shows whole at this size.
 const SIZE: (u16, u16) = (160, 45);
+
+/// A long menu scrolls at this one.
+const SMALL: (u16, u16) = (80, 24);
 
 /// A fresh app on `tool`, with something to act on.
 fn base(tool: ToolId) -> App {
-    let mut app = App::sized(SIZE.0, SIZE.1);
+    base_at(tool, SIZE)
+}
+
+fn base_at(tool: ToolId, (w, h): (u16, u16)) -> App {
+    let mut app = App::sized(w, h);
     app.lens();
+    if tool == ToolId::Findings {
+        // The list and the finding's page have menus of their own (an
+        // empty view is one pane).
+        app.install(Box::new(crate::tools::findings::tests::sample_loaded()));
+    }
     app.act(Action::SelectTab(tool.tab()));
     if tool == ToolId::Recast {
         // Two tabs: the strip has labels, and "Close other tabs" is live.
         app.act(Action::RecastNewTab).act(Action::RecastNewTab);
+    }
+    if tool == ToolId::Oast {
+        // Hits: the list and both messages have menus.
+        crate::tools::signals::tests::fill_many(app.state.tools[tool.index()].as_mut());
+        app.state.dirty = true;
     }
     app.settle();
     app
@@ -118,6 +137,11 @@ fn probes(app: &App) -> Vec<(u16, u16)> {
         }
         let key = match t {
             HitTarget::Pane { pane, .. } => format!("pane {pane}"),
+            // Payloads and canaries, called back or not, have menus of their
+            // own in the one list of Signals.
+            HitTarget::Row { tool, pane, row } if *tool == ToolId::Oast.tab() => {
+                format!("row {pane} {row}")
+            }
             HitTarget::Row { pane, .. } => format!("row {pane}"),
             HitTarget::Label { press, .. } => format!("label {}", press.id()),
             HitTarget::Button(a) if matches!(**a, Action::Shell(ShellCmd::Bench(_))) => {
@@ -142,10 +166,14 @@ fn probes(app: &App) -> Vec<(u16, u16)> {
 
 /// Every distinct menu the testkit opens.
 fn discover() -> Vec<Case> {
+    discover_at(SIZE)
+}
+
+fn discover_at(size: (u16, u16)) -> Vec<Case> {
     let mut cases: Vec<Case> = Vec::new();
     let mut known: BTreeSet<Vec<String>> = BTreeSet::new();
     for tool in ToolId::ALL {
-        let mut app = base(tool);
+        let mut app = base_at(tool, size);
         let mut tries: Vec<Open> = probes(&app)
             .into_iter()
             .map(|(x, y)| Open::Right(x, y))
@@ -156,7 +184,7 @@ fn discover() -> Vec<Case> {
         for how in tries {
             // The probe may have changed the tool's state (a right press
             // selects what it lands on): replay from a fresh app.
-            let mut app2 = base(tool);
+            let mut app2 = base_at(tool, size);
             open(&mut app2, &how);
             if let Some(rows) = shown(&app2) {
                 if known.insert(rows.clone()) {
@@ -289,6 +317,63 @@ fn every_menu_runs_its_rows_on_a_click() {
     assert!(rows > 150, "{rows} rows clicked in {} menus", cases.len());
 }
 
+/// QA-MENU-1: in a menu longer than the screen, with the list at its end, a
+/// click on the first and on a middle row of the page runs that row. The
+/// press moved the page and the release ran another row; the test above
+/// could not see it, as no list scrolls at its size.
+#[test]
+fn a_scrolled_menu_runs_the_row_that_was_pressed() {
+    let mut scrolled = 0;
+    for case in discover_at(SMALL) {
+        let at_end = || {
+            let mut app = base_at(case.tool, SMALL);
+            open(&mut app, &case.open);
+            app.keys("end");
+            app
+        };
+        let app = at_end();
+        let Some(Overlay::Menu(m)) = &app.state.overlay else {
+            continue;
+        };
+        let entries = m.entries().to_vec();
+        // The page's enabled rows, each with a cell of it.
+        let rows: Vec<(usize, (u16, u16))> = app
+            .hits()
+            .regions()
+            .iter()
+            .filter_map(|(r, t)| match t {
+                HitTarget::MenuRow { level: 0, row } if r.width > 2 && entries[*row].enabled() => {
+                    Some((*row, (r.x + 2, r.y)))
+                }
+                _ => None,
+            })
+            .collect();
+        let top = entries.iter().position(Entry::enabled);
+        if rows.first().map(|(row, _)| *row) == top {
+            // The list fits, or its last enabled row is on the first page.
+            continue;
+        }
+        scrolled += 1;
+        for (row, (x, y)) in [rows[0], rows[rows.len() / 2]] {
+            let mut app = at_end();
+            let before = app.state.menu_runs.len();
+            app.click(x, y);
+            let ran = match &entries[row] {
+                Entry::Item(i) => app.state.menu_runs.get(before) == Some(&i.action),
+                _ => matches!(&app.state.overlay, Some(Overlay::Menu(m))
+                    if m.levels().get(1).is_some_and(|l| l.parent_row == row)),
+            };
+            assert!(
+                ran,
+                "{case:?}: a click on row {row} ({}) did not run it:\n{}",
+                entries[row].label(),
+                app.screen()
+            );
+        }
+    }
+    assert!(scrolled > 0, "no menu is longer than the screen");
+}
+
 /// QA-2170's anchor rule: every right-press context menu opens with the
 /// pointer inside its first enabled row (nothing highlighted, the right
 /// release ran nothing), so a left click without moving runs that row.
@@ -355,8 +440,9 @@ fn a_click_without_moving_after_a_right_press_runs_the_first_row() {
         }
         checked += 1;
     }
-    // Lens menus only: the classic shell's half went with it (ST0).
-    assert!(checked > 12, "{checked} pointer menus");
+    // Lens menus only: the classic shell's half went with it (ST0). Oracle
+    // and Canary, two tabs before, share the menus of Signals.
+    assert!(checked > 11, "{checked} pointer menus");
 }
 
 /// A keyboard-opened menu keeps its anchor: below the caret or row, first

@@ -31,4 +31,4 @@ expression: app.screen()
                         │                                                    │                      
   Apprentice          0 │                                                    │                      
   ○ off                 │ 4 of 7   modified 14 Dec 02:00  listed 21 Dec 14:40 by nxc as corp\svc_b… 
- Map › \\fs01.corp.acme.test\Finance$ │ Intercept off          · ^G go to · ^P palette · Space menu
+ \\fs01.corp.acme.test\Finance$ │ Intercept off     Enter open · ^G go to · ^P palette · Space menu

@@ -1,0 +1,23 @@
+---
+source: crates/hexe-tui/src/setup_tests.rs
+expression: "crate::tree::snapshot::snapshot(&t)"
+---
+Dialog "Your setup" [modal] #setup
+  Group "Look" #look
+    Button "Terminal" = "kitty in tmux" — "detected" [focusable] {setup.change "Change" primary} #terminal
+    Button "Colours" = "Match my terminal (dark), default accent" — "detected" [focusable] {setup.change "Change" primary} #colours
+    Field(bool) "Eye candy" = "on" [focusable] {setup.change "Change" primary} #eyecandy
+  Group "Scanner" #scanner
+    Field(bool) "Passive checks" = "on" — "1 checks" [focusable] {setup.change "Change" primary} #passive
+    Field(bool) "Active checks" = "off" — "3 checks" [focusable, selected] {setup.change "Change" primary} #active
+    Field(bool) "Intrusive checks" = "off" — "1 checks" [focusable, disabled] {setup.change "Change" primary} #intrusive
+  Region "About this row" #pane
+    SearchBox "Filter" = "" [focusable] {setup.filter "Filter the checks" navigation} #filter
+    List "Active checks" — "3 checks" [focusable, focused] #checks
+      ListItem "Path traversal" = "path-traversal" — "high" {setup.check "Select a check" navigation} #check%3Apath-traversal
+      ListItem "Open redirect" = "open-redirect" — "medium" [selected] {setup.check "Select a check" navigation} #check%3Aopen-redirect
+      ListItem "Reflected input" = "reflected" — "info" {setup.check "Select a check" navigation} #check%3Areflected
+  Status "1 passive checks on · 3 active off · 1 intrusive off. HEXE's scanner sends nothing." #summary
+  Toolbar "Buttons" #buttons
+    Button "Use these" [focusable] {setup.use "Use this setup" primary} #use
+    Button "Back to the rows" [focusable] {setup.flip "Show the rows or what the focused row means" navigation} #flip

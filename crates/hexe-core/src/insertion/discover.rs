@@ -69,6 +69,38 @@ pub enum BodySkip {
     WideCharset,
 }
 
+/// Longest json-path a JSON point carries, in bytes; also the deepest
+/// nesting. A path is never cut: a value past this gets no point, so no
+/// shortened path can address the wrong value later. The value can still be
+/// selected by hand (a byte range).
+pub const MAX_JSON_PATH: usize = 1024;
+/// Most JSON value points of one request (as many as a form body's
+/// parameters, [`crate::http`]'s `MAX_BODY_PARAMS`).
+pub const MAX_JSON_POINTS: usize = 65_536;
+/// Most bytes the json-paths of all value points of one request take
+/// together. Every value repeats the path of its containers, so without a
+/// total a small body could ask for gigabytes.
+pub const MAX_JSON_PATH_BYTES: usize = 8 * 1024 * 1024;
+
+/// JSON points [`discover_with`] left out.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct JsonOmitted {
+    /// Points whose json-path is over [`MAX_JSON_PATH`]. They are missing
+    /// from the middle of the list, so "the first point named x" may not be
+    /// the first one in the body.
+    pub long_paths: usize,
+    /// The body holds more values than [`MAX_JSON_POINTS`] or
+    /// [`MAX_JSON_PATH_BYTES`] allow; the points are its first ones.
+    pub truncated: bool,
+}
+
+impl JsonOmitted {
+    /// True if anything was left out.
+    pub const fn any(self) -> bool {
+        self.long_paths > 0 || self.truncated
+    }
+}
+
 /// The result of [`discover`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Discovery {
@@ -79,6 +111,8 @@ pub struct Discovery {
     pub multipart_truncated: bool,
     /// Why body points were not looked for, if they were not.
     pub body_skipped: Option<BodySkip>,
+    /// JSON values and structural points left out by the limits.
+    pub json_omitted: JsonOmitted,
     /// SC4.a structural points (only with [`DiscoverOptions::structural`]).
     /// Each is valid on its own (rule 7: an empty or whole span); they may
     /// overlap [`points`](Self::points) and each other, since a scan uses
@@ -155,6 +189,7 @@ pub fn discover_with(msg: &HttpMessage, options: DiscoverOptions) -> Discovery {
     out.body_skipped = body_points(
         msg,
         &mut out.multipart_truncated,
+        &mut out.json_omitted,
         &mut push,
         &mut structural,
         &lossy,
@@ -179,6 +214,7 @@ pub fn discover_with(msg: &HttpMessage, options: DiscoverOptions) -> Discovery {
 fn body_points(
     msg: &HttpMessage,
     truncated: &mut bool,
+    omitted: &mut JsonOmitted,
     push: &mut impl FnMut(Span, Context, String, Encoding),
     structural: &mut Structural<'_>,
     lossy: &impl Fn(Span) -> String,
@@ -223,7 +259,7 @@ fn body_points(
         _ => {}
     }
     match tokens.detection.kind {
-        BodyKind::Json => json_points(msg, &tokens.tokens, push, structural),
+        BodyKind::Json => json_points(msg, &tokens.tokens, omitted, push, structural),
         // JSON sent as `text/plain` (or another `text/*`): the declared type
         // wins for display, but the body is JSON to the server that parses it,
         // so walk it as JSON when it sniffs and tokenizes as JSON. A real text
@@ -241,7 +277,9 @@ fn body_points(
                 &msg.body_limits(),
             );
             match json.status {
-                TokenizeStatus::Tokenized => json_points(msg, &json.tokens, push, structural),
+                TokenizeStatus::Tokenized => {
+                    json_points(msg, &json.tokens, omitted, push, structural)
+                }
                 TokenizeStatus::Skipped(SkipReason::TooLarge { .. }) => {
                     return Some(BodySkip::TooLarge)
                 }
@@ -321,6 +359,70 @@ enum JsonFrame {
     Array { index: usize },
 }
 
+impl JsonFrame {
+    /// The bytes [`json_path`] adds for this frame after `base` bytes.
+    fn step_len(&self, base: usize) -> usize {
+        match self {
+            Self::Object { key } => key.as_ref().map_or(1, String::len) + usize::from(base > 0),
+            Self::Array { index } => {
+                let digits = index.checked_ilog10().unwrap_or(0) + 1;
+                usize::try_from(digits)
+                    .unwrap_or(usize::MAX)
+                    .saturating_add(2)
+            }
+        }
+    }
+}
+
+/// The open containers. Each is kept with the length of the path to it, so
+/// a path over [`MAX_JSON_PATH`] is known without building it.
+#[derive(Default)]
+struct JsonStack {
+    frames: Vec<JsonFrame>,
+    /// The path length of each frame's container.
+    bases: Vec<usize>,
+}
+
+impl JsonStack {
+    /// The path length of the value the innermost container is at.
+    fn path_len(&self) -> usize {
+        match (self.frames.last(), self.bases.last()) {
+            (Some(frame), Some(&base)) => base.saturating_add(frame.step_len(base)),
+            _ => 0,
+        }
+    }
+
+    fn push(&mut self, frame: JsonFrame) {
+        self.bases.push(self.path_len());
+        self.frames.push(frame);
+    }
+
+    fn pop(&mut self) -> Option<JsonFrame> {
+        self.bases.pop();
+        self.frames.pop()
+    }
+
+    fn last_mut(&mut self) -> Option<&mut JsonFrame> {
+        self.frames.last_mut()
+    }
+
+    /// The path of the current value; `None` over [`MAX_JSON_PATH`].
+    fn path(&self) -> Option<String> {
+        let fits = self.path_len() <= MAX_JSON_PATH && self.frames.len() <= MAX_JSON_PATH;
+        fits.then(|| json_path(&self.frames))
+    }
+
+    /// The path of the innermost container; `None` over [`MAX_JSON_PATH`].
+    fn container_path(&self) -> Option<String> {
+        let outer = self
+            .frames
+            .get(..self.frames.len().saturating_sub(1))
+            .unwrap_or(&[]);
+        let len = self.bases.last().copied().unwrap_or(0);
+        (len <= MAX_JSON_PATH && outer.len() <= MAX_JSON_PATH).then(|| json_path(outer))
+    }
+}
+
 /// JSON leaf values: string contents (quotes excluded, JSON-escaped
 /// payloads), numbers and literals (raw payloads). Named after the key just
 /// before them, if any; each carries its full json-path
@@ -332,15 +434,20 @@ enum JsonFrame {
 /// by the object's json-path, root `""`), each leaf's whole
 /// [`Context::BodyJsonRaw`] value (quotes included, pathed by its
 /// container) and each key's [`Context::BodyJsonKey`] (quotes excluded).
+///
+/// What the limits ([`MAX_JSON_PATH`], [`MAX_JSON_POINTS`],
+/// [`MAX_JSON_PATH_BYTES`]) leave out is noted in `omitted`.
 fn json_points(
     msg: &HttpMessage,
     toks: &[BodyToken],
+    omitted: &mut JsonOmitted,
     push: &mut impl FnMut(Span, Context, String, Encoding),
     structural: &mut Structural<'_>,
 ) {
     let mut key: Option<Span> = None;
     let mut index = 0usize;
-    let mut stack: Vec<JsonFrame> = Vec::new();
+    let mut stack = JsonStack::default();
+    let (mut values, mut path_bytes) = (0usize, 0usize);
     // Open objects: (open order, json-path, has a member yet). Only on the
     // structural walk; the path only for the first
     // [`MAX_STRUCTURAL_PER_FAMILY`] objects opened (QA-2636: later ones
@@ -354,8 +461,11 @@ fn json_points(
                 match msg.span_bytes(t.span) {
                     b"{" => {
                         if structural.on {
-                            let path =
-                                (opened < MAX_STRUCTURAL_PER_FAMILY).then(|| json_path(&stack));
+                            let mut path = None;
+                            if opened < MAX_STRUCTURAL_PER_FAMILY {
+                                path = stack.path();
+                                omitted.long_paths += usize::from(path.is_none());
+                            }
                             objects.push((opened, path, false));
                             opened += 1;
                         }
@@ -438,19 +548,37 @@ fn json_points(
         // The raw value (quotes included), pathed by its container (no
         // path built once the family is full).
         if structural.on && !structural.full(&Context::BodyJsonRaw(String::new())) {
-            let container = json_path(stack.get(..stack.len().saturating_sub(1)).unwrap_or(&[]));
-            structural.add(
-                t.span,
-                Context::BodyJsonRaw(container),
-                name.clone(),
-                Encoding::None,
-            );
+            match stack.container_path() {
+                Some(container) => structural.add(
+                    t.span,
+                    Context::BodyJsonRaw(container),
+                    name.clone(),
+                    Encoding::None,
+                ),
+                None => omitted.long_paths += 1,
+            }
         }
-        let path = json_path(&stack);
+        // Once a total is reached no later value gets a point, so the
+        // points stay the first ones of the body.
+        let path = if omitted.truncated {
+            None
+        } else {
+            stack.path()
+        };
+        if path.is_none() && !omitted.truncated {
+            omitted.long_paths += 1;
+        }
         // After reading an array element, advance to the next index.
         if let Some(JsonFrame::Array { index }) = stack.last_mut() {
             *index += 1;
         }
+        let Some(path) = path else { continue };
+        if values >= MAX_JSON_POINTS || path_bytes + path.len() > MAX_JSON_PATH_BYTES {
+            omitted.truncated = true;
+            continue;
+        }
+        values += 1;
+        path_bytes += path.len();
         push(span, Context::BodyJsonValue(path), name, encoding);
     }
     // Outer objects close last; list them in the order they open (root first).

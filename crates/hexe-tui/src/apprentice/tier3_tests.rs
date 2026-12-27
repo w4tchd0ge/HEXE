@@ -11,8 +11,8 @@ use ratatui::Terminal;
 use crate::engine::apprentice::Tier3Snapshot;
 use hexe_core::apprentice::tier3::{
     Activity, ActivityKind, ApprovalRequest, AutonomyPosture, Confidence, Coverage,
-    EndpointPosture, Fact, FactSource, Goal, GoalKind, GoalStatus, Intent, IntentStatus,
-    Provenance, RunOutcome, RunReport, UploadDisclosure,
+    EndpointPosture, Fact, FactSource, Goal, GoalAuthor, GoalKind, GoalStatus, Intent,
+    IntentStatus, Provenance, RunOutcome, RunReport, UploadDisclosure,
 };
 use hexe_core::apprentice::tools::DetailLine;
 use hexe_core::matcher::TransactionId;
@@ -25,6 +25,7 @@ fn goal(id: u64, text: &str, status: GoalStatus) -> Goal {
         kind: GoalKind::Qualitative,
         target_count: 1,
         status,
+        set_by: GoalAuthor::Operator,
     }
 }
 
@@ -52,6 +53,7 @@ fn fact(id: u64, text: &str, prov: Provenance, finding: Option<i64>) -> Fact {
         evidence: vec![TransactionId(10), TransactionId(11)],
         provenance: prov,
         finding_ref: finding,
+        severity: None,
     }
 }
 
@@ -1127,4 +1129,28 @@ fn activity_marks_what_was_sent_and_what_was_not() {
         "{text}"
     );
     assert!(text.contains("oper message to the planner"), "{text}");
+}
+
+/// QA-3094: the Findings view says how severe the worker judged a finding.
+#[test]
+fn the_findings_view_shows_a_reported_severity() {
+    let mut snap = running_local();
+    snap.recent_facts[0].severity = Some(hexe_core::findings::Severity::High);
+    let (text, _) = draw(window(), &snap, &panel_on(Tier3Tab::Findings));
+    assert_eq!(text.matches("severity high · ").count(), 1, "{text}");
+}
+
+/// QA-3082: a step whose every send was dropped is not shown as observed.
+#[test]
+fn a_step_that_sent_nothing_says_so_in_the_plan() {
+    let mut snap = running_local();
+    snap.intents = vec![intent(
+        7,
+        "GET the other host",
+        IntentStatus::Observed,
+        Some("nothing sent · 1 action(s) dropped or denied · 1 fact(s), 0 finding(s)"),
+    )];
+    let (text, _) = draw(window(), &snap, &panel_on(Tier3Tab::Plan));
+    assert!(text.contains("[not sent] GET the other host"), "{text}");
+    assert!(!text.contains("[observed]"), "{text}");
 }

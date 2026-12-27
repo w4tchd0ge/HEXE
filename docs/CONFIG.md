@@ -681,7 +681,8 @@ not fit the message is dropped, the finding kept; without `side` it is the
 response (the request when there is none).
 
 **Limits and what scripts cannot do.** Each call gets 500,000 operations
-and 250 ms, strings up to 2 MiB, arrays and blobs up to 540,672 items,
+and 250 ms of processor time (waiting for a busy machine does not count),
+strings up to 2 MiB, arrays and blobs up to 540,672 items,
 maps up to 10,000 entries, 32 levels of calls; at most 32 findings are kept
 per call (the rest are dropped and said once per hook per session, `script
 returned N findings · first 32 kept`; `Reload hooks` says it again). A script has **no** file, network, process or environment access,
@@ -795,11 +796,11 @@ write, and the file stays the source of truth:
 | `glyphs` | `"auto"` | Which glyphs the lens shell draws (`docs/ux/shell.md` L15). `"unicode"`: the Traffic list's size bars in eighths (`▏▎▍▌▋▊▉█`, 4 cells = 32 steps) and the minimap's `▀` cells. `"plain"`: ASCII fallbacks — a bar is one `#` per started cell, the dashed rule `┄` is `-`, and the minimap is not drawn (its path cells go back to the Path column). `"auto"`: plain on the Linux console (`TERM=linux`) or when the locale (`LC_ALL`, then `LC_CTYPE`, then `LANG`, the first one set) is not UTF-8; Unicode otherwise (also when no locale is set). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. |
 | `terminal` | `"auto"` | The terminal hexe runs in (Q9, `docs/ux/onboarding.md` §6): `"auto"`, `"kitty"`, `"wezterm"`, `"ghostty"`, `"alacritty"`, `"foot"`, `"iterm2"`, `"terminal-app"`, `"windows-terminal"`, `"gnome"`, `"konsole"`, `"xterm"`, `"linux-console"` or `"other"`. `"auto"` detects it from plain environment reads only (`TERM`, `TERM_PROGRAM`, `LC_TERMINAL`, `KITTY_WINDOW_ID`, `WT_SESSION`, `VTE_VERSION`, `KONSOLE_VERSION`, `XTERM_VERSION`; no terminal query). The terminal's profile sets **defaults and hints only**: which of an action's keys is shown first (help, palette, hints), and what `"auto"` means for `color`, `glyphs` and `[render] protocol` (a chosen terminal's colour depth and glyphs replace detection; a detected one's depth only fills in where `COLORTERM`/`TERM` say nothing, and never inside a multiplexer; WezTerm and iTerm2 suggest iTerm2 pictures). It never changes the keymap, what hexe sends or scope. Precedence: an explicit `color`/`glyphs`/`protocol` (or a keymap chord) beats the profile, a chosen terminal beats detection, and the kitty keyboard protocol and kitty/Sixel pictures are still only used when the terminal confirms them at startup (choosing kitty on a terminal that did not answer keeps the alternate keys first, and says so once). Set by the first start's *Your terminal* step or the palette's *Choose your terminal* (`terminal.choose`). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. |
 | `multiplexer` | `"auto"` | The multiplexer hexe runs under: `"auto"` (detected from `TMUX`, `ZELLIJ`, `STY` and a `TERM` starting with `tmux` or `screen`), `"none"`, `"tmux"`, `"zellij"` or `"screen"`. The keys it takes before hexe sees them are shown after an action's other keys and marked with its name: zellij's default `Ctrl+G P T N H S O Q` (also `Ctrl+Shift+` those letters without the kitty protocol), tmux's `Ctrl+B` and screen's `Ctrl+A` prefix. Help notes it. Any other value is a warning and means `"auto"`. Applies at once. |
-| `brief_fold_headers` | `"Host, User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*"` | The headers the lens shell's **brief view** (`docs/ux/shell.md` L8: the Traffic peek, and `brief` in an opened exchange or Recast's request) folds into its one `+N name · name · …` line. A comma-separated string or an array of strings; header names are matched without regard to case and a `*` at the end matches by prefix (`Accept*` folds `Accept`, `Accept-Encoding`, `Accept-Language`). An empty string folds nothing. An entry that is not a header name (a space, a colon, a `*` that is not at the end), more than 256 entries or one over 128 characters is a warning and the whole default is used. The brief view is read-only and never changes a byte: `raw` shows every header, and a copy of the brief takes the raw bytes it shows. Applies at once on reload and from Settings › Display (written as a comma-separated string). |
-| `traffic_layout` | `"auto"` | Where Traffic (Traffic › proxy and Traffic › all) shows the selected exchange beside its list (playtest E3, `docs/ux/proxy-history.md` §14). `"auto"`: list │ exchange from 100 columns; under 100 the list alone, and the peek (`v`) opens under it (the behaviour before this key). `"side"`: list │ exchange at every width (under 100 the two get about half each). `"bottom"`: the list on top and the request │ response pair under it (stacked under 80 columns), focusable like the exchange column. An opened exchange (`Enter`) is the same in every layout. Drag the divider between list and exchange (the `│`, or the pair's or the peek's top rule) or use Resize panes to size it; the size is kept in `[layout.proxy]` / `[layout.logger]` `ratio` (third number: the side-by-side list share, fourth: the stacked list share). Set from the palette (*Traffic layout: …*, no default key), which writes this key, or Settings › Display. Any other value is a warning and means `"auto"`. Applies at once. |
-| `recast_layout` | `"auto"` | How Recast shows the request and the response (playtest E3, `docs/ux/recast.md` §2.1). `"auto"`: request │ response from 80 columns of Recast area, the request above the response under 80 (the behaviour before this key). `"side"`: request │ response at every width. `"stacked"`: the request above the response at every width. Drag the divider (the `│` side by side, the response's rule stacked) or use Resize panes to size it; the share is the first number of `[layout.recast] ratio` in every layout. Set from the palette (*Recast layout: …*, no default key), by turning Recast's split (*Toggle split orientation*, or *Resize: turn the split* in Resize panes: the other fixed layout), or Settings › Display; each writes this key. Replaces `[layout.recast] orientation`, which is no longer read. Any other value is a warning and means `"auto"`. Applies at once. |
+| `brief_fold_headers` | `"User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*"` | The headers the lens shell's **brief view** (`docs/ux/shell.md` L8: the Traffic peek, and `brief` in an opened exchange or Recast's request) folds into its one `+N name · name · …` line. A comma-separated string or an array of strings; header names are matched without regard to case and a `*` at the end matches by prefix (`Accept*` folds `Accept`, `Accept-Encoding`, `Accept-Language`). An empty string folds nothing. An entry that is not a header name (a space, a colon, a `*` that is not at the end), more than 256 entries or one over 128 characters is a warning and the whole default is used. The brief view is read-only and never changes a byte: `raw` shows every header, and a copy of the brief takes the raw bytes it shows. Applies at once on reload and from Settings › Display (written as a comma-separated string). |
+| `traffic_layout` | `"auto"` | Where Traffic (Traffic › proxy and Traffic › all) shows the selected exchange beside its list (playtest E3, `docs/ux/proxy-history.md` §14). `"auto"`: list │ exchange from 100 columns, except that from 100 to 149 columns the pair goes under the list while Traffic's page (its filters, §19) is on the left bar; under 100 the list alone, and the peek (`v`) opens under it (the behaviour before this key). `"side"`: list │ exchange at every width (under 100 the two get about half each). `"bottom"`: the list on top and the request │ response pair under it (stacked under 80 columns), focusable like the exchange column. An opened exchange (`Enter`) is the same in every layout. In every layout, where the request would stand above the response and the two have fewer than 24 rows together, one of them is shown at a time with a `Request  Response` switch in its header (`message.switch`). Drag the divider between list and exchange (the `│`, or the pair's or the peek's top rule) or use Resize panes to size it; the size is kept in `[layout.proxy]` / `[layout.logger]` `ratio` (third number: the side-by-side list share, fourth: the stacked list share). Set from the palette (*Traffic layout: …*, no default key), which writes this key, or Settings › Display. Any other value is a warning and means `"auto"`. Applies at once. |
+| `recast_layout` | `"auto"` | How Recast shows the request and the response (playtest E3, `docs/ux/recast.md` §2.1). `"auto"`: request │ response from 80 columns of Recast area, the request above the response under 80; where they stack and the area has fewer than 24 rows, one of them at a time, with a `Request  Response` switch in the pane's header (*Switch between request and response*, `message.switch`, no default key); a cast shows the response. `"side"`: request │ response at every width. `"stacked"`: the request above the response at every width. `"single"`: one at a time at every size. Drag the divider (the `│` side by side, the response's rule stacked) or use Resize panes to size it; the share is the first number of `[layout.recast] ratio` in every layout. Set from the palette (*Recast layout: …*, no default key), by turning Recast's split (*Toggle split orientation*, or *Resize: turn the split* in Resize panes: the other fixed layout), or Settings › Display; each writes this key. Replaces `[layout.recast] orientation`, which is no longer read. Any other value is a warning and means `"auto"`. Applies at once. |
 | `set_title` | `true` | Shows the open project in the terminal's window title (OSC 2): `acme · hexe`, or `hexe` without a project, hidden characters drawn as `·`. The previous title is saved on start (`CSI 22;2t`) and restored on exit, before a restart into another project, while the external editor runs, and after a crash (`CSI 23;2t`). Terminals without a title stack ignore both. `false` leaves the title alone. |
-| `eyecandy` | `true` | **Eye candy** (`docs/ux/theme.md` §11): short visual effects drawn over the finished frame, visual only (no byte, row or tree node changes): a new Traffic row fades from the accent; a new Oracle hit pulses its row and the rail's Signals badge; a held request pulses the Held badges; a new finding sends one short light along the top bar's lower edge to its count (at most one every 2 seconds); a toast sweeps in and fades out; the newly focused pane's rule sweeps in; a lens switch sweeps the view in; the row Recast's tab list moved to fades from the accent. Each lasts at most 400 ms; a flood of traffic fades at most one row per 120 ms. The event loop draws frames (30 fps) only while an effect runs. Truecolor and 256 colours get the effects (256: their colours mapped to the nearest index); 16 colours get one step (bold for the first half), `color = "none"` none; under 60×16 none. On by default (since 0.4.1); `eyecandy = false` turns it off, and nobody's file is rewritten. A flood of traffic fades nothing (after 4 new rows without a 1 s pause, until traffic pauses), and a terminal slow to take frames (two effect frames in a row over 45 ms) gets no effects for 20 s. Applies at once on reload and from Settings › Display ("Eye candy"); the palette's *Toggle eye candy* (`ui.eyecandy.toggle`, no default key) turns it on or off for the session. |
+| `eyecandy` | `true` | **Eye candy** (`docs/ux/theme.md` §11): short visual effects drawn over the finished frame, visual only (no byte, row or tree node changes): a new Traffic row fades from the accent; a new Oracle hit pulses its row and the rail's Signals badge; a held request pulses the Held badges; a new finding sends one short light along the top bar's lower edge to its count (at most one every 2 seconds); a toast sweeps in and fades out; the newly focused pane's rule sweeps in; a lens switch sweeps the view in; the row Recast's tab list moved to fades from the accent. Each lasts at most 400 ms; a flood of traffic fades at most one row per 120 ms. The event loop draws frames (30 fps) only while an effect runs. Truecolor and 256 colours get the effects (256: their colours mapped to the nearest index); 16 colours get one step (bold for the first half), `color = "none"` none; under 60×16 none. On by default (since 0.4.1); `eyecandy = false` turns it off, and nobody's file is rewritten. Off also keeps the start sign still (since 0.4.2): the startup prompt then shows the sign at rest, as with reduced motion. A flood of traffic fades nothing (after 4 new rows without a 1 s pause, until traffic pauses), and a terminal slow to take frames (two effect frames in a row over 45 ms) gets no effects for 20 s. Applies at once on reload and from Settings › Display ("Eye candy"); the palette's *Toggle eye candy* (`ui.eyecandy.toggle`, no default key) turns it on or off for the session. |
 | `reduced_motion` | `false` | Keeps eye candy off whatever `eyecandy` says. So does any of the environment variables `NO_MOTION`, `HEXE_NO_MOTION` or `REDUCED_MOTION` set to a non-empty value (read at start). Settings › Display ("Reduced motion"). |
 
 ### `[ui.bars]` (F13)
@@ -888,7 +889,7 @@ stays), never a load error.
 |---|---|---|
 | `scanner` | `main` | `tree` (`tasks`, `issues`, `detail`) |
 | `canary` | `main` | `tree` (`canaries`, `forms`, `hits`, `detail`) |
-| `extensions`, `dashboard`, `tools` | `main` | `tree` (pane ids from the titles) |
+| `extensions`, `tools` (an old `[layout.dashboard]` is ignored) | `main` | `tree` (pane ids from the titles) |
 | `target` | `map` | `map` (the Map's tree │ card): `ratio = [tree %, card %]`. The classic Services split is gone (ST0.c): an old `[layout.target.services]` tree or a Services pair in `[layout.target]` loads without an error, is ignored (a log line) and is cleared by the next save; a `[layout.target]` ratio ending in `0` (an earlier Map save) is still read as the Map's |
 | `oast` | `interactions` | `tree` |
 | `ritual` | `positions`, `results` | `positions`: `tree`; `results`: `ratio = [table %, request %]` (an old four-number `[layout.ritual]` loads into both) |
@@ -920,6 +921,7 @@ for every tab, plus Results), whichever view is shown at startup.
 
 | Key | Meaning |
 |---|---|
+| `columns` | Column widths of the Traffic lists (`[layout.proxy]`, `[layout.logger]`): `"host 40, title 30"`, the column's name and its cells (3 to 200). Written when you drag a heading's edge or size it in Resize panes; a column at its default width is left out, and a part that names no such column is ignored. |
 | `orientation` | `"cols"` (side by side) or `"rows"` (stacked). Columns still auto-stack below 80 columns. An unknown value is ignored (the tool's default is kept). Used where a single-axis flip is meaningful (the flat tools, and Proxy/Logger request↔response). Not Recast: its arrangement is `[ui] recast_layout` (playtest E3), and an `orientation` in `[layout.recast]` is ignored. |
 | `ratio` | The split percentage(s) for the tool. For a flat tool it is one entry per pane (e.g. `[70, 30]`). For a tool with its own layout it is the boundary percentage(s): Proxy and Logger `[history/log %, request %, list column %, list rows %]` (the last two are the lens Traffic list's share beside the exchange column and over the pair or peek, `[ui] traffic_layout`; `0` = the default; a shorter list leaves the rest at their defaults); Canary/Scry a single `[top-or-list %]`; Scanner `[top %, scan tasks %]` and Findings `[list %, detail %]` (a single number, as older files have, still loads); Ritual `[template %, positions %, results table %, request %]` (an older two-number ratio is the Positions split's). Clamped so no pane drops below ~6 columns / ~3 rows; a wrong-length ratio (an old file, a changed tool) is ignored, never an error. |
 
@@ -956,7 +958,7 @@ Every multi-pane tool is resizable. The resized boundary per tool:
   vs request/response and request │ response.
 - **Tools** — the jobs table vs the output (and its turn).
 
-Recast, Extensions, Target, Oracle, Tools, Dashboard, Scanner and Canary are
+Recast, Extensions, Target, Oracle, Tools, Scanner and Canary are
 laid out by the shared layout tree (PL1, [`docs/ux/panels.md`](ux/panels.md)):
 every split of it records its divider, resizes, turns and resets alike.
 
@@ -1127,7 +1129,8 @@ change your tutorial progress).
 
 While the proxy runs, the certificate is also served at
 `http://<listen>/cert`, and at `http://hexe/cert` to a browser that
-already uses the proxy (`http://hexe/` says the proxy is reached). If the history database cannot be opened
+already uses the proxy (`http://hexe/` says the proxy is reached). Under
+any other name the listener answers `403`: use its IP address. If the history database cannot be opened
 (unreadable), history is kept in memory for the session and a warning says
 so. A history file from an older hexe is upgraded once when the project
 opens (to the piece store, schema v9, usually several times smaller); a
@@ -1162,9 +1165,12 @@ no `--project`, hexe asks first (the startup prompt, see
 [`[startup]`](#startup)): a recent or known project, a typed path (open
 or create), a new name, or a **temporary project**. `--temp` starts
 straight in a temporary project. `--example` starts in a fresh **example
-project** (Q7): a temporary project with the loopback demo shop as its only
-scope, `[oracle]`, plugins, the config directory's checks and recipes, the
-Apprentice and external tools off, intercept off, the proxy on
+project** (Q7, DEMO2): a temporary project filled with a made-up engagement
+(hosts, shares, traffic, scans, findings). Only the loopback demo shop can be
+reached; the other names in scope are reserved ones that never resolve.
+`[oracle]` is not read (Oracle runs inside HEXE, with no server), and plugins,
+the config directory's checks and recipes, the Apprentice and external tools
+are off, intercept is off, the proxy on
 `127.0.0.1:8080` (any free loopback port when taken). It reads no other
 key and writes nothing to `config.toml`; there is no key for it.
 `hexe --list-projects` lists them (the last one marked `*`, open ones with
@@ -1292,6 +1298,47 @@ with a regex. Target › Scope also imports and exports this format and
 scope-export JSON (a `.json` file name), at most 1 MiB; an export
 never replaces an existing file.
 
+### `[upstream_proxy]`
+
+Sends HEXE's own requests to targets through another proxy. Off by default;
+`HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` in the environment are ignored. It is
+global: a project cannot set it. Spec: `docs/ux/upstream-proxy.md`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `http` | unset (direct) | The proxy for `http` targets: `http://[user@]host[:port]` (port 8080 if left out) or `socks5://[user@]host[:port]` (1080). |
+| `https` | unset (direct) | The same for `https` targets. |
+| `rules` | `[]` | `"<host>[:<ports>] [http\|https] <proxy, or direct>"`. The first rule that matches comes before the two settings above. The host is what a scope rule takes: a name, `*.name`, an address, a network, `re:<regex>`, or `*`. A rule for an address or a network matches only targets written as an address, see below. |
+| `allow_unchecked_names` | `false` | HEXE's browser, a confirmed redirect and a replay of found URLs check the address a name leads to. The proxy resolves names, so HEXE never sees that address and refuses such names; `true` lets them through unchecked. Settings asks first. |
+
+- **It fails closed.** When the proxy is down or refuses, the request fails with
+  an error that names the proxy; HEXE never connects directly instead, and never
+  looks the target's name up itself. A value HEXE cannot read refuses the
+  requests it would decide.
+- **Names and rules for a network.** HEXE does not look a name up to see
+  whether a rule such as `10.0.0.0/8 socks5://jump.test:1080` is meant for it. If
+  no rule matches the name and it would go direct, the request is refused, and
+  the error names the rule. Add a rule for the name, or `* direct` as the last
+  rule to connect to all other names directly, wherever they lead.
+- **`Host`.** An HTTP proxy replaces the `Host` of a plain `http` request, so
+  one whose `Host` is not exactly the target's goes through `CONNECT` instead,
+  and the target gets what HEXE shows. A proxy that does not allow `CONNECT` to
+  that port makes the request fail.
+- **HTTPS can be read by the proxy** while `[proxy] upstream_tls_verify` is
+  `false` (the default): HEXE then accepts any certificate, also the proxy's.
+- **Passwords** are kept in the system keychain (Settings › Upstream proxy),
+  never in this file. An address with a password in it is refused.
+- **A refused login** is not sent again by any part of HEXE, since each wrong one
+  can lock your account: requests fail at once, a Ritual attack or a scan
+  pauses. Change the password or user name, or press Test in Settings › Upstream
+  proxy (or resume the attack) to try the same one once more.
+- **Loopback targets** go direct unless a rule matches them.
+- **Always direct:** Oracle, the Apprentice's model, plugins, the example
+  project, and tools such as nmap and ffuf (the dialog or the toast of a run
+  says so).
+- Changes apply to new connections at once. If `config.toml` disappears or is emptied
+  while a proxy is in use, everything but loopback is refused until it is back.
+
 ### `[startup]`
 
 | Key | Default | Meaning |
@@ -1299,6 +1346,7 @@ never replaces an existing file.
 | `mode` | `"prompt"` | What hexe opens without `--project` or `--temp`: `prompt` asks (recent and known projects, a typed path, a new name, or a temporary project); `temporary` starts in a new temporary project (like `--temp`); `last` opens the project opened last, else `default` (the behaviour before the prompt). Read at startup. |
 | `walkthrough_seen` | `false` | The first-run walkthrough's authorized-use statement was acknowledged. While `false`, the walkthrough opens at start, after the project is chosen (not for `--temp` runs, nor without a config directory). hexe sets it to `true` itself, through the same writer as the Settings tool (comments kept); set it back to `false` to see the walkthrough at the next start. The palette's *First-run walkthrough* (and the help's *Getting started* row) open it any time. Read at startup. |
 | `terminal_seen` | `false` | The first start's *Your terminal* step (after the authorized-use statement) was answered or skipped. Skipping, or accepting the detected terminal as it stands, writes only this key, so `[ui] terminal` stays `"auto"` and follows detection; picking another writes `[ui] terminal` and `[ui] multiplexer` too. Not asked when `[ui] terminal` is already set or the walkthrough was seen before. The palette's *Choose your terminal* reopens the step. Read at startup. |
+| `setup_seen` | `false` | The first start's *Your setup* card (after the authorized-use statement: terminal, colours, eye candy, and the scanner's passive, active and intrusive checks; `docs/ux/first-run.md`) was answered or closed. `Enter` there writes this key, `terminal_seen` and only the keys whose value changes; `Esc` keeps the safe defaults (`[scanner] active_checks = false`) and writes the same flags, so the card does not return. Not shown for `--temp`, in the example project or without a config directory. A user who had hexe before the card existed (`walkthrough_seen = true`, this key absent) is never shown it: one toast says where it is. Set it to `false` together with `walkthrough_seen` to see it at the next start; the palette's *Your setup: look and scanner*, Settings › Startup's `[ Your setup… ]` and the help's *Getting started* row open it any time. Read at startup. |
 
 The prompt is the project picker over an empty screen: type to filter,
 `↑`/`↓` or the wheel to move, `Enter` or a click to open, `Esc` to clear
@@ -1524,19 +1572,21 @@ display (`DISPLAY` or `WAYLAND_DISPLAY`).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `intrusive_checks` | `false` | Offer and run scanner checks whose `class` is `"intrusive"`: checks that change state on the target (a poisoned cache entry, a spent one-time action) or can lock an account. While off they are left out of the insertion dropdown and refused if started another way. The Apprentice agent can never run one. |
-| `passive` | `true` | Run the passive checks (security headers, cookie flags, CORS, JWTs, secrets, disclosure, …) over every recorded row that is **in scope** (an empty scope reads nothing). Passive checks send nothing: they read the traffic already in the history, on a worker of their own (a full queue skips rows rather than slowing the proxy), up to 1 MiB of each body. Their issues join the scan issues (`issues.jsonl`). Rows the Scanner and Ritual recorded are not read. |
+| `active_checks` | `true` | Offer and run **active** checks: checks that send requests to the target when you start one. While `false`, hexe offers none and starts none: the insertion dropdown and Quick Cast show one greyed row (`Active checks are off · Your setup turns them on`), a rerun and a remembered check are refused, and the Apprentice's `run_check` and `scan` are refused before anything is asked or sent. It is one gate in the engine (every scan runner carries it), not a menu filter. A missing key is read as on **only for a setup that had no such key**: a config that loads and has `[startup] walkthrough_seen` or `setup_seen` set, so a config from before 0.4.2 behaves as before. Where hexe does not know what was chosen, active checks are **off**: for a new user until the *Your setup* card is answered (the card always writes the key, on or off), for the rest of a session in which `config.toml` did not load (the notice says so; they come back when the file names the key, or when the card is answered), and after the card's answer could not be saved (the answer holds until you quit, and a toast says it was not saved). The switch is asked before every request, so turning it off also stops a check that is running. Passive checks are not affected. The example project always has active checks on (the tutorial scans the demo shop on this machine). Settings › Scanner ("Active checks"). |
+| `intrusive_checks` | `false` | Offer and run scanner checks whose `class` is `"intrusive"`: checks that change state on the target (a poisoned cache entry, a spent one-time action) or can lock an account. While off they are left out of the insertion dropdown and refused if started another way. Needs `active_checks`: with active checks off no intrusive check runs either. The Apprentice agent can never run one. |
+| `passive` | `true` | Run the passive checks (security headers, cookie flags, CORS, JWTs, secrets, disclosure, …) over every recorded row that is **in scope** (an empty scope reads nothing). One exception: `referer-leakage` also reads a recorded request to a host out of scope when its `Referer` is a page in scope, and files the leak under that page. Passive checks send nothing: they read the traffic already in the history, on a worker of their own (a full queue skips rows rather than slowing the proxy), up to 1 MiB of each body. Their issues join the scan issues (`issues.jsonl`). Rows the Scanner and Ritual recorded are not read. |
 | `trusted_origins` | `[]` | Origins the project trusts, e.g. `["https://partner.test"]`: `cors-reflected-origin` stays quiet when the origin a response allows with credentials is one of them. |
 
-Read at startup; restart hexe after changing it. Where check files are loaded
-from is described under [Scanner checks](#scanner-checks).
+All four apply at once on a reload of `config.toml` and from Settings ›
+Scanner. Where check files are loaded from (that part is read at startup) is
+described under [Scanner checks](#scanner-checks).
 
 ### `[transmutations]`
 
 | Key | Default | Meaning |
 |---|---|---|
 | `plugin_ops_outside_workbench` | `false` | Plugin operations (TX-T10, [EXTENSIONS.md](EXTENSIONS.md#transmutation-operations)) always run in the Transmuter's recipe view. Where a recipe runs unattended — per payload (scanner checks, Ritual, Casts) or as the Apprentice's sample run — they are refused unless this is `true`; then each such run may spend 250 ms in plugin operations (a time budget: the bytes may then depend on timing). Only this file sets it: a recipe, a check or a share string never can, and it is not in the Settings tool. |
-
+| `favourites` | 12 decoders and encoders, `url-decode` first | The operations the Transmuter's recipe view lists first, by id, in this order. The star on an operation's row (or `transmuter.recipe.favourite`) adds or removes one and writes this key. An id no operation has is skipped; `[]` lists none. Applied on reload. |
 | `process_steps` | `true` | Process steps (`shell`, `python`; playtest PT-L3.3, PT-L2.2) may run. They run only in the Transmuter's recipe view, only on Bake, and only once you confirmed the exact command or code (`Run once` / `Run and remember`); they are refused at build anywhere a recipe runs unattended (scanner checks, Ritual, Casts, the Apprentice), whatever this key says. `false` switches them off everywhere. Only this file sets it, never a project or a recipe. |
 | `python.interpreter` | `""` | The python 3 a `python` step runs (`[transmutations.python] interpreter`): a path, or a name on `PATH`; name a virtual environment's interpreter to use its packages. Empty: the first `python3` on `PATH`, else a `python` that reports version 3 (Windows: `py -3`). Started as `<interpreter> -I -B`. |
 
@@ -1607,7 +1657,7 @@ ignored.)
 
 | Key | Default | Meaning |
 |---|---|---|
-| `terminal` | unset (read as `"auto"`) | The terminal `hexe launch` opens: `"auto"` (the first of kitty, ghostty, wezterm found on `PATH`; Ghostty on Linux only), `"kitty"`, `"wezterm"` or `"ghostty"`. `hexe launch --term` wins over it. An unknown value warns and is read as `"auto"`; a terminal named here that is not installed (or Ghostty on macOS) is an error, not a fallback. |
+| `terminal` | unset (read as `"auto"`) | The terminal `hexe launch` opens: `"auto"` (the first of kitty, ghostty, wezterm, konsole found on `PATH`; Ghostty and Konsole not on macOS), `"kitty"`, `"wezterm"`, `"ghostty"` or `"konsole"`. `hexe launch --term` wins over it. An unknown value warns and is read as `"auto"`; a terminal named here that is not installed (or Ghostty or Konsole on macOS) is an error, not a fallback. |
 
 Read by `hexe launch` only, before HEXE starts. On every launch HEXE writes
 its terminal config to `term/` in the cache directory (`~/.cache/hexe/term/`
@@ -1618,9 +1668,23 @@ config (kitty's `kitty.conf`, your `wezterm.lua`, Ghostty's default files)
 is loaded first for colours and fonts unless `--no-user-style`; HEXE's
 override file next to this `config.toml` is loaded last:
 `kitty.local.conf`, `wezterm.local.lua` (return a table of settings, or a
-function given the config) or `ghostty.local.conf`. A path HEXE cannot
+function given the config), `ghostty.local.conf` or
+`konsole.local.profile`. A path HEXE cannot
 write safely into that format (a newline anywhere; `$` for kitty; `"` for
-Ghostty) stops the launch with an error.
+Ghostty; `:` for Konsole) stops the launch with an error.
+
+Konsole needs several files (`term/konsole/`): the profile, its key table,
+colours, a shortcut scheme, a small system-level `konsolerc` that selects
+the scheme and the window's state. Konsole is started with
+`XDG_CONFIG_DIRS`, `XDG_DATA_DIRS` and `XDG_STATE_HOME` pointing at them, and
+the profile gives HEXE the original values back. Your `konsolerc` is still
+read and is never written by HEXE. `konsole.local.profile` is appended to
+the profile, so its keys win (`[Appearance]` `Font=Hack,12`). Your own
+Konsole profiles are not read, so `--no-user-style` changes nothing there.
+
+`hexe konsole install` puts the profile into your own Konsole directory
+(`~/.local/share/konsole`) and `hexe konsole remove` deletes it again.
+Neither reads this file or changes `konsolerc` or your default profile.
 
 ### `[a11y]`
 
@@ -2060,7 +2124,7 @@ the Target tab's service actions) run as background **jobs**
 | `timeout_secs` | `3600` | A job running longer is stopped and marked failed (`timed out`), `0`..=`604800`; `0` never stops a job. |
 | `kill_grace_ms` | `3000` | Cancel (and the timeout) sends `SIGTERM` to the job's whole process group, then `SIGKILL` after this many milliseconds, `100`..=`60000`. |
 | `scrollback_lines` | `5000` | Output lines kept per job for the live output pane, `100`..=`100000`. The full output is stored with the job. |
-| `temp_dir` | system temp dir | Where each job's private working directory is made (`~` is your home). |
+| `temp_dir` | `jobs` in the data directory | Where each job's private working directory is made (`~` is your home). The default is `<data dir>/jobs` (Linux: `~/.local/state/hexe/jobs`, or below `--data-dir`), not the system temp dir: `/tmp` is often RAM, and a download is written here before it is kept. The credential file of a login is written here too (0600, overwritten and deleted when the tool ends). |
 
 **How a job runs.** No shell is involved: the command is the argv shown in
 the confirmation. stdin is closed. Each job runs in its own process group,
@@ -2112,7 +2176,8 @@ profiles on the scope's include hosts and CIDR blocks (or typed
 targets, or one host's addresses): `Quick (top 1000)` = `-sV -T4
 --top-ports 1000`, `All TCP ports` = `-p- -sV -T4`, `Scripts +
 versions` = `-sC -sV`, `UDP top 100 (root)` = `-sU --top-ports 100`,
-each run as `nmap <args> -oX - <targets>`. The confirm warns above 4 096
+each run as `nmap <args> -v --stats-every 2s -oX <file> <targets>` (no `-v`
+for a range; the file is in the job's private directory). The confirm warns above 4 096
 addresses (`10.0.0.0/8 · 16 777 216 addresses`) and when an include
 limits a target to some ports or one protocol (the profile scans more). They are not
 configurable (an `[[actions]]` entry is the way to a scan of your own),
@@ -2514,7 +2579,7 @@ characters, so `{origin}{path}` stays on the service's origin and the scope
 check is the service's; a run from a folder always shows its confirm),
 `{wordlist}`, `{output_file}` (a file in the job's
 private 0700 directory; the confirm shows it as
-`<[jobs] temp_dir or $TMPDIR>/hexe-job-XXXXXX/output`, the real path but
+`<[jobs] temp_dir or <data dir>/jobs>/hexe-job-XXXXXX/output`, the real path but
 for the directory's random part, which is only made when the job starts;
 the job record keeps the placeholder). Stored credentials
 (S6, Target › Credentials; secrets in the OS keychain): `{creds.user}`

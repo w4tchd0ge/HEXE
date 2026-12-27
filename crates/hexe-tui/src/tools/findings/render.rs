@@ -22,13 +22,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 use ratatui::Frame;
 
-use super::actions::{self, FindingColumn, FindingsCmd};
+use super::actions::{self, status_word, FindingsCmd};
 use super::detail::{self, Row};
 use super::tree::{build as build_tree, Ids};
-use super::{
-    evidence_line, Findings, Input, Shown, DETAIL, LIST, PANES, SLOT_DETAIL_ROWS, SLOT_LIST_ROWS,
-    VIEWER,
-};
+use super::{evidence_line, Findings, Input, Shown, DETAIL, PAGE, PANES, SLOT_DETAIL_ROWS, VIEWER};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::theme::{Sev, Theme};
@@ -38,9 +35,8 @@ use crate::tools::proxy::columns;
 use crate::tools::proxy::render::{empty_state, padded};
 use crate::tools::tab::TabId;
 use crate::tools::PaneBlock;
-use crate::tools::{border, fill_marked, pane_block, Filled, RenderCx, ToolView, FOCUS_MARKER};
+use crate::tools::{border, pane_block, Filled, RenderCx, FOCUS_MARKER};
 use crate::ui::roles::message;
-use crate::ui::roles::table::{Align, ColumnLook, Look, Tone};
 use hexe_core::tree::{NodeId, NodeKey};
 
 /// Width of the detail label column.
@@ -51,11 +47,13 @@ fn pane_node(pane: usize) -> NodeId {
     match pane {
         DETAIL => Ids::detail_pane(),
         VIEWER => Ids::viewer(),
-        _ => Ids::list_pane(),
+        PAGE => Ids::page(),
+        _ => super::side::region_id(false),
     }
 }
 
-/// Draws the three panes.
+/// Draws the list (unless the left bar has it) and what the view shows:
+/// the finding as a page, its rare fields, or a whole message.
 pub fn render(
     f: &Findings,
     index: TabId,
@@ -65,14 +63,10 @@ pub fn render(
     cx: &RenderCx,
 ) {
     let geo = cx.theme.shell.geometry();
-    let slots = f.slots_in(area, geo);
-    let rects = f.rects_in(area, geo);
+    let slots = f.slots_in(area, geo, cx.side_page);
+    let rects = f.rects_in(area, geo, cx.side_page);
     let shown = |r: &Rect| r.width > 0 && r.height > 0;
-    let mut built = build_tree(f, true);
-    // The columns the list's width sheds stay in the tree, HIDDEN (§18).
-    let list_w = padded(pane_block("", false, cx.theme).inner(rects[LIST]), cx.theme).width;
-    let kept: Vec<FindingColumn> = column_layout(list_w).iter().map(|(c, _)| *c).collect();
-    super::tree::hide_columns(&mut built.spec, &kept);
+    let built = build_tree(f, true);
     let nodes = Nodes::new(built.spec, built.resolve);
     for (pane, rect) in rects.iter().enumerate() {
         if shown(rect) {
@@ -84,22 +78,30 @@ pub fn render(
             );
         }
     }
-    // Resizable split panes: the list/detail divider, above the pane border
-    // but below the controls drawn next.
+    // Resizable split panes: the Detail | Viewer divider, above the pane
+    // border but below the controls drawn next.
     crate::tools::note_gutters(hits, index, area, &f.gutters(area, geo));
-    // Below 80 columns Detail and Viewer share one deck slot.
+    // On a small terminal Detail and Viewer share one deck slot.
     let deck = slots.iter().find(|s| s.is_deck());
-    let [list, det, view] = rects;
-    render_list(f, index, list, frame, hits, &nodes, cx);
+    let [list, det, view, page] = rects;
+    if shown(&list) {
+        let sheet = super::side::Sheet {
+            f,
+            tree: nodes.tree(),
+            actions: nodes.actions(),
+            cx,
+            on_bar: false,
+        };
+        super::side::draw_body(sheet, list, frame, hits);
+    }
     if shown(&det) {
         render_detail(f, index, det, deck, frame, hits, &nodes, cx);
     }
     if shown(&view) {
         render_viewer(f, index, view, deck, frame, hits, &nodes, cx);
     }
-    // Lens: the `│` between the list and the Detail/Viewer column.
-    for right in [det, view].into_iter().filter(shown) {
-        crate::shell::draw_separator(frame.buffer_mut(), list, right, cx.theme);
+    if shown(&page) {
+        super::page::draw(f, index, page, frame, hits, &nodes, cx);
     }
     if let Some(t) = &f.transfer {
         super::transfer::render(t, area, frame, hits, &nodes, cx);
@@ -140,7 +142,7 @@ fn pane_title(f: &Findings, pane: usize) -> String {
     match pane {
         DETAIL => detail_title(f),
         VIEWER => viewer_title(f),
-        _ => list_title(f, false),
+        _ => PANES.get(pane).map_or("", |s| s.title).to_owned(),
     }
 }
 
@@ -218,366 +220,6 @@ pub fn date(t: SystemTime) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}")
-}
-
-// ---- list -------------------------------------------------------------------
-
-fn list_title(f: &Findings, chips_hidden: bool) -> String {
-    let mut s = match (f.total, f.everything) {
-        (Some(n), Some(m)) if f.filter.is_active() => format!("Findings · {n} of {m}"),
-        (Some(n), _) if f.filter.is_active() => format!("Findings · {n} shown"),
-        (Some(n), _) if n > 0 => format!("Findings · {n}"),
-        _ => "Findings".to_owned(),
-    };
-    if f.list_req.is_some() && f.total.is_none() {
-        s.push_str(" · loading");
-    }
-    // Chip filters stay visible when the chip rows are not.
-    if chips_hidden && !(f.filter.severities.is_empty() && f.filter.statuses.is_empty()) {
-        s.push_str(" · filtered");
-    }
-    s
-}
-
-/// Column widths for a row `width` cells wide: `#`, severity and title
-/// always; updated, host, CVSS and status dropped in that order.
-pub fn column_layout(width: u16) -> Vec<(FindingColumn, u16)> {
-    let fixed = |c: FindingColumn| -> u16 {
-        match c {
-            FindingColumn::Seq => 6,
-            FindingColumn::Severity => 8,
-            FindingColumn::Status => 14,
-            FindingColumn::Cvss => 4,
-            FindingColumn::Host => 16,
-            FindingColumn::Updated => 10,
-            FindingColumn::Title => 12,
-        }
-    };
-    let mut cols: Vec<FindingColumn> = FindingColumn::ALL.to_vec();
-    let need =
-        |cols: &[FindingColumn]| -> u16 { cols.iter().map(|c| fixed(*c) + 1).sum::<u16>() + 2 };
-    for drop in [
-        FindingColumn::Updated,
-        FindingColumn::Host,
-        FindingColumn::Cvss,
-        FindingColumn::Status,
-    ] {
-        if need(&cols) <= width {
-            break;
-        }
-        cols.retain(|c| *c != drop);
-    }
-    let spare = width.saturating_sub(need(&cols));
-    cols.into_iter()
-        .map(|c| {
-            let w = fixed(c);
-            (
-                c,
-                if c == FindingColumn::Title {
-                    w + spare
-                } else {
-                    w
-                },
-            )
-        })
-        .collect()
-}
-
-/// A chip of the filter bar: label, action, on.
-struct Chip {
-    label: &'static str,
-    action: FindingsCmd,
-    on: bool,
-}
-
-/// The severity group, the status group and the `clear` chip (while a
-/// filter is on).
-fn chip_groups(f: &Findings) -> (Vec<Chip>, Vec<Chip>, Option<Chip>) {
-    let sev = actions::SEVERITY_CHIPS
-        .into_iter()
-        .map(|s| Chip {
-            label: actions::severity_chip(s),
-            action: FindingsCmd::FilterSeverity(s),
-            on: f.filter.severities.contains(&s),
-        })
-        .collect();
-    let st = Status::ALL
-        .into_iter()
-        .map(|s| Chip {
-            label: actions::status_chip(s),
-            action: FindingsCmd::FilterStatus(s),
-            on: f.filter.statuses.contains(&s),
-        })
-        .collect();
-    let clear = f.filter.is_active().then_some(Chip {
-        label: "clear",
-        action: FindingsCmd::ClearFilters,
-        on: false,
-    });
-    (sev, st, clear)
-}
-
-/// Cells of a chip label.
-fn label_w(c: &Chip) -> u16 {
-    u16::try_from(c.label.len()).unwrap_or(u16::MAX)
-}
-
-/// Cells a chip run takes (one space between chips).
-fn run_width(chips: &[Chip]) -> u16 {
-    let w: u16 = chips.iter().map(|c| label_w(c).saturating_add(1)).sum();
-    w.saturating_sub(1)
-}
-
-/// One item of a filter bar row.
-enum BarItem {
-    Chip(Chip),
-    /// The `│` between the groups.
-    Sep,
-}
-
-/// The filter bar (section 4): its rows (the first also holds the text
-/// field) and whether the chip rows are hidden. One row when the field
-/// and both groups fit; else the field row, then one row per group (a
-/// group never breaks; chips that do not fit drop from its end). No chip
-/// rows when there are no findings at all, or when the list would keep
-/// fewer than 6 content rows.
-fn bar_layout(f: &Findings, body: Rect, field_w: u16) -> (Vec<Vec<BarItem>>, bool) {
-    let (sev, st, clear) = chip_groups(f);
-    if f.total.unwrap_or(0) == 0 && f.rows.is_empty() && !f.filter.is_active() {
-        return (vec![Vec::new()], false);
-    }
-    let clear_w = clear.as_ref().map_or(0, |c| label_w(c).saturating_add(1));
-    let one = field_w
-        .saturating_add(2)
-        .saturating_add(run_width(&sev))
-        .saturating_add(3)
-        .saturating_add(run_width(&st))
-        .saturating_add(clear_w);
-    if one <= body.width {
-        let mut row: Vec<BarItem> = sev.into_iter().map(BarItem::Chip).collect();
-        row.push(BarItem::Sep);
-        row.extend(st.into_iter().map(BarItem::Chip));
-        row.extend(clear.map(BarItem::Chip));
-        return (vec![row], false);
-    }
-    let first: Vec<BarItem> = clear.into_iter().map(BarItem::Chip).collect();
-    // The field row, two chip rows, the header and 6 list rows.
-    if body.height < 3 + 1 + 6 {
-        return (vec![first], true);
-    }
-    let fit = |group: Vec<Chip>| -> Vec<BarItem> {
-        let mut used = 0u16;
-        group
-            .into_iter()
-            .take_while(|c| {
-                used = used
-                    .saturating_add(label_w(c))
-                    .saturating_add(u16::from(used > 0));
-                used <= body.width
-            })
-            .map(BarItem::Chip)
-            .collect()
-    };
-    (vec![first, fit(sev), fit(st)], false)
-}
-
-fn render_list(
-    f: &Findings,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    nodes: &Nodes,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let is_focused = focused(f, LIST, cx);
-    let body = padded(pane_block("", is_focused, theme).inner(rect), theme);
-    let chain = f.pane_chain(LIST);
-    let x = body.x;
-    let y = body.y;
-    let end = body.x + body.width;
-    let editing = matches!(f.input, Some(Input::Filter(_)));
-    let (field, field_style) = match &f.input {
-        Some(Input::Filter(l)) => (format!("/ {}", columns::clean(l.text())), theme.base()),
-        _ if !f.filter.text.is_empty() => (
-            format!("/ {}", columns::clean(&f.filter.text)),
-            Style::default().fg(theme.text),
-        ),
-        _ => ("/ filter".to_owned(), theme.muted()),
-    };
-    let field_w = u16::try_from(columns::cells(&field))
-        .unwrap_or(u16::MAX)
-        .min(body.width);
-    let field_w = if editing {
-        field_w.max(body.width.min(24))
-    } else {
-        field_w
-    };
-    let (bar, chips_hidden) = bar_layout(f, body, field_w);
-    let title = list_title(f, chips_hidden);
-    let block = pane_block(&title, is_focused, theme);
-    frame.render_widget(block, rect);
-    if body.width < 4 || body.height == 0 {
-        return;
-    }
-    let bar_rows = u16::try_from(bar.len()).unwrap_or(1).max(1);
-    let field_text = columns::pad(&field, field_w, false);
-    frame
-        .buffer_mut()
-        .set_string(x, y, &field_text, field_style);
-    if editing && is_focused {
-        if let Some(Input::Filter(l)) = &f.input {
-            let before: String = l.text().chars().take(l.caret()).collect();
-            let cx_ = x.saturating_add(2).saturating_add(
-                u16::try_from(columns::cells(&columns::clean(&before))).unwrap_or(0),
-            );
-            frame.set_cursor_position((cx_.min(end.saturating_sub(1)), y));
-            // Ctrl+A (E8): the selected text wears the selection tokens.
-            crate::line_input::paint_selection(
-                l,
-                0,
-                x.saturating_add(2),
-                y,
-                x.saturating_add(field_w),
-                theme,
-                frame.buffer_mut(),
-            );
-        }
-    }
-    nodes.place(hits, Rect::new(x, y, field_w, 1), Ids::filter());
-    for (r, items) in bar.iter().enumerate() {
-        let cy = y.saturating_add(u16::try_from(r).unwrap_or(u16::MAX));
-        if cy >= body.y + body.height {
-            break;
-        }
-        let mut at = if r == 0 {
-            x.saturating_add(field_w).saturating_add(2)
-        } else {
-            body.x
-        };
-        for item in items {
-            match item {
-                BarItem::Sep => {
-                    if at.saturating_add(2) <= end {
-                        frame.buffer_mut().set_string(
-                            at,
-                            cy,
-                            "│",
-                            Style::default().fg(theme.border),
-                        );
-                    }
-                    at = at.saturating_add(2);
-                }
-                BarItem::Chip(chip) => {
-                    let w = label_w(chip);
-                    if at.saturating_add(w) > end {
-                        break;
-                    }
-                    let style = if chip.on {
-                        theme.active_subtab()
-                    } else if chip.action == FindingsCmd::ClearFilters {
-                        theme.key_label()
-                    } else {
-                        theme.muted()
-                    };
-                    frame.buffer_mut().set_string(at, cy, chip.label, style);
-                    if let Some(id) = Ids::chip(chip.action) {
-                        nodes.place(hits, Rect::new(at, cy, w, 1), id);
-                    }
-                    at = at.saturating_add(w).saturating_add(1);
-                }
-            }
-        }
-    }
-    let header_y = body.y + bar_rows;
-    if header_y >= body.y + body.height {
-        return;
-    }
-    let rows_area = Rect::new(
-        body.x,
-        header_y + 1,
-        body.width,
-        (body.y + body.height).saturating_sub(header_y + 1),
-    );
-    hits.note(index, SLOT_LIST_ROWS, LayoutNote::Area(rows_area));
-
-    let empty = f.total.unwrap_or(0) == 0 && f.rows.is_empty();
-    if empty {
-        let lines: Vec<Filled> = if f.filter.is_active() {
-            vec![
-                "No matching findings".into(),
-                fill_marked(
-                    "{findings.filter.clear} clears the filters",
-                    &chain,
-                    &cx.labels,
-                    &cx.values,
-                ),
-            ]
-        } else if f.list_req.is_some() {
-            vec!["Loading findings…".into()]
-        } else {
-            PANES[LIST]
-                .empty
-                .iter()
-                .map(|t| fill_marked(t, &chain, &cx.labels, &cx.values))
-                .collect()
-        };
-        let area = Rect::new(body.x, header_y, body.width, body.height - bar_rows);
-        empty_state(&lines, area, frame, theme);
-        return;
-    }
-
-    // The table role draws the header and the rows on screen (ST5).
-    let cols = column_layout(body.width);
-    let look = Look {
-        lead: 2,
-        columns: cols
-            .iter()
-            .map(|(c, w)| ColumnLook {
-                width: *w,
-                align: if matches!(c, FindingColumn::Cvss) {
-                    Align::Right
-                } else {
-                    Align::Left
-                },
-                heading: None,
-                tone: match c {
-                    FindingColumn::Updated | FindingColumn::Host => Tone::Muted,
-                    _ => Tone::Text,
-                },
-            })
-            .collect(),
-        tones: f
-            .rows
-            .iter()
-            .map(|r| {
-                let at = Ids::row(r.id).child(&NodeKey::slot("severity"));
-                (at, Tone::Status(severity_style(r.severity, theme).fg))
-            })
-            .collect(),
-        owner: Some((index, LIST)),
-        ..Look::default()
-    };
-    nodes.table(
-        Ids::rows(),
-        &look,
-        Rect::new(body.x, header_y, body.width, rows_area.height + 1),
-        frame,
-        hits,
-        theme,
-    );
-    // A3: the list's scroll bar, over its last column.
-    let total = f.total.unwrap_or(0).max(f.rows.len() as u64);
-    crate::ui::kit::scrollbar::pane_left(
-        rows_area,
-        (index, LIST),
-        total,
-        f.top as u64,
-        frame.buffer_mut(),
-        hits,
-        theme,
-    );
 }
 
 // ---- detail -----------------------------------------------------------------
@@ -720,6 +362,11 @@ fn render_detail(
         if let Some(Input::Field(r, l)) = &f.input {
             if r == row {
                 let text = columns::clean(l.text());
+                hits.text_field(Rect {
+                    y,
+                    height: 1,
+                    ..content
+                });
                 frame.buffer_mut().set_string(
                     content.x,
                     y,
@@ -1051,7 +698,7 @@ fn draw_row(
                 .into_iter()
                 .map(|s| {
                     (
-                        s.label().to_owned(),
+                        status_word(s).to_owned(),
                         s == d.status,
                         button(actions::status_chip(s)),
                     )

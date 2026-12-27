@@ -55,6 +55,7 @@ fn row(id: i64, status: u16, body: &str, step: Option<&str>) -> HistoryRecord {
         session_id: None,
         listener_port: None,
         rewritten_by: None,
+        wire: Default::default(),
     };
     let resp = format!("HTTP/1.1 {status} X\r\n\r\n{body}");
     HistoryRecord {

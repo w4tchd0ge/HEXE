@@ -3,20 +3,20 @@ source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: app.screen()
 ---
  Tutorial · Getting around Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]       findings 0 
- Traffic ▾ proxy ▾   /     2xx 3┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                
-                                ┃  Lenses                      Tools and pages         █────────────────────────────────
-                                ┃▸ Traffic               –     Recast                  █                                
-                                ┃  Held                  0     Ritual                  █st selected                     
-                                ┃  Map                   0     Transmuter              █e in Traffic                    
-                                ┃  Findings              –     Scry                    █ · Alt+I Ritual                 
-                     No traffic ┃  Signals               0     v HEXE's browser        █                                
-          Point your browser at ┃  Jobs                  0     Dashboard               █                                
-  Get the CA certificate at http┃  Apprentice            0     Settings                █────────────────────────────────
-                Ctrl+T toggles i┃                              Extensions              █                                
-      Select a row · . pivots to┃  Learn                                               █                                
-                                ┃  k Start the tutorial        Bench                   █se selected                     
-                                ┃  b Practice tasks            1 Recast               0█e in Traffic                    
-                                ┃  y Close example project     2 Ritual               0█                                
-                                ┃                              3 Scanner              0│                                
-                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                
+ ← Places     Traffic │ / filter┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                
+ all  proxy  sockets  │         ┃  Lenses                      Tools and pages         █                                
+                      │         ┃▸ Traffic               –     Recast                  █                                
+ Hosts               █│         ┃  Held                  0     Ritual                  █                                
+▸all                 █│         ┃  Map                   0     Transmuter              █0                               
+ Status              █│         ┃  Findings              –     Scry                    █ert                             
+ [ ] 2xx             █│         ┃  Signals               0     v HEXE's browser        █                                
+ [ ] 3xx             █│         ┃  Jobs                  0     d Messages              █                                
+ [ ] 4xx             █│         ┃  Apprentice            0     Settings                █                                
+ [ ] 5xx             █│─ Request┃                              Extensions              █────────────────────────────────
+ Marks               █│         ┃  Learn                                               █                                
+ [ ] ● marked         │         ┃  k Start the tutorial        Bench                   █                                
+ [ ] with a note      │         ┃  b Practice tasks            1 Recast               0█ response selected              
+                      │         ┃  y Close example project     2 Ritual               0█lect one in Traffic             
+  Apprentice        0 │         ┃                              3 Scanner              0│                                
+  ○ off               │         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                
  Tutorial │ tutorial test                                                                                     Esc leave

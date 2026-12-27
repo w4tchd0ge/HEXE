@@ -1,7 +1,7 @@
 //! The lens shell in a real pty: a config that names no shell draws it
 //! with no word about shells; an old config naming the removed classic
 //! shell (ST0) still starts, draws lens and says so once; a new user goes
-//! through the lens first-start flow (statement, Your terminal, the
+//! through the lens first-start flow (statement, Your setup, the
 //! tutorial question). Unix only (ptys).
 
 #![cfg(unix)]
@@ -70,11 +70,12 @@ fn a_new_user_gets_the_lens_first_start() {
     let mut run = Spawn::hexe().default_shell().first_run().spawn();
     run.wait_for_text("[ I understand ]");
     run.write(b"\r");
-    run.wait_for_text("Your terminal");
-    run.wait_for_text("[ Use this ]");
-    run.write(b"\r");
-    // "Your colours" follows (onboarding.md §7); Enter uses the defaults.
-    run.wait_for_text("Your colours");
+    // "Your setup" follows (first-run.md); Enter takes it as shown.
+    run.wait_for_text("Your setup");
+    run.wait_for_text("[ Use these ]");
+    // The card ignores `Enter` for its first 400 ms (a held key from the
+    // statement must not answer it).
+    std::thread::sleep(std::time::Duration::from_millis(600));
     run.write(b"\r");
     // The lens first start asks how much help is wanted.
     run.wait_for_text("Welcome to HEXE");

@@ -1,6 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/tree_tests.rs
-assertion_line: 147
+assertion_line: 145
 expression: tree
 ---
 Window "HEXE" #root
@@ -53,6 +53,8 @@ Window "HEXE" #root
         ComboBox "Point" = "param.value q = <script>" [focusable] {mouse.scanner_form_open "Open rerun choices" primary} #point
         ComboBox "Recipe" = "none" [focusable] {mouse.scanner_form_open "Open rerun choices" primary} #recipe
         TextInput "Max requests" = "40" [focusable] {mouse.scanner_form_field "Focus rerun field" primary} #max-requests
+        TextInput "Delay" = "0 ms" [focusable] {mouse.scanner_form_field "Focus rerun field" primary} #delay
+        TextInput "Jitter" = "± 0 ms" [focusable] {mouse.scanner_form_field "Focus rerun field" primary} #jitter
         ComboBox "Calibrate" = "on  2 control samples" [focusable] {mouse.scanner_form_field "Focus rerun field" primary} #calibrate
         CheckBox "Shared cookies" = "on" [focusable] {mouse.scanner_form_field "Focus rerun field" primary} #shared-cookies
         TextInput "Target" = «http://127.0.0.1:9000» [focusable] {mouse.scanner_form_field "Focus rerun field" primary} #target

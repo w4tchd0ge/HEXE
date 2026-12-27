@@ -320,6 +320,12 @@ the badge + 4.
   in titles have a space before the unit (`30 ms`, `12.3 s`), as in
   Recast's response title. The Took column stays compact (`30ms`)
   because it is a table cell. As built the title reads `30ms` (§12 #1).
+  What the text cannot show is said after the name (QA-PX-4, 5, 11):
+  `Request · sent twice` (HEXE repeated it by itself), `Response ·
+  incomplete` (a failed row keeps what had arrived; a response too large to
+  hold went to the client whole, the row keeps its start), `Response · expired
+  certificate` (accepted because verification is off; also self-signed,
+  for another name, from an unknown issuer, …).
 - States, in pane copy:
 
 | Situation | Headline | Teaching |
@@ -664,6 +670,15 @@ Logger), `[ui] traffic_layout`:
 - **The peek** (the `auto` layout under 100 columns) is unchanged: brief or
   raw, read-only, never focused, default height as before (U4).
 - **Opened exchange** (`Enter`) is the same in every layout.
+- **One message at a time** (PT042-A P14): in the exchange column, the pair
+  and the opened exchange alike, a request above its response that would
+  have fewer than 24 rows together shows one of them, with the switch in
+  its rule (`message-views.md` §4). The layout says where the exchange
+  goes, the room says whether both messages fit, so `traffic_layout` needs
+  no value for it. A split turned by hand (`{layout.split_toggle}`) is not
+  asked: the same rule holds. With the keys in the list `{message.switch}`
+  changes the message and the list keeps them, so the arrows walk the
+  responses.
 - Changing the layout keeps the selection. Leaving a layout whose exchange
   had focus for the `auto` peek puts focus on the list (the peek never takes
   it), and the viewers show raw again, as when an opened exchange closes.
@@ -689,7 +704,7 @@ Logger), `[ui] traffic_layout`:
 |---|---|---|---|---|
 | exchange column | the `│` between list and column | columns | L3 widths; half under 81 | list 44, exchange 36; under 81 cells 20 each (halved below 41) |
 | pair | the pair's top rule row (request and response rules) | rows | half | list 5 rows (header + 4), pair 4 rows (rule + 3) |
-| peek | the peek's rule row | rows | U4 (≤ 10 content rows) | list 5, peek 4 (rule + 3) |
+| peek | the peek's rule row | rows | U4 (≤ 11 content rows) | list 5, peek 4 (rule + 3) |
 
 - **Mouse:** drag the divider (a rule's runs of `─`/`━` fill: the title,
   meta and the view switch stay clickable, `HitMap::trim_rule_gutters`).
@@ -775,7 +790,10 @@ field.
 - Two terms are an AND, also two of one field (`status:4xx status:404`);
   `a,b` is the any-of. `( … )` groups. `OR` / `|` parse but are refused with
   `OR is not available yet` until phase 2 (as are `size:`, `time:`, `ext:`,
-  `url:`, `title:`, `req*`, `resp*`, `param:`, `tag:`, `note:`, `dedupe:`).
+  `url:`, `title:`, `req*`, `resp*`, `param:`, `tag:`, `dedupe:`).
+- `mark:yes`, `mark:no`, `mark:red,blue`: rows with a mark, without one, or
+  with one of these colours. `note:yes` / `note:no`: rows with or without a
+  comment (§19).
 - `since:` slides: the list is counted again every 10 s, so rows that grew too
   old leave it. `last:N` is an id bound over the rows matching everything else.
 
@@ -899,7 +917,7 @@ Window "HEXE"                                                    #root
       │  └─ Table "History" | "Log" count={matched, offset} [focusable, focused while no row is] ctx=list   #table
       │     ├─ Row "Columns"                                         #header
       │     │  └─ ColumnHeader "#" | "Tool" | "Method" | "Host" | "Path" | "Status" | "Size" | "Size bar"
-      │     │       | "Type" | "Time" | "Title" | "TLS" | "UTC" | "Comment"
+      │     │       | "Type" | "Took" | "Title" | "TLS" | "UTC" | "Comment"
       │     │       = "ascending" | "descending" (the sorted one) [hidden when the width sheds it]
       │     │       {history.sort.<column> (agent=read)}           #id | #tool | #method | #host | #path | …
       │     ├─ Row "#42" — «comment» [selected?, focused while the list has the keys]   #history:42
@@ -911,9 +929,10 @@ Window "HEXE"                                                    #root
          ├─ RequestView "Request" = «GET /login HTTP/1.1 · 312 B» [focusable, read-only, focused?] ctx=editor   #request
          │  ├─ TabList "View" → Tab "brief" | "raw" | "hex" [selected] {view.* | intercept.pane_view.* (agent=read)}   #view
          │  ├─ Status "Rewritten by" = "rule-1" → Button "show original" | "show sent" {rules.show_original}   #rewrite   (MR)
-         │  └─ Status "Derived" = "derived · …"                       #derived  (QA-2748)
+         │  └─ Button "Derived" = "derived · …" [expanded while its line shows] {history.derived (agent=read)}   #derived  (QA-2748, §19)
          ├─ ResponseView "Response" = «HTTP/1.1 200 OK · 1.2 KiB» [focusable, read-only, focused?] ctx=editor   #response
          │  └─ TabList "View" → Tab "raw" | "decoded" | "hex" | "render" {… (agent=read; render never)}   #view
+         ├─ Toolbar "Actions" → Button "Send to Recast" | "Send to Ritual" | the next mark | the comment   (agent=never)   #actions  (§19)
          └─ (in the peek) Document "Request" | "Response" = «summary» [read-only]   #request | #response
 ```
 
@@ -935,7 +954,145 @@ Window "HEXE"                                                    #root
   view shows what it holds); the Render view runs a renderer and is `never`; the
   layout and divider stay `never` (§14.1). Nothing here sends, forwards or drops.
 
+## 19. The page on the left bar and the exchange's words [TRAFFIC-A]
+
+Layout A of the design round (`docs/design/traffic-layouts.md`, picked by the
+user 2026-12-22). It replaces, where they differ, the chips of §4 from 100
+columns, the size bar and `Time` heading of §3, the hide list's note row of
+§13 and the `derived` row of the request pane.
+
+**The page.** From 100 columns, while the left bar is shown, Traffic › proxy and
+Traffic › all put their filters on it; `← Places` brings the places back until
+`traffic.page`, the `filters` word on the context line (it never gives way,
+also beside a long filter), or Traffic is shown
+again. It is 24 cells wide from 150 columns, 22 under that.
+
+```text
+ ← Places     Traffic
+  proxy  all  sockets
+
+ Hosts              4      ← all of them; the biggest 8 (at least 3) are listed
+▸all
+ shop.localhost   112
+ api.localhost     61
+ 22 more…                  ← every host in a menu, and `Type host:…`
+
+ Status
+ [ ] 2xx          132
+ [x] 5xx            1
+
+ From                      ← Traffic › all: the tools
+ [ ] recast
+
+ Marks
+ [ ] ● marked       3
+ [ ] with a note    2
+
+ Hide                      ← what the switch leaves out, while it is on
+ [x] assets        14
+ [ ] static
+ [ ] out of scope
+```
+
+- **The text is the one state** (§15): a row writes or removes its term. A host
+  replaces the picked host; picking it again shows all; `-host:` terms stay.
+- **Counts.** Every group is counted without its own terms, so a number says what
+  picking that row shows (`HistoryFacets::counts`). They come with the list's
+  facet pass, off the UI thread and cancelled by the next filter; until they land
+  a row has no number; nor has any row while `last:` is set, whose window moves
+  with every choice. Hosts stay listed without theirs. A stored mark or note reads
+  them again. `marked` and `with a note` each keep the other's term. A pass that stopped at its cap writes `n+`. A row that
+  would show nothing is muted; it still works.
+- **Project.** While a page stands on the left bar, which names the project
+  otherwise, the status line names it (every view with a page, so the Map too).
+- **Room.** The hosts give way first (8 down to 3), then the blank lines, then the
+  page scrolls (the wheel anywhere on it, or the keys walking off its edge).
+- **Traffic › sockets** has the head alone; its chips stay on its line. Held has
+  no page.
+- **Keys.** `Tab` goes page → list → messages; `shell.rail_focus` and
+  `traffic.page` go to the page. There the arrows walk the rows, page up/down the
+  groups, `nav.confirm` picks, `nav.cancel` goes back to the list; the list's own
+  keys (`nav.search`, `history.filter.clear`, …) work in it.
+
+**The context line** has, beside the page, the filter, the chips the page has no
+row for (`params`, `mime:`, `since:`, `last:`, while set), `clear`, the badges and
+the count. Under 100 columns it has all chips, with their counts where there are
+rows (`4xx 38`), and `4 hosts ▾`, which opens the menu of hosts. When the line is short
+the chips' counts go first, then the idle chips; the hosts stay, for their menu
+has no other control there.
+
+**The layout.** `auto` puts the pair under the list from 100 to 149 columns while
+the page shows (three columns would starve the list); after `← Places` it is the
+exchange column again. From 150 columns nothing changes. The Host column is left
+out of a list under 80 cells beside the page unless it was unfolded by hand
+(it stays in the tree, hidden).
+
+**The list.** `# Method Path Status Size Type Took`. The size bar is off by
+default: `history.column.size_bar` and the header menu switch it on.
+
+**The exchange's line**: `#200 · shop.localhost · 14:03:06 UTC` and, right, the
+words `→ Recast ^R   → Ritual M-I   ● mark h   note… c`, each a click for what its
+key does. The note word is the row's comment once it has one. Give-way: the keys,
+the time, the host, the words. The peek's rule has the same words where there is
+room (at 80 columns in place of the host and the time; the Map's preview has none); the pair under the list has them on the list's context line.
+
+**Derived.** `2 derived` on the Request rule (`derived` where it is short); a click (`history.derived`) shows
+the line above the request and hides it again. The bottom bars of the panes stay
+(F5: size, time and find have one owner), although the design drew them away.
+
+**Playtest P-DE (2026-12-22).**
+
+- *Column widths (P-DE-14).* Each heading but `#` and `Path` has a `│` at
+  its right edge: drag it, or use Resize panes (`{mode.resize}`; also
+  `Set column widths` in the heading menu), where the column edges come after
+  the pane splits (next split, move, reset). `Path` takes what is left. A set
+  width gives way only when `Path` would have under 8 cells. The widths are
+  kept in `[layout.proxy]` / `[layout.logger]` `columns` (`host 40, title
+  30`). The edge is the `Table` role's (`Look::edges`), so another table gets
+  it by naming its columns. A set Host width also keeps Host on the list
+  beside the page under 80 cells.
+- *Time (P-DE-15).* `UTC` (`HH:MM:SS`, when the request was sent) is on by
+  default after `Took`, the first column to go when room is short, and left out
+  of a list under 90 cells, so `Path` keeps its room at 80 columns.
+- *Filter chips (P-DE-16).* Traffic's line (`ContextLine::steady`) keeps two
+  cells for the mark while a chip is off, draws `clear` before the chips and keeps room for the
+  count to grow, so switching one on moves none of them. When the line is too
+  short, the room for the marks goes after the chips' counts and before any chip.
+- *Brief (P-DE-5, P-DE-6).* `Host` is no longer on the default fold list. The
+  peek is one row taller for it (11), so a short body still shows at 80×24.
+  A further row of a wrapped line starts with a muted `↪ ` (`> ` in plain
+  glyphs; none under 12 cells).
+
+### 19.1 Tree schema (rule 10)
+
+```text
+Bar(left) "Rail"  ctx=proxy | logger                                          #rail
+├─ Group "Traffic"                                                             #traffic-head
+│  ├─ Button "Places" {traffic.places (agent=read)}                            #places
+│  └─ TabList "Traffic views" → Tab "proxy" | "all" | "sockets" [selected]     #views
+└─ Region "Traffic filters"  ctx=history                                       #traffic-filters
+   └─ Group "Filters"  ctx=list  {traffic.page_scroll_down / _up}                         #groups
+      ├─ List "Hosts" = "4"                                                    #hosts
+      │  ├─ ListItem "all" [selected?] {history.all_hosts}                     #all
+      │  ├─ ListItem «shop.localhost» = "112" [selected?] {history.host}       #host-<key of the name>
+      │  └─ Button "22 more…" {history.host_menu}                              #more
+      ├─ Group "Status" → CheckBox "2xx" = "on" | "off", "132 rows" {history.filter.2xx}   #status/2xx …
+      ├─ Group "From" → CheckBox "recast" {logger.source.*}   (Traffic › all)  #from/recast …
+      ├─ Group "Marks" → CheckBox "marked" | "with a note" {history.filter.*}  #marks/marked | noted
+      └─ Group "Hide" → CheckBox "assets" | "static" | "out of scope" {history.filter.*}   #hide/…
+```
+
+- **Target-controlled text:** the hosts' names (`Origin::Target`, cleaned, cut to
+  64 cells). A host row carries a hash of its name, never a position, so a click
+  on a row that moved picks what was drawn.
+- **Exposure:** the page is `agent=read`: it changes which rows the list shows.
+  It sends nothing, stores nothing and leaves the scope alone (`out of scope`
+  only hides rows). The words of the exchange are `never`.
+
 ## Tutorial checklist
+- TRAFFIC-A main tutorial: the Traffic chapter's "click 5xx" step lights the page's `5xx` row from 100 columns and the chip under that (`Anchor::Context` falls back to the page); its words no longer say where 5xx stands. `clear` stays on the context line
+- TRAFFIC-A first visit, tip, practice, last card: none new. The page is labelled rows with counts and the chapter clicks one; `assets-hidden` now says "click assets to show them"
+- TRAFFIC-A data and test: `chapters.toml`, `tips.toml`, `tours.toml` (`traffic-filter`); `tutorial::headless_tests`, `tutorial::mouse_tests`, `tools/proxy/page_tests.rs`
 - Main tutorial:  none — the Traffic chapter's steps point at `/api/v1/export`, `/api/v1/cart`, `/api/v1/users/42` and `/search?q=hexe`, none of them hidden. Its "clear the filter" step (`filter shows all`) holds once nothing the user set narrows the list, with the hide list on or off (clicking `clear` turns the list off too; un-clicking `5xx` leaves it on; both complete the step). Chapters and steps **restore with `history.filter.reset`**, not `clear`, so a chapter never starts with the list switched off by an earlier restore: in the example project the list hides one row (`/static/site.css`) and the line reads `19 of 20 flows` unless the user turned the list off. The Look around card says "the requests" instead of a number while rows are hidden (`{n}` is filled only when the list shows every row)
 - First visit:    `traffic-filter` (E9; `when = "traffic-filter"`): the first time Traffic › proxy's filter field opens, one look-only card at the context line: "Words search URL, host and headers. Terms narrow: status:4xx lights its chip; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name." (Pinned to `global`: unpinned, the list context left `focus.next` without a key and the card fell back to the palette route.) No `covered_by` (no chapter teaches the language). Before E9: none — the main tutorial teaches the list, and the `assets` chip is taught by the live tip below
 - Live tip:       `filter-terms` (E9, `moment = "filter-plain-text"`): the first time Traffic › proxy is filtered by words alone, the field closed · "The filter also reads terms: host:example.com status:4xx -method:GET since:5m" (short: "Try status:4xx or since:5m in the filter"). Look only, no key. The builder half of the proposal's tip (`{filter.builder}`) waits for E9 phase 3.

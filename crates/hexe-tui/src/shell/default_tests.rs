@@ -34,6 +34,7 @@ fn overlay_kind(app: &App) -> &'static str {
         Some(Overlay::Walkthrough(_)) => "walkthrough",
         Some(Overlay::Terminal(_)) => "terminal",
         Some(Overlay::Colours(_)) => "colours",
+        Some(Overlay::Setup(_)) => "setup",
         Some(Overlay::Tutorial(Card {
             kind: CardKind::Question,
             ..
@@ -95,11 +96,10 @@ fn the_first_start_flows_in_order_under_the_default_at_80x24_and_60x16() {
         assert!(screen.contains("Authorized use"), "{screen}");
         insta::assert_snapshot!(format!("u7_first_start_statement_{w}x{h}"), screen);
         app.keys("enter");
-        assert_eq!(overlay_kind(&app), "terminal", "{}", app.screen());
-        insta::assert_snapshot!(format!("u7_first_start_terminal_{w}x{h}"), app.screen());
-        app.keys("esc");
-        assert_eq!(overlay_kind(&app), "colours", "{}", app.screen());
-        insta::assert_snapshot!(format!("u7_first_start_colours_{w}x{h}"), app.screen());
+        // FIRSTRUN: "Your setup" stands in for "Your terminal" and "Your
+        // colours" (both are rows of it).
+        assert_eq!(overlay_kind(&app), "setup", "{}", app.screen());
+        insta::assert_snapshot!(format!("u7_first_start_setup_{w}x{h}"), app.screen());
         app.keys("esc");
         assert_eq!(overlay_kind(&app), "question", "{}", app.screen());
         insta::assert_snapshot!(format!("u7_first_start_question_{w}x{h}"), app.screen());

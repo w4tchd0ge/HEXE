@@ -56,7 +56,7 @@ async fn seeded() -> RealEngine {
         .await
         .unwrap();
     // The world takes the rows in its own time.
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         let req = handle.graph().entity_edit_load(host());
         if answer(&mut rig, req).await.is_ok() {
             return rig;
@@ -125,7 +125,7 @@ async fn tags_and_a_note_are_applied_announced_and_survive_a_restart() {
     let mut rig = rig.restart().await;
     let handle = rig.engine.handle();
     let mut back = None;
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         let req = handle.graph().entity_edit_load(host());
         match answer(&mut rig, req).await {
             Ok(s) if !s.tags.is_empty() => {
@@ -266,7 +266,7 @@ async fn an_unavailable_overlay_refuses_edits_with_the_reason() {
     let handle = rig.engine.handle();
     let not_saved = "Tags and notes are not saved here";
     let mut why = None;
-    for _ in 0..300 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         match answer(&mut rig, handle.graph().entity_tag_add(host(), "x".into())).await {
             Err(e) if e.starts_with(not_saved) => {
                 why = Some(e);
@@ -364,7 +364,7 @@ async fn an_edit_of_a_frozen_row_is_refused_and_changes_nothing() {
     let handle = rig.engine.handle();
     let newer = "Can't edit the tags · saved by a newer HEXE · not changed";
     let mut refused = false;
-    for _ in 0..300 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         match answer(&mut rig, handle.graph().entity_tag_add(host(), "x".into())).await {
             Err(e) if e == newer => {
                 refused = true;
@@ -436,7 +436,7 @@ async fn an_over_cap_row_loads_cut_and_its_edit_is_saved() {
     let mut rig = rig.restart().await;
     let handle = rig.engine.handle();
     let mut loaded = None;
-    for _ in 0..300 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         match answer(&mut rig, handle.graph().entity_edit_load(host())).await {
             Ok(s) if !s.tags.is_empty() && !s.note.is_empty() => {
                 loaded = Some(s);
@@ -464,7 +464,7 @@ async fn an_over_cap_row_loads_cut_and_its_edit_is_saved() {
     let mut rig = rig.restart().await;
     let handle = rig.engine.handle();
     let mut back = None;
-    for _ in 0..300 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         match answer(&mut rig, handle.graph().entity_edit_load(host())).await {
             Ok(s) if !s.tags.is_empty() => {
                 back = Some(s);

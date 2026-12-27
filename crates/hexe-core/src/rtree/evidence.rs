@@ -15,6 +15,7 @@
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use sha2::{Digest, Sha256};
 
@@ -86,6 +87,18 @@ pub fn evidence_rel(host: &str, root: &str, path: &[String]) -> Option<PathBuf> 
         out.push(safe_component(seg));
     }
     Some(out)
+}
+
+/// Where a file goes that did not arrive whole (RT3): `rel` with
+/// `.incomplete` behind its name, so nobody takes it for the file.
+pub fn incomplete_rel(rel: &Path) -> PathBuf {
+    const TAIL: &str = ".incomplete";
+    let name = rel.file_name().and_then(|n| n.to_str()).unwrap_or("_");
+    let mut end = name.len().min(MAX_COMPONENT - TAIL.len());
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    rel.with_file_name(format!("{}{TAIL}", name.get(..end).unwrap_or_default()))
 }
 
 /// Why a download was not kept.
@@ -171,8 +184,69 @@ fn numbered(name: &str, n: u32) -> String {
     }
 }
 
+/// `parent` with every component that is a file in the evidence folder
+/// numbered (RT11): a server may have a folder today where a file of the
+/// same (sanitised) name was fetched before. A link is left as it is, for
+/// [`collect`] to refuse.
+fn free_parent(evidence_root: &Path, parent: &Path) -> Result<PathBuf, EvidenceError> {
+    let mut out = PathBuf::new();
+    for c in parent.components() {
+        let name = c.as_os_str().to_str().ok_or(EvidenceError::Outside)?;
+        let is_file = |n: &str| {
+            fs::symlink_metadata(evidence_root.join(&out).join(n)).is_ok_and(|m| m.is_file())
+        };
+        let free = (0..MAX_COPIES)
+            .map(|n| match n {
+                0 => name.to_owned(),
+                n => numbered(name, n),
+            })
+            .find(|n| !is_file(n))
+            .ok_or_else(|| {
+                EvidenceError::Io("too many files with a folder's name there".to_owned())
+            })?;
+        out.push(free);
+    }
+    Ok(out)
+}
+
+/// Gives the finished copy `part` the name `name` in `dir`, or the next
+/// free numbered one; never replaces a file. `part` may be left behind.
+fn place(part: &Path, dir: &Path, name: &str) -> Result<String, EvidenceError> {
+    for n in 0..MAX_COPIES {
+        let try_name = if n == 0 {
+            name.to_owned()
+        } else {
+            numbered(name, n)
+        };
+        let dest = dir.join(&try_name);
+        match fs::hard_link(part, &dest) {
+            Ok(()) => return Ok(try_name),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            // No hard links here (FAT, some network shares): take the name
+            // with an empty file, then move the copy over it.
+            Err(_) => {}
+        }
+        match create_new(&dest) {
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(io_err(&e)),
+        }
+        return match fs::rename(part, &dest) {
+            Ok(()) => Ok(try_name),
+            Err(e) => {
+                let _ = fs::remove_file(&dest);
+                Err(io_err(&e))
+            }
+        };
+    }
+    Err(EvidenceError::Io(
+        "too many copies of this file in the evidence folder".to_owned(),
+    ))
+}
+
 /// Copies the tool's file `src` to `rel` under `evidence_root` (made
-/// owner-only if missing), hashing it on the way. At most `max` bytes;
+/// owner-only if missing), hashing it on the way. The name appears only
+/// once the whole file is written. At most `max` bytes;
 /// a file over it leaves nothing behind. Blocking: call it off the async
 /// threads.
 pub fn collect(
@@ -193,6 +267,7 @@ pub fn collect(
     if from.metadata().map_err(|e| io_err(&e))?.len() > max {
         return Err(EvidenceError::TooLarge(max));
     }
+    let parent = &free_parent(evidence_root, parent)?;
     let dir = evidence_root.join(parent);
     crate::project::fsutil::create_private_dir_all(&dir).map_err(|e| io_err(&e))?;
     let real_root = fs::canonicalize(evidence_root).map_err(|e| io_err(&e))?;
@@ -200,28 +275,15 @@ pub fn collect(
     if !real_dir.starts_with(&real_root) {
         return Err(EvidenceError::Outside);
     }
-    let mut made = None;
-    for n in 0..MAX_COPIES {
-        let try_name = if n == 0 {
-            name.to_owned()
-        } else {
-            numbered(name, n)
-        };
-        match create_new(&real_dir.join(&try_name)) {
-            Ok(f) => {
-                made = Some((f, try_name));
-                break;
-            }
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(io_err(&e)),
-        }
-    }
-    let Some((mut to, kept_name)) = made else {
-        return Err(EvidenceError::Io(
-            "too many copies of this file in the evidence folder".to_owned(),
-        ));
-    };
-    let dest = real_dir.join(&kept_name);
+    // Under a name that cannot be taken for the file (a remote name never
+    // starts with a dot, [`safe_component`]) until every byte is there.
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let part = real_dir.join(format!(
+        ".hexe-{}-{}.part",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut to = create_new(&part).map_err(|e| io_err(&e))?;
     let mut hash = Sha256::new();
     let mut len: u64 = 0;
     let mut buf = vec![0u8; 64 * 1024];
@@ -242,12 +304,12 @@ pub fn collect(
             break Err(io_err(&e));
         }
     };
-    let copied = copied.and_then(|()| to.flush().map_err(|e| io_err(&e)));
+    let copied = copied.and_then(|()| to.sync_all().map_err(|e| io_err(&e)));
     drop(to);
-    if let Err(e) = copied {
-        let _ = fs::remove_file(&dest);
-        return Err(e);
-    }
+    let placed = copied.and_then(|()| place(&part, &real_dir, name));
+    let _ = fs::remove_file(&part);
+    let kept_name = placed?;
+    crate::project::fsutil::sync_dir(&real_dir.join(&kept_name));
     let file = parent
         .components()
         .filter_map(|c| c.as_os_str().to_str())
@@ -350,6 +412,34 @@ mod tests {
     }
 
     #[test]
+    fn a_file_where_a_folder_is_needed_does_not_cost_the_download() {
+        let job = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join(EVIDENCE_DIR);
+        let src = job.path().join("download.bin");
+        fs::write(&src, b"one").unwrap();
+        collect(&src, &root, Path::new("h/s/logs"), 10).unwrap();
+        fs::write(&src, b"two").unwrap();
+        for name in ["a.txt", "b.txt"] {
+            let got = collect(&src, &root, &Path::new("h/s/logs").join(name), 10).unwrap();
+            assert_eq!(got.file, format!("h/s/logs.1/{name}"));
+            assert_eq!(fs::read(root.join(&got.file)).unwrap(), b"two");
+        }
+        assert_eq!(fs::read(root.join("h/s/logs")).unwrap(), b"one");
+    }
+
+    #[test]
+    fn an_incomplete_file_says_so_in_its_name() {
+        assert_eq!(
+            incomplete_rel(Path::new("h/s/a.kdbx")),
+            Path::new("h/s/a.kdbx.incomplete")
+        );
+        let long = incomplete_rel(&Path::new("h/s").join("ä".repeat(60)));
+        let name = long.file_name().unwrap().to_str().unwrap();
+        assert!(name.len() <= MAX_COMPONENT && name.ends_with(".incomplete"));
+    }
+
+    #[test]
     fn too_large_missing_and_escaping_downloads_leave_nothing() {
         let job = tempfile::tempdir().unwrap();
         let project = tempfile::tempdir().unwrap();
@@ -399,5 +489,41 @@ mod tests {
             Err(EvidenceError::Outside)
         );
         assert!(!outside.path().join("a").exists());
+    }
+
+    /// CRASHTOOLS-5: a crash, a kill or a power loss in the middle of
+    /// the copy must not leave a cut-off file under the whole file's name,
+    /// so the name may appear only once the content is complete.
+    #[test]
+    fn a_file_under_its_final_name_is_always_whole() {
+        use std::sync::atomic::AtomicBool;
+        const LEN: u64 = 32 << 20;
+        let job = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().join(EVIDENCE_DIR);
+        let src = job.path().join("download.bin");
+        fs::File::create(&src).unwrap().set_len(LEN).unwrap();
+        let rel = evidence_rel("127.0.0.3", "Finance$", &["a.bin".into()]).unwrap();
+        let dest = root.join(&rel);
+        let stop = AtomicBool::new(false);
+        let (ready, started) = std::sync::mpsc::channel();
+        let cut = std::thread::scope(|s| {
+            let watch = s.spawn(|| {
+                ready.send(()).unwrap();
+                while !stop.load(Ordering::Relaxed) {
+                    match fs::metadata(&dest) {
+                        Ok(m) if m.len() < LEN => return Some(m.len()),
+                        _ => std::thread::yield_now(),
+                    }
+                }
+                None
+            });
+            started.recv().unwrap();
+            let got = collect(&src, &root, &rel, LEN);
+            stop.store(true, Ordering::Relaxed);
+            assert_eq!(got.unwrap().len, LEN);
+            watch.join().unwrap()
+        });
+        assert_eq!(cut, None, "a cut-off file stood under its final name");
     }
 }

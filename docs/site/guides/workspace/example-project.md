@@ -5,7 +5,7 @@ sidebar:
   order: 20
 ---
 
-You will open the example project, a throwaway project in which a small demo shop runs on your own machine and a browsing session of 20 requests is already recorded, and you will leave it again. It is the place to try HEXE without a target and without anything leaving your machine.
+You will open the example project, a throwaway project in which a small demo shop runs on your own machine and a small made-up engagement is already under way: recorded traffic, scanned hosts, file shares, scans and findings. You will also leave it again. It is the place to try HEXE without a target and without anything leaving your machine.
 
 ![The navigation menu inside the example project: the lenses and tools, and the Learn block with k Start the tutorial, b Practice tasks and y Close example project.](../../assets/shots/start-example-menu.svg)
 
@@ -24,7 +24,7 @@ You will open the example project, a throwaway project in which a small demo sho
 
    Or, from inside any other project, press <kbd>Ctrl</kbd>+<kbd>G</kbd>, then <kbd>w</kbd> (**Open example project**), or run **Open example project** from the command palette. HEXE asks **Open the example project?** and says that your project is closed and comes back afterwards; <kbd>Enter</kbd> restarts HEXE into the example project, <kbd>Esc</kbd> stays.
 
-2. Wait a moment while the bottom line says `Recording the example session…`. HEXE starts the demo shop and records the session through its own proxy. Traffic then lists rows `#1` to `#20`.
+2. Wait a moment while the bottom line says `Recording the example session…`. HEXE starts the demo shop and records the session through its own proxy. Traffic then lists about 300 requests, and the scans and findings follow within a few seconds.
 
 3. Work as you like: open requests, send them to Recast, run checks, write findings. The bottom line reminds you `Example project · changes are not kept`.
 
@@ -38,10 +38,14 @@ If you came from another project, HEXE restarts into it, as you left it (a tempo
 
 ## What is in it
 
-- **The demo shop** ("Acme demo shop"): a small web shop on `127.0.0.1`, port 9000 or the next free one, with four deliberate, harmless flaws to find. The tutorial asks you to find three of them; the fourth is left for practice.
-- **The recorded session**: 20 requests, from `#1 GET /` to `#20 GET /search?q=shoes&sort=name&page=2`, recorded as real proxy rows. Landmarks: `#4 POST /login` is the only redirect, `#11 POST /api/v1/cart` takes a quantity, `#12 GET /api/v1/export` is the only 500.
-- **A path nobody requested**: `/backup`, found by a bundled ffuf report, so the Map shows an `unseen` row.
-- **Scope** set to the shop's address only.
+- **The demo shop** ("Acme demo shop"): a small web shop on `127.0.0.1`, port 9000 or the next free one, with deliberate, harmless flaws to find.
+- **Recorded traffic**: about 300 requests and one WebSocket chat, recorded as real proxy rows, some marked and with a note. Landmarks: `#4 POST /login` is the sign-in, `#11 POST /api/v1/cart` takes a quantity, `#12 GET /api/v1/export` answers with a stack trace.
+- **A made-up network** in the Map: a web front, a file server, a mail server, a NAS, a database, a printer and a name server, with open, closed and filtered ports. The names end in `.example` and the addresses are reserved for documentation.
+- **File shares**: SMB shares, NFS exports and an FTP server with folders to open, files worth a look, refused folders, and marks for what changed since the earlier listing. Listing a folder or downloading a file works, but no tool is started: HEXE answers from made-up data, and every file says that it is an example.
+- **Paths nobody requested**, such as `/backup`, found by an ffuf report, so the Map shows `unseen` rows.
+- **Scans and issues** from HEXE's real checks against the demo shop, **findings**, **jobs**, a **canary** with a sighting, and **Oracle** callbacks from a server inside HEXE.
+- **Recast tabs** with a `login flow` group, and a Ritual tab. Nothing in them has been sent.
+- **Scope** set to the shop and the made-up network.
 - **A practice recipe**, `url-encode`, in the project's Transmuter recipe library.
 - **HEXE's own proxy**, on `127.0.0.1:8080` or the next free port.
 
@@ -52,13 +56,16 @@ Nothing leaves your machine: every connection HEXE makes in the example project 
 | Action | What you see |
 |---|---|
 | Start the Apprentice, or send from it | `The Apprentice is unavailable in the example project` |
-| Copy or insert an Oracle payload | `Oracle is unavailable in the example project` |
 | Run an external tool, or run one again (Jobs) | `External tools are unavailable in the example project` |
 | **Save project as…** | `Save project as… · not in the example project` |
 
 Plugins from your config directory are not loaded in the example project. A request to any host other than the shop fails with `<host>: the example project reaches only the demo shop (unavailable in the example project for anything else)`.
 
 ![Traffic in the example project after Save project as… was chosen from the palette: the bottom line reads Save project as…, not in the example project.](../../assets/shots/start-example-refused.svg)
+
+## The tutorial's example project
+
+The tutorial runs in a smaller example project with 20 recorded requests, because its steps name them. If you start the tutorial from the full example project, HEXE asks and restarts into the small one; **Open example project** brings you back to the full one. There, Oracle is off as well.
 
 ## Next
 

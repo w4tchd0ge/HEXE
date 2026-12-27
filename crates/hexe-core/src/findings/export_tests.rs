@@ -96,6 +96,7 @@ fn hostile_draft(hostile: &str) -> FindingDraft {
     d.description = hostile.to_owned();
     d.risk = hostile.to_owned();
     d.remediation = format!("{hostile}\n\nSee [the docs](https://owasp.org/x).");
+    d.note = format!("My note: {hostile}");
     d.references
         .push(Reference::Url("https://owasp.org/<x>".into()));
     d.references
@@ -252,7 +253,8 @@ fn assert_renders_inert(md: &str, index: bool) {
         }
     }
     // Our skeleton: Findings / Contents, then per finding its heading, the
-    // six sections in order and `Evidence n` headings under the last one.
+    // six sections in order (with an optional "Note" after Remediation) and
+    // `Evidence n` headings under the last one.
     let sections = [
         "Assets",
         "Description",
@@ -275,8 +277,15 @@ fn assert_renders_inert(md: &str, index: bool) {
             next_section = 0;
             evidence_n = 0;
         } else if level == top + 1 && next_section < sections.len() {
-            assert_eq!(text, sections[next_section], "section order\n{md}");
-            next_section += 1;
+            // "Note" is an optional section, emitted after Remediation only
+            // when the finding has a note; it does not consume one of the
+            // six required sections.
+            if text == "Note" && next_section == 4 {
+                // optional, skip without advancing
+            } else {
+                assert_eq!(text, sections[next_section], "section order\n{md}");
+                next_section += 1;
+            }
         } else if level == top + 2 && next_section == sections.len() {
             evidence_n += 1;
             assert!(
@@ -1196,4 +1205,112 @@ fn writes_go_through_one_directory_descriptor() {
         ["late.md", "r.md"].map(str::to_owned).into(),
         "no temp files"
     );
+}
+
+/// The clipboard copy: the note is in it, credentials are not, and each
+/// message is cut to the lines around its mark.
+#[tokio::test]
+async fn a_clipboard_copy_is_masked_and_cut_at_the_marks() {
+    let mut body = String::from(
+        "GET /p HTTP/1.1\r\nHost: app.example\r\nAuthorization: Bearer hunter2\r\n\r\n",
+    );
+    for i in 0..500 {
+        body.push_str(&format!("line {i}\n"));
+    }
+    let at = u32::try_from(body.find("line 250").unwrap()).unwrap();
+    let mut d = FindingDraft::titled("A | title `with` <b>marks</b>");
+    d.note = "I saw ``` and | and <script>x</script> and \u{1b}[31m".into();
+    let s = mem().await;
+    let f = s
+        .create(
+            d,
+            vec![exchange(
+                body.as_bytes(),
+                Some(b"HTTP/1.1 200 OK\r\n\r\n````\nend"),
+                vec![Highlight::new(Side::Request, at..at + 8)],
+            )],
+        )
+        .await
+        .unwrap();
+    let bundle = s
+        .bundle(Selection::Ids(vec![f.id]), Vec::new(), true)
+        .await
+        .unwrap();
+    let headers = default_redact_headers();
+    let (bundle, redacted) = prepare(bundle, true, Some(&headers));
+    assert_eq!(redacted, 1);
+    let copy = clipboard_markdown(&bundle.findings[0], &bundle.blobs);
+    let t = &copy.text;
+    assert!(!t.contains("hunter2"), "{t}");
+    assert!(t.contains("⟦line 250⟧"), "{t}");
+    assert!(t.contains("line 247") && !t.contains("line 100"), "{t}");
+    assert!(t.contains("GET /p HTTP/1.1"), "the start line stays: {t}");
+    assert!(t.contains("## Note"), "{t}");
+    assert!(!t.contains("<script>") && !t.contains('\u{1b}'), "{t}");
+    // The response's own run of backticks cannot close its fence.
+    assert!(t.contains("`````http"), "{t}");
+    assert_eq!((copy.cut, copy.left_out), (1, 0));
+}
+
+/// Two hundred places do not fit a clipboard: what is left out is counted
+/// and said, and the text stays under the budget.
+#[tokio::test]
+async fn a_long_clipboard_copy_says_what_it_left_out() {
+    let s = mem().await;
+    let body = format!("GET / HTTP/1.1\r\n\r\n{}", "A".repeat(3000));
+    let f = s
+        .create(
+            FindingDraft::titled("Many"),
+            (0..100)
+                .map(|_| exchange(body.as_bytes(), None, vec![]))
+                .collect(),
+        )
+        .await
+        .unwrap();
+    let bundle = s
+        .bundle(Selection::Ids(vec![f.id]), Vec::new(), true)
+        .await
+        .unwrap();
+    let copy = clipboard_markdown(&bundle.findings[0], &bundle.blobs);
+    assert!(
+        copy.text.len() < CLIPBOARD_BUDGET + 256,
+        "{}",
+        copy.text.len()
+    );
+    assert!(copy.left_out > 0 && copy.left_out < 100);
+    assert!(copy
+        .text
+        .contains(&format!("{} more evidence items", copy.left_out)));
+}
+
+/// The note survives the JSON round trip, and a document without one (from
+/// an earlier hexe) still reads.
+#[tokio::test]
+async fn the_note_travels_in_json_and_may_be_missing() {
+    let s = mem().await;
+    let mut d = FindingDraft::titled("Noted");
+    d.note = "by hand".into();
+    s.create(d, vec![]).await.unwrap();
+    let bundle = s.bundle(Selection::All, Vec::new(), true).await.unwrap();
+    let bytes = json::to_json(&bundle).unwrap();
+    assert_eq!(json::from_json(&bytes).unwrap(), bundle);
+    let text = String::from_utf8(bytes).unwrap();
+    let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    v["findings"][0]["finding"]
+        .as_object_mut()
+        .unwrap()
+        .remove("note")
+        .unwrap();
+    let old = json::from_json(v.to_string().as_bytes()).unwrap();
+    assert_eq!(old.findings[0].finding.draft.note, "");
+    let dst = mem().await;
+    dst.import(bundle.clone()).await.unwrap();
+    let hits = dst
+        .count(crate::findings::FindingsQuery {
+            text: Some("by hand".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(hits, 1, "an imported note is found");
 }

@@ -4,17 +4,17 @@ expression: screen
 ---
  intercept off │ held 0   0.0 Mb/s               findings 0 
  Jobs ▾ tools  scans                                  1 job 
-━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-   Status        #▼  Action          Target           Exit  
- ▸ ! done        #7  nmap            192.0.2.10       0     
-                                                            
-                                                            
-                                                            
-─ Results ──────────────────────────────────────────────────
+━ ▸ Results · nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ‹ Jobs ━
   Output   Results   #7 nmap · done · 0 lines · 192.0.2.10  
  $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10           
  Not imported · the scan file ends early · nmap was stopped 
  or has not finished? Re-run it, or import the finished     
  /home/user/scans/2026/acme/full-tcp.xml                    
  No results                                                 
- 1/1 │ Intercept off      r again · Enter output · ^G go to
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+ 1/1 │ Intercept off  Esc jobs · r again · n run · ^G go to

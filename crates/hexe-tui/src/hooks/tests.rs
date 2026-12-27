@@ -408,6 +408,17 @@ fn activity(app: &App) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// How many casts the Recast tab has recorded.
+fn recorded(app: &App) -> usize {
+    app.state
+        .tools
+        .get(ToolId::Recast.index())
+        .and_then(|t| t.as_any())
+        .and_then(|a| a.downcast_ref::<crate::tools::recast::Recast>())
+        .and_then(|r| r.set().active())
+        .map_or(0, |t| t.history().len())
+}
+
 /// Casts the Recast tab and waits until the origin saw request `n` (1-based)
 /// and the tab recorded it.
 async fn cast(
@@ -418,13 +429,13 @@ async fn cast(
 ) -> String {
     app.act(Action::SelectTab(ToolId::Recast.tab()));
     app.act(Action::CastRequest);
-    for _ in 0..200 {
-        if seen.lock().expect("lock").len() >= n {
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if seen.lock().expect("lock").len() >= n && recorded(app) >= n {
             break;
         }
         app.pump(rig, Duration::from_millis(25)).await;
     }
-    // Let the response land and be recorded (and observed).
+    // Let a hook's flag arrive.
     app.pump(rig, Duration::from_millis(300)).await;
     seen.lock()
         .expect("lock")
@@ -466,7 +477,7 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
     assert_eq!(selected(&app), Action::HooksReload);
     app.keys("enter");
     assert_eq!(app.toast(), "Reloading hooks…");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if matches!(app.state.overlay, Some(Overlay::Menu(_))) {
             break;
         }
@@ -484,7 +495,7 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
     // Cast: the origin gets the header; the flag names the row.
     let sent = cast(&mut app, &mut rig, &seen, 1).await;
     assert!(sent.contains("\r\nX-Pentest: elisa\r\n"), "{sent}");
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if !activity(&app).is_empty() {
             break;
         }
@@ -557,7 +568,7 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
 
     // The file: only the two `enabled` values were added.
     let mut text = String::new();
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         text = std::fs::read_to_string(&path).unwrap_or_default();
         if text.matches("enabled = false").count() == 2 {
             break;
@@ -632,7 +643,7 @@ async fn reload_from_menu(app: &mut App, rig: &mut RealEngine) {
     app.state.overlay = None;
     app.act(Action::HooksReload);
     assert_eq!(app.toast(), "Reloading hooks…");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if matches!(app.state.overlay, Some(Overlay::Menu(_))) {
             break;
         }
@@ -685,7 +696,7 @@ async fn a_script_hook_flags_a_cast_toggles_and_reloads() {
             .include(hexe_core::scope::ScopeRule::host("127.0.0.1").expect("rule")),
     );
     cast(&mut app, &mut rig, &seen, 2).await;
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if !activity(&app).is_empty() {
             break;
         }
@@ -741,7 +752,7 @@ async fn a_script_hook_flags_a_cast_toggles_and_reloads() {
     for n in 4..=6 {
         cast(&mut app, &mut rig, &seen, n).await;
     }
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if activity(&app).len() >= 4 {
             break;
         }

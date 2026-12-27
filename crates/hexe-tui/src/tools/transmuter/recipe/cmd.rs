@@ -23,6 +23,9 @@ pub enum StepPart {
     Delete,
     /// The meta or the detail line: select and go to the problem.
     Problem,
+    /// The value line: show the whole value in Output (again: the final
+    /// output).
+    Value,
 }
 
 /// A part of an argument field a click lands on.
@@ -101,6 +104,19 @@ pub enum Click {
     OutputHex(bool),
     /// Show and focus pane `n` (a deck's other member in its rule).
     Show(u8),
+    /// The highlighted catalog row, clicked again: add operation `op`
+    /// (fires on release, so the row can be dragged too).
+    Pick(&'static str),
+    /// Mark operation `op` as a favourite, or take the mark away.
+    Fav(&'static str),
+    /// Step `step` one place up or down (the moves of the reorder role as
+    /// node actions).
+    Move {
+        /// 0-based step index.
+        step: u16,
+        /// Up (else down).
+        up: bool,
+    },
     /// Choice `n` of field `field` of step `step` (a row of the choices
     /// menu).
     Choice {
@@ -198,6 +214,11 @@ pub enum RecipeCmd {
     /// Suggest a recipe for the bytes at the insertion point (Magic,
     /// TX-T17).
     Suggest,
+    /// Mark the highlighted (or the selected step's) operation as a
+    /// favourite, or take the mark away.
+    Favourite,
+    /// `← Places`: the left bar shows the places instead of Operations.
+    Places,
     /// A click on the view (mouse only).
     Click(Click),
 }
@@ -342,6 +363,8 @@ impl RecipeCmd {
             C::ClearInput,
             C::OnSelection,
             C::Suggest,
+            C::Favourite,
+            C::Places,
         ];
         v.extend(ADD.iter().map(|(op, _, _)| C::Add(op)));
         v
@@ -421,6 +444,14 @@ impl RecipeCmd {
             C::ClearInput => ("transmuter.recipe.clear_input", "Clear input"),
             C::OnSelection => ("transmuter.recipe.on_selection", "Transmute with recipe…"),
             C::Suggest => ("transmuter.recipe.suggest", "Suggest recipe (Magic)…"),
+            C::Favourite => (
+                "transmuter.recipe.favourite",
+                "Add or remove favourite operation",
+            ),
+            C::Places => (
+                "transmuter.recipe.places",
+                "Show places instead of operations",
+            ),
             C::Click(_) => {
                 return (
                     "mouse.transmuter_recipe",

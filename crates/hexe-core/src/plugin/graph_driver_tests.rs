@@ -20,6 +20,7 @@ use crate::plugin::graph::{
     GraphSystem, PivotItem, MAX_PIVOT_ITEMS, STRIKES_TO_DISABLE,
 };
 use crate::plugin::rhai_bridge::{load_rhai, Budget};
+use crate::plugin::tests::unhurried;
 use crate::plugin::{
     Plugin, PluginEffect, PluginError, PluginHost, PluginMeta, Registrar, Surface, SurfaceMeta,
     API_VERSION,
@@ -483,8 +484,7 @@ fn rhai(id: &str, source: &str, budget: Budget) -> Arc<dyn Plugin> {
 fn a_rhai_script_declares_reacts_writes_and_offers_pivots() {
     let (mut host, driver, world) = rig();
     let registry = driver.registry().clone();
-    host.load(rhai("script.risk", SCRIPT, Budget::default()))
-        .unwrap();
+    host.load(rhai("script.risk", SCRIPT, unhurried())).unwrap();
     let surfaces = host.loaded()[0].surfaces().to_vec();
     assert_eq!(
         surfaces,
@@ -573,19 +573,15 @@ fn a_script_with_only_graph_functions_loads_and_a_bad_declaration_fails() {
     host.load(rhai(
         "script.decl",
         "fn graph() { #{ components: [\"a\"] } }",
-        Budget::default(),
+        unhurried(),
     ))
     .unwrap();
     let bad = rhai(
         "script.bad",
         "fn graph() { #{ components: [\"Not Ok\"] } }",
-        Budget::default(),
+        unhurried(),
     );
     assert!(host.load(bad).is_err());
-    let throws = rhai(
-        "script.throws",
-        "fn graph() { throw \"no\"; }",
-        Budget::default(),
-    );
+    let throws = rhai("script.throws", "fn graph() { throw \"no\"; }", unhurried());
     assert!(host.load(throws).is_err());
 }

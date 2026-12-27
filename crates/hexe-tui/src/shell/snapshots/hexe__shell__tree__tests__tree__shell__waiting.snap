@@ -1,0 +1,9 @@
+---
+source: crates/hexe-tui/src/shell/tree_tests.rs
+expression: "own(&app, \"#waiting\")"
+---
+  Region "Waiting" #waiting
+    Button "new finding" = "1" — «Reflected input in q» {waiting.findings "What waits: new findings" navigation agent=read} #findings
+    Button "payload called back" = "1" — «dns from 192.0.2.7» {waiting.signals "What waits: payloads called back" navigation agent=read} #signals
+    Button "jobs stopped" = "2" — «nmap · shop.test» {waiting.jobs "What waits: stopped jobs" navigation agent=read} #jobs
+    Button "Close" {waiting.close "What waits: close the line" secondary} #close

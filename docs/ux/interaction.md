@@ -11,7 +11,7 @@ file and only record deviations.
 
 | Term | Meaning |
 |---|---|
-| **Tool** | A top-level tab: Dashboard, Target, Proxy, Recast, … |
+| **Tool** | A top-level tab: Target, Proxy, Recast, … |
 | **Tab** | A sub-tab inside a tool, e.g. Recast tab 3, Ritual attack 2. |
 | **Pane** | A focusable bordered region inside a tool (request editor, history list, …). |
 | **Action** | A palette entry. Every user-visible capability is an `Action`. |
@@ -304,9 +304,9 @@ no colour underline instead. A disabled menu row does not light up.
   (as in desktop menus), so the lit row is what `Enter` and the release run.
   It changes only when the pointer reaches another row, so jitter inside a
   row never takes the selection back from the keyboard; it never opens or
-  closes a submenu. The **palette keeps R1**: hover lights a row but never
-  selects it, because a typed query plus arrows must not be overridden by
-  trackpad jitter.
+  closes a submenu and never moves the page (§8 rule 11). The **palette
+  keeps R1**: hover lights a row but never selects it, because a typed query
+  plus arrows must not be overridden by trackpad jitter.
 - Motion is coalesced: a run of queued motion events collapses to the last,
   and a redraw happens only when the highlighted control changes.
 - The highlight goes away when the pointer moves off the control, when the
@@ -331,6 +331,18 @@ as a double click (`ux-loop/iter-02/roadmap.md` UX-02-01).
 A double click is a click followed by a second click: when the first click
 already acted, the second does not act again. A click on a control inside
 an unfocused pane focuses the pane and runs the control.
+
+So the second press of a double click (within `[mouse] double_click_ms`, at
+most a cell beside the first: a hand slips) does nothing once the first one
+opened a window or closed the one it was on (QA-MENU-3). It starts on no row
+of a menu, a palette or a picker that opened over the pointer. It presses
+nothing that such a list uncovered when its row ran. It does not close what
+opened beside the pointer, not even on the button that opened it
+(`findings 7`) or on the status line (`^G go to`). A press on the next row of
+an open list is meant and works, and so does one on what lay under a window
+that a click outside closed. A burst of clicks is one gesture. A click after a
+pause works, and so does a left click right after the right press that opened
+a menu.
 
 A second left click on the already-selected Traffic row in one column
 (under 100 cells) toggles the peek, as `{traffic.peek}` does, once the
@@ -429,9 +441,40 @@ Decided in the E1–E3 sign-off review (`3a7a646`):
    right presses.
 10. **Mnemonics never start a tool** (S3 review, `target.md` §15.11).
     In a list of rows that run an external tool against a target
-    (Target › Services `Run ▸`), a letter only moves to the next
-    matching row, even when it is the only match. Enter or a click runs
-    it. A letter typed to navigate must not queue a scan.
+    (Target › Services `Run ▸`), a saved Cast or a check (QA-MENU-3), a
+    letter only moves to the next matching row, even when it is the only
+    match. Enter or a click runs it. A letter typed to navigate must not
+    queue a scan.
+11. **A list longer than its page keeps its page** (QA-MENU-1,
+    2026-12-26), at every level, so the row under the pointer is still that
+    row when the button is let go.
+    - **A hover or a press never moves the page.** The pointer only reaches
+      rows that are in view.
+    - **A key or a wheel notch** (each moves the highlight) moves the page
+      only when the highlight leaves it, and only as far as the new row
+      needs. Moving up, what stands right above the new row and cannot be
+      highlighted comes into view with it (the group's header, a separator,
+      disabled rows), so at the first enabled row the list stands at its top.
+    - **The `▴ n above` / `▾ n more` cues and the scroll bar** page the list
+      (`▴ n` / `▾ n` where a narrow list has no room for the word).
+      A highlight the new page does not show moves onto it, so `Enter` never
+      runs a row that is out of sight. The next key goes on from that page.
+    - **The highlighted row is in view**, whatever moved the page: a terminal
+      that got smaller, a submenu opened by its letter (QA-MENU-3). While the
+      terminal is too small to show the menu, only `Esc` and Quit reach it.
+    - **A key, a wheel notch or a resize while the button is down** ends the
+      click: it can put another row on the cell, so letting go runs nothing
+      (QA-MENU-3). In the palette and the pickers only a key does: after a
+      wheel notch letting go runs the pressed row if it is still under the
+      pointer, else nothing.
+    - Rows that arrive or change while the menu is open leave the page and
+      the highlight where they are (a point's dropdown too, when the list of
+      recipes comes late). A menu opens at its top, or around the row a
+      tutorial step lights (`tour.md` §5.3); one that opens on a certain row
+      (a picker on its ticked one) shows that row.
+
+    Tests: `menu::page_tests`,
+    `testkit::menu_click_tests::a_scrolled_menu_runs_the_row_that_was_pressed`.
 
 ### 8.1 Menu icons (playtest K6, 2026-12-13)
 

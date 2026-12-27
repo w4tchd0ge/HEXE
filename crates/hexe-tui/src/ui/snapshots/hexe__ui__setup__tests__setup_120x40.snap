@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/ui/setup_tests.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
+                      │                                                                                                 
+ Hosts                │                                                                                                 
+▸all                  │                                                                                                 
+      ┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+ Statu┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this card sends a ┃      
+ [ ] 2┃ request, and Settings changes all of it later.                                                           ┃      
+ [ ] 3┃                                                                                                          ┃      
+ [ ] 4┃ Look                            │─ Terminal ──────────────────────────────────────────────────────────── ┃      
+ [ ] 5┃▸ Terminal   Other               │ HEXE detected Other. It only picks which keys and pictures HEXE shows  ┃      
+      ┃  Colours    auto (dark)         │ first.                                                                 ┃      
+ Marks┃  Eye candy  [x] on              │ Space opens the list of terminals; it comes back here.                 ┃      
+ [ ] ●┃                                 │                                                                        ┃      
+ [ ] w┃ Scanner                         │                                                                        ┃      
+      ┃  Passive    [x] on           41 │                                                                        ┃      
+ Hide ┃  Active     [ ] off          51 │                                                                        ┃      
+ [x] a┃  Intrusive  [ ] off          17 │                                                                        ┃      
+ [ ] s┃                                 │                                                                        ┃      
+ [ ] o┃                                 │                                                                        ┃──────
+      ┃                                 │                                                                        ┃      
+      ┃                                 │                                                                        ┃      
+      ┃                                 │                                                                        ┃      
+      ┃                                 │                                                                        ┃      
+      ┃                                 │                                                                        ┃      
+      ┃                                 │                                                                        ┃      
+      ┃                                 │                                                                        ┃      
+      ┃                                                                                                          ┃      
+      ┃ 41 passive checks on · 51 active off · 17 intrusive off. HEXE's scanner sends nothing.                   ┃      
+      ┃ [ Use these ]                                                                                            ┃      
+      ┗ ↑↓ move · Space change · Tab buttons · Enter use these · Esc keep defaults ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+  Apprentice        0 │                                                │                                                
+  ○ off               │                                                │                                                
+ Setup │ first start │ Intercept off                                                Enter use these · Esc keep defaults

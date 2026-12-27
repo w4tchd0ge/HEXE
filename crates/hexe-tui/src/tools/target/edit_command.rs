@@ -302,6 +302,21 @@ pub struct EditSetup {
 }
 
 impl EditCommand {
+    /// The text field with the keys.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        match self.focus {
+            Focus::Path => self.path.as_mut().map(TextField::from),
+            Focus::Raw => Some(TextField::new(&mut self.raw, help::ARGS)),
+            Focus::Field(i) => self
+                .fields
+                .get_mut(i)
+                .and_then(|f| f.input.as_mut())
+                .map(TextField::from),
+            Focus::Button(_) => None,
+        }
+    }
+
     /// The dialog on the run's command, or `None` when the action has no
     /// options or its command cannot be read back into them (the list
     /// editor opens instead).

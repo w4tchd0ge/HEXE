@@ -532,3 +532,24 @@ fn the_card_puts_the_message_over_the_sections_from_a_hundred_columns() {
     let p = card_parts(target(&a), rect);
     assert!(p.preview.expect("a preview").y > p.list.y, "{p:?}");
 }
+
+/// TRAFFICVIEW-1: the wheel over the page's hosts goes down and up (it
+/// only went down: both actions had one name).
+#[test]
+fn the_wheel_scrolls_the_hosts_both_ways() {
+    let mut a = lens_app(super::offthread::many_hosts(120), 160, 45);
+    // The page alone: the card beside it fills in as its rows land.
+    let page = |a: &App| -> Vec<String> {
+        let screen = a.screen();
+        screen
+            .lines()
+            .map(|l| l.chars().take(30).collect())
+            .collect()
+    };
+    let top = page(&a);
+    let (x, y) = a.find_text("Map hosts");
+    a.wheel(x, y + 6, 3).settle();
+    assert_ne!(page(&a), top, "down");
+    a.wheel(x, y + 6, -3).settle();
+    assert_eq!(page(&a), top, "and back up");
+}

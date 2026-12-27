@@ -21,7 +21,8 @@
 //!    in scope needs a per-run override every time, grant or not (the
 //!    same rule as every other tool run).
 //! 2. **The browse grant** ([`Grants`]): listing folders of one share of
-//!    one host as one account is confirmed once; after that each listing
+//!    one host (its address and port) with one login is confirmed once;
+//!    after that each listing
 //!    of that share runs without asking, until the grant is dropped (the
 //!    Map selects another host or closes; never persisted).
 //! 3. A **download** is confirmed for every file, grant or not.
@@ -48,7 +49,7 @@ use super::evidence::evidence_rel;
 use super::model::{valid_root, valid_segment, Downloaded, RootKind, MAX_DEPTH, MAX_NAME};
 use super::source::{SourceRegistry, SourceReq};
 use crate::assets::{validate, Host, HostId, Service};
-use crate::creds::{CredentialRef, Secret};
+use crate::creds::{CredentialId, CredentialRef, Secret};
 use crate::jobs::{JobCollect, JobMeta, JobRequest, JobScope, JobSecret, ScopeOverride};
 use crate::scope::check_tool_target;
 use crate::tools::{Decision, TargetPolicy, ToolTarget};
@@ -57,10 +58,23 @@ use crate::tools::{Decision, TargetPolicy, ToolTarget};
 pub const DIR_ACTION: &str = "smb.nxc.dir";
 /// The action id of a download job.
 pub const GET_ACTION: &str = "smb.nxc.get";
+
+/// Whether `action_id` names a browse listing or download job (of any
+/// protocol: `smb.nxc.dir`, `nfs.nxc.get`, …). Such a job is never
+/// re-runnable from its stored command: the command knows nothing of the
+/// evidence step, the private directory or the parser, so re-running it
+/// would fetch a file and drop it (QA-RT9). A job stored by an older
+/// version carries a command but is still recognised here.
+pub fn is_browse_action(action_id: &str) -> bool {
+    action_id.ends_with(".nxc.dir") || action_id.ends_with(".nxc.get")
+}
 /// The name nxc writes a download to, inside the job's private directory.
 pub const DOWNLOAD_NAME: &str = "download.bin";
 /// Longest `--dir` / `--get-file` path, in bytes.
 pub const MAX_PATH: usize = 4096;
+/// Longest path a download is kept under, in bytes (the system's limit is
+/// 4096; a copy's number and `.incomplete` need room).
+pub const MAX_EVIDENCE_PATH: usize = 4000;
 /// How long one listing may take.
 pub const LIST_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long one download may take.
@@ -79,7 +93,72 @@ pub enum Account<'a> {
     Credential(&'a CredentialRef),
 }
 
+/// A login, exactly: what a grant is for. Unlike [`Account::identity`]
+/// it tells the guest account from a stored credential named `guest`, and
+/// two credentials of one user apart.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Login {
+    /// A null session.
+    Null,
+    /// The guest account.
+    Guest,
+    /// An anonymous login.
+    Anonymous,
+    /// This stored credential, by its id and by the user and domain it
+    /// had when the grant was made: an edited credential keeps its id, and
+    /// is confirmed again (RT15).
+    Credential {
+        /// The credential's id.
+        id: CredentialId,
+        /// Its user name when the grant was made, exactly: an FTP server
+        /// tells `Svc` from `svc`.
+        user: String,
+        /// Its domain when the grant was made, exactly.
+        domain: String,
+    },
+}
+
+/// One root at one endpoint: what a grant covers, as the confirmation
+/// names it (the address and the port, not only the host's row).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Place {
+    /// The host.
+    pub host: HostId,
+    /// The address the run connects to.
+    pub address: IpAddr,
+    /// The service's port.
+    pub port: u16,
+    /// The kind of root.
+    pub kind: RootKind,
+    /// The root's name.
+    pub root: String,
+}
+
+impl Place {
+    /// The place with its name as this kind of tree compares names.
+    fn key(&self) -> Self {
+        Self {
+            root: self.kind.fold(&self.root),
+            ..self.clone()
+        }
+    }
+}
+
 impl Account<'_> {
+    /// The login this account is.
+    pub fn login(&self) -> Login {
+        match self {
+            Self::Null => Login::Null,
+            Self::Guest => Login::Guest,
+            Self::Anonymous => Login::Anonymous,
+            Self::Credential(c) => Login::Credential {
+                id: c.id,
+                user: c.username.clone(),
+                domain: c.domain.clone(),
+            },
+        }
+    }
+
     /// The account as a key (`null`, `guest`, `domain\user` lower-cased),
     /// the form [`crate::assets::SmbLogin::identity`] uses.
     pub fn identity(&self) -> String {
@@ -111,6 +190,8 @@ pub enum What {
         evidence_root: PathBuf,
         /// The largest file kept.
         max_bytes: u64,
+        /// Its size as the listing said, if it did.
+        size: Option<u64>,
     },
 }
 
@@ -187,57 +268,60 @@ pub enum Needs {
     ScopeOverride,
 }
 
-/// The session's browse grants: which account may list folders of which
-/// share without asking again. In memory only, never persisted, never
+/// The session's browse grants: which login may list folders of which
+/// root without asking again. In memory only, never persisted, never
 /// reachable through the tree's agent surface.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Grants {
-    by_share: HashMap<(HostId, RootKind, String), String>,
+    by_place: HashMap<Place, Login>,
+    /// Moves whenever grants are dropped, so a run confirmed before that
+    /// cannot bring its grant back after it (RT6).
+    dropped: u64,
 }
 
 impl Grants {
-    fn key(host: HostId, kind: RootKind, root: &str) -> (HostId, RootKind, String) {
-        (host, kind, kind.fold(root))
+    /// Lets `login` list folders of `place` without asking (replacing
+    /// another login's grant on it). Names compare as the kind does: an
+    /// SMB share case-folded, an export or an FTP root exactly.
+    pub fn grant(&mut self, place: &Place, login: Login) {
+        self.by_place.insert(place.key(), login);
     }
 
-    /// Lets `identity` list folders of root `share` (of `kind`) on `host`
-    /// without asking (replacing another account's grant on the same
-    /// root). Names compare as the kind does: an SMB share case-folded, an
-    /// export or an FTP root exactly.
-    pub fn grant(&mut self, host: HostId, kind: RootKind, share: &str, identity: &str) {
-        self.by_share
-            .insert(Self::key(host, kind, share), identity.to_owned());
+    /// Whether a grant covers `login` at `place`.
+    pub fn covers(&self, place: &Place, login: &Login) -> bool {
+        self.login(place).as_ref() == Some(login)
     }
 
-    /// Whether a grant covers `identity` on `share` of `host`.
-    pub fn covers(&self, host: HostId, kind: RootKind, share: &str, identity: &str) -> bool {
-        self.by_share
-            .get(&Self::key(host, kind, share))
-            .is_some_and(|i| i == identity)
-    }
-
-    /// The account granted on `share` of `host`, if any.
-    pub fn account(&self, host: HostId, kind: RootKind, share: &str) -> Option<&str> {
-        self.by_share
-            .get(&Self::key(host, kind, share))
-            .map(String::as_str)
+    /// The login granted at `place`, if any.
+    pub fn login(&self, place: &Place) -> Option<Login> {
+        self.by_place.get(&place.key()).cloned()
     }
 
     /// Drops every grant except those on `host`: the Map's selection
     /// moved to `host`.
     pub fn keep_only(&mut self, host: HostId) {
-        self.by_share.retain(|(h, _, _), _| *h == host);
+        self.by_place.retain(|p, _| p.host == host);
+        self.dropped = self.dropped.wrapping_add(1);
     }
 
     /// Drops every grant (the Map closed, the project closed, the scope
     /// or a credential changed).
     pub fn clear(&mut self) {
-        self.by_share.clear();
+        self.by_place.clear();
+        self.dropped = self.dropped.wrapping_add(1);
     }
 
     /// No grant is held.
     pub fn is_empty(&self) -> bool {
-        self.by_share.is_empty()
+        self.by_place.is_empty()
+    }
+
+    /// Takes over what `after` holds, unless grants were dropped here
+    /// since `after` was copied from this.
+    pub fn adopt(&mut self, after: Self) {
+        if after.dropped == self.dropped {
+            self.by_place.extend(after.by_place);
+        }
     }
 }
 
@@ -246,19 +330,17 @@ impl Grants {
 pub struct Prepared {
     request: JobRequest,
     needs: Needs,
-    host: HostId,
-    kind: RootKind,
-    share: String,
+    place: Place,
+    login: Login,
     identity: String,
     list: bool,
-    ip: IpAddr,
     cred: Option<CredUse>,
     notices: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
 struct CredUse {
-    id: crate::creds::CredentialId,
+    id: CredentialId,
     label: String,
     username: String,
     domain: String,
@@ -287,9 +369,26 @@ impl Prepared {
         &self.notices
     }
 
+    /// The same run with one more plain line in its confirm.
+    #[must_use]
+    pub fn with_notice(mut self, line: impl Into<String>) -> Self {
+        self.notices.push(line.into());
+        self
+    }
+
     /// The kind of root the run is on.
     pub fn kind(&self) -> RootKind {
-        self.kind
+        self.place.kind
+    }
+
+    /// What the run's grant covers.
+    pub fn place(&self) -> &Place {
+        &self.place
+    }
+
+    /// The login the run uses.
+    pub fn login(&self) -> Login {
+        self.login.clone()
     }
 
     /// The exact command, as the confirm shows it (the secret as
@@ -311,17 +410,17 @@ impl Prepared {
 
     /// The share.
     pub fn share(&self) -> &str {
-        &self.share
+        &self.place.root
     }
 
     /// The host.
     pub fn host(&self) -> HostId {
-        self.host
+        self.place.host
     }
 
     /// The address the run connects to.
     pub fn address(&self) -> IpAddr {
-        self.ip
+        self.place.address
     }
 
     /// Whether the run uses a stored credential (its secret must be read
@@ -331,7 +430,7 @@ impl Prepared {
     }
 
     /// The stored credential the run logs in with, if any.
-    pub fn credential(&self) -> Option<crate::creds::CredentialId> {
+    pub fn credential(&self) -> Option<CredentialId> {
         self.cred.as_ref().map(|c| c.id)
     }
 
@@ -356,20 +455,20 @@ impl Prepared {
         match self.needs {
             // The grant that made the question unnecessary must still be
             // there: it may have been dropped since this was prepared.
-            Needs::Nothing if !grants.covers(self.host, self.kind, &self.share, &self.identity) => {
+            Needs::Nothing if !grants.covers(&self.place, &self.login) => {
                 return Err(Refusal::NotConfirmed(Needs::Confirm));
             }
             Needs::Nothing => {}
             Needs::Confirm => {
                 if self.list {
-                    grants.grant(self.host, self.kind, &self.share, &self.identity);
+                    grants.grant(&self.place, self.login.clone());
                 }
             }
             Needs::ScopeOverride => {
                 // Out of scope: confirmed for this run only, never granted.
                 self.request.meta.scope.overridden = Some(ScopeOverride::now(format!(
                     "confirmed in the Map for {}",
-                    self.ip
+                    self.place.address
                 )));
             }
         }
@@ -504,9 +603,16 @@ pub fn prepare(req: &Request<'_>, env: &Env<'_>) -> Result<Prepared, Refusal> {
             path,
             evidence_root,
             max_bytes,
+            size,
         } => {
             let rel = evidence_rel(&target, req.share, path)
                 .ok_or(Refusal::BadPath("it names no file"))?;
+            // Before anything is sent, not after the file has arrived.
+            if evidence_root.join(&rel).as_os_str().len() > MAX_EVIDENCE_PATH {
+                return Err(Refusal::BadPath(
+                    "its place in the evidence folder would be too long",
+                ));
+            }
             let mut meta = JobMeta::new(
                 format!("{}.nxc.get", source.proto()),
                 format!("nxc: download {display}"),
@@ -520,6 +626,8 @@ pub fn prepare(req: &Request<'_>, env: &Env<'_>) -> Result<Prepared, Refusal> {
                 evidence_root: evidence_root.clone(),
                 rel,
                 max_bytes: *max_bytes,
+                expect: size.filter(|_| req.kind.exact_sizes()),
+                proto: source.proto(),
                 what: Downloaded {
                     host: target.clone(),
                     port,
@@ -542,26 +650,27 @@ pub fn prepare(req: &Request<'_>, env: &Env<'_>) -> Result<Prepared, Refusal> {
     // binary has another name.
     meta.private_home = true;
     meta.workdir = built.workdir;
+    meta.browse = true;
+    let place = Place {
+        host: req.host.id,
+        address: ip,
+        port,
+        kind: req.kind,
+        root: req.share.to_owned(),
+    };
+    let login = req.account.login();
     let needs = match decision {
         Decision::NeedsConfirmation => Needs::ScopeOverride,
-        _ if list
-            && env
-                .grants
-                .covers(req.host.id, req.kind, req.share, &identity) =>
-        {
-            Needs::Nothing
-        }
+        _ if list && env.grants.covers(&place, &login) => Needs::Nothing,
         _ => Needs::Confirm,
     };
     Ok(Prepared {
         request: JobRequest::new(built.spec, meta),
         needs,
-        host: req.host.id,
-        kind: req.kind,
-        share: req.share.to_owned(),
+        place,
+        login,
         identity,
         list,
-        ip,
         cred,
         notices: source.notices(&req.account),
     })

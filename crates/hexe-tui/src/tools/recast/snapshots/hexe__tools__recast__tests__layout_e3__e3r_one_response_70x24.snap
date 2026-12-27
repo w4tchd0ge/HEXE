@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/layout_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤    findings 0 
+ Recast ▾ 1 GET /search  http 127.0.0.1:9000                          
+   ▶ Cast    GET ▾  redirects off  → Ritual   Cast Settings  Tab list 
+━ ▸ Request  Response ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                            No response yet                           
+                  Appears after you send the request                  
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+ Recast │ Intercept off         Recast: auto (by size) · this session

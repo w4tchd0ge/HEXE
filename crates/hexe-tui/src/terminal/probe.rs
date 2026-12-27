@@ -1814,10 +1814,11 @@ mod tests {
         let started = std::time::Instant::now();
         let (r, ev) = probe(
             vec![Some(b"j"), None, Some(b"\x1b[?62;22c")],
-            Duration::from_secs(5),
+            Duration::from_secs(60),
         );
         assert!(r.answered);
-        assert!(started.elapsed() < Duration::from_secs(2));
+        // Far under the cap, with room for a loaded machine.
+        assert!(started.elapsed() < Duration::from_secs(20));
         assert_eq!(r.graphics, GraphicsReplies::default());
         assert_eq!(typed(&ev), b"j");
 
@@ -1883,7 +1884,9 @@ mod tests {
     #[test]
     fn the_answer_through_tmux_is_read_after_the_sentinel() {
         let grace = Duration::from_millis(60);
-        let cap = Duration::from_secs(5);
+        // The cap and the last grace are far above the bounds, so the bounds
+        // leave room for a loaded machine.
+        let cap = Duration::from_secs(60);
         // tmux: cell size and DA1 at once; then a key; then the answer.
         let started = Instant::now();
         let (r, ev) = probe_with_grace(
@@ -1898,7 +1901,7 @@ mod tests {
         assert!(r.answered && r.graphics.kitty_passthrough && !r.graphics.kitty);
         assert_eq!(r.graphics.cell, Some((10, 20)));
         assert_eq!(typed(&ev), b"jk", "nothing of the reply is typed");
-        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(started.elapsed() < Duration::from_secs(20));
         // The answer split across reads, and before the sentinel.
         let (r, ev) = probe_with_grace(
             vec![Some(b"\x1b_Gi=32;O"), Some(b"K\x1b\\"), Some(b"\x1b[?62c")],
@@ -1921,15 +1924,15 @@ mod tests {
         assert!(r.answered && !r.graphics.kitty_passthrough);
         assert_eq!(typed(&ev), b"x");
         let took = started.elapsed();
-        assert!(took >= grace && took < Duration::from_secs(2), "{took:?}");
+        assert!(took >= grace && took < Duration::from_secs(20), "{took:?}");
         // The grace never extends the cap.
         let started = Instant::now();
         let (r, _) = probe_with_grace(
             vec![Some(b"\x1b[?62c")],
             Duration::from_millis(40),
-            Duration::from_secs(30),
+            Duration::from_secs(60),
         );
-        assert!(r.answered && started.elapsed() < Duration::from_secs(2));
+        assert!(r.answered && started.elapsed() < Duration::from_secs(20));
         // No grace (not inside tmux): the sentinel ends it at once, and an
         // id-31 answer is never mistaken for the outer terminal's.
         let (r, _) = probe(

@@ -161,14 +161,27 @@ pub enum Script {
     /// arrive from the store), at most [`crate::tutorial::SHOW_GRACE`]
     /// (QA-2051: its insertion points are shown after it).
     Wait,
+    /// Leave the screen as it is for [`crate::tutorial::SHOW_HOLD`] before
+    /// the rest runs (`hold`): what a move showed is seen before the next
+    /// one takes it away.
+    Hold,
 }
 
 impl Script {
+    /// True for a move that shows the open request's insertion points.
+    pub fn shows_points(&self) -> bool {
+        matches!(self, Script::Point(_))
+            || matches!(self, Script::Act(id) if id == "insertion.toggle")
+    }
+
     /// Parses `<verb> <argument>`.
     pub fn parse(s: &str) -> Result<Self, String> {
         let s = s.trim();
         if s == "wait" {
             return Ok(Script::Wait);
+        }
+        if s == "hold" {
+            return Ok(Script::Hold);
         }
         let (verb, rest) = s.split_once(' ').unwrap_or((s, ""));
         let rest = rest.trim();
@@ -235,6 +248,10 @@ pub struct Step {
     pub plain: String,
     /// The `Not yet ·` line's instruction (the step's own key).
     pub nudge: String,
+    /// The same while what the step lights is not on screen, for a step
+    /// whose key does something else there (its points hidden, its list
+    /// closed): the button that brings it back.
+    pub nudge_lost: Option<String>,
     /// What completes it.
     pub completes: Completes,
     /// The `✓`/`○` parts of a Do step.
@@ -243,9 +260,10 @@ pub struct Step {
     pub allowed: Vec<ActionMatcher>,
     /// Typing into the lit field is allowed (a Do step's filter, search).
     pub typing: bool,
-    /// What `[ Show me ]` does.
+    /// What `[ Show me ]` does. Empty for a Look: it has nothing to show,
+    /// so its button is `[ Next ]` (P-DE-1).
     pub show_me: Vec<Script>,
-    /// What `[ Show me ]` says it did.
+    /// What `[ Show me ]` says it did (empty for a Look).
     pub show_me_says: String,
     /// How `[ Take me back ]` re-establishes the step's start.
     pub restore: Vec<Script>,
@@ -347,9 +365,10 @@ pub enum TourWhen {
     /// A plugin's tab is shown with its view in it (`plugin-views.md`
     /// tutorial checklist): the first time any plugin tab is.
     PluginTab,
-    /// An insertion dropdown listed a check row ending in `…` (its params
-    /// form follows; SC5, `scanner-params.md` tutorial checklist). Shown
-    /// once the menu is closed (a tour never covers an overlay).
+    /// An insertion dropdown listed a check that takes parameters (its row
+    /// ends in `…`, its params form follows; SC5, `scanner-params.md`
+    /// tutorial checklist). Shown once the menu is closed (a tour never
+    /// covers an overlay).
     ParamsCheckRow,
     /// The Scanner is shown with an out-of-band task listening or reopened
     /// late (SC3, `scanner-oast.md` tutorial checklist).
@@ -477,6 +496,12 @@ pub enum Moment {
     /// HEXE's browser started with user extensions loaded, the first time
     /// this session (BX-E, `browser.md` tutorial checklist).
     BrowserExtensions,
+    /// The waiting line shows in a project opened again (`no-dashboard.md`
+    /// tutorial checklist).
+    WaitingLine,
+    /// The first error or warning of the session was kept
+    /// (`no-dashboard.md` tutorial checklist).
+    MessageKept,
 }
 
 /// A live tip (`tour.md` §12).
@@ -568,6 +593,8 @@ struct RawStep {
     plain: String,
     nudge: String,
     #[serde(default)]
+    nudge_lost: Option<String>,
+    #[serde(default)]
     action: Option<String>,
     #[serde(default)]
     then: Option<String>,
@@ -581,6 +608,7 @@ struct RawStep {
     typing: bool,
     #[serde(default)]
     show_me: Vec<String>,
+    #[serde(default)]
     show_me_says: String,
     #[serde(default)]
     restore: Vec<String>,
@@ -672,7 +700,9 @@ pub const SENDING: &[&str] = &[
     "ritual.start",
     "proxy.forward",
     "proxy.forward_all",
-    "proxy.forward_all_at",
+    "proxy.forward_all_upto",
+    "proxy.forward_kind",
+    "proxy.forward_kind_upto",
     "proxy.forward_item",
     "apprentice.send_approve",
 ];
@@ -739,6 +769,9 @@ impl RawStep {
         let err = |e: String| format!("{at}: {e}");
         if self.anchors.is_empty() {
             return Err(err("a step needs an anchor".into()));
+        }
+        if self.kind == Kind::Look && !self.show_me.is_empty() {
+            return Err(err("a look has nothing to show: no `show_me`".into()));
         }
         let anchors = self
             .anchors
@@ -816,11 +849,19 @@ impl RawStep {
         if self.lead.is_some_and(|l| !(1..=3).contains(&l)) {
             return Err(err("`lead` is 1, 2 or 3".into()));
         }
+        let restore = scripts(&self.restore, at)?;
         let wide = match self.wide {
             Some(w) if w.wide.is_some() => {
                 return Err(err("a `wide` step has no `wide` of its own".into()))
             }
-            Some(w) => Some(Box::new(w.build(&format!("{at} (wide)"))?)),
+            Some(w) => {
+                let mut wide = w.build(&format!("{at} (wide)"))?;
+                // The same place, unless it names another.
+                if wide.restore.is_empty() {
+                    wide.restore.clone_from(&restore);
+                }
+                Some(Box::new(wide))
+            }
             None => None,
         };
         let setup = scripts(&self.setup, at)?;
@@ -842,6 +883,7 @@ impl RawStep {
             short: self.short,
             plain: self.plain,
             nudge: self.nudge,
+            nudge_lost: self.nudge_lost,
             completes,
             parts,
             allowed: self
@@ -853,7 +895,7 @@ impl RawStep {
             typing: self.typing,
             show_me: scripts(&self.show_me, at)?,
             show_me_says: self.show_me_says,
-            restore: scripts(&self.restore, at)?,
+            restore,
             lead: self.lead,
             introduces: self.introduces,
         })
@@ -1090,7 +1132,9 @@ mod tests {
                 | PeekOpened
                 | RecastStacked
                 | RuleRewrote
-                | BrowserExtensions => true,
+                | BrowserExtensions
+                | WaitingLine
+                | MessageKept => true,
             }
         }
         let every_moment = {
@@ -1125,6 +1169,8 @@ mod tests {
                 RecastStacked,
                 RuleRewrote,
                 BrowserExtensions,
+                WaitingLine,
+                MessageKept,
             ]
         };
         assert!(every_moment.iter().all(|m| listed(*m)));
@@ -1206,9 +1252,13 @@ anchors = ["region:list"]
 words = "w"
 plain = "p"
 nudge = "n"
-show_me_says = "s"
 "#;
         assert!(parse_tutorial(base).is_ok());
+        let look_that_shows = base.replace(
+            "nudge = \"n\"",
+            "nudge = \"n\"\nshow_me = [\"act app.help\"]",
+        );
+        assert!(parse_tutorial(&look_that_shows).is_err_and(|e| e.contains("nothing to show")));
         let typo = base.replace("nudge = \"n\"", "nudge = \"n\"\nnudj = 1");
         assert!(parse_tutorial(&typo).is_err());
         let bad_anchor = base.replace("region:list", "pixel:3,4");
@@ -1239,6 +1289,19 @@ show_me_says = "s"
             "nudge = \"n\"\nshow_me = [\"menu insertion.scan reflected\"]",
         );
         assert!(parse_tutorial(&show).is_err());
+    }
+
+    /// P-DE-1: a step the user does can be shown, and says what it did.
+    #[test]
+    fn every_step_to_do_has_something_to_show() {
+        let t = builtin().unwrap_or_else(|| panic!("data"));
+        for s in t.chapters.iter().flat_map(|c| &c.steps) {
+            for s in std::iter::once(s).chain(s.wide.as_deref()) {
+                let look = s.kind == Kind::Look;
+                assert_eq!(s.show_me.is_empty(), look, "{}", s.words);
+                assert_eq!(s.show_me_says.is_empty(), look, "{}", s.words);
+            }
+        }
     }
 
     #[test]

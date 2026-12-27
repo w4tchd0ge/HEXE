@@ -741,7 +741,8 @@ fn migrate(conn: &mut Connection, path: Option<&Path>) -> OverlayResult<()> {
 /// another non-file is refused: the overlay never creates the database.
 fn ensure_private_file(path: &Path) -> io::Result<()> {
     let meta = std::fs::symlink_metadata(path)?;
-    if !meta.file_type().is_file() {
+    // Its `-wal` and `-shm` too: SQLite writes through a link there.
+    if crate::project::fsutil::irregular_database_file(path).is_some() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "not a regular file",

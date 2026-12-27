@@ -3,8 +3,8 @@ source: crates/hexe-tui/src/tools/proxy/decoded_tests.rs
 expression: screen
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
-─ Request ──────────── brief  raw  hex ─│━ ▸ Response · decoded ≠ wire ━━━ raw ━
+ Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note… 
+─ Request ──── brief  raw  pretty  hex ─│━ ▸ Response · decoded ≠ wire ━━━ raw ━
   1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created               
   2 Host: 127.0.0.1:9000                │  2 Content-Type: application/json     
   3 User-Agent: Mozilla/5.0 (X11; Linux │  3 Content-Encoding: gzip             

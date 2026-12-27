@@ -32,6 +32,7 @@ use hexe_core::scope::Scope;
 use crate::action::Action;
 use crate::dialog::{Dialog, Purpose};
 use crate::tools::ToolId;
+use crate::ui::target_text::{fit_target, WRAPPED};
 
 /// The muted marker while enforcement is off (Recast bar, status line).
 pub const NOT_ENFORCED: &str = "scope not enforced";
@@ -49,32 +50,44 @@ pub const TURNED_OFF: &str = "Scope enforcement off · Settings › Scope";
 /// the write failed): it holds for this session only.
 pub const SESSION_ONLY: &str = "Scope enforcement is off this session only · not saved";
 /// Most cells of the host in the dialog's title.
-const HOST_CELLS: usize = 48;
+const HOST_CELLS: u16 = 48;
+/// Most cells of the host in a toast: with the words before it, the 48
+/// cells a toast keeps when the status line is short of room.
+const TOAST_HOST_CELLS: u16 = 30;
 
 /// What the question is about (its copy differs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Send {
     /// A single Recast cast.
     Cast,
+    /// A redirect followed by hand in Recast.
+    Follow,
     /// A quick scan.
     Scan,
 }
 
-/// The question, `Cancel` the default. `purpose` routes the answer
-/// (`Purpose::Tool(..)` for a tool's, `Purpose::ScopeScan` for the app's).
+/// The question about `host` (`host[:port]`), `Cancel` the default.
+/// `purpose` routes the answer (`Purpose::Tool(..)` for a tool's,
+/// `Purpose::ScopeScan` for the app's).
 /// Only `Y`, Enter on `[ Send once ]` or a click send once: the key that
 /// asked (the cast key) pressed again does nothing, so a repeated cast
 /// never gets past the default (UX review 2026-12-07).
 pub fn ask(purpose: Purpose, host: &str, send: Send) -> Dialog {
     let once = match send {
         Send::Cast => "Send once casts this request; the next cast asks again.",
+        Send::Follow => "Send once follows this one redirect; the next one asks again.",
         Send::Scan => "Send once runs this scan, held to this one host.",
     };
-    let lines = vec![
+    let mut lines = vec![
         "Nothing is sent unless you choose.".to_owned(),
         once.to_owned(),
         "Turn enforcement off sends this too and stops asking (Settings › Scope).".to_owned(),
     ];
+    // The title is one row: a host cut there is shown under it as well.
+    let full = escaped(host);
+    if crate::ui::width(&full) > HOST_CELLS {
+        lines.insert(0, format!("Target: {}", fit_target(&full, WRAPPED)));
+    }
     let tool = match purpose {
         Purpose::Tool(t) => t,
         _ => ToolId::Scanner,
@@ -88,7 +101,8 @@ pub fn ask(purpose: Purpose, host: &str, send: Send) -> Dialog {
         Action::Cancel,
     )
     .with_extra(TURN_OFF, TURN_OFF_KEY)
-    .sized_to_content();
+    .sized_to_content()
+    .wrapping();
     d.purpose = purpose;
     d.trigger = None;
     d.arm(Vec::new(), None);
@@ -96,15 +110,16 @@ pub fn ask(purpose: Purpose, host: &str, send: Send) -> Dialog {
 }
 
 /// `host` as the title shows it: hidden and control characters escaped,
-/// at most [`HOST_CELLS`] characters (`…` after).
+/// at most [`HOST_CELLS`] cells, cut in the middle ([`fit_target`]).
 pub fn shown_host(host: &str) -> String {
+    fit_target(&escaped(host), HOST_CELLS)
+}
+
+/// `host` with hidden and control characters as `\u{…}`.
+fn escaped(host: &str) -> String {
     let mut out = String::new();
-    for (n, c) in host.chars().enumerate() {
-        if n >= HOST_CELLS {
-            out.push('…');
-            break;
-        }
-        if c.is_control() || hexe_core::http::display::is_hidden_char(c) {
+    for c in host.chars() {
+        if hexe_core::http::display::is_hidden_char(c) {
             out.push_str(&format!("\\u{{{:x}}}", u32::from(c)));
         } else {
             out.push(c);
@@ -144,7 +159,7 @@ pub fn scan_scope(scope: &Scope, target: &Target, request: Option<&HttpMessage>)
 pub fn excluded_toast(host: &str) -> String {
     format!(
         "Not scanned · {} is excluded from the scope",
-        shown_host(host)
+        fit_target(&escaped(host), TOAST_HOST_CELLS)
     )
 }
 

@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │                                                                               
-  Held         0 │                                                              │                                                                               
-  Map          0 │                                                              │                                                                               
-  Findings     – │                                                              │                                                                               
-  Signals      0 │                                                              │                                                                               
-  Jobs         0 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Bench          │                                                              │                                                                               
-  Recast       0 │                                                              │                              No request selected                              
-  Ritual       0 │                                                              │                             Select one in Traffic                             
-  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-                 │                                                              │                                                                               
-                 │                              ┏ Note · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                
-                 │                              ┃ Staging copy of prod. Login rate limit is 5/min;             ┃                                                
-                 │                              ┃ ask Sam before running ffuf.                                 ┃                                                
-                 │                              ┃                                                              ┃                                                
-                 │                        No tra┃                                                              ┃                                                
-                 │             Point your browse┃ 77 of 16 384 bytes                      [ Save ]  [ Cancel ] ┃                                                
-                 │     Get the CA certificate at┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                
-                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every next action         │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                             No response selected                              
-                 │                                                              │                             Select one in Traffic                             
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
+ ← Places       Traffic │ / filter…                                                    │                                                                        
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
+                        │                                                              │                                                                        
+ Hosts                  │                                                              │                                                                        
+▸all                    │                                                              │                                                                        
+                        │                                                              │                                                                        
+ Status                 │                                                              │                                                                        
+ [ ] 2xx                │                                                              │                                                                        
+ [ ] 3xx                │                                                              │                                                                        
+ [ ] 4xx                │                                                              │                                                                        
+ [ ] 5xx                │                                                              │                           No request selected                          
+                        │                                                              │                          Select one in Traffic                         
+ Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
+ [ ] ● marked           │                                                              │                                                                        
+ [ ] with a note        │                       ┏ Note · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                
+                        │                       ┃ Staging copy of prod. Login rate limit is 5/min;             ┃                                                
+ Hide                   │                       ┃ ask Sam before running ffuf.                                 ┃                                                
+ [ ] static             │                       ┃                                                              ┃                                                
+ [ ] out of scope       │                       ┃                                                              ┃                                                
+                        │                    [ O┃ 77 of 16 384 bytes                      [ Save ]  [ Cancel ] ┃                                                
+                        │              or point ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                
+                        │            certificate: http://127.0.0.1:8080/cert           │─ Response ─────────────────────────────────────────────────────────────
+                        │                   CA file: not created yet                   │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                          No response selected                          
+                        │                                                              │                          Select one in Traffic                         
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+                        │                                                              │                                                                        
+  Apprentice          0 │                                                              │                                                                        
+  ○ off                 │                                                              │                                                                        
  Traffic › Note │ Intercept off                                                                                                        Tab to Save · Esc cancel

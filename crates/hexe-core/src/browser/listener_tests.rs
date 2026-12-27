@@ -52,6 +52,23 @@ impl Harness {
     }
 
     /// Every exchange received so far.
+    /// The recorded exchanges, once `n` are in: the proxy records one after
+    /// it answered, on its own task. Panics after 60 s.
+    async fn exchanges_once(&mut self, n: usize) -> Vec<ProxyExchange> {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+        let mut out = self.exchanges();
+        while out.len() < n {
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "{} of {n} exchanges recorded: {out:?}",
+                out.len()
+            );
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            out.extend(self.exchanges());
+        }
+        out
+    }
+
     pub(super) fn exchanges(&mut self) -> Vec<ProxyExchange> {
         let mut out = Vec::new();
         while let Ok(ev) = self.events.try_recv() {
@@ -418,8 +435,7 @@ async fn nothing_is_tunnelled_even_with_pass_through_on() {
     let (status, _, body) = tls_get(&mut tls, "127.0.0.1", "").await;
     assert_eq!(status, 200);
     assert!(String::from_utf8_lossy(&body).contains(MARKER));
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let xs = h.exchanges();
+    let xs = h.exchanges_once(1).await;
     assert!(
         xs.iter()
             .any(|x| x.client_tls && x.target.port == hostile.port()),
@@ -527,11 +543,10 @@ async fn self_traffic_is_refused_even_with_an_empty_scope() {
     )
     .await;
     assert_eq!(status, 403);
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    // Every refusal is an exchange (so history records it), answered by HEXE.
+    let xs = h.exchanges_once(2).await;
     let snap = h.listener.stats().snapshot();
     assert_eq!(snap.self_traffic, 2);
-    // Every refusal is an exchange (so history records it), answered by HEXE.
-    let xs = h.exchanges();
     assert_eq!(xs.len(), 2);
     assert!(xs
         .iter()
@@ -582,8 +597,7 @@ async fn browser_services_stay_refused_with_no_scope_or_any_scope() {
         let url = format!("http://127.0.0.1:{}/", origin.port());
         let (status, _, _) = proxy_get(h.addr(), &url, "127.0.0.1", "").await;
         assert_eq!(status, 200, "an arbitrary host passes");
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        let xs = h.exchanges();
+        let xs = h.exchanges_once(services.len() + 1).await;
         let refused: Vec<_> = xs
             .iter()
             .filter(|x| x.outcome == ExchangeOutcome::RespondedByHook)
@@ -642,8 +656,7 @@ async fn an_allowed_in_scope_request_is_recorded_with_the_listener_port() {
     assert_eq!(status, 200);
     assert!(String::from_utf8_lossy(&body).contains(MARKER));
     assert_eq!(hits.load(Ordering::SeqCst), 1);
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let xs = h.exchanges();
+    let xs = h.exchanges_once(1).await;
     assert_eq!(xs.len(), 1);
     let x = xs.into_iter().next().unwrap();
     assert_eq!(x.listener_port, Some(h.addr().port()));
@@ -786,8 +799,7 @@ async fn no_scope_proxies_loopback_but_refuses_own_ports_and_link_local() {
     assert!(String::from_utf8_lossy(&body).contains(MARKER));
     assert_eq!(hits.load(Ordering::SeqCst), 2);
     assert_eq!(tls_hits.load(Ordering::SeqCst), 1);
-    tokio::time::sleep(Duration::from_millis(150)).await;
-    let xs = h.exchanges();
+    let xs = h.exchanges_once(3).await;
     let forwarded: Vec<_> = xs
         .iter()
         .filter(|x| x.outcome != ExchangeOutcome::RespondedByHook)
@@ -1053,14 +1065,18 @@ async fn an_invalid_upstream_certificate_is_surfaced_not_hidden() {
         "no request reached the origin"
     );
     // It is reported, not silently dropped (the engine records the row).
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let mut saw = false;
-    while let Ok(ev) = h.events.try_recv() {
-        if let EngineEvent::ProxyError(e) = ev {
-            saw |= e.kind == crate::proxy::ProxyErrorKind::UpstreamTls;
+    let reported = async {
+        loop {
+            if let EngineEvent::ProxyError(e) = h.events.recv().await.unwrap() {
+                if e.kind == crate::proxy::ProxyErrorKind::UpstreamTls {
+                    break;
+                }
+            }
         }
-    }
-    assert!(saw, "an upstream-tls error event");
+    };
+    tokio::time::timeout(Duration::from_secs(60), reported)
+        .await
+        .expect("an upstream-tls error event");
 }
 
 /// Playtest D1/D2: one shared style colours every page the listener serves
@@ -1070,11 +1086,11 @@ async fn an_invalid_upstream_certificate_is_surfaced_not_hidden() {
 async fn every_page_follows_the_shared_style() {
     use crate::page::{PageStyle, Rgb};
     let h = harness(scope_of(&["127.0.0.1"]), true).await;
-    // An in-scope port nobody listens on: the proxy's own error page.
-    let closed = {
-        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // An in-scope port nobody listens on: the proxy's own error page. Held
+    // for the whole test (bound, not listening), so no other test gets it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let closed = held.local_addr().unwrap().port();
     let nav = "Sec-Fetch-Mode: navigate\r\n";
     let dead = format!("http://127.0.0.1:{closed}/");
     let pages = |h: &Harness| {

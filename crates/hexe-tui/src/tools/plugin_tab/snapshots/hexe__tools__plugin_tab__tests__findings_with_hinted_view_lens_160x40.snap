@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ findings  ◇ Host notes                                                                                                                       
-                 │━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ─────────────────────────────────────────────────────────────
-  Traffic      – │ / filter                                                              │                                                                      
-  Held         0 │                                                                       │                                                                      
-  Map          0 │                                                                       │                                                                      
-▸ Findings     – │                                                                       │                                                                      
-  Signals      0 │                                                                       │                                                                      
-  Jobs         0 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Bench          │                                                                       │                                                                      
-  Recast       0 │                                                                       │                          No finding selected                         
-  Ritual       0 │                                                                       │                        Select one in Findings                        
-  Scanner      0 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                             No findings yet                           │                                                                      
-                 │                    Right-click a request in any tool                  │                                                                      
-                 │                        › Create finding (Alt+F)                       │                                                                      
-                 │                          n starts a blank one                         │─ Viewer ─────────────────────────────────────────────────────────────
-                 │                          Select one · . pivots                        │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                             Nothing open                             
-                 │                                                                       │                   Select text or evidence in Detail                  
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Apprentice   0 │                                                                       │                                                                      
-  ○ off          │                                                                       │                                                                      
+ ← Places                            / filter │ findings  ◇ Host notes                                                                                          
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                 No findings yet                                                 
+                                              │                                     Right-click a request › Create finding                                      
+                                              │                                           or press n for a blank one                                            
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+                                              │                                                                                                                 
+  Apprentice                                0 │                                                                                                                 
+  ○ off                                       │                                                                                                                 
  Findings │ Intercept off                                        / filter · . pivot · n new · s status · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -94,6 +94,76 @@ pub fn escaped(text: &str, base: Style, theme: &Theme, max: u16) -> Vec<Span<'st
     spans
 }
 
+/// The start of a value on one line in `max` cells: `head` through the
+/// escape model with line breaks and tabs as `\n`, `\r` and `\t`, ending in
+/// `…` when it does not fit or when the value (`len` bytes) is longer than
+/// `head`.
+pub fn value_line(
+    head: &[u8],
+    len: usize,
+    base: Style,
+    theme: &Theme,
+    max: u16,
+) -> Vec<Span<'static>> {
+    use hexe_core::http::display::GlyphKind;
+    let esc = base.fg(theme.escape);
+    let max = usize::from(max);
+    // A character cut by the end of `head` is the value's, not a stray
+    // byte in it.
+    let head = match std::str::from_utf8(head) {
+        Err(e) if len > head.len() && e.error_len().is_none() => {
+            head.get(..e.valid_up_to()).unwrap_or(head)
+        }
+        _ => head,
+    };
+    let mut spans = Vec::new();
+    let mut run = (String::new(), false);
+    let mut used = 0usize;
+    let mut cut = len > head.len();
+    // Every glyph takes a cell at least, so `max` of them are enough.
+    let all = Glyphs::new(
+        head,
+        ByteSpan::new(0, head.len()),
+        0,
+        DisplayOptions::default(),
+    );
+    // Where the text ends when `…` has to fit behind it.
+    let mut parts: Vec<(String, bool, usize)> = Vec::new();
+    for g in all {
+        let (text, is_esc) = match g.kind {
+            GlyphKind::Byte(b'\n') => ("\\n".to_owned(), true),
+            GlyphKind::Byte(b'\r') => ("\\r".to_owned(), true),
+            GlyphKind::Tab => ("\\t".to_owned(), true),
+            k => (g.text().to_string(), k.is_escape()),
+        };
+        let w = usize::from(crate::ui::width(&text));
+        if used + w > max {
+            cut = true;
+            break;
+        }
+        used += w;
+        parts.push((text, is_esc, w));
+    }
+    if cut {
+        while used + 1 > max {
+            let Some((_, _, w)) = parts.pop() else { break };
+            used -= w;
+        }
+    }
+    for (text, is_esc, _) in parts {
+        if is_esc != run.1 {
+            flush(&mut spans, &mut run, base, esc);
+        }
+        run.1 = is_esc;
+        run.0.push_str(&text);
+    }
+    flush(&mut spans, &mut run, base, esc);
+    if cut && max > 0 {
+        spans.push(Span::styled("…", base));
+    }
+    spans
+}
+
 /// `text` escaped and wrapped to rows of at most `cols` cells (a glyph is
 /// never split; one wider than `cols` gets a row of its own). At least one
 /// row, even for empty text.
@@ -203,6 +273,32 @@ mod tests {
                 assert_eq!(&got, row, "{t:?} row {k}");
             }
         }
+    }
+
+    #[test]
+    fn a_value_line_shows_every_byte_and_says_when_it_is_cut() {
+        let theme = Theme::default();
+        let line = |head: &[u8], len: usize, max: u16| -> String {
+            super::value_line(head, len, Style::default(), &theme, max)
+                .iter()
+                .map(|s| s.content.as_ref())
+                .collect()
+        };
+        assert_eq!(
+            line(b"{\n\t\"a\": 1\r\n}", 12, 40),
+            "{\\n\\t\"a\": 1\\r\\n}"
+        );
+        assert_eq!(line(b"\x1b[31m\xff", 6, 40), "\\x1b[31m\\xff");
+        assert_eq!(line("a\u{202e}b".as_bytes(), 5, 40), "a\\u{202e}b");
+        assert_eq!(line(b"abcdef", 6, 6), "abcdef");
+        assert_eq!(line(b"abcdef", 6, 5), "abcd…");
+        assert_eq!(line(b"abc", 900, 40), "abc…");
+        // The é that `head` cuts in half is not shown as a stray byte.
+        assert_eq!(line(b"caf\xc3", 900, 40), "caf…");
+        assert_eq!(line(b"caf\xc3", 4, 40), "caf\\xc3");
+        // An escape is shown whole or not at all.
+        assert_eq!(line(b"ab\x00cd", 5, 4), "ab…");
+        assert_eq!(line(b"abc", 3, 0), "");
     }
 
     #[test]

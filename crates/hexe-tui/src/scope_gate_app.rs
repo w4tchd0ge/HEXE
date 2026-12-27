@@ -104,7 +104,10 @@ impl AppState {
         match scope_gate::scan_scope(&scope, &target, request.spec.base.as_ref()) {
             ScanScope::In => self.launch_scan(engine, request),
             ScanScope::Excluded => {
-                self.toast(scope_gate::excluded_toast(&target.host), ToastLevel::Warn);
+                self.toast(
+                    scope_gate::excluded_toast(&target.authority()),
+                    ToastLevel::Warn,
+                );
             }
             ScanScope::Out if !self.manual_enforcement => {
                 self.launch_scan(engine, request.accepting(Some(target)));
@@ -135,7 +138,7 @@ impl AppState {
                 }
                 let mut d = scope_gate::ask(
                     crate::dialog::Purpose::ScopeScan,
-                    &target.host,
+                    &target.authority(),
                     scope_gate::Send::Scan,
                 );
                 self.arm_dialog(&mut d);

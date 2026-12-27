@@ -4,14 +4,6 @@ expression: checked(app)
 ---
 Window "HEXE" #root
   Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
-    Region "Operations" = "147 of 147" ctx=transmuter_catalog #catalog
-      TextInput "Search" #search
-      ListBox "Operations" [focusable] count=147@0 #operations
-        ListBoxOption "Operation" = "Find & replace" [selected] #find-replace
-        ListBoxOption "Operation" = "Upper case" #upper-case
-        ListBoxOption "Operation" = "Lower case" #lower-case
-        ListBoxOption "Operation" = "Filter" #filter
-        ListBoxOption "Operation" = "Sort" #sort
     Region "Recipe" = "1 step" #recipe
       Group "Steps" ctx=transmuter_steps #steps
         List "Steps" [focusable] ctx=list count=1@0 #list
@@ -20,7 +12,7 @@ Window "HEXE" #root
             CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
             Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
             Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
-            Button "Delete" {mouse.transmuter_recipe "Delete" primary} #delete
+            Button "Take out" {mouse.transmuter_recipe "Take out" primary} #delete
       Group "Arguments" = "step 1" [focusable, focused] ctx=transmuter_args #args
         Field(path) "Output dir" = «» [focusable] {mouse.transmuter_recipe "Edit argument" primary, field.complete "Complete path" secondary} #field-0
         Field(text) "Name" = «» [focusable, focused] {mouse.transmuter_recipe "Edit argument" primary} #field-1

@@ -329,6 +329,11 @@ pub enum Row {
     /// Apprentice › `API key` (AP6): not a `config.toml` key; its editor
     /// hands a masked value to the keychain.
     ApiKey,
+    /// Upstream proxy › rule `n`: one item of `[upstream_proxy] rules`.
+    UpstreamRule(usize),
+    /// Upstream proxy › the password of the `n`-th proxy with a user name:
+    /// kept in the keychain, not in `config.toml`.
+    UpstreamPassword(usize),
     /// A line of text (`warn` when `warn`), not selectable.
     Note {
         /// The text.
@@ -375,6 +380,8 @@ impl Row {
                 | Row::Unknown(_)
                 | Row::Wordlist(_)
                 | Row::ApiKey
+                | Row::UpstreamRule(_)
+                | Row::UpstreamPassword(_)
                 | Row::Button(..)
                 | Row::Problem(_)
                 | Row::KeyContext

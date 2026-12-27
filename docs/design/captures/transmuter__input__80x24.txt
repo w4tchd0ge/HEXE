@@ -20,5 +20,5 @@
 
 
 
-
+  36 B │ / find
  Transmuter │ Intercept off      M-S smart · ^G go to · ^P palette · M-; menu

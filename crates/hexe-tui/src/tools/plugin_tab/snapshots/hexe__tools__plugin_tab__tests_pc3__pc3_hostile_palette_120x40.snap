@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
-                                                         │─ Request ────────────────────────────────────────────────────
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
                 ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
-                ┃› Extensions: ◇                                                                       ┃                
-                ┃▸ Extensions: ◇ evil.plugin.wit…: Quit ···x·yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…  ┃                
+ Hosts          ┃› Extensions: ◇                                                                       ┃                
+▸all            ┃▸ Extensions: ◇ evil.plugin.wit…: Quit ···x·yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…  ┃                
                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                      No request selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                     No traffic yet                      │                                                              
-          Point your browser at 127.0.0.1:8080           │                                                              
-  Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
-                Ctrl+T toggles intercept                 │                                                              
-      Select a row · . pivots to every next action       │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                     No response selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
+ Status               │                                                                                                 
+ [ ] 2xx              │                                         No traffic yet                                          
+ [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
+                      │                                    CA file: not created yet                                     
+ Marks                │                                                                                                 
+ [ ] ● marked         │                                                                                                 
+ [ ] with a note      │                                                                                                 
+                      │                                                                                                 
+ Hide                 │                                                                                                 
+ [ ] static           │                                                                                                 
+ [ ] out of scope     │                                                                                                 
+                      │─ Request ──────────────────────────────────────│─ Response ─────────────────────────────────────
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │               No request selected              │                                                
+                      │              Select one in Traffic             │              No response selected              
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic             
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+  Apprentice        0 │                                                │                                                
+  ○ off               │                                                │                                                
  Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

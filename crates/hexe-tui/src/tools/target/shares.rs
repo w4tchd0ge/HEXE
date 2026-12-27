@@ -66,6 +66,8 @@ pub enum Call {
 pub enum Intent {
     /// List the folder at `path`; `enter`: go into it when it arrives.
     List {
+        /// The share it is on.
+        root: RootId,
         /// The folder, from the share's top.
         path: Vec<String>,
         /// Go into it when the listing lands (the user pressed "open").
@@ -73,15 +75,25 @@ pub enum Intent {
     },
     /// Download the file at `path`.
     Get {
+        /// The share it is on.
+        root: RootId,
         /// The file, from the share's top.
         path: Vec<String>,
+        /// Its size as the listing said.
+        size: Option<u64>,
     },
 }
 
 impl Intent {
     fn path(&self) -> &[String] {
         match self {
-            Self::List { path, .. } | Self::Get { path } => path,
+            Self::List { path, .. } | Self::Get { path, .. } => path,
+        }
+    }
+
+    fn root(&self) -> RootId {
+        match self {
+            Self::List { root, .. } | Self::Get { root, .. } => *root,
         }
     }
 }
@@ -100,6 +112,9 @@ pub struct Asking {
     /// the tree can say it too (MAP-SRC2).
     pub question: Vec<String>,
 }
+
+/// A folder as the store has it: its share, its path, itself, its children.
+pub type Peek = (RootId, Vec<String>, Option<Node>, Vec<Node>);
 
 /// The file browser of one share.
 #[derive(Debug, Clone)]
@@ -133,8 +148,8 @@ pub struct Browser {
     /// The folders beside the shown one (its parent's children).
     pub beside: Vec<Node>,
     /// The selected folder's own entries, from the store: what opening it
-    /// will show (its path, itself, its children).
-    pub peek: Option<(Vec<String>, Option<Node>, Vec<Node>)>,
+    /// will show (its share, its path, itself, its children).
+    pub peek: Option<Peek>,
     /// What the listing shows.
     pub chip: ShareChip,
     /// A chip's or the find's hits.
@@ -216,17 +231,38 @@ impl Browser {
         Some(path)
     }
 
-    /// True while a listing of the folder at `path` is under way.
-    pub fn listing(&self, path: &[String]) -> bool {
-        let is = |i: &Intent| matches!(i, Intent::List { path: p, .. } if p == path);
+    /// The share row `i` of the listing is on. A find runs over every
+    /// share of the project, so a hit names its own.
+    fn row_root(&self, i: usize) -> RootId {
+        if self.flat() {
+            self.hits.get(i).map_or(self.root, |h| h.node.root)
+        } else {
+            self.root
+        }
+    }
+
+    /// Where the selected entry is: its share, if that is one of this
+    /// service's, and its path. What an action on the entry works on
+    /// (RT2): never the open share with a hit's path.
+    pub fn aim(&self) -> Option<(Option<&Root>, Vec<String>)> {
+        let id = self.row_root(self.sel);
+        Some((
+            self.roots.iter().find(|r| r.id == id),
+            self.selected_path()?,
+        ))
+    }
+
+    /// True while a listing of the folder at `path` of `root` is under way.
+    pub fn listing(&self, root: RootId, path: &[String]) -> bool {
+        let is = |i: &Intent| matches!(i, Intent::List { root: r, path: p, .. } if *r == root && p == path);
         self.jobs.values().any(is)
             || self.queued.iter().any(|(_, i)| is(i))
             || self.checking.iter().any(|(_, i, _)| is(i))
     }
 
-    /// True while the file at `path` is being downloaded.
-    pub fn fetching(&self, path: &[String]) -> bool {
-        let is = |i: &Intent| matches!(i, Intent::Get { path: p } if p == path);
+    /// True while the file at `path` of `root` is being downloaded.
+    pub fn fetching(&self, root: RootId, path: &[String]) -> bool {
+        let is = |i: &Intent| matches!(i, Intent::Get { root: r, path: p, .. } if *r == root && p == path);
         self.jobs.values().any(is) || self.queued.iter().any(|(_, i)| is(i))
     }
 
@@ -354,8 +390,10 @@ pub fn year_of(secs: i64) -> i64 {
     yoe + era * 400 + i64::from(mp >= 10)
 }
 
+/// Now, by the clock tests hold still: the browser leaves the year out of this
+/// year's dates, so a snapshot must not change on 1 January.
 fn now_secs() -> i64 {
-    std::time::SystemTime::now()
+    crate::tools::wall_now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0))
 }
@@ -372,6 +410,16 @@ impl Target {
     /// True while the file browser shows.
     pub(super) fn browsing(&self) -> bool {
         self.browser.is_some() && self.surface_on()
+    }
+
+    /// The find field of the open folder while it has the keys.
+    pub(super) fn share_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if !self.share_typing() {
+            return None;
+        }
+        let f = self.browser.as_mut()?.find.as_mut()?;
+        Some(TextField::new(f, help::SEARCH))
     }
 
     /// True while the browser's find field has the keys.
@@ -402,20 +450,42 @@ impl Target {
             ShareCmd::Close => self.share_close(api),
             ShareCmd::Up => self.share_up(api),
             ShareCmd::Relist => {
-                let path = self.browser.as_ref().map(|b| b.path.clone());
-                if let Some(path) = path {
-                    self.share_ask(Intent::List { path, enter: false }, api, cx);
+                let Some(b) = self.browser.as_ref() else {
+                    return;
+                };
+                if b.flat() {
+                    // As its button: the rows are no folder.
+                    cx.toast(
+                        "These rows are from several folders · open one first",
+                        ToastLevel::Info,
+                    );
+                    return;
                 }
+                let (root, path) = (b.root, b.path.clone());
+                self.share_ask(
+                    Intent::List {
+                        root,
+                        path,
+                        enter: false,
+                    },
+                    api,
+                    cx,
+                );
             }
             ShareCmd::Download => self.share_download(api, cx),
             ShareCmd::CopyPath => {
-                let text = self.browser.as_ref().map(|b| {
-                    let path = b.selected_path().unwrap_or_else(|| b.path.clone());
-                    location(b.kind(), &b.address, b.share_name(), &path)
-                });
-                if let Some(text) = text {
-                    cx.request(AppRequest::Copy { text, what: "path" });
-                }
+                let Some(b) = self.browser.as_ref() else {
+                    return;
+                };
+                let text = match b.aim() {
+                    Some((Some(r), path)) => location(r.kind, &b.address, &r.name, &path),
+                    Some((None, _)) => {
+                        elsewhere(b, cx);
+                        return;
+                    }
+                    None => location(b.kind(), &b.address, b.share_name(), &b.path),
+                };
+                cx.request(AppRequest::Copy { text, what: "path" });
             }
             ShareCmd::Show(chip) => self.share_show(chip, api),
             ShareCmd::Crumb(n) => {
@@ -598,6 +668,7 @@ impl Target {
         if !root.listed && root.access.iter().any(|a| a.read) {
             self.share_ask(
                 Intent::List {
+                    root: root.id,
                     path: Vec::new(),
                     enter: false,
                 },
@@ -673,15 +744,18 @@ impl Target {
         let want = b
             .selected()
             .filter(|n| n.kind == EntryKind::Dir && n.listed.is_some())
-            .and_then(|_| b.selected_path());
+            .and_then(|_| Some((b.row_root(b.sel), b.selected_path()?)));
         match want {
-            Some(path) => {
-                if b.peek.as_ref().is_some_and(|(p, ..)| *p == path) {
+            Some((root, path)) => {
+                if b.peek
+                    .as_ref()
+                    .is_some_and(|(r, p, ..)| *r == root && *p == path)
+                {
                     return;
                 }
                 b.peek = None;
                 if let Some(a) = api {
-                    a.rtree(Call::Open(b.root, path));
+                    a.rtree(Call::Open(root, path));
                 }
             }
             None => b.peek = None,
@@ -749,13 +823,10 @@ impl Target {
             if let Some(r) = b.roots.iter().find(|r| r.id == hit.node.root) {
                 b.root = r.id;
             } else {
-                // A find's hit on another service's share.
-                cx.toast(
-                    format!("On {} · open it on the Map", hit.root_name),
-                    ToastLevel::Info,
-                );
+                elsewhere(b, cx);
                 return;
             }
+            b.peek = None;
             b.path = hit.dir;
             b.chip = ShareChip::All;
             b.find = None;
@@ -779,10 +850,19 @@ impl Target {
         path.push(node.name.clone());
         if node.listed.is_none() {
             // Not in the store: one request, after the gate.
-            if b.listing(&path) {
+            let root = b.root;
+            if b.listing(root, &path) {
                 return;
             }
-            self.share_ask(Intent::List { path, enter: true }, api, cx);
+            self.share_ask(
+                Intent::List {
+                    root,
+                    path,
+                    enter: true,
+                },
+                api,
+                cx,
+            );
             return;
         }
         // From the store: the rows the peek already holds show at once.
@@ -791,7 +871,7 @@ impl Target {
         b.sel = 0;
         b.offset = 0;
         match b.peek.take() {
-            Some((p, dir, rows)) if p == path => {
+            Some((r, p, dir, rows)) if r == b.root && p == path => {
                 b.dir = dir;
                 b.rows = rows;
             }
@@ -822,13 +902,18 @@ impl Target {
             );
             return;
         }
-        let Some(path) = b.selected_path() else {
+        let Some((root, path)) = b.aim() else {
             return;
         };
-        if b.fetching(&path) {
+        let Some(root) = root.map(|r| r.id) else {
+            elsewhere(b, cx);
+            return;
+        };
+        if b.fetching(root, &path) {
             return;
         }
-        self.share_ask(Intent::Get { path }, api, cx);
+        let size = node.size;
+        self.share_ask(Intent::Get { root, path, size }, api, cx);
     }
 
     /// Hands `intent` to the engine's gate. Nothing is sent here: the
@@ -846,13 +931,28 @@ impl Target {
         };
         let want = match &intent {
             Intent::List { path, .. } => Want::List(path.clone()),
-            Intent::Get { path } => Want::Get(path.clone()),
+            Intent::Get { path, size, .. } => Want::Get {
+                path: path.clone(),
+                size: *size,
+            },
+        };
+        let Some((kind, share)) = b
+            .roots
+            .iter()
+            .find(|r| r.id == intent.root())
+            .map(|r| (r.kind, r.name.clone()))
+        else {
+            cx.toast(
+                "The share is not in the project any more · nothing was sent",
+                ToastLevel::Warn,
+            );
+            return;
         };
         let ask = Ask {
             host: b.host.clone(),
             service: b.service.clone(),
-            kind: b.kind(),
-            share: b.share_name().to_owned(),
+            kind,
+            share,
             account: b.account,
             want,
         };
@@ -876,10 +976,15 @@ impl Target {
         if prepared.needs() == Needs::Nothing {
             if let Some(id) = api.and_then(|a| a.rtree(Call::Submit(prepared, false))) {
                 b.queued.push((id, intent));
+                // No dialog says it this time.
+                if crate::tools::jobs::goes_direct(cx) {
+                    cx.toast("Connects directly · not proxied", ToastLevel::Info);
+                }
             }
             return;
         }
-        let d = confirm(b, &intent, &prepared);
+        let mut d = confirm(b, &intent, &prepared);
+        crate::tools::jobs::note_direct(&mut d, cx);
         let mut question = vec![d.title.clone()];
         question.extend(d.message.iter().cloned());
         b.asking = Some(Asking {
@@ -1170,7 +1275,11 @@ impl Target {
                     .path()
                     .last()
                     .map(|n| crate::tools::proxy::columns::clean(n))
-                    .unwrap_or_else(|| b.share_name().to_owned());
+                    .or_else(|| {
+                        let r = b.roots.iter().find(|r| r.id == intent.root())?;
+                        Some(crate::tools::proxy::columns::clean(&r.name))
+                    })
+                    .unwrap_or_default();
                 let failed = job
                     .error
                     .as_deref()
@@ -1184,9 +1293,17 @@ impl Target {
                     (Intent::Get { .. }, None) => {
                         cx.toast(format!("{name} · stored as evidence"), ToastLevel::Success);
                     }
-                    (Intent::List { path, enter: true }, None) => {
+                    (
+                        Intent::List {
+                            root,
+                            path,
+                            enter: true,
+                        },
+                        None,
+                    ) => {
                         // Still on it: go in, as the press asked.
                         let on_it = !b.flat()
+                            && b.root == *root
                             && b.selected_path().as_deref() == Some(path.as_slice())
                             && self.page_keys_off();
                         if on_it {
@@ -1236,10 +1353,9 @@ impl Target {
                 node,
                 rows,
             } => {
-                if root != b.root {
-                    return;
-                }
-                if path == b.path {
+                let aimed = b.selected_path().as_deref() == Some(path.as_slice())
+                    && b.row_root(b.sel) == root;
+                if root == b.root && path == b.path {
                     b.dir = node.map(|n| *n);
                     b.rows = rows;
                     if let Some(name) = b.select_name.take() {
@@ -1249,14 +1365,14 @@ impl Target {
                     }
                     b.clamp();
                     self.share_peek(api);
-                } else if b
-                    .path
-                    .split_last()
-                    .is_some_and(|(_, up)| up == path.as_slice())
+                } else if root == b.root
+                    && b.path
+                        .split_last()
+                        .is_some_and(|(_, up)| up == path.as_slice())
                 {
                     b.beside = rows;
-                } else if b.selected_path().as_deref() == Some(path.as_slice()) {
-                    b.peek = Some((path, node.map(|n| *n), rows));
+                } else if aimed {
+                    b.peek = Some((root, path, node.map(|n| *n), rows));
                 }
             }
             RtreeReply::Flat { filter, hits } => {
@@ -1296,11 +1412,25 @@ impl Target {
     }
 }
 
+/// The selected hit is on another service's share: where to go for it.
+fn elsewhere(b: &Browser, cx: &mut ToolCx) {
+    let name = b.hits.get(b.sel).map_or("", |h| h.root_name.as_str());
+    cx.toast(
+        format!(
+            "On {} · open it on the Map",
+            crate::tools::proxy::columns::clean(name)
+        ),
+        ToastLevel::Info,
+    );
+}
+
 /// The confirmation of a run: what is asked, as whom, the exact command.
+/// The share, the address and the path are the prepared run's, never what
+/// the browser happens to show.
 fn confirm(b: &Browser, intent: &Intent, p: &Prepared) -> Dialog {
     let clean = crate::tools::proxy::columns::clean;
-    let share = clean(b.share_name());
-    let noun = b.kind().noun();
+    let share = clean(p.share());
+    let noun = p.kind().noun();
     let host = &b.host_label;
     let scope = if p.needs() == Needs::ScopeOverride {
         "NOT in scope · this run only"
@@ -1329,13 +1459,9 @@ fn confirm(b: &Browser, intent: &Intent, p: &Prepared) -> Dialog {
             ],
             "Browse",
         ),
-        Intent::Get { path } => {
+        Intent::Get { path, size, .. } => {
             let name = clean(path.last().map_or("", String::as_str));
-            let size = b
-                .selected()
-                .and_then(|n| n.size)
-                .map(fsize)
-                .unwrap_or_else(|| "size unknown".to_owned());
+            let size = size.map(fsize).unwrap_or_else(|| "size unknown".to_owned());
             (
                 format!("Download {name}?"),
                 vec![
@@ -1343,7 +1469,7 @@ fn confirm(b: &Browser, intent: &Intent, p: &Prepared) -> Dialog {
                     format!("Reads the file ({size}) from the {noun}."),
                     match hexe_core::rtree::evidence::evidence_rel(
                         &p.address().to_string(),
-                        b.share_name(),
+                        p.share(),
                         path,
                     ) {
                         Some(rel) => format!(
@@ -1533,7 +1659,7 @@ impl Browser {
             name.push(sep);
         }
         let (size, size_cue) = if dir {
-            if self.listing(&path) {
+            if self.listing(self.row_root(i), &path) {
                 (format!("{} listing", self.spinner()), Cue::Busy)
             } else if n.denied.is_some() {
                 ("denied".to_owned(), Cue::Warn)
@@ -1548,7 +1674,7 @@ impl Browser {
             } else {
                 ("—".to_owned(), Cue::Quiet)
             }
-        } else if self.fetching(&path) {
+        } else if self.fetching(self.row_root(i), &path) {
             (format!("{} fetching", self.spinner()), Cue::Busy)
         } else {
             (n.size.map(fsize).unwrap_or_default(), Cue::Plain)
@@ -1583,7 +1709,7 @@ impl Browser {
         if !self.rows.is_empty() {
             return Body::Rows;
         }
-        if self.listing(&self.path) {
+        if self.listing(self.root, &self.path) {
             return Body::Listing;
         }
         match &self.dir {
@@ -1603,7 +1729,7 @@ impl Browser {
             0 => String::new(),
             n => format!("{} of {n}", self.sel + 1),
         };
-        if self.listing(&self.path) {
+        if self.listing(self.root, &self.path) {
             return (
                 left,
                 format!(
@@ -1744,7 +1870,7 @@ impl Browser {
             out.push(d("Kind", format!("◆ {} · {why}", i.word()), Cue::Warn));
         }
         if dir {
-            if self.listing(&path) {
+            if self.listing(self.row_root(self.sel), &path) {
                 out.push(d(
                     "Listing",
                     format!("{} on its way", self.spinner()),
@@ -1783,18 +1909,35 @@ impl Browser {
                     Cue::Quiet,
                 ));
             }
-        } else if self.fetching(&path) {
+        } else if self.fetching(self.row_root(self.sel), &path) {
             out.push(d(
                 "Contents",
                 format!("{} downloading…", self.spinner()),
                 Cue::Busy,
             ));
         } else if let Some(dl) = &n.download {
-            out.push(d(
-                "Contents",
-                format!("↓ downloaded {} UTC", stamp(dl.at_us, self.year)),
-                Cue::Good,
-            ));
+            // A file longer than its listed size is kept as it came, so
+            // say both sizes. An export's listed size is rounded.
+            let when = stamp(dl.at_us, self.year);
+            let exact = self
+                .roots
+                .iter()
+                .find(|r| r.id == n.root)
+                .is_some_and(|r| r.kind.exact_sizes());
+            let (line, cue) = match n.size {
+                Some(s) if exact && s != dl.len => {
+                    let (mut listed, mut got) = (fsize(s), fsize(dl.len));
+                    if listed == got {
+                        (listed, got) = (format!("{s} bytes"), format!("{} bytes", dl.len));
+                    }
+                    (
+                        format!("↓ downloaded {when} UTC · listed {listed}, received {got}"),
+                        Cue::Warn,
+                    )
+                }
+                _ => (format!("↓ downloaded {when} UTC"), Cue::Good),
+            };
+            out.push(d("Contents", line, cue));
             out.push(Detail {
                 label: "SHA-256",
                 value: clean(&dl.sha256),
@@ -1814,12 +1957,22 @@ impl Browser {
                 Cue::Quiet,
             ));
         }
-        out.push(Detail {
-            label: location_label(self.kind()),
-            value: clean(&location(self.kind(), &host, self.share_name(), &path)),
-            cue: Cue::Quiet,
-            path: true,
-        });
+        let id = self.row_root(self.sel);
+        match self.roots.iter().find(|r| r.id == id) {
+            Some(r) => out.push(Detail {
+                label: location_label(r.kind),
+                value: clean(&location(r.kind, &host, &r.name, &path)),
+                cue: Cue::Quiet,
+                path: true,
+            }),
+            // Its address is not known here: no path is better than one
+            // with this host in it.
+            None => out.push(d(
+                "Where",
+                "on another service · open it on the Map".to_owned(),
+                Cue::Quiet,
+            )),
+        }
         let mut title = clean(&n.name);
         if dir {
             title.push(self.kind().separator());

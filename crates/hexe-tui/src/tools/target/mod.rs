@@ -115,6 +115,7 @@ use crate::toast::ToastLevel;
 use crate::tools::recast::input::InputOutcome;
 use crate::tools::tab::TabId;
 use crate::tools::AppRequest;
+use crate::ui::target_text::{fit_target, WRAPPED};
 
 /// The replay confirm's checkbox (L7): carry a same-origin session.
 /// The replay confirm's Logger line (gives way to the session line).
@@ -717,7 +718,7 @@ enum Modal {
     /// Add or edit a rule.
     Rule(Box<RuleForm>),
     /// Import or export path.
-    Path(PathPrompt),
+    Path(Box<PathPrompt>),
     /// Add or edit a credential (S6).
     Cred(Box<creds::CredForm>),
     /// Edit a run's arguments (L5 "Edit command…").
@@ -834,6 +835,10 @@ fn browser_what_fit(host: &str, subdomains: bool, max: usize) -> String {
         host
     }
 }
+
+/// Most cells of the name in `Also put <name> in scope?`: the title is one
+/// row of a 58-cell dialog.
+const PTR_TITLE_CELLS: u16 = 35;
 
 /// What `a` does with a host's PTR or certificate tool name (M1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1772,14 +1777,15 @@ impl Target {
                 ToolId::Target,
                 "Start the target scope?",
                 vec![
-                    format!("Only {} will be in scope", columns::fit(what, 36)),
+                    format!("Only {} will be in scope", fit_target(what, WRAPPED)),
                     "Intercept and the scope filters follow it at once".to_owned(),
                     "Tools may run there without asking".to_owned(),
                 ],
                 ("adds it", "cancels"),
                 "Add to scope",
                 Action::Target(cmd),
-            );
+            )
+            .wrapping();
             self.pending.ask(&dialog, pending);
             cx.request(AppRequest::Confirm(Box::new(dialog)));
             return false;
@@ -2033,19 +2039,24 @@ impl Target {
                             } else {
                                 "From a certificate"
                             };
-                            let shown = columns::fit(&columns::clean(&name), 40);
+                            let shown = fit_target(&name, PTR_TITLE_CELLS);
+                            let mut lines = vec![
+                                format!("{from} · unverified · tools target it"),
+                                "Address only: runs against the name ask first".to_owned(),
+                            ];
+                            if shown.contains('…') {
+                                lines.insert(0, fit_target(&name, WRAPPED));
+                            }
                             let dialog = Dialog::confirm(
                                 ToolId::Target,
                                 format!("Also put {shown} in scope?"),
-                                vec![
-                                    format!("{from} · unverified · tools target it"),
-                                    "Address only: runs against the name ask first".to_owned(),
-                                ],
+                                lines,
                                 "Enter adds both · O address only · Esc cancels".to_owned(),
                                 "Add both",
                                 false,
                             )
-                            .with_extra("Address only", 'o');
+                            .with_extra("Address only", 'o')
+                            .wrapping();
                             self.pending.ask(&dialog, Pending::HostName(h.id));
                             cx.request(AppRequest::Confirm(Box::new(dialog)));
                             return;
@@ -2842,7 +2853,9 @@ impl Target {
             TargetCmd::Import | TargetCmd::Export => {
                 self.view = View::Scope;
                 self.rules.clamp(rule_count(self.scope()));
-                self.modal = Some(Modal::Path(PathPrompt::new(cmd == TargetCmd::Import)));
+                self.modal = Some(Modal::Path(Box::new(PathPrompt::new(
+                    cmd == TargetCmd::Import,
+                ))));
             }
             TargetCmd::Rebuild => {
                 self.tree.request_rebuild(api);
@@ -3065,7 +3078,7 @@ impl Target {
             }
             InfoFollow::ChooseWordlist { name, replace } => {
                 self.wordlist_for = Some((name, replace));
-                self.modal = Some(Modal::Path(PathPrompt::wordlist()));
+                self.modal = Some(Modal::Path(Box::new(PathPrompt::wordlist())));
             }
             InfoFollow::EditCredential { id, field } => {
                 self.creds_command(TargetCmd::ShowCredentials, api, cx);
@@ -3226,7 +3239,7 @@ impl Target {
             }
             TargetCmd::ServicesImport => {
                 s.close_field(true);
-                self.modal = Some(Modal::Path(PathPrompt::scan()));
+                self.modal = Some(Modal::Path(Box::new(PathPrompt::scan())));
             }
             TargetCmd::ServicesScan => {
                 s.close_field(true);
@@ -3637,7 +3650,7 @@ impl Target {
                 1,
                 format!(
                     "Real traffic with your session goes to {}{more}",
-                    columns::fit(&svc_text::esc(&first), 30)
+                    fit_target(&svc_text::esc(&first), WRAPPED)
                 ),
             );
             if message.len() > 4 {
@@ -4605,6 +4618,60 @@ impl ToolView for Target {
             context: crate::config::EditorContext::Other,
             stem: "map-exchange",
         })
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if self.modal.is_some() {
+            return match self.modal.as_mut()? {
+                Modal::Rule(f) => {
+                    let focus = f.focus;
+                    f.input_mut(focus).map(TextField::from)
+                }
+                Modal::Path(p) => Some(TextField::new(&mut p.input, help::PATH)),
+                Modal::Cred(f) => {
+                    let focus = f.focus;
+                    // QA-179: the secret refuses line breaks inline.
+                    let own = focus == creds::CredField::Secret;
+                    f.input_mut(focus)
+                        .map(|i| TextField::from(i).own_paste(own))
+                }
+                Modal::Args(e) => match e.focus {
+                    args::ArgsFocus::Field(i) => e.fields.get_mut(i).map(TextField::from),
+                    args::ArgsFocus::Reset => None,
+                },
+                Modal::Edit(e) => e.text_field(),
+                Modal::Scan(f) => (f.focus == scan::ScanFocus::Target)
+                    .then(|| TextField::new(&mut f.target, help::HOSTS)),
+                Modal::Origins(_) => None,
+                Modal::Remove(f) => f.text_field(),
+            };
+        }
+        if self.surface_on() {
+            let pane = self.surface_panes.focus();
+            if self.card.exchange || pane == SURF_PREVIEW {
+                return self.bar_field();
+            }
+            if pane != SURF_TREE {
+                return None;
+            }
+            if self.filter.is_none() {
+                return self.share_field();
+            }
+            let f = self.filter.as_mut()?;
+            return Some(TextField::new(f, help::SEARCH));
+        }
+        if self.urls_focused() {
+            let t = self.services.urls.as_mut()?;
+            return t.field.as_mut().map(|f| TextField::new(f, help::SEARCH));
+        }
+        if matches!(self.view, View::Scope | View::Credentials)
+            || self.services_panes.focus() != SVC_TREE
+        {
+            return None;
+        }
+        let f = self.services.field.as_mut()?;
+        Some(TextField::new(f, help::SEARCH))
     }
 
     fn focused_title(&self) -> &'static str {

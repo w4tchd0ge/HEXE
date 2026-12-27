@@ -5,26 +5,26 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
-                                                         │─ Request ────────────────────────────────────────────────────
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
       ┏ Scry · A: big  ↔  B: small ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
-      ┃ Request  Response    Words  Bytes    Side by side  Unified    → Scry tab                                 ┃      
-      ┃ too large to compare  ·  A 9.0 MiB · B 78 B                                                              ┃      
+ Hosts┃ Request  Response    Words  Bytes    Side by side  Unified    → Scry tab                                 ┃      
+▸all  ┃ too large to compare  ·  A 9.0 MiB · B 78 B                                                              ┃      
       ┃                                                                                                          ┃      
+ Statu┃                                                                                                          ┃      
+ [ ] 2┃                                                                                                          ┃      
+ [ ] 3┃                                                                                                          ┃      
+ [ ] 4┃                                                                                                          ┃      
+ [ ] 5┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
+ Marks┃                                                                                                          ┃      
+ [ ] ●┃                                                                                                          ┃      
+ [ ] w┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                                                                                          ┃      
-      ┃                                      Too large to compare (9.0 MiB)                                      ┃      
-  Get ┃                                     Item A is over the 8.0 MiB limit                                     ┃──────
-      ┃                                                                                                          ┃      
+ Hide ┃                                                                                                          ┃      
+ [ ] s┃                                      Too large to compare (9.0 MiB)                                      ┃      
+ [ ] o┃                                     Item A is over the 8.0 MiB limit                                     ┃      
+      ┃                                                                                                          ┃──────
       ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
@@ -39,6 +39,6 @@ expression: app.screen()
       ┃                                                                                                          ┃      
       ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · c to Scry tab                 ┃      
       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
-                                                         │                                                              
-                                                         │                                                              
+  Apprentice        0 │                                                │                                                
+  ○ off               │                                                │                                                
  HTTP history │ Intercept off           ^T intercept · ^G go to · M-V views · F8 mode · ^Q quit · ^P palette · M-; menu

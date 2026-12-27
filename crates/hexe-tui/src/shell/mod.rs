@@ -37,6 +37,7 @@ pub mod rail;
 pub mod stats_bar;
 pub mod top_panel;
 pub mod tree;
+pub mod waiting;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
@@ -195,7 +196,7 @@ mod context_ui_tests;
 #[cfg(test)]
 mod default_tests;
 #[cfg(test)]
-mod goto_tests;
+pub(crate) mod goto_tests;
 #[cfg(test)]
 mod quick_tests;
 #[cfg(test)]
@@ -204,6 +205,8 @@ mod space_tests;
 mod stats_bar_tests;
 #[cfg(test)]
 mod ui_tests;
+#[cfg(test)]
+mod view_keys_tests;
 
 #[cfg(test)]
 mod tests {

@@ -166,6 +166,9 @@ pub enum Overlay {
     /// "Your colours": the first start's card after "Your terminal", or
     /// `theme.choose` (`onboarding.md` §7).
     Colours(crate::onboarding::colours::ColoursChoice),
+    /// "Your setup" (FIRSTRUN): the first start's card, or `setup.open`
+    /// (`docs/ux/first-run.md`).
+    Setup(Box<crate::setup::SetupCard>),
     /// The Apprentice window (AP2): a framed overlay in the bottom-right
     /// corner (a sheet above the status line under 100 cells) holding focus
     /// while shown; the panes underneath stay readable (not dimmed).
@@ -191,13 +194,31 @@ pub enum Overlay {
     /// The findings menu under the stats bar (lens shell): the scanner's
     /// active and passive issues, a filter and a detail view.
     Findings(Box<crate::shell::findings_menu::FindingsMenu>),
+    /// The Messages panel (`crate::messages`): this session's errors and
+    /// warnings, a sheet above the status line. Chain: `list > global`.
+    Messages(crate::messages::MessagesPanel),
     /// The plugin consent dialog (PC6, `plugin-views.md` §13.4): opened
     /// only by a user's enable or review of a plugin that asks
     /// (`consent_app`).
     Consent(Box<crate::consent::ConsentDialog>),
+    /// The enlarged text field (PT042-A): a one-line field's text in a box
+    /// over the view or over the prompt it is in.
+    Field(Box<crate::field_editor::FieldEditor>),
 }
 
 impl Overlay {
+    /// One of the first start's cards: nothing else asks for attention
+    /// while it is open (the waiting line stays away).
+    pub fn is_start_card(&self) -> bool {
+        match self {
+            Overlay::Walkthrough(_) | Overlay::Tutorial(_) => true,
+            Overlay::Terminal(t) => t.first_start,
+            Overlay::Colours(c) => c.first_start,
+            Overlay::Setup(c) => c.first_start,
+            _ => false,
+        }
+    }
+
     /// QA-195: not drawn over the "terminal too small" notice — it is
     /// anchored to a layout that is not there; its state is kept for when
     /// the terminal grows. A Dialog still shows: it may need an answer (a
@@ -216,7 +237,10 @@ impl Overlay {
                 // screen (its words are never cut below 60×16).
                 | Overlay::Terminal(_)
                 | Overlay::Colours(_)
+                | Overlay::Setup(_)
                 | Overlay::Findings(_)
+                | Overlay::Messages(_)
+                | Overlay::Field(_)
         )
     }
 }
@@ -864,6 +888,10 @@ pub struct AppState {
     pub eyecandy: crate::eyecandy::EyeCandy,
     /// The lens shell's stats bar: its samples and its timer.
     pub stats: crate::shell::stats_bar::StatsBar,
+    /// This session's errors and warnings (the Messages panel).
+    pub messages: crate::messages::Messages,
+    /// The waiting line and where the project was left.
+    pub waiting: crate::shell::waiting::WaitingState,
     /// Where the bars' entries sit (`[ui.bars]`, F13).
     pub bars: crate::shell::bars::BarLayout,
     /// Where the last frame drew the stats bar's `findings N` (the
@@ -932,6 +960,8 @@ pub struct AppState {
     pub(crate) intercept_length_write: Option<crate::engine::RequestId>,
     /// Playtest E3: the `[ui] recast_layout` write in flight.
     pub(crate) recast_layout_write: Option<crate::engine::RequestId>,
+    /// The `[transmutations] favourites` write in flight.
+    pub(crate) favourites_write: Option<crate::engine::RequestId>,
     /// The config in effect (J5: a reload with the same texts is a no-op,
     /// so Settings' explicit reload and the watcher's never apply twice).
     pub config: Option<Arc<Config>>,
@@ -966,6 +996,33 @@ pub struct AppState {
     /// The colours `[ Use this ]` chose, kept over config reloads until
     /// their write is saved (so an older reload does not flash them back).
     colours_hold: Option<(ThemeChoice, crate::theme::accent::AccentChoice)>,
+    /// `[startup] setup_seen` (FIRSTRUN): "Your setup" was answered or
+    /// closed (in the config, or this session).
+    pub setup_seen: bool,
+    /// Tests of the first-start forms of "Your terminal" and "Your
+    /// colours": the chain as it was before "Your setup" stood in for
+    /// them (statement, terminal, colours, question).
+    #[cfg(test)]
+    pub chain_before_setup: bool,
+    /// "Your setup"'s write waiting for the engine or in flight.
+    setup_write: Option<setup_app::SetupWrite>,
+    /// "Your setup", parked under "Your terminal" or "Your colours" it
+    /// opened; it comes back when they close.
+    setup_parked: Option<Box<crate::setup::SetupCard>>,
+    /// What the user chose for the scanner on the card this session: it
+    /// holds over reloads until `config.toml` says something new about
+    /// those keys (a failed save must not turn active checks back on).
+    setup_choice: Option<setup_app::SetupChoice>,
+    /// `config.toml` did not load at some point of this session: active
+    /// checks stay off until the user or the file says otherwise.
+    active_held_off: bool,
+    /// The statement was acknowledged at this first start and
+    /// `walkthrough_seen` is not written yet: it is saved with the setup
+    /// card's answer, so a first start cut short on the card starts over.
+    walkthrough_unsaved: bool,
+    /// The card's closing toast, held while a dialog covers the status
+    /// line (FIRSTRUN).
+    setup_toast_later: Option<(String, ToastLevel)>,
     /// The probe-disagreement note was shown this session (§6.2 rule 3).
     terminal_disagreement_noted: bool,
     /// The unconfirmed-iTerm2-pictures note was shown this session (QA-1702).
@@ -1151,6 +1208,8 @@ pub struct SessionStart {
     pub walkthrough: bool,
     /// This run is the example project (Q7).
     pub example: Option<ExampleStart>,
+    /// `--fully-controlled` ([`crate::watch::control`]).
+    pub fully_controlled: bool,
     /// Where machine-local state that is no project's lives (the
     /// tutorial's progress): the data directory, so `--data-dir` moves it
     /// with the rest (QA-2563). `None`: kept in memory.
@@ -1167,6 +1226,8 @@ pub struct ExampleStart {
     pub previous: Option<PathBuf>,
     /// Start the tutorial once the session is recorded.
     pub tutorial: bool,
+    /// The full engagement, not the tutorial's twenty requests.
+    pub full: bool,
 }
 
 /// The "N requests intercepted" toast being coalesced.
@@ -1180,6 +1241,23 @@ struct InterceptBurst {
     ws: usize,
     /// The text last shown (the toast is still this burst's while equal).
     text: String,
+}
+
+/// The app-level actions that take the active tool's message (or its
+/// selection) before the tool sees them.
+fn reads_message(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::ScryOverlay(_)
+            | Action::QuickCast
+            | Action::QuickCastRun { .. }
+            | Action::QuickCastScan { .. }
+            | Action::QuickCastFromFile
+            | Action::QuickCastNew
+            | Action::QuickCastAsk
+            | Action::TransmuteWith(_)
+            | Action::Insertion(crate::action::InsertionCmd::Toggle)
+    )
 }
 
 impl AppState {
@@ -1270,6 +1348,8 @@ impl AppState {
             screen: None,
             eyecandy: crate::eyecandy::EyeCandy::default(),
             stats: crate::shell::stats_bar::StatsBar::default(),
+            messages: crate::messages::Messages::default(),
+            waiting: crate::shell::waiting::WaitingState::default(),
             bars: crate::shell::bars::BarLayout::default(),
             findings_anchor: None,
             dirty: true,
@@ -1296,6 +1376,7 @@ impl AppState {
             traffic_layout_write: None,
             intercept_length_write: None,
             recast_layout_write: None,
+            favourites_write: None,
             config: None,
             config_broken: Vec::new(),
             mouse_changed: false,
@@ -1307,6 +1388,15 @@ impl AppState {
             terminal_seen: false,
             terminal_write: None,
             colours_write: None,
+            setup_seen: false,
+            #[cfg(test)]
+            chain_before_setup: false,
+            setup_write: None,
+            setup_parked: None,
+            setup_choice: None,
+            active_held_off: false,
+            walkthrough_unsaved: false,
+            setup_toast_later: None,
             colours_hold: None,
             terminal_disagreement_noted: false,
             terminal_pictures_noted: false,
@@ -1380,7 +1470,7 @@ impl AppState {
         let setup = oracle::Setup::from_config(&config.settings.oracle);
         let warning = setup.warning();
         if let Some(slot) = state.tools.get_mut(ToolId::Oast.index()) {
-            *slot = Box::new(oracle::Oracle::with_setup(setup));
+            *slot = Box::new(tools::signals::Signals::with_setup(setup));
         }
         let _ = state.apply_config(config);
         state.share_config(Arc::new(config.clone()));
@@ -1414,6 +1504,8 @@ impl AppState {
         }
         self.apply_layouts(&config);
         self.sync_manual_enforcement(config.settings.scope.manual_enforcement);
+        // FIRSTRUN: active and intrusive checks as they are in effect.
+        let (active, intrusive) = self.scan_classes_after_load(&config);
         // `[browser]` (Q10): the next launch reads it; a running browser's
         // block_out_of_scope changes at once.
         if let Some(e) = &self.engine {
@@ -1421,6 +1513,7 @@ impl AppState {
             e.intercept()
                 .set_update_content_length(config.settings.proxy.intercept_update_content_length);
             e.browser_configure(config.settings.browser.to_core());
+            e.upstream_configure(config.upstream_after(&e.upstream().config()));
             // Playtest B4: `[browser] binary` may have changed what is found.
             // Not under test: the answer depends on the machine, and the
             // offers are drawn from it.
@@ -1442,8 +1535,15 @@ impl AppState {
                 config.settings.scanner.passive,
                 config.settings.scanner.trusted_origins.clone(),
             );
+            // `[scanner] active_checks` / `intrusive_checks` (FIRSTRUN):
+            // the engine's one gate, applied at once.
+            // What the file says is not all of it: an unanswered first
+            // start, a config that did not load and a card answer that
+            // could not be saved keep active checks off (or as chosen).
+            e.configure_scan_classes(active, intrusive);
         }
         self.config = Some(config);
+        self.setup_rebase();
         self.share_plugin_tables();
     }
 
@@ -1508,6 +1608,12 @@ impl AppState {
             return;
         };
         let entry = layouts.get(id);
+        if let Some(text) = entry
+            .filter(|e| !e.too_new())
+            .and_then(|e| e.columns.as_ref())
+        {
+            tool.resizable_mut().apply_columns(text);
+        }
         for (v, view) in tool.resizable().layout_views().iter().enumerate() {
             if let Some(own) = layouts.view(id, view) {
                 if own.too_new() {
@@ -1565,7 +1671,7 @@ impl AppState {
         }
         let warned = self.apply_config_with(config, quiet);
         let kitty = self.keyboard_known
-            && self.keyboard_negotiated(self.enhanced_keyboard, quiet || warned);
+            && self.keyboard_negotiated(self.terminal.caps.enhanced, quiet || warned);
         if !warned && !kitty && !quiet {
             self.toast("Config reloaded", ToastLevel::Success);
         }
@@ -1596,6 +1702,7 @@ impl AppState {
         // Never un-seen by a reload while this session acknowledged it.
         self.walkthrough_seen |= config.settings.startup.walkthrough_seen;
         self.terminal_seen |= config.settings.startup.terminal_seen;
+        self.setup_seen |= config.settings.startup.setup_seen;
         self.tutorial.mode_set = config.settings.tutorial.mode.is_some();
         self.tutorial_mode(config.settings.tutorial.mode());
         self.a11y_configure(config.settings.a11y.enabled);
@@ -1657,6 +1764,9 @@ impl AppState {
         // written) stays over what the file says.
         self.colours_over_config();
         let theme_warnings = self.rebuild_theme();
+        // "Your setup": what it shows follows the file; its own preview
+        // of eye candy stays over it while the card is open.
+        self.setup_over_config();
         // R10: layer a project's `[render]` override over the global config
         // (global → project). Only the project's own override may opt into
         // live in-scope image loading. Project-specific warnings are logged;
@@ -2165,6 +2275,7 @@ impl AppState {
     pub fn labeler(&self) -> Labeler<'_> {
         Labeler::new(&self.keymap, self.enhanced_keyboard, self.key_labels)
             .with_multiplexer(self.terminal.effective_multiplexer())
+            .with_konsole(self.terminal.konsole_shortcuts())
     }
 
     /// What the help overlay is generated from: the live keymap, the
@@ -2382,6 +2493,11 @@ impl AppState {
                 vec![Context::TextInput]
             }
             Some(Overlay::Colours(_)) => vec![Context::List],
+            // "Your setup" is a list as well; its filter is a text field.
+            Some(Overlay::Setup(c)) if c.focus == crate::setup::Focus::Filter => {
+                vec![Context::TextInput]
+            }
+            Some(Overlay::Setup(_)) => vec![Context::List],
             // The Tier-3 run panel (AT9) has its own keys (`[apprentice_run]`,
             // never the cards' `[apprentice]`); while a line is typed it is a
             // bare text field, so every printable key reaches the input.
@@ -2412,6 +2528,8 @@ impl AppState {
             // EG5b: the tag and note dialogs read typed text; their own
             // keys (Enter, Tab, arrows, Esc) are handled in the dialog.
             Some(Overlay::EntityEdit(_)) => vec![Context::TextInput],
+            // The enlarged text field; Enter and Esc are its own.
+            Some(Overlay::Field(_)) => vec![Context::TextInput],
             // SC5: the params form reads typed text; Tab/Enter/Esc are its own.
             Some(Overlay::ScanParams(_)) => vec![Context::TextInput],
             // C1: the port field reads typed text; Tab/Enter/Esc are its own.
@@ -2422,6 +2540,7 @@ impl AppState {
             Some(Overlay::Quick(q)) => vec![q.kind.context()],
             // The findings menu: `[findings_menu]`, then `[global]`.
             Some(Overlay::Findings(_)) => vec![Context::FindingsMenu],
+            Some(Overlay::Messages(_)) => vec![Context::List],
             // `go to id…` (U6) is a text field over `[global]`.
             Some(Overlay::GoToId(_)) => vec![Context::TextInput],
             // A tutorial card (Q6): `[tutorial]`, then `[global]`.
@@ -2500,6 +2619,7 @@ impl AppState {
 
     pub fn toast(&mut self, text: impl Into<String>, level: ToastLevel) {
         let text = text.into();
+        self.keep_message(&text, level);
         if self.held_by_safety(level) {
             self.count_on_safety(&text);
             return;
@@ -2576,6 +2696,9 @@ impl AppState {
     /// the way, else kept until it is (the newest waiting one wins unless
     /// the waiting one is weightier).
     fn background_toast(&mut self, fit: FitToast) {
+        if let Some(text) = fit.texts.first() {
+            self.keep_message(&text.clone(), fit.level);
+        }
         if self
             .pending_toast
             .as_ref()
@@ -2634,6 +2757,7 @@ impl AppState {
             self.dirty = true;
         }
         self.release_toast(now);
+        self.setup_toast_release();
         expired
     }
 
@@ -2646,6 +2770,12 @@ impl AppState {
             .chain(self.toast.as_ref().map(|t| t.expires))
             .chain(self.start_note.as_ref().map(|(_, until)| *until))
             .chain(self.pending_toast_due())
+            // FIRSTRUN: the setup card's closing toast shows as soon as no
+            // dialog covers the status line.
+            .chain(
+                (self.setup_toast_later.is_some() && !self.setup_toast_covered())
+                    .then(|| self.now()),
+            )
             .chain(self.scaling.deadline())
             .chain(self.scry.as_ref().and_then(|s| s.deadline()))
             .chain(self.apprentice.spin_due)
@@ -2724,7 +2854,12 @@ impl AppState {
             button_down: self.mouse_held,
             menu: matches!(
                 self.overlay,
-                Some(Overlay::Menu(_) | Overlay::Quick(_) | Overlay::Findings(_))
+                Some(
+                    Overlay::Menu(_)
+                        | Overlay::Quick(_)
+                        | Overlay::Findings(_)
+                        | Overlay::Messages(_)
+                )
             ),
             dialog: matches!(self.overlay, Some(Overlay::Dialog(_) | Overlay::Consent(_))),
             // A typed overlay (the palette, the go-to-id prompt, the cast
@@ -2739,6 +2874,7 @@ impl AppState {
                         | Overlay::EntityEdit(_)
                         | Overlay::ScanParams(_)
                         | Overlay::PortInUse(_)
+                        | Overlay::Field(_)
                         | Overlay::Projects(_)
                 )
             ),
@@ -2824,15 +2960,37 @@ impl AppState {
         self.open_port_prompt_if_due();
         // QA-2262: which menu rows this frame showed where.
         if let Some(Overlay::Menu(m)) = self.overlay.as_mut() {
-            let rows: Vec<(u16, usize)> = hits
-                .regions()
+            // What was recorded before the last backdrop lies beneath the
+            // menu (the Apprentice window).
+            let regions = hits.regions();
+            let own = regions
                 .iter()
+                .rposition(|(_, t)| matches!(t, HitTarget::Backdrop))
+                .unwrap_or(0);
+            let rows: Vec<(usize, u16, usize)> = regions
+                .iter()
+                .skip(own)
                 .filter_map(|(r, t)| match t {
-                    HitTarget::MenuRow { level: 0, row } if r.width > 1 => Some((r.y, *row)),
+                    HitTarget::MenuRow { level, row } if r.width > 1 => Some((*level, r.y, *row)),
                     _ => None,
                 })
                 .collect();
             m.note_drawn(&rows);
+            // QA-MENU-1: and the page of each list longer than it, as the
+            // list's scroll bar has it.
+            let int = |n: u64| usize::try_from(n).unwrap_or(usize::MAX);
+            let pages: Vec<(usize, usize, usize)> = regions
+                .iter()
+                .skip(own)
+                .filter_map(|(_, t)| t.scroll_bar())
+                .filter_map(|bar| match bar.owner {
+                    hit::ScrollOwner::Overlay { part } => {
+                        Some((part, int(bar.offset), int(bar.view)))
+                    }
+                    hit::ScrollOwner::Pane { .. } => None,
+                })
+                .collect();
+            m.note_pages(&pages);
         }
         self.note_status_keys(hits);
         self.scroll_bars_drawn(hits);
@@ -3043,22 +3201,31 @@ impl AppState {
         }
         // What the live tips' moments compare (Q8): the action itself.
         let seen = live_app::seen(&action);
-        let lens_before = self.insertion.as_ref().and_then(|_| self.lens_shown());
+        // Typing, scrolling and pointing never change the place.
+        let may_move = !matches!(
+            action,
+            Action::PointerMoved(_)
+                | Action::Scroll { .. }
+                | Action::Key(_)
+                | Action::Resize { .. }
+        );
         // The tree watch sees the action it is about to run (only the
         // outermost: an action that runs another is one event).
         self.watch_action(&action);
         self.watch.depth += 1;
         self.apply_action(action);
         self.watch.depth = self.watch.depth.saturating_sub(1);
-        // QA-2057: another lens of the same tool (Traffic → Held) leaves
-        // insertion mode as leaving the tool does; its points belong to the
-        // request it was entered on.
-        if lens_before.is_some() && self.insertion.is_some() && self.lens_shown() != lens_before {
-            self.leave_insertion();
-        }
+        self.insertion_follow();
         // WebSocket toggles change in the engine (from the Proxy tool, a
         // menu or the palette); the status bar mirrors them.
         self.sync_ws_intercept();
+        // FIRSTRUN: the setup card's closing toast shows with the action
+        // that takes the tutorial question off the status line.
+        self.setup_toast_release();
+        // Outermost only: an action that runs another is one move.
+        if may_move && self.watch.depth == 0 {
+            self.waiting_after();
+        }
         match watch {
             Some((action, before)) => self.tutorial_after(&action, before),
             None if std::mem::take(&mut self.tutorial.dead) => {
@@ -3137,6 +3304,19 @@ impl AppState {
                 return;
             }
         }
+        // The field role's own action (rule 12): before the overlay and the
+        // view, whose open field would take it for the end of its edit.
+        if action == Action::FieldExpand && !matches!(self.overlay, Some(Overlay::Field(_))) {
+            self.field_expand();
+            return;
+        }
+        // QA-2442: a field holds one line; a paste of several is shown, and
+        // never joined or cut in silence.
+        if let Action::Paste(text) = &action {
+            if self.paste_shown(text) {
+                return;
+            }
+        }
         if self.overlay.is_some() {
             self.apply_overlay(action);
             return;
@@ -3145,6 +3325,11 @@ impl AppState {
         // anchor actions, Quit, the palette and help still work.
         if self.scry.is_some() {
             self.scry_action(action);
+            return;
+        }
+        // The actions below read the active tool's message without asking
+        // it first: a value still in its field is written before they do.
+        if reads_message(&action) && !self.settle_field() {
             return;
         }
         // Scry's anchor actions are app-level, asked of the active tool;
@@ -3156,6 +3341,18 @@ impl AppState {
         // Mark rows / Resize panes (Q1) take their keys first; Esc leaves.
         if self.mode.is_some() && self.mode_handle(&action) {
             return;
+        }
+        // The Messages panel and the waiting line are the shell's too.
+        match &action {
+            Action::Messages(cmd) => {
+                self.messages_command(*cmd);
+                return;
+            }
+            Action::Waiting(cmd) => {
+                self.waiting_action(*cmd);
+                return;
+            }
+            _ => {}
         }
         // Shell commands (Q1: quick menus, modes) are app-level: a tool's
         // catch-all (Recast routes stray keys to its editor) never sees them.
@@ -3171,11 +3368,6 @@ impl AppState {
         let marked_before = self
             .active_tool()
             .map_or(0, |t| crate::tools::marks_of(t).marked_count());
-        // QA-1724: the brief view does not draw the host editor, so its
-        // points would go invisible: switching to it leaves the mode first.
-        if self.insertion.is_some() && action == Action::View(crate::action::ViewCmd::Brief) {
-            self.leave_insertion();
-        }
         // Insertion-reveal mode (M6) intercepts its own actions before the
         // tool sees them, so bare keys drive the mode and Esc leaves it.
         if self.insertion.is_some() && self.insertion_handle(&action) {
@@ -3304,6 +3496,20 @@ impl AppState {
         self.after_mode_action(marked_before);
     }
 
+    /// Has the active tool write a value still being typed over its message
+    /// ([`crate::tools::Sources::settle_field`]); false when it was refused
+    /// (its field says why) and what would read the message must not run.
+    pub(crate) fn settle_field(&mut self) -> bool {
+        let mut cx = ToolCx::at(self.engine.clone(), self.now());
+        let done = self
+            .tools
+            .view_mut(self.active)
+            .and_then(|t| t.sources_mut())
+            .is_none_or(|s| s.settle_field(&mut cx));
+        self.run_requests(cx.take_requests(), 0);
+        done
+    }
+
     /// Records pointer motion (E5); dirty only when the highlighted control
     /// changes. In a context menu the hovered enabled row also becomes the
     /// selected one, so Enter and the release run what is lit.
@@ -3343,7 +3549,7 @@ impl AppState {
 
     /// Routes an action to the open overlay; overlays trap everything.
     /// When it closes, a deferred dialog opens next.
-    fn apply_overlay(&mut self, action: Action) {
+    pub(crate) fn apply_overlay(&mut self, action: Action) {
         self.overlay_action(action);
         if self.overlay.is_none() && !self.deferred.is_empty() {
             let d = self.deferred.remove(0);
@@ -3508,7 +3714,9 @@ impl AppState {
                         );
                         // AT9: and every approval parked on the autonomous
                         // run, as hiding its panel does.
-                        self.apprentice_tier3_deny_parked();
+                        self.apprentice_tier3_deny_parked(
+                            hexe_core::apprentice::handoff::DenyReason::AppClosed,
+                        );
                         self.apprentice.beneath = None;
                         self.should_quit = true;
                     }
@@ -3591,6 +3799,7 @@ impl AppState {
             Some(Overlay::Walkthrough(_)) => self.walkthrough_action(&action),
             Some(Overlay::Terminal(_)) => self.terminal_action(&action),
             Some(Overlay::Colours(_)) => self.colours_action(&action),
+            Some(Overlay::Setup(_)) => self.setup_action(&action),
             Some(Overlay::Menu(m)) => match m.handle_at(&action, self.clock) {
                 menu::Outcome::Open => {}
                 menu::Outcome::Close => {
@@ -3666,9 +3875,11 @@ impl AppState {
             Some(Overlay::CastForm(_)) => self.cast_form_action(&action),
             Some(Overlay::EntityEdit(_)) => self.entity_edit_action(&action),
             Some(Overlay::ScanParams(_)) => self.scan_params_action(&action),
+            Some(Overlay::Field(_)) => self.field_action(action),
             Some(Overlay::PortInUse(_)) => self.port_prompt_action(&action),
             Some(Overlay::Quick(_)) => self.quick_action(action),
             Some(Overlay::Findings(_)) => self.findings_menu_action(action),
+            Some(Overlay::Messages(_)) => self.messages_action(action),
             Some(Overlay::Consent(_)) => self.consent_action(&action),
             Some(Overlay::GoToId(_)) => self.go_to_id_action(action),
             Some(Overlay::Tutorial(_)) => self.tutorial_card_action(&action),
@@ -4041,12 +4252,13 @@ impl AppState {
         self.dirty = true;
     }
 
-    /// Records whether the kitty keyboard protocol is active and, when it
-    /// is not, warns about actions only kitty-only keys are bound to (in
+    /// Records whether the kitty keyboard protocol is active (or HEXE's
+    /// Konsole profile sends the same chords) and, when neither is, warns about actions only kitty-only keys are bound to (in
     /// the log, and in a toast unless `quiet`). True if it showed one.
     pub fn keyboard_negotiated(&mut self, enhanced: bool, quiet: bool) -> bool {
-        self.enhanced_keyboard = enhanced;
         self.terminal.caps.enhanced = enhanced;
+        let enhanced = enhanced || self.terminal.csi_u_keys();
+        self.enhanced_keyboard = enhanced;
         self.keyboard_known = true;
         self.dirty = true;
         if enhanced {
@@ -4444,6 +4656,9 @@ impl AppState {
                         self.toast("Not an insertion point · Esc leaves", ToastLevel::Info);
                         true
                     }
+                    // The words of the tutorial's card, which lies over the
+                    // app, are not elsewhere.
+                    None if at.target == Some(HitTarget::Overlay) => true,
                     None => {
                         self.leave_insertion();
                         false
@@ -4487,7 +4702,7 @@ impl AppState {
         let registry = self.plugin_registry.clone();
         let outcome = self.tools.view_mut(active).map(|tool| {
             let pane = tool.panes().focus();
-            let Some(editor) = tool.sources_mut().and_then(|s| s.insertion_host()) else {
+            let Some((on, editor)) = tool.sources_mut().and_then(|s| s.insertion_host()) else {
                 return Reveal::NoHost;
             };
             let msg = editor.message().clone();
@@ -4497,7 +4712,7 @@ impl AppState {
                 &msg,
                 registry.as_ref(),
             ) {
-                Some(view) => {
+                Some(mut view) => {
                     editor.set_overlays(view.overlays());
                     // SC4: one row under the text for the Structural strip
                     // (SC7: and one for the Inside strip), and one more for
@@ -4508,6 +4723,7 @@ impl AppState {
                         u16::from(!view.chips().is_empty()) + u16::from(!view.layered().is_empty());
                     let legend = u16::from(strip > 0 && editor.view().status.is_none());
                     editor.set_footer_rows(strip + legend);
+                    view.set_on(on);
                     Reveal::Ready(Box::new(view))
                 }
                 None => Reveal::NoPoints,
@@ -4529,13 +4745,13 @@ impl AppState {
             Some(Reveal::NoPoints) => {
                 self.toast("No insertion points in this request", ToastLevel::Info);
             }
-            // No request editor is focused (a list, the Response pane, …):
-            // reveal is a request-pane feature (QA-1152, menu-layout §4.2). Kept
-            // within the 48-cell built-in-toast budget (shell spec §5).
-            Some(Reveal::NoHost) | None => self.toast(
-                "Insertion points apply to a request · focus one",
-                ToastLevel::Info,
-            ),
+            // No request editor is focused (a list, the Response pane, …), or
+            // the selected row's request is still being read: reveal is a
+            // request-pane feature (QA-1152, menu-layout §4.2). Kept within
+            // the 48-cell built-in-toast budget (shell spec §5).
+            Some(Reveal::NoHost) | None => {
+                self.toast("Points need a loaded request · focus one", ToastLevel::Info)
+            }
         }
     }
 
@@ -4545,25 +4761,52 @@ impl AppState {
             return;
         };
         self.insertion_hover = None;
-        if let Some(tool) = self.tools.view_mut(view.tool()) {
-            if let Some(editor) = tool.sources_mut().and_then(|s| s.insertion_host()) {
-                editor.set_overlays(Vec::new());
-                editor.set_footer_rows(0);
-            }
+        if let Some(editor) = points_editor(&mut self.tools, &view) {
+            editor.set_overlays(Vec::new());
+            editor.set_footer_rows(0);
         }
         self.dirty = true;
     }
 
+    /// Insertion mode belongs to one request (QA-INS-3): its bytes, its
+    /// points and its target. It ends as soon as another one is shown (a row,
+    /// a tab, a lens), the keys go elsewhere, or the bytes are no longer those
+    /// the points were found in. A list open at a point closes with it.
+    fn insertion_follow(&mut self) {
+        let Some(view) = &self.insertion else { return };
+        let Some(on) = view.on() else { return };
+        let tool = self.tools.view(view.tool());
+        let shown = tool.and_then(|t| crate::tools::sources_of(t).points_shown());
+        let same = shown == Some(on)
+            && !self.rail_focused()
+            && points_editor(&mut self.tools, view).is_some_and(|editor| {
+                // The pane's message is the view's own copy until an edit.
+                let (now, then) = (editor.message().as_bytes(), view.request().as_bytes());
+                std::ptr::eq(now, then) || now == then
+            });
+        if same {
+            return;
+        }
+        self.leave_insertion();
+        let list = match &self.overlay {
+            Some(Overlay::Menu(m)) => m.chain.first() == Some(&Context::Insertion),
+            _ => false,
+        };
+        if list {
+            self.overlay = None;
+            self.quick_cast = None;
+            self.toast(
+                "The request changed · pick the point again",
+                ToastLevel::Info,
+            );
+        }
+    }
+
     /// Re-paints the host editor's candidate overlays after a hot/mark change.
     fn sync_insertion_overlays(&mut self) {
-        let (overlays, tool) = match &self.insertion {
-            Some(v) => (v.overlays(), v.tool()),
-            None => return,
-        };
-        if let Some(t) = self.tools.view_mut(tool) {
-            if let Some(editor) = t.sources_mut().and_then(|s| s.insertion_host()) {
-                editor.set_overlays(overlays);
-            }
+        let Some(view) = &self.insertion else { return };
+        if let Some(editor) = points_editor(&mut self.tools, view) {
+            editor.set_overlays(view.overlays());
         }
         self.dirty = true;
     }
@@ -4719,21 +4962,35 @@ impl AppState {
 
     /// Opens the checks∩context dropdown at the hot point (§4.5).
     fn open_insertion_dropdown(&mut self) {
-        // TX-T9: the recipe row's list is read again; the dropdown shows
-        // it once it lands (`shelf_landed`).
         if self.tutorial.running() {
-            self.show_insertion_dropdown();
+            if self.tutorial_point() {
+                self.show_insertion_dropdown();
+            }
             return;
         }
+        // TX-T9: the recipe row's list is read again; the dropdown shows
+        // it once it lands (`shelf_landed`).
         self.refresh_shelf();
         self.show_insertion_dropdown();
     }
 
     /// Builds and shows the dropdown (without reading the library).
-    pub(crate) fn show_insertion_dropdown(&mut self) {
-        let Some(point) = self.insertion.as_ref().and_then(|v| v.hot_point()).cloned() else {
+    fn show_insertion_dropdown(&mut self) {
+        let Some(menu) = self.insertion_dropdown() else {
             return;
         };
+        self.overlay = Some(Overlay::Menu(menu));
+        self.tutorial_select_lit();
+        self.dirty = true;
+    }
+
+    /// The dropdown of the hot point, its first row lit. Quick Cast takes
+    /// that point from here on.
+    pub(crate) fn insertion_dropdown(&mut self) -> Option<Menu> {
+        // The mode's own request, not the focused pane's: the point's span
+        // is a place in those bytes.
+        let view = self.insertion.as_ref()?;
+        let (point, message) = (view.hot_point()?.clone(), view.request().clone());
         let checks = self
             .engine
             .as_ref()
@@ -4744,22 +5001,15 @@ impl AppState {
         let target = self
             .active_tool()
             .and_then(|t| crate::tools::sources_of(t).insertion_target());
-        let template = self
-            .active_tool()
-            .and_then(|t| t.focused_editor())
-            .map(|fe| fe.editor.message().clone());
-        self.quick_cast = match (&target, template) {
-            (Some(target), Some(message)) => Some(crate::tools::QuickCastSource {
-                message,
-                span: point.span,
-                target: target.clone(),
-                point: Some(point.clone()),
-                base_row: self
-                    .active_tool()
-                    .and_then(|t| crate::tools::sources_of(t).insertion_base_row()),
-            }),
-            _ => None,
-        };
+        self.quick_cast = target.as_ref().map(|target| crate::tools::QuickCastSource {
+            message,
+            span: point.span,
+            target: target.clone(),
+            point: Some(point.clone()),
+            base_row: self
+                .active_tool()
+                .and_then(|t| crate::tools::sources_of(t).insertion_base_row()),
+        });
         let at = crate::tools::quick_cast::At::Point {
             point: &point,
             target: target.as_ref(),
@@ -4778,6 +5028,16 @@ impl AppState {
         let ask = self.cast_ask_row();
         let mut menu =
             crate::tools::quick_cast::menu(at, &checks, false, &casts, &dir, ask.as_ref(), flat);
+        // FIRSTRUN: with active checks off the menu says so (and where to
+        // turn them on) instead of "No checks match".
+        // (A point no check fits keeps its "No checks match".)
+        if self
+            .engine
+            .as_ref()
+            .is_some_and(|e| e.scanner_active_hidden(&point) > 0)
+        {
+            crate::tools::quick_cast::mark_active_off(&mut menu);
+        }
         // SC7 §3: a plugin's point says whose it is, first.
         if let Some(id) = self
             .insertion
@@ -4864,8 +5124,7 @@ impl AppState {
         menu.chain = self.chain();
         menu.anchor = self.insertion_hot_cell();
         menu.select_first();
-        self.overlay = Some(Overlay::Menu(menu));
-        self.dirty = true;
+        Some(menu)
     }
 
     /// The top-left screen cell of the hot point in the host editor, so the
@@ -4934,11 +5193,9 @@ impl AppState {
         point: hexe_core::insertion::InsertionPoint,
         check: hexe_core::scanner::Check,
     ) {
-        let armed = self
-            .insertion
-            .as_ref()
-            .and_then(|v| v.recipe().map(str::to_owned));
-        let Some(name) = armed else {
+        let view = self.insertion.as_ref();
+        let on = view.and_then(|v| v.on());
+        let Some(name) = view.and_then(|v| v.recipe().map(str::to_owned)) else {
             self.fire_scan(point, check);
             return;
         };
@@ -4961,6 +5218,7 @@ impl AppState {
             .recipe_library(crate::engine::recipe_run::LibraryOp::Resolve { name: name.clone() });
         self.armed_fire.push(recipe_app::ArmedFire {
             request,
+            on,
             point,
             check: Box::new(check),
             name,
@@ -4968,8 +5226,8 @@ impl AppState {
     }
 
     /// The library's answer for an armed insertion recipe: the check fires
-    /// with it, if the same point is still the hot one; else nothing is
-    /// sent and the toast says why.
+    /// with it, if the same point of the same request is still the hot one;
+    /// else nothing is sent and the toast says why.
     pub(crate) fn armed_resolved(
         &mut self,
         request: crate::engine::RequestId,
@@ -4979,8 +5237,8 @@ impl AppState {
             return;
         };
         let fire = self.armed_fire.remove(at);
-        let hot = self.insertion.as_ref().and_then(|v| v.hot_point());
-        if hot != Some(&fire.point) {
+        let view = self.insertion.as_ref().filter(|v| v.on() == fire.on);
+        if view.and_then(|v| v.hot_point()) != Some(&fire.point) {
             self.toast(
                 "Not scanned · the insertion point changed",
                 ToastLevel::Warn,
@@ -5027,9 +5285,8 @@ impl AppState {
             );
             return;
         };
-        let template = match self.active_tool().and_then(|t| t.focused_editor()) {
-            Some(fe) => fe.editor.message().clone(),
-            None => return,
+        let Some(template) = self.insertion.as_ref().map(|v| v.request().clone()) else {
+            return;
         };
         let check_id = check.id().to_owned();
         let row = self
@@ -5152,6 +5409,10 @@ impl AppState {
             ask.as_ref(),
             false,
         );
+        // FIRSTRUN: with active checks off the menu says so.
+        if self.engine.as_ref().is_some_and(|e| !e.active_checks()) {
+            crate::tools::quick_cast::mark_active_off(&mut menu);
+        }
         menu.chain = self.chain();
         // Anchored at the caret of the focused editor, like a keyboard menu.
         menu.anchor = self
@@ -5754,7 +6015,7 @@ impl AppState {
     /// The [`MenuContext`](hexe_core::plugin::MenuContext) for the active
     /// tool's focused editor (I2): the current selection and whether it is a
     /// request or a response pane. `None` when no editor is focused.
-    fn plugin_menu_context(&self) -> Option<hexe_core::plugin::MenuContext> {
+    pub(crate) fn plugin_menu_context(&self) -> Option<hexe_core::plugin::MenuContext> {
         use hexe_core::plugin::{MenuContext, MenuSurface, Selection};
         let tool = self.active_tool()?;
         let focused = tool.focused_editor()?;
@@ -5763,10 +6024,13 @@ impl AppState {
         } else {
             MenuSurface::Response
         };
-        let selection = focused.editor.selection().map(|span| Selection {
-            span,
-            bytes: focused.editor.selected_bytes().to_vec(),
-        });
+        let selection = focused
+            .editor
+            .shared_selection()
+            .map(|(span, bytes)| Selection {
+                span,
+                bytes: bytes.to_vec(),
+            });
         Some(MenuContext { surface, selection })
     }
 
@@ -6221,7 +6485,10 @@ impl AppState {
             Outcome::Acknowledged => {
                 if !self.walkthrough_seen {
                     self.walkthrough_seen = true;
-                    self.write_walkthrough_seen();
+                    // FIRSTRUN: saved with the setup card's answer when
+                    // that card comes next (`walkthrough_acknowledged`
+                    // writes it at once when it does not).
+                    self.walkthrough_unsaved = true;
                     // Q8: this is the first start; the tutorial question
                     // follows (an existing user reopening it is not asked).
                     self.tutorial.first_start = true;
@@ -6461,7 +6728,8 @@ impl AppState {
         // PL: only a split the active tool drew last frame (a gutter) can be
         // resized or turned. Elsewhere the keys say why and write nothing, so
         // `[layout.<tool>]` never gets an orientation no render reads.
-        if self.gutters.is_empty() {
+        let split = |(b, _): &(usize, _)| *b < crate::tools::COLUMN_BOUNDARY;
+        if !self.gutters.iter().any(split) {
             let why = self.no_split_reason();
             let verb = if *action == Action::SplitToggle {
                 "Turn split"
@@ -6601,7 +6869,14 @@ impl AppState {
                     crate::config::edit::ViewSave::Pair(o.map(|o| o.as_str().to_owned()), r)
                 }
             };
-            edits.extend(crate::config::edit::view_edits(id, view, v == 0, save));
+            let mut own = crate::config::edit::view_edits(id, view, v == 0, save);
+            if let Some(columns) = t.resizable().saved_columns().filter(|_| v == 0) {
+                if let Some(last) = own.pop() {
+                    let text = columns.map(crate::config::edit::EditValue::Str);
+                    own.push(last.put("columns", text));
+                }
+            }
+            edits.extend(own);
         }
         edits
     }
@@ -6696,7 +6971,7 @@ impl AppState {
     }
 
     /// App-level handling of what the active tool left alone.
-    fn apply_global(&mut self, action: Action) {
+    pub(crate) fn apply_global(&mut self, action: Action) {
         match action {
             // BX3: keys of HEXE's browser are not runnable here.
             Action::Glass(_) => self.glass_not_here(),
@@ -6927,18 +7202,26 @@ impl AppState {
                 self.select_tool(ToolId::Transmuter.tab());
             }
             Action::Canary(cmd) => match cmd {
-                crate::action::CanaryCmd::Show => self.select_tool(ToolId::Canary.tab()),
+                crate::action::CanaryCmd::Show => self.select_tool(ToolId::Oast.tab()),
                 c if c.shows_tool() => {
-                    self.select_tool(ToolId::Canary.tab());
-                    self.run_in(ToolId::Canary, &action);
+                    self.select_tool(ToolId::Oast.tab());
+                    self.run_in(ToolId::Oast, &action);
                 }
                 _ => {
-                    self.run_in(ToolId::Canary, &action);
+                    self.run_in(ToolId::Oast, &action);
                 }
             },
+            Action::Signals(_) => {
+                self.select_tool(ToolId::Oast.tab());
+                self.run_in(ToolId::Oast, &action);
+            }
             Action::Scanner(cmd) => match cmd {
                 crate::action::ScannerCmd::Show => self.select_tool(ToolId::Scanner.tab()),
                 crate::action::ScannerCmd::ParamsForget => self.forget_scan_params(),
+                // From the Jobs view's menu: its scans go, the view stays.
+                crate::action::ScannerCmd::ClearFinished if self.active == ToolId::Tools.tab() => {
+                    self.run_in(ToolId::Scanner, &action);
+                }
                 c if c.shows_tool() => {
                     self.select_tool(ToolId::Scanner.tab());
                     self.run_in(ToolId::Scanner, &action);
@@ -7060,6 +7343,9 @@ impl AppState {
             }
             // Its controls with the card closed (a stale click).
             Action::Colours(_) => {}
+            Action::Setup(crate::setup::SetupCmd::Open) => self.open_setup(false),
+            // Its controls with the card closed (a stale click).
+            Action::Setup(_) => {}
             Action::ContextMenu => self.open_menu(MenuTarget::Keyboard),
             // M9b: `.` opens the pivot popup — the context menu led by the
             // node's pivots; it folds into the same menu widget.
@@ -7113,12 +7399,21 @@ impl AppState {
             Action::FieldComplete => {
                 self.toast("Complete path · works in a path field", ToastLevel::Info);
             }
+            Action::Message(_) => {
+                self.toast("Works in Recast and Traffic", ToastLevel::Info);
+            }
             Action::FocusNext
             | Action::FocusPrev
             | Action::ScrollUp
             | Action::ScrollDown
             | Action::PageUp
             | Action::PageDown => {}
+            // A click on a search or filter that already has the keys.
+            Action::Search
+                if self
+                    .tools
+                    .view_mut(self.active)
+                    .is_some_and(|t| t.text_field().is_some()) => {}
             // R2: no response pane took it: a tool (or Proxy sub-tab)
             // without a Render view.
             Action::Render(_) => {
@@ -7729,7 +8024,7 @@ impl AppState {
     }
 
     /// Runs `action` in the shown tool, then carries out its requests.
-    fn run_in_active(&mut self, action: &Action) -> Handled {
+    pub(crate) fn run_in_active(&mut self, action: &Action) -> Handled {
         let mut cx =
             ToolCx::at(self.engine.clone(), self.now()).with_plugins(self.plugin_registry.clone());
         let handled = match self.tools.view_mut(self.active) {
@@ -8077,7 +8372,9 @@ impl AppState {
         for tool in self.tools.iter_mut().filter_map(|t| t.lifecycle_mut()) {
             tool.project_shown(&info.name, info.dir.as_deref());
         }
+        let left = info.left.clone();
         self.project = info;
+        self.open_where_left(left);
     }
 
     /// UX-03-03 #1: actions that cannot run here, by id, with the reason
@@ -8158,6 +8455,7 @@ impl AppState {
 
     /// [`Self::start_notice`], `safety` ranking a warning above the rest.
     fn start_notice_ranked(&mut self, text: String, level: ToastLevel, safety: bool) {
+        self.keep_message(&text, level);
         let rank = |l: ToastLevel, safety: bool| match l {
             ToastLevel::Info | ToastLevel::Success => 0,
             ToastLevel::Warn if safety => 2,
@@ -8199,6 +8497,14 @@ impl AppState {
     pub fn before_exit(&mut self) {
         // The tree watch's socket goes first: nothing reads a closing HEXE.
         self.watch.configure(false);
+        // The folder of a temporary project (the example's too) does not
+        // outlive this session: text that cannot be saved is printed.
+        if let Some(e) = &self.engine {
+            if self.project.temporary || self.in_example() {
+                e.findings().no_rescue_file();
+            }
+        }
+        self.left_at_exit();
         for i in 0..self.tools.len() {
             let mut cx = ToolCx::new(self.engine.clone());
             if let Some(tool) = self.tools.get_mut(i).and_then(|t| t.lifecycle_mut()) {
@@ -8263,8 +8569,10 @@ impl AppState {
         }
         // The stats bar samples from now on (once a second).
         self.stats_arm();
+        self.waiting_engine_up();
         self.terminal_engine_up();
         self.colours_engine_up();
+        self.setup_engine_up();
         self.tutorial_mode_engine_up();
         for i in 0..self.tools.len() {
             let mut cx = ToolCx::at(self.engine.clone(), self.now());
@@ -8284,6 +8592,8 @@ impl AppState {
 
     /// Applies an engine notice to state, then shows it to every tool.
     pub fn handle_notice(&mut self, notice: EngineNotice) {
+        // "Your setup" waiting for the engine's checks looks again.
+        self.setup_poll();
         // BX3: HEXE's browser asks to move the TUI; answered here, never
         // shown to the tools.
         match &notice {
@@ -8324,7 +8634,7 @@ impl AppState {
             _ => {}
         }
         // BX-E: the `ext n` chip follows a launch or a close at once.
-        if matches!(notice, EngineNotice::Browser(_)) {
+        if matches!(notice, EngineNotice::Browser(_) | EngineNotice::Upstream(_)) {
             self.rules_chip_follow();
         }
         // Playtest B4: what the look for a browser binary said, for the
@@ -8341,6 +8651,7 @@ impl AppState {
         self.dirty = true;
         // The stats bar's findings count and the open findings menu.
         self.findings_notice(&notice);
+        self.waiting_notice(&notice);
         // UX-02-03 #3: `Scanning…` goes when the scan it names ends.
         if let EngineNotice::Scan {
             update: crate::engine::ScanUpdate::Ended { .. } | crate::engine::ScanUpdate::Rejected(_),
@@ -8514,11 +8825,13 @@ impl AppState {
                 self.port_saved(*request, result);
                 self.terminal_saved(*request, result);
                 self.colours_saved(*request, result);
+                self.setup_saved(*request, result);
                 self.tutorial_mode_saved(*request, result);
                 self.scope_enforcement_saved(*request, result);
                 self.traffic_layout_saved(*request, result);
                 self.intercept_length_saved(*request, result);
                 self.recast_layout_saved(*request, result);
+                self.favourites_saved(*request, result);
             }
             // Split pane layout persistence (resizable panes): silent on
             // success (the resize itself is the feedback), a quiet log on
@@ -8583,13 +8896,18 @@ impl AppState {
                 }
                 self.entity_edit_landed(*request, result);
             }
+            #[cfg(test)]
+            EngineNotice::OastPayloads { .. } => {}
             EngineNotice::ProxyError { .. }
             | EngineNotice::OastConsent { .. }
+            | EngineNotice::OastResponses(_)
+            | EngineNotice::Signals { .. }
+            | EngineNotice::SignalExchange { .. }
             | EngineNotice::OastPage { .. }
             | EngineNotice::OastCount { .. }
             | EngineNotice::OastRecord { .. }
-            | EngineNotice::OastPayloads { .. }
-            | EngineNotice::OastPayloadRecords { .. }
+            // Taken above (`waiting_notice`).
+            | EngineNotice::Waiting { .. }
             | EngineNotice::WsAdded(_)
             | EngineNotice::WsPage { .. }
             | EngineNotice::WsRecord { .. }
@@ -8608,6 +8926,7 @@ impl AppState {
             | EngineNotice::RecastTemplate { .. }
             | EngineNotice::Ritual { .. }
             | EngineNotice::RitualFile { .. }
+            | EngineNotice::RitualWorked { .. }
             | EngineNotice::Scan { .. }
             | EngineNotice::ScanLate { .. }
             | EngineNotice::PassiveIssue { .. }
@@ -8650,6 +8969,8 @@ impl AppState {
             | EngineNotice::PluginCommandDone { .. }
             // PC2: Settings and Extensions follow these in `on_engine`.
             | EngineNotice::PluginSettings(_)
+            // The chip follows below; Settings takes the rest.
+            | EngineNotice::Upstream(_)
             | EngineNotice::PluginSecretSaved { .. }
             | EngineNotice::PluginSecret { .. }
             | EngineNotice::PluginStoreDeleted { .. }
@@ -8668,6 +8989,7 @@ impl AppState {
             | EngineNotice::GraphChanged { .. }
             // CQ-5: the lists replace the row themselves (`on_notice`).
             | EngineNotice::HistoryUpdated { .. }
+            | EngineNotice::HistoryAnnotated
             | EngineNotice::JobsResync
             // QA-2979: the Map card asks again in Target's `on_engine`.
             | EngineNotice::ToolsChecked => {}
@@ -8754,6 +9076,7 @@ impl AppState {
             }
             self.run_requests(cx.take_requests(), 0);
         }
+        self.insertion_follow();
         if let EngineNotice::InterceptQueued { summary, .. } = &notice {
             self.intercepted_toast(summary.kind);
         }
@@ -8895,6 +9218,9 @@ impl AppState {
                     if background {
                         self.background_toast(fit);
                     } else {
+                        if let Some(text) = fit.texts.first() {
+                            self.keep_message(&text.clone(), fit.level);
+                        }
                         self.show_fit(fit, Instant::now());
                     }
                 }
@@ -8987,14 +9313,21 @@ impl AppState {
                         self.toast("Jobs: not available", ToastLevel::Info);
                     }
                 }
-                AppRequest::QuietJobEnds(_) => {
+                AppRequest::ScanTask { .. } => {
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    if let Some(t) = self.tools.get_mut(ToolId::Scanner.index()) {
+                        t.receive(&request, &mut cx);
+                    }
+                    self.run_requests(cx.take_requests(), depth + 1);
+                }
+                AppRequest::QuietJobEnds(_) | AppRequest::ScanFeed(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     if let Some(t) = self.tools.get_mut(ToolId::Tools.index()) {
                         t.receive(&request, &mut cx);
                     }
                     self.run_requests(cx.take_requests(), depth + 1);
                 }
-                AppRequest::ShowOastPayload(_) => {
+                AppRequest::ShowOastPayload(_) | AppRequest::ShowOastHit { .. } => {
                     self.select_tool(ToolId::Oast.tab());
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -9090,8 +9423,9 @@ impl AppState {
                         self.toast("Logger: not available", ToastLevel::Info);
                     }
                 }
-                // M9b: an OpenFinding pivot selects the exact finding row.
-                AppRequest::ShowFinding(_) => {
+                // M9b: an OpenFinding pivot selects the exact finding row, and
+                // so does the waiting line.
+                AppRequest::ShowFinding(_) | AppRequest::ShowNewFinding(_) => {
                     self.select_tool(ToolId::Findings.tab());
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -9102,6 +9436,9 @@ impl AppState {
                     if !taken {
                         self.toast("Findings: not available", ToastLevel::Info);
                     }
+                }
+                AppRequest::TransmuterFavourites { list, said } => {
+                    self.save_favourites(&list, &said);
                 }
                 AppRequest::SendToTransmuter { .. }
                 | AppRequest::LoadTransmuterChain { .. }
@@ -9290,6 +9627,24 @@ fn pointer_run(event: &Event) -> Option<(Option<MouseButton>, KeyModifiers)> {
     }
 }
 
+/// The editor holding the request `view` is on, whatever is on screen.
+fn points_editor<'a>(
+    tools: &'a mut tools::tab::TabRegistry,
+    view: &crate::tools::insertion::InsertionView,
+) -> Option<&'a mut crate::editor::Editor> {
+    let tool = tools.view_mut(view.tool())?;
+    tool.sources_mut()?.points_editor(view.on()?)
+}
+
+/// Esc, as an action or (in a text field) as the key.
+fn is_escape(action: &Action) -> bool {
+    match action {
+        Action::Cancel => true,
+        Action::Key(chord) => chord.key == crate::keymap::chord::Key::Esc,
+        _ => false,
+    }
+}
+
 /// True for wheel events.
 fn is_wheel(event: &Event) -> bool {
     matches!(
@@ -9365,6 +9720,9 @@ pub fn process_event<C: Clock>(
     let chain = state.chain();
     let capture = state.capturing_keys();
     let key = matches!(event, Event::Key(_));
+    // What can put another row under a pointer that holds still (a key too,
+    // once it maps to an action).
+    let mut moves_rows = is_wheel(&event) || matches!(event, Event::Resize(..));
     if state.watch.active() {
         state.watch.source = Some(match &event {
             Event::Mouse(m) => {
@@ -9373,22 +9731,43 @@ pub fn process_event<C: Clock>(
             _ => crate::watch::Source::Key,
         });
     }
+    // Rule 12: a double click on a one-line text field opens it larger,
+    // whatever its press does (the first click gave it the keys).
+    let field = match &event {
+        Event::Mouse(m) if m.kind == MouseEventKind::Down(MouseButton::Left) => {
+            Some((m.column, m.row))
+        }
+        _ => None,
+    };
     if let Some(action) = input::translate(event, &state.keymap, &chain, hits, clicks, capture) {
+        moves_rows |= key;
+        let action = match field {
+            Some((x, y)) if clicks.presses() == 2 && state.field_at(hits, x, y) => {
+                if state.text_field().is_some() {
+                    Action::FieldExpand
+                } else {
+                    action
+                }
+            }
+            _ => action,
+        };
         // ST3: a key's action runs on a node of the focus path.
         let action = if key && !capture {
             state.dispatch_key(action)
         } else {
             action
         };
-        // QA-2771: while the "terminal too small" notice is up and nothing
-        // is open, a key does not act on what is not drawn (it would open
-        // a modal the renderer hides). Quit, which the notice names, still
-        // works. An overlay already open keeps its keys, so Esc still
-        // closes a menu hidden behind the notice (QA-195).
-        let behind_notice = key
-            && state.screen_too_small()
-            && state.overlay.is_none()
-            && !matches!(action, Action::Quit);
+        // QA-2771: while the "terminal too small" notice is up a key does
+        // not act on what is not drawn: it would open a modal the renderer
+        // hides, or run the lit row of a hidden menu (QA-MENU-3). Quit,
+        // which the notice names, still works, and Esc still closes an
+        // overlay hidden behind the notice (QA-195).
+        let hidden = match &state.overlay {
+            Some(overlay) => overlay.hidden_when_too_small() && !is_escape(&action),
+            None => true,
+        };
+        let behind_notice =
+            key && hidden && state.screen_too_small() && !matches!(action, Action::Quit);
         if !behind_notice {
             state.apply(action);
         }
@@ -9396,6 +9775,9 @@ pub fn process_event<C: Clock>(
     state.watch.source = None;
     if std::mem::take(&mut state.drop_press) {
         clicks.forget_press();
+    }
+    if moves_rows {
+        clicks.forget_row_press(key);
     }
     // EG5 (P6 rule 4): live views hold their updates while a button is down.
     state.mouse_held = clicks.button_held();
@@ -9546,6 +9928,7 @@ pub fn engine_options(
         hooks_file: Some(config.dir.join(crate::engine::user_hooks::HOOKS_FILE)),
         intrusive_checks: config.settings.scanner.intrusive_checks,
         apprentice: apprentice_policy(&config.settings.apprentice),
+        upstream: hexe_core::net::Upstream::new(config.upstream()),
         example: None,
     }
 }
@@ -9690,6 +10073,11 @@ pub(crate) fn start_state(config: &Config, start: &SessionStart, enhanced: bool)
     state.tutorial_load(crate::tutorial::progress::path_in(
         start.state_dir.as_deref(),
     ));
+    // FIRSTRUN (D4): a user who had HEXE before "Your setup" existed is
+    // told once where it is; never a modal.
+    if start.walkthrough {
+        state.setup_hint_at_start();
+    }
     // Q8: a first-start question put off with `Esc` returns now (after the
     // walkthrough's statement, when that shows).
     if start.walkthrough && state.overlay.is_none() {
@@ -9709,8 +10097,11 @@ pub(crate) fn start_engine_config(
     start: &SessionStart,
 ) -> (EngineOptions, engine::PassiveConfig) {
     let mut options = engine_options(config, start.paths.clone(), start.state_dir.as_deref());
-    if start.example.is_some() {
-        options.example = Some(engine::example::ExampleOptions::default());
+    if let Some(ex) = &start.example {
+        options.example = Some(engine::example::ExampleOptions {
+            full: ex.full,
+            ..engine::example::ExampleOptions::default()
+        });
         options.listen = engine::example::proxy_listen();
     }
     // SC2: `[scanner] passive` / `trusted_origins`, applied before the
@@ -9718,6 +10109,9 @@ pub(crate) fn start_engine_config(
     let passive = engine::PassiveConfig {
         enabled: config.settings.scanner.passive,
         trusted_origins: config.settings.scanner.trusted_origins.clone(),
+        // Off for a new user and under a config that did not load
+        // (`Config::active_checks_basis`).
+        active: config.active_checks_basis().0,
     };
     (options, passive)
 }
@@ -9789,6 +10183,12 @@ pub async fn run(
         None => (None, None),
     };
     let mut state = start_state(&config, &start, terminal::keyboard_enhanced());
+    let control = start.fully_controlled.then(|| {
+        tracing::warn!("--fully-controlled: a local agent can do everything in this run");
+        let rx = state.watch.allow_control();
+        state.watch_configure(true);
+        rx
+    });
     // Eye candy: a reduced-motion variable keeps it off (read once).
     state
         .eyecandy
@@ -9824,6 +10224,7 @@ pub async fn run(
             cfg: cfg_rx,
             notices: notice_rx,
             clipboard: clip_rx,
+            control,
         },
         &mut engine,
     )
@@ -9846,7 +10247,7 @@ pub async fn run(
     let tutorial_writer = state
         .tutorial_finish()
         .map(|t| tokio::task::spawn_blocking(move || t.join()));
-    engine.shutdown(engine::SHUTDOWN_BOUND).await;
+    let unsaved = engine.shutdown(engine::SHUTDOWN_BOUND).await;
     if let Some(join) = tutorial_writer {
         if tokio::time::timeout(TUTORIAL_FLUSH, join).await.is_err() {
             tracing::warn!("tutorial progress: the last write did not finish in time");
@@ -9858,6 +10259,12 @@ pub async fn run(
     terminal::release_backend(term);
     // Explicit so the screen is restored before any error is printed.
     drop(guard);
+    // Text on a finding the project did not take: where it is. `writeln!`,
+    // since `eprintln!` panics on a hung-up terminal (QA-290).
+    if let Some(u) = unsaved {
+        use std::io::Write as _;
+        let _ = writeln!(io::stderr(), "{}", u.message());
+    }
     state.example_on_quit();
     result.map(|()| {
         match (
@@ -9900,31 +10307,36 @@ impl EngineSlot {
     }
 
     /// Shuts the engine down (waiting for a start in progress first),
-    /// within `bound` in total.
-    async fn shutdown(&mut self, bound: std::time::Duration) {
+    /// within `bound` in total. Returns the text on findings that is not
+    /// in the project.
+    async fn shutdown(
+        &mut self,
+        bound: std::time::Duration,
+    ) -> Option<engine::findings_keep::Unsaved> {
         let deadline = tokio::time::Instant::now() + bound;
         let engine = match std::mem::replace(self, EngineSlot::Gone) {
             EngineSlot::Running(e) => *e,
             EngineSlot::Starting(mut task) => {
                 match tokio::time::timeout_at(deadline, &mut task).await {
                     Ok(Ok(Ok(e))) => e,
-                    Ok(_) => return,
+                    Ok(_) => return None,
                     Err(_) => {
                         // Stop it at its next await rather than let it bind
                         // the port (and log) after the terminal is restored.
                         task.abort();
                         tracing::warn!("engine still starting at shutdown; abandoned");
-                        return;
+                        return None;
                     }
                 }
             }
-            EngineSlot::Gone => return,
+            EngineSlot::Gone => return None,
         };
         let left = deadline.saturating_duration_since(tokio::time::Instant::now());
         let report = engine.shutdown(left).await;
         if report.parked > 0 {
             tracing::info!(parked = report.parked, "intercepted items dropped on quit");
         }
+        report.unsaved
     }
 }
 
@@ -10084,6 +10496,15 @@ pub fn settle_pictures(
 }
 
 /// Next config event, or never when hot reload is off or the watcher quit.
+async fn next_control(
+    rx: &mut Option<mpsc::Receiver<crate::watch::control::Request>>,
+) -> Option<crate::watch::control::Request> {
+    match rx {
+        Some(rx) => rx.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
 async fn next_config_event(rx: &mut Option<mpsc::Receiver<ConfigEvent>>) -> ConfigEvent {
     if let Some(r) = rx {
         if let Some(ev) = r.recv().await {
@@ -10387,6 +10808,8 @@ struct Channels {
     notices: mpsc::Receiver<EngineNotice>,
     /// Native clipboard reports (E2).
     clipboard: mpsc::UnboundedReceiver<ClipboardEvent>,
+    /// An agent's requests (`--fully-controlled`).
+    control: Option<mpsc::Receiver<crate::watch::control::Request>>,
 }
 
 async fn event_loop(
@@ -10401,7 +10824,10 @@ async fn event_loop(
         cfg: mut cfg_rx,
         notices: mut notice_rx,
         clipboard: mut clip_rx,
+        control: mut control_rx,
     } = channels;
+    // Answered once the frame that shows what the request did is drawn.
+    let mut answers = Vec::new();
     let mut hits;
     let mut clicks = ClickTracker::new(SystemClock, hit::click_config(&state.mouse));
     // An event read past a run of pointer motion while coalescing it; it
@@ -10483,6 +10909,15 @@ async fn event_loop(
             }
             Some(notice) = notice_rx.recv() => apply_notices(state, notice, &mut notice_rx),
             Some(event) = clip_rx.recv() => state.handle_clipboard(event),
+            Some(request) = next_control(&mut control_rx) => {
+                let answer = state.control_run(
+                    &request.input,
+                    &mut hits,
+                    &mut clicks,
+                    &mut |s| draw_frame(term, s),
+                )?;
+                answers.push((request.reply, answer));
+            }
             ev = next_probe(&mut probe) => match ev {
                 ProbeEvent::Background(rgb) => state.set_background(rgb),
                 // Keys typed while the probe owns stdin, as they come.
@@ -10667,6 +11102,10 @@ async fn event_loop(
             let now = state.now();
             state.eyecandy.drew(began.elapsed(), now);
         }
+        for (reply, answer) in answers.drain(..) {
+            // The client may have given up waiting.
+            let _ = reply.try_send(answer);
+        }
         // Between frames, never inside one: the terminal sets its
         // clipboard from the queued OSC 52 sequence. Not while the A6
         // terminal probe is waiting for its answers (a copy queued then,
@@ -10711,6 +11150,9 @@ pub(crate) mod consent_app;
 /// The tag and note dialogs' app-side handling (EG5b).
 #[path = "app_entity_edit.rs"]
 pub(crate) mod entity_edit_app;
+/// The Transmuter's favourite operations, app side.
+#[path = "shell/app_favourites.rs"]
+mod favourites_app;
 #[path = "shell/app_findings.rs"]
 mod findings_app;
 #[path = "glass/app.rs"]
@@ -10719,6 +11161,9 @@ pub(crate) mod glass_app;
 /// 2026-12-15).
 #[path = "app_intercept_length.rs"]
 pub(crate) mod intercept_length_app;
+/// The Messages panel, app side.
+#[path = "app_messages.rs"]
+mod messages_app;
 #[path = "tools/plugin_tab/commands.rs"]
 pub(crate) mod plugin_commands;
 /// Plugin tabs (TV3): the registry follows the engine's set of views.
@@ -10755,6 +11200,9 @@ mod traffic_app;
 /// subject and running a verb on it.
 #[path = "verbs/app.rs"]
 pub(crate) mod verbs_app;
+/// The waiting line and where the project was left, app side.
+#[path = "shell/app_waiting.rs"]
+mod waiting_app;
 
 #[path = "save_file.rs"]
 pub(crate) mod save_file;
@@ -10782,6 +11230,16 @@ mod terminal_app;
 /// the app's private state.
 #[path = "onboarding/colours_app.rs"]
 mod colours_app;
+
+/// "Your setup" app-side handling (FIRSTRUN), a child of this module so it
+/// reaches the app's private state.
+#[path = "setup_app.rs"]
+mod setup_app;
+#[cfg(test)]
+pub(crate) use setup_app::{
+    DEFAULTS_TOAST as SETUP_DEFAULTS_TOAST, KEPT_TOAST as SETUP_KEPT_TOAST,
+    NEW_TOAST as SETUP_NEW_TOAST, SAVED_TOAST as SETUP_SAVED_TOAST,
+};
 
 /// The tutorial's app-side handling (Q6): the gate at the action choke
 /// point, the probe, scripts, cards and panic containment.
@@ -10907,7 +11365,14 @@ mod tests {
                 clicks,
                 draws: 0,
             };
-            h.draw();
+            // The second frame uses the layout feedback of the first (the
+            // rows of Traffic's page), as the event loop would.
+            for _ in 0..3 {
+                h.draw();
+                if !h.state.dirty {
+                    break;
+                }
+            }
             h
         }
 
@@ -11130,7 +11595,7 @@ mod tests {
             ToolId::Logger,
             ToolId::Scanner,
             ToolId::Findings,
-            ToolId::Canary,
+            ToolId::Oast,
             ToolId::Scry,
             ToolId::Recast,
             ToolId::Extensions,
@@ -11149,6 +11614,14 @@ mod tests {
             }
             if id == ToolId::Logger {
                 h.state.tools[id.index()] = Box::new(crate::tools::logger::tests::one_selected());
+            }
+            if id == ToolId::Oast {
+                crate::tools::signals::tests::fill(h.state.tools[id.index()].as_mut());
+            }
+            // Findings' divider is Detail over Viewer, an open finding's.
+            if id == ToolId::Findings {
+                h.state.tools[id.index()] =
+                    Box::new(crate::tools::findings::tests::evidence_open(false));
             }
             h.go(id.tab());
             if id == ToolId::Recast {
@@ -11196,6 +11669,11 @@ mod tests {
         let mut h = Harness::sized(140, 44);
         let proxy = ToolId::Proxy.index();
         h.state.tools[proxy] = Box::new(crate::tools::proxy::tests::twenty_rows_one_selected());
+        // Without its page (which puts the pair under the list at 140).
+        h.draw();
+        h.state
+            .apply(Action::History(crate::action::HistoryAction::Places));
+        h.draw();
         h.draw();
         h.find(|t| matches!(t, HitTarget::PaneGutter { boundary: 0, .. }));
         let before = h.state.tools[proxy].resizable().split_ratio();
@@ -11257,6 +11735,9 @@ mod tests {
         assert_eq!(h.proxy_focus(), 0);
         h.ctrl('t');
         assert!(!h.state.proxy.intercept);
+        // Traffic's page stands before the list (`proxy-history.md` §19).
+        h.key(KeyCode::BackTab, KeyModifiers::SHIFT);
+        assert_eq!(h.proxy_focus(), 0, "the page has the keys");
         h.key(KeyCode::BackTab, KeyModifiers::SHIFT);
         assert_eq!(h.proxy_focus(), 2, "wraps");
     }
@@ -11276,18 +11757,21 @@ mod tests {
     #[test]
     fn tool_selection_by_key_wraps_and_ignores_missing_slots() {
         let mut h = Harness::new();
-        h.go(TabId(0));
-        assert_eq!(h.state.active, TabId(0));
+        h.go(TabId(1));
+        assert_eq!(h.state.active, TabId(1));
         h.key(KeyCode::Char(','), KeyModifiers::ALT);
         assert_eq!(
             h.state.active.slot(),
-            ToolId::ALL.len() - 1,
+            ToolId::Apprentice.index(),
             "wraps backwards"
         );
         h.key(KeyCode::Char('.'), KeyModifiers::ALT);
-        assert_eq!(h.state.active, TabId(0), "wraps forwards");
+        assert_eq!(h.state.active, TabId(1), "wraps forwards");
         h.key(KeyCode::PageDown, KeyModifiers::CONTROL);
-        assert_eq!(h.state.active, TabId(1));
+        assert_eq!(h.state.active, TabId(2));
+        // Slot 0 was the Dashboard's: nothing is there.
+        h.state.apply(Action::SelectTab(TabId(0)));
+        assert_eq!(h.state.active, TabId(2));
         h.go(TabId(8));
         assert_eq!(h.state.active, ToolId::Logger.tab());
         h.state.apply(Action::SelectTab(TabId(99)));
@@ -11301,23 +11785,14 @@ mod tests {
     }
 
     #[test]
-    fn recast_tab_keys_fall_through_to_the_tool_switch_with_no_tab_to_go_to() {
-        // R6: Alt+. is Next Recast tab inside Recast, but
-        // with no Recast tab to move to it carries on as Next tool, so
-        // cycling tools by keyboard never gets stuck in Recast.
+    fn next_tool_visits_every_tool_and_recast_actions_say_where_they_work() {
+        // R6 (PT042-A): the tab keys of a view stay in it; Ctrl+PgDn is
+        // the key that cycles the tools from anywhere.
         let mut h = Harness::new();
         h.go(TabId(2));
-        assert_eq!(h.state.chain(), [Context::Editor, Context::Recast]);
-        h.key(KeyCode::Char('.'), KeyModifiers::ALT);
-        assert_eq!(h.state.active, ToolId::Ritual.tab());
-        assert!(h.state.toast.is_none(), "{}", h.toast());
-        h.go(TabId(2));
-        h.key(KeyCode::Char(','), KeyModifiers::ALT);
-        assert_eq!(h.state.active, ToolId::Proxy.tab());
-        // A full cycle forwards visits every tool once.
         let mut seen = vec![h.state.active];
         for _ in 0..ToolId::ALL.len() {
-            h.key(KeyCode::Char('.'), KeyModifiers::ALT);
+            h.key(KeyCode::PageDown, KeyModifiers::CONTROL);
             seen.push(h.state.active);
         }
         assert_eq!(seen.first(), seen.last());
@@ -11326,6 +11801,7 @@ mod tests {
         unique.dedup();
         assert_eq!(unique.len(), ToolId::ALL.len(), "{seen:?}");
         // Outside Recast the Recast actions (palette) say where they work.
+        h.go(TabId(1));
         h.state.apply(Action::RecastTabNext);
         assert_eq!(h.toast(), "Works in Recast · Alt+Shift+R goes there");
     }
@@ -11345,11 +11821,12 @@ mod tests {
     fn wheel_scrolls_the_hovered_pane_without_moving_focus() {
         let mut h = Harness::new();
         // Placeholder panes scroll their copy (Proxy's panes are real).
-        h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+        put_scrolls(&mut h.state);
+        h.state.apply(Action::SelectTab(SCROLLS.tab()));
         h.draw();
         let msg = h.pane(1);
         h.mouse(MouseEventKind::ScrollDown, msg);
-        let proxy = &h.state.tools[ToolId::Dashboard.index()];
+        let proxy = &h.state.tools[SCROLLS.index()];
         let lines = proxy.panes().specs()[1].empty.len() as u16 - 1;
         assert_eq!(
             proxy.panes().scroll(1),
@@ -11357,48 +11834,41 @@ mod tests {
         );
         assert_eq!(proxy.panes().scroll(0), 0);
         assert_eq!(
-            h.state.tools[ToolId::Dashboard.index()].panes().focus(),
+            h.state.tools[SCROLLS.index()].panes().focus(),
             0,
             "focus stays on the history"
         );
         h.mouse(MouseEventKind::ScrollUp, msg);
-        assert_eq!(
-            h.state.tools[ToolId::Dashboard.index()].panes().scroll(1),
-            0
-        );
+        assert_eq!(h.state.tools[SCROLLS.index()].panes().scroll(1), 0);
         // Keyboard scroll goes to the focused pane.
         h.plain(KeyCode::Char('j'));
-        assert_eq!(
-            h.state.tools[ToolId::Dashboard.index()].panes().scroll(0),
-            1
-        );
+        assert_eq!(h.state.tools[SCROLLS.index()].panes().scroll(0), 1);
     }
 
     #[test]
     fn wheel_uses_the_configured_step() {
         let mut h = Harness::new();
         // Placeholder panes scroll their copy (Proxy's panes are real).
-        h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+        put_scrolls(&mut h.state);
+        h.state.apply(Action::SelectTab(SCROLLS.tab()));
         h.draw();
         h.state.mouse.scroll_lines = 1;
         let msg = h.pane(1);
         h.mouse(MouseEventKind::ScrollDown, msg);
-        assert_eq!(
-            h.state.tools[ToolId::Dashboard.index()].panes().scroll(1),
-            1
-        );
+        assert_eq!(h.state.tools[SCROLLS.index()].panes().scroll(1), 1);
     }
 
     /// QoL: the wheel scrolls the pane under it and leaves the tool alone.
     #[test]
     fn wheel_over_a_pane_scrolls_it_and_keeps_the_tool() {
         let mut h = Harness::new();
-        h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+        put_scrolls(&mut h.state);
+        h.state.apply(Action::SelectTab(SCROLLS.tab()));
         h.draw();
         let msg = h.pane(1);
         h.mouse(MouseEventKind::ScrollDown, msg);
-        assert_eq!(h.state.active, ToolId::Dashboard.tab());
-        assert!(h.state.tools[ToolId::Dashboard.index()].panes().scroll(1) > 0);
+        assert_eq!(h.state.active, SCROLLS.tab());
+        assert!(h.state.tools[SCROLLS.index()].panes().scroll(1) > 0);
     }
 
     #[test]
@@ -11429,7 +11899,8 @@ mod tests {
     #[test]
     fn panes_without_a_menu_say_where_the_actions_are() {
         let mut h = Harness::new();
-        h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+        put_scrolls(&mut h.state);
+        h.state.apply(Action::SelectTab(SCROLLS.tab()));
         h.draw();
         let pane = h.pane(0);
         h.mouse(MouseEventKind::Down(MouseButton::Right), pane);
@@ -11549,25 +12020,56 @@ mod tests {
     }
 
     /// Shell spec section 5: built-in toasts fit in 48 cells, so they are
-    /// never cut at 80 columns, even with kitty's longer labels.
-    #[test]
-    fn built_in_toasts_fit_in_48_cells() {
-        for kitty in [false, true] {
-            for tool in [ToolId::Proxy, ToolId::Recast, ToolId::Dashboard] {
-                for action in Action::all() {
-                    let mut h = Harness::new();
-                    h.state.enhanced_keyboard = kitty;
-                    h.state.apply(Action::SelectTab(tool.tab()));
-                    h.state.toast = None;
-                    h.state.apply(action.clone());
-                    let t = h.toast();
-                    assert!(
-                        ui::width(&t) <= 48,
-                        "{action:?} in {tool:?}: {t:?} is {} cells",
-                        ui::width(&t)
-                    );
-                }
+    /// never cut at 80 columns, even with kitty's longer labels. One test per
+    /// tool and keyboard: every action needs a fresh app, and in one test
+    /// they took longer than all other tests of the suite together.
+    mod built_in_toasts_fit_in_48_cells {
+        use super::*;
+
+        fn check(tool: ToolId, kitty: bool) {
+            for action in Action::all() {
+                let mut h = Harness::new();
+                h.state.enhanced_keyboard = kitty;
+                h.state.apply(Action::SelectTab(tool.tab()));
+                h.state.toast = None;
+                h.state.apply(action.clone());
+                let t = h.toast();
+                assert!(
+                    ui::width(&t) <= 48,
+                    "{action:?} in {tool:?}: {t:?} is {} cells",
+                    ui::width(&t)
+                );
             }
+        }
+
+        #[test]
+        fn in_traffic() {
+            check(ToolId::Proxy, false);
+        }
+
+        #[test]
+        fn in_traffic_with_kitty_labels() {
+            check(ToolId::Proxy, true);
+        }
+
+        #[test]
+        fn in_recast() {
+            check(ToolId::Recast, false);
+        }
+
+        #[test]
+        fn in_recast_with_kitty_labels() {
+            check(ToolId::Recast, true);
+        }
+
+        #[test]
+        fn in_the_logger() {
+            check(ToolId::Logger, false);
+        }
+
+        #[test]
+        fn in_the_logger_with_kitty_labels() {
+            check(ToolId::Logger, true);
         }
     }
 
@@ -11846,6 +12348,28 @@ mod tests {
         h.release(row0);
         assert!(h.state.overlay.is_none());
         assert_eq!(h.state.active, tool);
+    }
+
+    /// QA-MENU-3: typing while the button is down makes the pressed row
+    /// another entry; letting go runs nothing.
+    #[test]
+    fn palette_release_runs_nothing_after_a_typed_letter() {
+        let mut h = Harness::new();
+        h.ctrl('p');
+        h.draw();
+        let row0 = h.find(|t| *t == HitTarget::PaletteRow(0));
+        let first = |h: &Harness| match &h.state.overlay {
+            Some(Overlay::Palette(p)) => p.entries()[0].action.clone(),
+            other => panic!("the palette closed: {other:?}"),
+        };
+        let (was, tab) = (first(&h), h.state.active);
+        h.press(row0);
+        h.typed("go to");
+        h.draw();
+        assert_ne!(first(&h), was, "another entry took the row");
+        h.release(row0);
+        first(&h);
+        assert_eq!(h.state.active, tab);
     }
 
     #[test]
@@ -12973,6 +13497,7 @@ mod tests {
         assert_eq!(h.toast(), "Oracle stopped · palette: New client");
         // A hit away from the OAST tool says so.
         let summary = hexe_core::oast::InteractionSummary {
+            no_server_time: false,
             seq: hexe_core::oast::OastSeq(1),
             id: hexe_core::oast::InteractionId::new("x"),
             kind: hexe_core::oast::InteractionKind::Dns,
@@ -13011,6 +13536,46 @@ mod tests {
             h.state.oast = health;
             assert!(crate::ui::width(&h.state.oast_status_text()) <= 44);
         }
+    }
+
+    /// A tab with two placeholder panes that scroll (no shipped tool has
+    /// any): it takes the Logger's slot.
+    #[derive(Debug)]
+    struct Scrolls(tools::PaneSet);
+
+    /// Where [`Scrolls`] sits.
+    const SCROLLS: ToolId = ToolId::Logger;
+
+    const LINES: tools::PaneSpec = tools::PaneSpec {
+        title: "Lines",
+        context: Context::List,
+        empty: &["one", "two", "three", "four", "five", "six"],
+        hints: &[],
+    };
+
+    impl ToolView for Scrolls {
+        fn tree(&self) -> crate::dispatch::LensTree {
+            crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+        }
+
+        fn id(&self) -> ToolId {
+            SCROLLS
+        }
+        fn panes(&self) -> &tools::PaneSet {
+            &self.0
+        }
+        fn panes_mut(&mut self) -> &mut tools::PaneSet {
+            &mut self.0
+        }
+    }
+
+    /// Puts [`Scrolls`] in its slot.
+    fn put_scrolls(state: &mut AppState) {
+        const TWO: &[tools::PaneSpec] = &[LINES, LINES];
+        state.tools[SCROLLS.index()] = Box::new(Scrolls(tools::PaneSet::new(
+            TWO,
+            tools::Split::Rows(&[45, 55]),
+        )));
     }
 
     /// Sends a message to Recast and opens the palette when asked to
@@ -13122,7 +13687,8 @@ mod tests {
     fn wheel_floods_coalesce_and_clicks_still_redraw_first() {
         let mut h = Harness::new();
         // Placeholder panes scroll their copy (Proxy's panes are real).
-        h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+        put_scrolls(&mut h.state);
+        h.state.apply(Action::SelectTab(SCROLLS.tab()));
         h.draw();
         h.state.mouse.scroll_lines = 1;
         let req = h.pane(1);
@@ -13131,10 +13697,7 @@ mod tests {
         }
         assert_eq!(h.draws, 0, "no redraw between wheel notches");
         assert!(h.state.dirty && h.state.wheel_only_dirty);
-        assert_eq!(
-            h.state.tools[ToolId::Dashboard.index()].panes().scroll(1),
-            3
-        );
+        assert_eq!(h.state.tools[SCROLLS.index()].panes().scroll(1), 3);
         // A click redraws first.
         h.press(req);
         assert_eq!(h.draws, 1);
@@ -13147,7 +13710,7 @@ mod tests {
         h.mouse(MouseEventKind::ScrollDown, req);
         assert_eq!(h.draws, 2);
         assert_eq!(
-            h.state.tools[ToolId::Dashboard.index()].panes().scroll(1),
+            h.state.tools[SCROLLS.index()].panes().scroll(1),
             3,
             "the pane under the palette did not scroll"
         );
@@ -13196,7 +13759,8 @@ mod tests {
     #[test]
     fn a_wheel_burst_from_a_dirty_frame_refreshes_once() {
         let mut h = Harness::new();
-        h.state.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+        put_scrolls(&mut h.state);
+        h.state.apply(Action::SelectTab(SCROLLS.tab()));
         h.draw();
         h.state.mouse.scroll_lines = 1;
         let req = h.pane(1);
@@ -13327,14 +13891,14 @@ mod tests {
         h.state = AppState::from_config(&config);
         h.draw();
         let s = screen(&h);
-        assert!(s.contains("Point your browser at 10.1.2.3:9999"), "{s}");
+        assert!(s.contains("or point your own at 10.1.2.3:9999"), "{s}");
         assert!(!s.contains("8080"), "{s}");
     }
 
     #[test]
     fn a_stopped_proxy_advertises_no_address_in_either_shell() {
         // CQ-3: `Proxy stopped (port in use)` in the status bar, and the
-        // Traffic empty state still said `Point your browser at
+        // Traffic empty state still said `or point your own at
         // 127.0.0.1:8080` — a port another hexe (or program) owned.
         for shell in ["classic", "lens"] {
             let toml = format!("[proxy]\nlisten = \"10.1.2.3:9999\"\n[ui]\nshell = \"{shell}\"\n");
@@ -13362,7 +13926,7 @@ mod tests {
             );
             assert!(s.contains("Port 0 picks a free port"), "{shell}: {s}");
             assert!(s.contains("palette: Restart proxy retries"), "{shell}: {s}");
-            assert!(!s.contains("Point your browser"), "{shell}: {s}");
+            assert!(!s.contains("point your own at"), "{shell}: {s}");
             assert!(!s.contains("/cert"), "{shell}: {s}");
             // Other empty states name no address either.
             let values = h.state.values();
@@ -13377,7 +13941,7 @@ mod tests {
             h.draw();
             let s = screen(&h);
             assert!(s.contains("Proxy stopped · starting again"), "{shell}: {s}");
-            assert!(!s.contains("Point your browser"), "{shell}: {s}");
+            assert!(!s.contains("point your own at"), "{shell}: {s}");
             // Running again: the bound address is back.
             h.state
                 .handle_notice(EngineNotice::Listener(ListenerState::Running(
@@ -13386,7 +13950,7 @@ mod tests {
             h.draw();
             let s = screen(&h);
             assert!(
-                s.contains("Point your browser at 10.1.2.3:4242"),
+                s.contains("or point your own at 10.1.2.3:4242"),
                 "{shell}: {s}"
             );
         }
@@ -13871,7 +14435,7 @@ mod tests {
     fn every_chain_the_ui_produces_is_known() {
         let mut h = Harness::new();
         let mut seen = Vec::new();
-        for t in 0..h.state.tools.len() {
+        for t in tools::FIRST_BUILTIN_SLOT..h.state.tools.len() {
             h.state.apply(Action::SelectTab(TabId(t as u32)));
             for _ in 0..h.state.tools[t].panes().specs().len() {
                 seen.push(h.state.chain());
@@ -14055,6 +14619,30 @@ mod tests {
         );
         h.plain(KeyCode::Esc);
         assert!(h.state.overlay.is_none(), "the dialog takes its keys");
+    }
+
+    /// QA-MENU-3: a menu hidden behind the notice runs nothing (its lit row
+    /// is not on the screen); Esc still closes it, a palette too.
+    #[test]
+    fn enter_runs_nothing_in_a_menu_behind_the_too_small_notice() {
+        for (key, mods) in [('v', KeyModifiers::ALT), ('p', KeyModifiers::CONTROL)] {
+            let mut h = Harness::sized(80, 24);
+            h.key(KeyCode::Char(key), mods);
+            assert!(h.state.overlay.is_some(), "{key}: it is open");
+            h.term.backend_mut().resize(50, 10);
+            h.event(Event::Resize(50, 10));
+            h.draw();
+            assert!(h.state.screen_too_small(), "the notice is up");
+            let tab = h.state.active;
+            for code in [KeyCode::Down, KeyCode::Enter] {
+                h.plain(code);
+            }
+            assert!(h.state.menu_runs.is_empty(), "{:?}", h.state.menu_runs);
+            assert!(h.state.overlay.is_some(), "{key}: it is still open");
+            assert_eq!(h.state.active, tab);
+            h.plain(KeyCode::Esc);
+            assert!(h.state.overlay.is_none(), "{key}: Esc closes it");
+        }
     }
 
     /// Audit D2: the measured cell wins over `[render] cell_px`, and the

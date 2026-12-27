@@ -7,48 +7,48 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx scope ● assets │
-    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-26 key@surface b | 26-48 text_muted@surface | 48-56 key@surface br | 56-57 @surface | 57-58 border
-                                                         │─ Request ────────────────────────────────────────────────────
-    · 57-59 border | 60-67 text | 68-120 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface
-                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
-    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
-                    ┃ is saved until Use this. Settings › Display changes them later.              ┃ual
-    · 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface | 100-103 text_muted
+ ← Places     Traffic │ / filter…
+    · 1-2 accent b | 3-9 text | 14-21 text b | 22-23 border | 23-24 @surface | 24-26 key@surface b | 26-120 text_disabled@surface
+ all  proxy  sockets  │
+    · 1-4 text_muted | 6-11 text bu | 13-20 text_muted | 22-23 border
+                      │
+    · 22-23 border
+ Hosts                │
+    · 1-6 text_muted b | 22-23 border
+▸all                  │
+    · 0-1 text_muted | 1-4 text b | 22-23 border
+                      │
+    · 22-23 border
+ Status               │
+    · 1-7 text_muted b | 22-23 border
+ [ ] 2xx              │                                         No traffic yet
+    · 1-4 text | 5-8 ok | 22-23 border | 64-78 text b
+ [ ] 3xx            ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 1-4 text | 5-8 info | 20-22 border_focus@surface | 22-35 accent@surface b | 35-100 border_focus@surface
+ [ ] 4xx            ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
+    · 1-4 text | 5-8 warn | 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
+ [ ] 5xx            ┃ is saved until Use this. Settings › Display changes them later.              ┃
+    · 1-4 text | 5-8 danger | 20-22 border_focus@surface | 22-99 text_muted@surface | 99-100 border_focus@surface
                     ┃                                                                              ┃
     · 20-100 border_focus@surface
-                    ┃ Palette                                                                      ┃
-    · 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
-                    ┃▸ Match my terminal   (detected: dark) follows your terminal's background     ┃
-    · 20-21 border_focus@surface | 21-43 text@surface br | 43-94 text_muted@surface | 94-99 @surface r | 99-100 border_focus@surface
-                    ┃  Graphite            the dark workbench                                      ┃
-    · 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+ Marks              ┃ Palette                                                                      ┃
+    · 1-6 text_muted b | 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
+ [ ] ● marked       ┃▸ Match my terminal   (detected: dark) follows your terminal's background     ┃
+    · 1-4 text | 5-6 highlight.red | 7-13 text | 20-21 border_focus@surface | 21-43 text@surface br | 43-94 text_muted@surface | 94-99 @surface r | 99-100 border_focus@surface
+ [ ] with a note    ┃  Graphite            the dark workbench                                      ┃
+    · 1-16 text | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
                     ┃  Graphite light      the same on a light background                          ┃
     · 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-                    ┃  Nightshade          violet-cast dark                                        ┃
-    · 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-          Point your┃  High contrast       white on black, strongest contrast                      ┃
-    · 10-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
-  Get the CA certifi┃  High contrast light black on white, strongest contrast                      ┃────────────────────
-    · 2-20 text_muted | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface | 100-120 border
-                Ctrl┃                                                                              ┃
-    · 16-20 key b | 20-100 border_focus@surface
-      Select a row ·┃ Accent                                                                       ┃
-    · 6-20 text_muted | 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
+ Hide               ┃  Nightshade          violet-cast dark                                        ┃
+    · 1-5 text_muted b | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+ [x] assets         ┃  High contrast       white on black, strongest contrast                      ┃
+    · 1-11 text | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+ [ ] static         ┃  High contrast light black on white, strongest contrast                      ┃
+    · 1-11 text | 20-23 border_focus@surface | 23-43 text@surface | 43-99 text_muted@surface | 99-100 border_focus@surface
+ [ ] out of scope   ┃                                                                              ┃────────────────────
+    · 1-17 text | 20-100 border_focus@surface | 100-120 border
+                    ┃ Accent                                                                       ┃
+    · 20-22 border_focus@surface | 22-99 text@surface b | 99-100 border_focus@surface
                     ┃ Default  Ember  Plum  Berry  Indigo  Teal  Moss  Custom…                     ┃
     · 20-22 border_focus@surface | 22-31 text@surface bu | 31-99 text@surface | 99-100 border_focus@surface
                     ┃ Your terminal shows 16 colours · palettes and accents differ only a little   ┃
@@ -61,23 +61,23 @@ expression: app.styled_at(depth)
     · 20-22 border_focus@surface | 22-34 accent@surface br | 34-36 @surface | 36-99 accent@surface | 99-100 border_focus@surface
                     ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
     · 20-22 border_focus@surface | 22-79 text_muted@surface | 79-100 border_focus@surface
-                                                         │                     Select one in Traffic
-    · 57-58 border | 79-100 text_muted
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
+                      │              Select one in Traffic             │              No response selected
+    · 22-23 border | 37-58 text_muted | 71-72 border | 86-106 text b
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
+    · 22-23 border | 33-39 key b | 40-48 text_muted | 49-54 key b | 55-61 text_muted | 71-72 border | 86-107 text_muted
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+  Apprentice        0 │                                                │
+    · 2-12 text | 20-21 text_disabled | 22-72 border
+  ○ off               │                                                │
+    · 2-7 text_muted | 22-72 border
  Colours │ first start │ Intercept off                                                             Enter use · Esc skip
     · 0-1 @surface | 1-9 accent@surface b | 9-109 text_muted@surface | 109-111 border@surface | 111-120 text_muted@surface

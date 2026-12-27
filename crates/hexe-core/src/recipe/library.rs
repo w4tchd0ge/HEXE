@@ -429,8 +429,12 @@ pub fn save_with(
 
 /// Writes after [`check_target`]: `CreateNew` with the non-replacing
 /// [`fsutil::write_new_atomic`], so a file (or symlink) that appeared since
-/// the check is never replaced (QA-1607); `Replace` with a rename.
+/// the check is never replaced (QA-1607); `Replace` with a rename. A file
+/// [`read`] would refuse is not written (CRASHFILES-7).
 fn write(path: &Path, bytes: &[u8], mode: SaveMode) -> Result<(), LibraryError> {
+    if bytes.len() > MAX_RECIPE_BYTES {
+        return Err(LibraryError::TooLarge);
+    }
     match mode {
         SaveMode::CreateNew => fsutil::write_new_atomic(path, bytes).map_err(|e| {
             if e.kind() != io::ErrorKind::AlreadyExists {

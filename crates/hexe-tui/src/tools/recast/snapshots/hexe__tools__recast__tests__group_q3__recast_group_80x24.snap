@@ -1,11 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 142
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Recast ▾   1 GET /login  2 GET /account  3 GET /search  › http 127.0.0.1:9000  
-   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾          Tab list 
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
+   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  Tab list 
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────
   1 GET /search?q=%3Cscript%3E&sort=pric│                                       
     e HTTP/1.1                          │                                       
   2 Host: 127.0.0.1:9000                │                                       

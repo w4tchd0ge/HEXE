@@ -74,8 +74,8 @@ impl RecentProjects {
     pub fn save(&self, data_dir: &Path) -> Result<(), String> {
         let text = toml::to_string(self).map_err(|e| e.to_string())?;
         let text = format!("# Projects hexe opened lately. Written by hexe.\n\n{text}");
-        fsutil::write_atomic(&data_dir.join(RECENT_FILE), text.as_bytes())
-            .map_err(|e| e.to_string())
+        let path = data_dir.join(RECENT_FILE);
+        fsutil::write_bounded(&path, text.as_bytes(), MAX_RECENT_FILE).map_err(|e| e.to_string())
     }
 
     /// Records that `path` (named `name`) was opened now: it moves to the

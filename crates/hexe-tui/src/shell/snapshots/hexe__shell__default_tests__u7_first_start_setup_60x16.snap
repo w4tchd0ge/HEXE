@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/shell/default_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0   0.0 Mb/s               findings 0 
+┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Look                                                     ┃
+┃▸ Terminal   Other                                        ┃
+┃  Colours    auto (dark)                                  ┃
+┃  Eye candy  [x] on                                       ┃
+┃                                                          ┃
+┃ Scanner                                                  ┃
+┃  Passive    [x] on                                     … ┃
+┃  Active     [ ] off                                    … ┃
+┃  Intrusive  [ ] off                                    … ┃
+┃                                                          ┃
+┃ Passive on · active off · intrusive off                  ┃
+┃ [ Use these ]  [ About this row ]                        ┃
+┗ Tab buttons · Enter use these · Esc keep defaults ━━━━━━━┛
+ Setup │ first start │ Intercept off      Esc keep defaults

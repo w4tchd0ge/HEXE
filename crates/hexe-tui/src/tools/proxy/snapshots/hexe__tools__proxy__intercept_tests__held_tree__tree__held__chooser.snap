@@ -1,0 +1,20 @@
+---
+source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+assertion_line: 4015
+expression: "crate::tree::snapshot(v.tree())"
+---
+Window "HEXE" #root
+  Lens(held) "Held" = "off" ctx=proxy #held
+    Region "What stops" = "Intercept is off" #chooser
+      Toolbar "Intercept" #start
+        Label "State" = "Intercept is off" #headline
+        Label "Hint" = "Tick what should stop here" #hint
+        Button "Stop these" {proxy.intercept_toggle "Toggle intercept" primary} #switch
+      List "What the browser asked for" [focusable] ctx=list count=2@0 #seen
+        CheckBox «GET /api/poll» = "on" — «example.com, seen 31» [focusable, focused, selected] {proxy.toggle_seen "Stop this kind, or let it pass" primary} #kind-0
+      Toolbar "Also stops" #also
+        CheckBox "anything new" = "on" {proxy.stop_new "Toggle stopping new kinds of request" secondary} #new
+        CheckBox "every response" = "off" {proxy.intercept_responses "Toggle intercepting responses" secondary} #responses
+        CheckBox "socket messages" = "off" {proxy.intercept_ws "Toggle intercepting WebSocket messages" secondary} #sockets
+        CheckBox "static files" = "off" {proxy.stop_static "Toggle stopping static files" secondary} #static
+        Button "Passes" {proxy.passes "What passes without stopping" secondary} #passes

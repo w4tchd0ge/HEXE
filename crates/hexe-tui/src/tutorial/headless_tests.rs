@@ -26,6 +26,7 @@ use hexe_core::net::DialProbe;
 use crate::action::Action;
 use crate::app::tutorial_app::{ANCHOR_SLOT, TUTORIAL_NOTE};
 use crate::engine::example::ExampleOptions;
+use crate::hit::HitTarget;
 use crate::testkit::{App, RealEngine};
 use crate::tutorial::model::{self, Completes, Kind};
 use crate::tutorial::{words, TutorialCmd};
@@ -50,7 +51,7 @@ const PAYLOAD_IDS: &[&str] = &[
 const QUIET: Duration = Duration::from_millis(60);
 
 /// How long the example project may take to record its session.
-const SEED_WAIT: Duration = Duration::from_secs(20);
+const SEED_WAIT: Duration = crate::testkit::engine::WAIT;
 
 /// The example engine (Q7): the demo shop on an ephemeral loopback port, its
 /// origin the only scope, the twenty-request session seeded through the
@@ -85,6 +86,7 @@ async fn example_rig_planted(
             shop_port,
             seed: true,
             probe,
+            full: false,
         });
     })
     .await
@@ -140,6 +142,14 @@ async fn fixture_planted(
         app.pump(&mut rig, QUIET).await;
     }
     settle(&mut app, &mut rig).await;
+    // A row recorded while the list was first read joins it a count and a
+    // page later. The Scan chapter's start state selects this one, at once.
+    wait_drawn(&mut app, &mut rig, |a| {
+        list_paths(a)
+            .iter()
+            .any(|p| p.starts_with("/search?q=hexe"))
+    })
+    .await;
     (app, rig)
 }
 
@@ -164,6 +174,28 @@ pub async fn settle(app: &mut App, rig: &mut RealEngine) {
         app.tick(400);
         app.settle();
     }
+    // Moves after a `wait` are about a row or its record, which a busy machine
+    // may answer later than that: the app's clock stands still for it.
+    let deadline = std::time::Instant::now() + LOADED_WAIT;
+    while app.state.tutorial_due() && std::time::Instant::now() < deadline {
+        app.pump(rig, Duration::from_millis(25)).await;
+        app.settle();
+    }
+    // `[ Show me ]` left something on screen to be seen: its time passes.
+    if app.state.tutorial_holding() {
+        app.tick(crate::tutorial::SHOW_HOLD.as_millis() as u64);
+        app.settle();
+        app.pump(rig, QUIET).await;
+    }
+}
+
+/// True while Traffic (the one tool with a message view) still reads the
+/// selected row's record.
+fn record_due(app: &App) -> bool {
+    app.state.active_tool().is_some_and(|t| {
+        let facts = crate::tools::tutorial_facts_of(t);
+        facts.msg_view.is_some() && facts.selection.is_some() && facts.request.is_none()
+    })
 }
 
 /// How long a test waits for something a surface loads off the UI thread
@@ -195,7 +227,7 @@ pub(crate) async fn wait_drawn(
 }
 
 /// The step's lit anchor on the drawn frame.
-fn lit_anchor(app: &App) -> Option<ratatui::layout::Rect> {
+pub fn lit_anchor(app: &App) -> Option<ratatui::layout::Rect> {
     app.hits()
         .notes_for(TUTORIAL_NOTE)
         .find_map(|(slot, n)| match n {
@@ -439,10 +471,10 @@ pub fn callout_clear(app: &App, at: &str) -> Vec<String> {
 
 /// What one played step showed.
 #[derive(Debug, Default)]
-struct Played {
-    anchored: bool,
-    completed: bool,
-    forced: bool,
+pub(super) struct Played {
+    pub(super) anchored: bool,
+    pub(super) completed: bool,
+    pub(super) forced: bool,
 }
 
 /// Puts step `(ci, si)` on screen and draws: whether its anchor resolves.
@@ -466,7 +498,32 @@ fn anchored_at(app: &mut App, ci: usize, si: usize) -> bool {
         .any(|(slot, _)| slot == ANCHOR_SLOT)
 }
 
-async fn play_step(app: &mut App, rig: &mut RealEngine, ci: usize, si: usize) -> Played {
+/// True once the step's set-up ran and the active tool has loaded what its
+/// moves work on. They do nothing before: a leading `select <path>` needs its
+/// row listed, `target.expand` the row the set-up closed, and in Traffic every
+/// move needs the selected row's record (it is not sent and has no insertion
+/// points before).
+fn grounded(app: &App) -> bool {
+    let first = app.state.tutorial_step().and_then(|s| s.show_me.first());
+    let opens = matches!(first, Some(model::Script::Act(id)) if id == "target.expand");
+    let ready = app.state.active_tool().is_none_or(|t| {
+        let facts = crate::tools::tutorial_facts_of(t);
+        let rows = facts.list.and_then(|l| l.rows).unwrap_or_default();
+        let listed = match first {
+            Some(model::Script::Select(path)) => {
+                rows.iter().any(|r| r.path.starts_with(path.as_str()))
+            }
+            _ => true,
+        };
+        // The rows of a path's methods come after it, under the same path.
+        let on = facts.selection.map(|s| s.label);
+        let row = rows.iter().find(|r| Some(&r.path) == on.as_ref());
+        listed && !(opens && row.is_some_and(|r| r.expanded))
+    });
+    ready && !record_due(app) && !app.state.tutorial_waiting()
+}
+
+pub(super) async fn play_step(app: &mut App, rig: &mut RealEngine, ci: usize, si: usize) -> Played {
     // An anchor on content loaded off the UI thread (a Map tree row, the
     // card, a history row) may land a few frames after its step came on:
     // the real tutorial keeps the step and lights it when it is drawn, so
@@ -475,11 +532,31 @@ async fn play_step(app: &mut App, rig: &mut RealEngine, ci: usize, si: usize) ->
         chapter: ci,
         step: si,
     };
+    // The same goes for what its moves work on ([`grounded`]).
     wait_drawn(app, rig, |a| {
-        lit_anchor(a).is_some() || a.state.tutorial.runner.as_ref().and_then(|r| r.at) != Some(here)
+        (lit_anchor(a).is_some() && grounded(a))
+            || a.state.tutorial.runner.as_ref().and_then(|r| r.at) != Some(here)
     })
     .await;
     let anchored = lit_anchor(app).is_some();
+    Played {
+        anchored,
+        ..press_step(app, rig, ci, si).await
+    }
+}
+
+/// The step's own button (`Enter` for a Look, `[ Show me ]` for the others)
+/// from wherever the app is, and the engine's answers to it.
+pub(super) async fn press_step(
+    app: &mut App,
+    rig: &mut RealEngine,
+    ci: usize,
+    si: usize,
+) -> Played {
+    let here = crate::tutorial::Position {
+        chapter: ci,
+        step: si,
+    };
     let step = app.state.tutorial_step();
     let kind = step.map(|s| s.kind);
     let forced_before = app
@@ -497,11 +574,23 @@ async fn play_step(app: &mut App, rig: &mut RealEngine, ci: usize, si: usize) ->
         }
     }
     settle(app, rig).await;
+    // What a step asked the engine for (a finding is written, then counted)
+    // may be answered after more than a quiet moment: wait for the step, not
+    // for quiet. The app's clock stands still meanwhile, so only an answer
+    // completes the step, never `[ Show me ]`'s grace.
+    let waits = |a: &App| a.state.tutorial.runner.as_ref().and_then(|r| r.at) == Some(here);
+    if waits(app) {
+        let deadline = std::time::Instant::now() + LOADED_WAIT;
+        while waits(app) && std::time::Instant::now() < deadline {
+            app.pump(rig, QUIET).await;
+        }
+        settle(app, rig).await;
+    }
     let r = app.state.tutorial.runner.as_ref();
     let completed = r.is_some_and(|r| r.completed.contains(&(ci, si)));
     let forced = r.is_some_and(|r| r.forced.len() > forced_before);
     Played {
-        anchored,
+        anchored: false,
         completed,
         forced,
     }
@@ -617,6 +706,7 @@ async fn play_all_planted(
                 step.show_me_says.as_str(),
             ];
             texts.extend(step.short.as_deref());
+            texts.extend(step.nudge_lost.as_deref());
             let labels: Vec<&str> = step.parts.iter().map(|p| p.label.as_str()).collect();
             texts.extend(labels);
             if pending(ci, si, w).is_none() {
@@ -869,7 +959,7 @@ async fn every_step_plays_at_80x24_with_a_command_plugin_loaded() {
 /// A finished `oob-interaction` task with no reply that is still listening
 /// for late Oracle calls (SC3): what the engine sends the Scanner after such
 /// a run, and the moment of the `scan-oast` first-visit tour.
-fn listening_oob_task() -> hexe_core::scanner::ScanTask {
+pub(super) fn listening_oob_task() -> hexe_core::scanner::ScanTask {
     use hexe_core::http::HttpMessage;
     use hexe_core::insertion::{discover_with, DiscoverOptions};
     use hexe_core::net::{Scheme, Target};
@@ -961,10 +1051,10 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
             model::TourWhen::PluginTab => {
                 Action::SelectTab(demo_plugin_tab(&mut app, &mut rig).await)
             }
-            // Its moment (SC5): an insertion dropdown listed a check ending
-            // in `…`; the tour shows once that menu is closed, on the screen
-            // the user opened it from. Its anchor is the status line. Only
-            // intrusive checks take params, so the moment itself is played
+            // Its moment (SC5): an insertion dropdown listed a check with
+            // parameters; the tour shows once that menu is closed, on the
+            // screen the user opened it from. Its anchor is the status line.
+            // Only intrusive checks take params, so the moment itself is played
             // on an engine allowing them in
             // `the_params_tour_follows_a_real_dropdown_row`; here it is
             // the Traffic list a dropdown is opened from.
@@ -1392,6 +1482,8 @@ fn the_words_follow_the_rules() {
             ]
             .into_iter()
             .chain(s.short.as_deref())
+            .chain(s.nudge_lost.as_deref())
+            .chain(s.wrong.as_ref().map(|(_, says)| says.as_str()))
             .chain(s.parts.iter().map(|p| p.label.as_str()))
             .collect();
             for bad in ["Ctrl+", "Alt+", "F9", "Esc ", "Enter "] {
@@ -1501,6 +1593,7 @@ fn the_words_fit_at_80_columns_and_names_come_after_they_are_shown() {
                 .into_iter()
                 .cloned()
                 .chain(s.short.clone())
+                .chain(s.nudge_lost.clone())
                 .chain(s.parts.iter().map(|p| p.label.clone()))
                 .collect();
             shown.push((
@@ -2313,7 +2406,7 @@ fn recast_attempts(app: &App) -> Option<usize> {
 /// Casts the shown Recast item and waits for attempt number `n`.
 async fn cast_and_wait(app: &mut App, rig: &mut RealEngine, n: usize) {
     app.act(Action::CastRequest);
-    for _ in 0..400 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         if recast_attempts(app) == Some(n) {
             break;
         }
@@ -2351,7 +2444,7 @@ async fn cast_withheld(
         handle.var_set(home, Some(&other), "token", "T0KEN")
     };
     set.unwrap_or_else(|e| panic!("{e}"));
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(25) {
         let vars = handle.vars();
         if vars.project.vars.contains_key("token") || !vars.project.target.is_empty() {
             break;
@@ -2728,7 +2821,7 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
     };
     let (x, y) = app.find_text("Tag…");
     app.click(x, y);
-    for _ in 0..60 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if loaded(&app) {
             break;
         }
@@ -2737,7 +2830,7 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
     assert!(loaded(&app), "no tags dialog\n{}", app.screen());
     app.type_text("Keep");
     app.keys("enter");
-    for _ in 0..60 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         let added = matches!(&app.state.overlay,
             Some(Overlay::EntityEdit(d)) if d.tags.iter().any(|t| t == "keep"));
         if added {
@@ -2770,7 +2863,7 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
     // By key: the palette's `graph.tag_add` opens the same dialog on the
     // card on screen, which now lists the tag.
     app.act(Action::GraphEdit(GraphEditCmd::TagAdd));
-    for _ in 0..60 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if loaded(&app) {
             break;
         }
@@ -2839,18 +2932,15 @@ async fn the_prefs_cookie_recipe_ticks_its_practice_task_by_mouse() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
-/// SC5 (`scanner-params.md` first visit): a real insertion dropdown that
-/// lists a check ending in `…` (a params form follows) brings the
-/// `params-check-row` tour once the menu is closed, never over it. Only
-/// intrusive checks declare params, so this engine allows them.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_params_tour_follows_a_real_dropdown_row() {
+/// The list of checks open on a query value, for a user with tips on who has
+/// seen every other tour. Only `intrusive` checks take parameters.
+async fn open_check_list(intrusive: bool) -> (App, RealEngine) {
     use crate::action::InsertionCmd;
     use crate::tools::AppRequest;
     use hexe_core::http::HttpMessage;
     use hexe_core::net::{Scheme, Target};
     let mut rig = RealEngine::start_with(crate::engine::notice::UI_CHANNEL_CAPACITY, |o| {
-        o.intrusive_checks = true;
+        o.intrusive_checks = intrusive;
     })
     .await;
     let mut app = App::sized(120, 40);
@@ -2858,17 +2948,14 @@ async fn the_params_tour_follows_a_real_dropdown_row() {
     let _ = app.state.config_loaded(&std::sync::Arc::new(config), true);
     app.lens();
     app.attach(&rig);
+    // This user scans: active checks are on (a config without the key and
+    // without an answered first start has them off, FIRSTRUN).
+    rig.engine.handle().configure_scan_classes(true, intrusive);
     settle(&mut app, &mut rig).await;
     app.state.tutorial.mode = crate::tutorial::Mode::Tips;
     app.state.tutorial.quiet_until = None;
-    let tours = model::tours();
-    let (want, _) = tours
-        .iter()
-        .enumerate()
-        .find(|(_, t)| t.when == model::TourWhen::ParamsCheckRow)
-        .unwrap_or_else(|| panic!("no params-check-row tour in the data"));
     // Every other tour already seen, so only this one can be due.
-    for t in tours
+    for t in model::tours()
         .iter()
         .filter(|t| t.when != model::TourWhen::ParamsCheckRow)
     {
@@ -2885,6 +2972,11 @@ async fn the_params_tour_follows_a_real_dropdown_row() {
     app.state.tutorial.tip = None;
     app.act(Action::Insertion(InsertionCmd::Toggle));
     app.act(Action::Insertion(InsertionCmd::Open));
+    (app, rig)
+}
+
+/// The open list has a check row ending in `…`.
+fn lists_an_ellipsis(app: &App) -> bool {
     fn has(entries: &[crate::menu::Entry]) -> bool {
         entries.iter().any(|e| match e {
             crate::menu::Entry::Item(i) => {
@@ -2894,12 +2986,26 @@ async fn the_params_tour_follows_a_real_dropdown_row() {
             _ => false,
         })
     }
-    let params_row = match &app.state.overlay {
+    match &app.state.overlay {
         Some(crate::app::Overlay::Menu(m)) => has(m.entries()),
         _ => false,
-    };
+    }
+}
+
+/// SC5 (`scanner-params.md` first visit): a real insertion dropdown that
+/// lists a check ending in `…` (a params form follows) brings the
+/// `params-check-row` tour once the menu is closed, never over it. Only
+/// intrusive checks declare params, so this engine allows them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_params_tour_follows_a_real_dropdown_row() {
+    let (mut app, mut rig) = open_check_list(true).await;
+    let (want, _) = model::tours()
+        .iter()
+        .enumerate()
+        .find(|(_, t)| t.when == model::TourWhen::ParamsCheckRow)
+        .unwrap_or_else(|| panic!("no params-check-row tour in the data"));
     assert!(
-        params_row,
+        lists_an_ellipsis(&app),
         "no check row ending in … in the dropdown:\n{}",
         app.screen()
     );
@@ -2924,4 +3030,135 @@ async fn the_params_tour_follows_a_real_dropdown_row() {
         app.state.tutorial.tip.map(|i| model::tips()[i].id.clone()),
         app.screen()
     );
+}
+
+/// Its twin with intrusive checks off: no check in the list asks for
+/// anything, so no tour says that one does. The rows whose name is only cut
+/// end in the same `…` and used to bring it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_check_name_that_is_only_cut_brings_no_params_tour() {
+    let (mut app, mut rig) = open_check_list(false).await;
+    assert!(lists_an_ellipsis(&app), "no cut name:\n{}", app.screen());
+    app.keys("esc");
+    settle(&mut app, &mut rig).await;
+    assert!(
+        app.state.live_on() && !app.state.live_covered(),
+        "a tour could show:\n{}",
+        app.screen()
+    );
+    assert!(app.state.tutorial.tour.is_none(), "{}", app.screen());
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// The frame without the tutorial's own layer (callout, lit area, status
+/// line), with its styles: what the step's moves changed in the app itself.
+fn under_the_tutorial(app: &mut App) -> String {
+    let runner = app.state.tutorial.runner.take();
+    let screen = app.styled();
+    app.state.tutorial.runner = runner;
+    screen
+}
+
+fn offers(app: &App, cmd: TutorialCmd) -> bool {
+    let button = HitTarget::Button(Box::new(Action::Tutorial(cmd)));
+    app.hits().regions().iter().any(|(_, t)| *t == button)
+}
+
+/// P-DE-1: a step that offers `[ Show me ]` shows something: the app's own
+/// frame changes, at once or when an answer lands. A step with nothing to
+/// show offers `[ Next ]` instead. Returns what does not.
+async fn show_me_shows_at(w: u16, h: u16) -> Vec<String> {
+    let data = model::builtin().unwrap_or_else(|| panic!("data"));
+    let (mut app, mut rig) = fixture_with(w, h, None).await;
+    let mut bad = Vec::new();
+    for (ci, ch) in data.chapters.iter().enumerate() {
+        app.act(Action::Tutorial(TutorialCmd::Chapter(ci)));
+        settle(&mut app, &mut rig).await;
+        for si in 0..ch.steps.len() {
+            let on = app.state.tutorial.runner.as_ref().and_then(|r| r.at);
+            if on.map(|a| (a.chapter, a.step)) != Some((ci, si)) {
+                // Done by the state it found: nothing was offered.
+                continue;
+            }
+            wait_drawn(&mut app, &mut rig, |a| lit_anchor(a).is_some()).await;
+            let at = format!("{w}x{h} chapter {} step {}", ci + 1, si + 1);
+            let look = app.state.tutorial_step().map(|s| s.kind) == Some(Kind::Look);
+            let (show, next) = (
+                offers(&app, TutorialCmd::ShowMe),
+                offers(&app, TutorialCmd::Next),
+            );
+            if (show, next) != (!look, look) {
+                bad.push(format!(
+                    "{at}: Show me {show}, Next {next}\n{}",
+                    app.screen()
+                ));
+            }
+            if look {
+                app.act(Action::Tutorial(TutorialCmd::Next));
+                settle(&mut app, &mut rig).await;
+                continue;
+            }
+            let before = under_the_tutorial(&mut app);
+            app.act(Action::Tutorial(TutorialCmd::ShowMe));
+            let mut changed = under_the_tutorial(&mut app) != before;
+            settle(&mut app, &mut rig).await;
+            changed |= under_the_tutorial(&mut app) != before;
+            if !changed {
+                bad.push(format!("{at}: Show me changed nothing\n{}", app.screen()));
+            }
+        }
+    }
+    rig.shutdown(Duration::from_secs(3)).await;
+    bad
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn show_me_always_shows_something() {
+    let mut bad = show_me_shows_at(80, 24).await;
+    bad.extend(show_me_shows_at(160, 45).await);
+    assert!(bad.is_empty(), "{}", bad.join("\n\n"));
+}
+
+/// P-DE-1: `[ Show me ]` on the Space menu and the palette leaves them open
+/// long enough to be seen, then closes them and goes on; a user who closes
+/// it first is not run over.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn what_show_me_opens_stays_long_enough_to_be_seen() {
+    let data = model::builtin().unwrap_or_else(|| panic!("data"));
+    let ci = data
+        .chapters
+        .iter()
+        .position(|c| c.id == "getting-around")
+        .unwrap_or_else(|| panic!("no chapter"));
+    let hold = crate::tutorial::SHOW_HOLD.as_millis() as u64;
+    let (mut app, mut rig) = fixture_with(100, 30, None).await;
+    let on = |app: &App| {
+        let at = app.state.tutorial.runner.as_ref().and_then(|r| r.at);
+        at.map(|a| (a.chapter, a.step))
+    };
+    app.act(Action::Tutorial(TutorialCmd::Chapter(ci)));
+    settle(&mut app, &mut rig).await;
+    for si in 0..4 {
+        play_step(&mut app, &mut rig, ci, si).await;
+    }
+    assert_eq!(on(&app), Some((ci, 4)), "{}", app.screen());
+    app.act(Action::Tutorial(TutorialCmd::ShowMe));
+    assert!(app.state.overlay.is_some(), "{}", app.screen());
+    app.tick(hold - 100);
+    assert!(app.state.overlay.is_some(), "closed too soon");
+    assert_eq!(on(&app), Some((ci, 4)));
+    app.tick(200);
+    app.settle();
+    assert!(app.state.overlay.is_none(), "{}", app.screen());
+    assert_eq!(on(&app), Some((ci, 5)), "{}", app.screen());
+    // The palette: the user closes it, and nothing runs after that.
+    app.act(Action::Tutorial(TutorialCmd::ShowMe));
+    assert!(app.state.overlay.is_some(), "{}", app.screen());
+    app.keys("esc");
+    app.settle();
+    assert!(!app.state.tutorial_holding(), "the rest still waits");
+    app.tick(hold * 2);
+    app.settle();
+    assert!(app.state.tutorial.running(), "{}", app.screen());
+    rig.shutdown(Duration::from_secs(3)).await;
 }

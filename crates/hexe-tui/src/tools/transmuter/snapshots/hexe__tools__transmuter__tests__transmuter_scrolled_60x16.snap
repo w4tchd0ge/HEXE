@@ -10,11 +10,11 @@ expression: app.screen()
  33373338                                                   
                                                             
                                                             
-                                                            
+  8 B │ / find                                              
 ━ ▸ Output 4 · Hex encode · 16 B ━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━
  Text  Hex   Decode ▾  Encode ▾  Hash ▾  Smart              
  3333333733333338                                           
                                                             
                                                             
-                                                            
+  16 B │ / find                                             
  Transmuter │ Intercept off  1:1       M-S smart · ^G go to

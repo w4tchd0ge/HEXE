@@ -1,7 +1,8 @@
 //! The recipe workbench's semantic tree (ST5, schema in
 //! `docs/ux/transmuter-recipe.md` "Tree schema"): the `Place(transmuter)`
-//! node of the recipe view. Under it: Operations (the catalog pane, or the
-//! picker as a `MODAL` dialog), Recipe (the description, the steps as a
+//! node of the recipe view. Under it: Operations as the picker (a `MODAL`
+//! dialog; while the left bar shows Operations its nodes are under the
+//! bar's entry instead, [`super::shelf`]), Recipe (the description, the steps as a
 //! `List` of `ListItem`s with their grip, switch, title, problem and
 //! delete controls, the expanded step's arguments as `Field`s), Input,
 //! Output (its rule buttons as a `Toolbar`), and an open dialog or the
@@ -38,6 +39,7 @@ use crate::action::Action;
 use crate::keymap::Context;
 use crate::tools::transmuter::actions::TransmuterCmd;
 use crate::tools::transmuter::tree::{act, ctx, owned, slot, Resolve};
+use crate::ui::roles::reorder::ItemMove;
 
 /// Longest text kept as a node value.
 const VALUE_CHARS: usize = 120;
@@ -64,6 +66,27 @@ fn untrusted(text: &str) -> TreeText {
     TreeText::target(one)
 }
 
+/// Operation `id`'s row in the catalog at `base`. A favourite is listed
+/// twice, in Favourites and in its group, so the first has a key of its
+/// own.
+pub(super) fn row_id(base: NodeId, id: &str, in_favourites: bool) -> NodeId {
+    base.child(&slot("operations"))
+        .child(&row_key(id, in_favourites))
+}
+
+fn row_key(id: &str, in_favourites: bool) -> NodeKey {
+    if in_favourites {
+        owned(format!("favourite:{id}"))
+    } else {
+        owned(id.to_owned())
+    }
+}
+
+/// The key of a catalog row's star.
+pub(super) fn star_key() -> NodeKey {
+    slot("favourite")
+}
+
 /// The ids the renderer places nodes by.
 pub(crate) struct Ids;
 
@@ -82,16 +105,14 @@ impl Ids {
         }
     }
 
-    /// The Operations pane (or the picker).
+    /// Operations as the picker.
     pub fn catalog() -> NodeId {
         Self::place().child(&slot("catalog"))
     }
 
-    /// The catalog row of operation `id`.
-    pub fn catalog_row(id: &str) -> NodeId {
-        Self::catalog()
-            .child(&slot("operations"))
-            .child(&owned(id.to_owned()))
+    /// `+ add step…` under the last step.
+    pub fn add_step() -> NodeId {
+        Self::recipe().child(&slot("add"))
     }
 
     /// The Recipe pane.
@@ -173,6 +194,7 @@ fn step_part(p: StepPart) -> &'static str {
         StepPart::Title => "edit",
         StepPart::Delete => "delete",
         StepPart::Problem => "problem",
+        StepPart::Value => "value",
     }
 }
 
@@ -262,32 +284,15 @@ pub(crate) fn place(
     .value(TreeText::hexe("recipe"))
     .context(ctx(Context::TransmuterRecipe));
 
-    // Operations: the pane, or the picker (a dialog over the view).
-    let picker = v.picker && !form.catalog_pane();
-    if picker || form.catalog_pane() || v.panes().focus() == CATALOG {
-        let focused = match holder {
-            Holder::Picker => true,
-            Holder::Pane(p) => p == CATALOG && !picker,
-            _ => false,
-        };
-        let mut c = catalog(v, picker, focused);
-        if !picker && hidden(CATALOG) && !focused {
-            c = c.state(NodeState::HIDDEN);
-        }
-        // The picker is drawn over the panes, so it comes last.
-        if !picker {
-            place = place.child(c);
-        } else {
-            place = place.child(recipe(v, holder, form, hidden(RECIPE), resolve));
-            place = place.child(input(v, holder, form, hidden(INPUT), resolve));
-            place = place.child(output(v, holder, hidden(OUTPUT), resolve));
-            place = place.child(c);
-            return overlays(v, place, holder, resolve);
-        }
-    }
     place = place.child(recipe(v, holder, form, hidden(RECIPE), resolve));
     place = place.child(input(v, holder, form, hidden(INPUT), resolve));
     place = place.child(output(v, holder, hidden(OUTPUT), resolve));
+    // The picker is drawn over the panes, so it comes last. The page's
+    // nodes are the left bar's.
+    if v.picker && !v.page_on() {
+        let focused = holder == Holder::Picker;
+        place = place.child(catalog(v, true, focused, Ids::catalog(), resolve));
+    }
     overlays(v, place, holder, resolve)
 }
 
@@ -305,8 +310,16 @@ fn overlays(
     place
 }
 
-/// The catalog: the search field and the operations shown.
-fn catalog(v: &RecipeView, picker: bool, focused: bool) -> NodeSpec {
+/// The catalog at `base`: the search field and the operations shown, as
+/// the picker (a dialog) or the left bar's page.
+pub(super) fn catalog(
+    v: &RecipeView,
+    picker: bool,
+    focused: bool,
+    base: NodeId,
+    resolve: &mut Resolve,
+) -> NodeSpec {
+    let favourites = v.favourite_rows();
     let lines = v.catalog_lines();
     let total_ops = lines
         .iter()
@@ -319,7 +332,12 @@ fn catalog(v: &RecipeView, picker: bool, focused: bool) -> NodeSpec {
     };
     let mut node = NodeSpec::new(slot("catalog"), role, TreeText::hexe(label))
         .context(ctx(Context::TransmuterCatalog))
-        .value(TreeText::hexe(format!("{total_ops} of {}", v.ops().len())));
+        .value(TreeText::hexe(format!(
+            "{} of {}",
+            // A favourite is listed twice and counts once.
+            total_ops - favourites.min(total_ops),
+            v.ops().len()
+        )));
     if picker {
         node = node.state(NodeState::MODAL);
     }
@@ -365,10 +383,43 @@ fn catalog(v: &RecipeView, picker: bool, focused: bool) -> NodeSpec {
             TreeText::hexe(entry.title.clone())
         };
         // A row keeps the list's own gestures (select, add on a second
-        // press): no action of its own.
-        let key = owned(entry.id.clone());
-        let mut row =
-            NodeSpec::new(key, Role::ListBoxOption, TreeText::hexe("Operation")).value(title);
+        // press, drag into the recipe); its action is the same add without
+        // the pointer.
+        let in_favourites = op_index < favourites;
+        let id = row_id(base, &entry.id, in_favourites);
+        let mut row = NodeSpec::new(
+            row_key(&entry.id, in_favourites),
+            Role::ListBoxOption,
+            TreeText::hexe("Operation"),
+        )
+        .value(title);
+        if let Some(op) = super::cmd::add_for(entry) {
+            let after = v.selected().and_then(|s| u16::try_from(s).ok());
+            row = row.action(act(
+                resolve,
+                id,
+                "Add to the recipe",
+                click(Click::AddAt { op, after }),
+                ActionKind::Secondary,
+            ));
+            let on = v.is_favourite(&entry.id);
+            let star = act(
+                resolve,
+                id.child(&star_key()),
+                if on {
+                    "Remove from favourites"
+                } else {
+                    "Add to favourites"
+                },
+                click(Click::Fav(op)),
+                ActionKind::Primary,
+            );
+            row = row.child(
+                NodeSpec::new(star_key(), Role::CheckBox, TreeText::hexe("Favourite"))
+                    .value(TreeText::hexe(if on { "on" } else { "off" }))
+                    .action(star),
+            );
+        }
         if op_index == sel {
             row = row.state(NodeState::SELECTED);
         }
@@ -438,6 +489,7 @@ fn recipe(
 
     let rows = v.rows();
     let states = v.states();
+    let run = v.own_run();
     let mut list = NodeSpec::new(slot("list"), Role::List, TreeText::hexe("Steps"))
         .context(ctx(Context::List))
         .count(Count {
@@ -490,8 +542,15 @@ fn recipe(
             (StepPart::Title, Role::Button, "Edit"),
             (StepPart::Problem, Role::Button, "Problem"),
         ];
-        if v.selected() == Some(i) {
-            parts.push((StepPart::Delete, Role::Button, "Delete"));
+        if let Some(wait) = super::render::step_waits(v, run, i, &states) {
+            item = item.child(NodeSpec::new(
+                slot("waiting"),
+                Role::Label,
+                TreeText::hexe(wait),
+            ));
+        }
+        if super::render::step_value(v, run, i, &states).is_some() {
+            parts.push((StepPart::Value, Role::Button, "Show the whole value"));
         }
         for (part, role, label) in parts {
             let key = step_part(part);
@@ -506,7 +565,32 @@ fn recipe(
             if part == StepPart::Switch {
                 b = b.value(TreeText::hexe(if op.enabled { "on" } else { "off" }));
             }
+            if part == StepPart::Value && states.get(i).is_some_and(|s| s.stale) {
+                b = b.value(TreeText::hexe("old"));
+            }
             item = item.child(b);
+        }
+        // What dragging the row does, without the pointer (the role's).
+        for (m, key, label) in crate::ui::roles::reorder::moves(i, n) {
+            let c = match m {
+                ItemMove::Up | ItemMove::Down => Click::Move {
+                    step: s16,
+                    up: m == ItemMove::Up,
+                },
+                ItemMove::Out => Click::Step {
+                    step: s16,
+                    part: StepPart::Delete,
+                },
+            };
+            let a = act(
+                resolve,
+                id.child(&slot(key)),
+                label,
+                click(c),
+                ActionKind::Primary,
+            );
+            item =
+                item.child(NodeSpec::new(slot(key), Role::Button, TreeText::hexe(label)).action(a));
         }
         list = list.child(item);
     }
@@ -522,6 +606,17 @@ fn recipe(
     );
     if let Some(f) = form_view {
         pane = pane.child(args(v, f, args_focused, resolve));
+    }
+    if !v.page_on() {
+        let a = act(
+            resolve,
+            Ids::add_step(),
+            "Add step",
+            rc(RecipeCmd::AddOp),
+            ActionKind::Primary,
+        );
+        pane = pane
+            .child(NodeSpec::new(slot("add"), Role::Button, TreeText::hexe("Add step")).action(a));
     }
     pane
 }
@@ -648,7 +743,8 @@ fn input(
     let focused = holder == Holder::Pane(INPUT);
     let n = v.input_bytes().len();
     let mut state = NodeState::FOCUSABLE;
-    if focused {
+    // A field of the find bar has the keys: the bar's node is the focus.
+    if focused && !v.bar_typing(INPUT) {
         state |= NodeState::FOCUSED;
     }
     if hidden && !focused {
@@ -659,7 +755,7 @@ fn input(
         Role::MultilineTextInput,
         TreeText::hexe("Input"),
     )
-    .context(ctx(Context::Editor))
+    .context(ctx(pane_context(v, INPUT)))
     .state(state);
     if n > 0 {
         node = node.value(TreeText::hexe(super::size(n)));
@@ -675,6 +771,34 @@ fn input(
         node = node.child(
             NodeSpec::new(slot("show-recipe"), Role::Button, TreeText::hexe("Recipe")).action(a),
         );
+    }
+    with_bar(v, INPUT, node, Ids::input(), focused, resolve)
+}
+
+/// `node` with its find bar (the message role's), when it has one.
+/// The editor's context, or the find bar's while a field of it is typed in.
+fn pane_context(v: &RecipeView, pane: usize) -> Context {
+    if v.bar_typing(pane) {
+        Context::TextInput
+    } else {
+        Context::Editor
+    }
+}
+
+fn with_bar(
+    v: &RecipeView,
+    pane: usize,
+    mut node: NodeSpec,
+    id: NodeId,
+    focused: bool,
+    resolve: &mut Resolve,
+) -> NodeSpec {
+    use crate::ui::roles::message::find;
+    if let Some((f, meta)) = v.bar(pane) {
+        let out = pane == OUTPUT;
+        for c in find::nodes(f, &meta, id, focused, out, !out, resolve) {
+            node = node.child(c);
+        }
     }
     node
 }
@@ -695,6 +819,9 @@ pub(super) fn output_buttons(v: &RecipeView) -> Vec<(&'static str, &'static str,
         }
         out.push(("final", "Final output", click(Click::Final)));
     }
+    if !v.output_bytes().is_empty() {
+        out.push(("copy", "Copy output", rc(RecipeCmd::CopyOutput)));
+    }
     out.push(("text", "Text", click(Click::OutputHex(false))));
     out.push(("hex", "Hex", click(Click::OutputHex(true))));
     out
@@ -704,7 +831,8 @@ pub(super) fn output_buttons(v: &RecipeView) -> Vec<(&'static str, &'static str,
 fn output(v: &RecipeView, holder: Holder, hidden: bool, resolve: &mut Resolve) -> NodeSpec {
     let focused = holder == Holder::Pane(OUTPUT);
     let mut state = NodeState::FOCUSABLE | NodeState::READ_ONLY;
-    if focused {
+    // A field of the find bar has the keys: the bar's node is the focus.
+    if focused && !v.bar_typing(OUTPUT) {
         state |= NodeState::FOCUSED;
     }
     if hidden && !focused {
@@ -737,7 +865,7 @@ fn output(v: &RecipeView, holder: Holder, hidden: bool, resolve: &mut Resolve) -
         }
         bar = bar.child(b);
     }
-    node.child(bar)
+    with_bar(v, OUTPUT, node.child(bar), Ids::output(), focused, resolve)
 }
 
 /// A dialog (save, open, details, share, import…).

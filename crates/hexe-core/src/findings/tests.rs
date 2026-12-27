@@ -1,6 +1,8 @@
 //! Store tests: CRUD, versions, evidence and blobs, queries, duplicates,
 //! file handling.
 
+use std::time::SystemTime;
+
 use bytes::Bytes;
 use tokio::sync::broadcast::error::TryRecvError;
 
@@ -647,7 +649,7 @@ async fn foreign_files_are_refused() {
     }
     assert!(matches!(
         FindingsStore::open(&path, StoreOptions::default()).await,
-        Err(FindingsError::Foreign { .. })
+        Err(FindingsError::Newer { .. })
     ));
 }
 
@@ -1343,4 +1345,422 @@ async fn owners_read_a_proxy_origin_and_every_evidence_row() {
     ] {
         assert_eq!(origin_history_row(kind, r), want, "{r}");
     }
+}
+
+/// CRASHFILES-2: a damaged or received database whose finding was created
+/// far in the future still exports, or says why not.
+#[tokio::test]
+async fn a_row_dated_far_in_the_future_does_not_panic_the_export() {
+    let store = mem().await;
+    store
+        .create(draft("Far", "a.example"), vec![])
+        .await
+        .unwrap();
+    store
+        .with_conn(|conn| {
+            conn.execute("UPDATE findings SET created_us = ?", [i64::MAX])
+                .unwrap()
+        })
+        .await;
+    let bundle = store.bundle(Selection::All, Vec::new(), true).await;
+    if let Ok(bundle) = bundle {
+        let _ = crate::findings::json::to_json(&bundle);
+        let _ = crate::findings::export::markdown(&bundle, None);
+    }
+}
+
+// ---- v4: the note, places --------------------------------------------------
+
+/// Turns the findings file at `path` back into what v3 wrote: no note, no
+/// note index, version 3.
+fn rewind_to_v3(path: &std::path::Path) {
+    let c = rusqlite::Connection::open(path).unwrap();
+    c.execute_batch(
+        "DROP TABLE findings_note_fts;
+         ALTER TABLE findings DROP COLUMN note;",
+    )
+    .unwrap();
+    let app: i32 = c
+        .pragma_query_value(None, "application_id", |r| r.get(0))
+        .unwrap();
+    if app == 0x6878_6869 {
+        c.execute(
+            "UPDATE subsystem_schema SET version = 3 WHERE name = 'findings'",
+            [],
+        )
+        .unwrap();
+    } else {
+        c.pragma_update(None, "user_version", 3).unwrap();
+    }
+}
+
+/// The findings schema version of the file at `path`.
+fn version_of(path: &std::path::Path) -> i64 {
+    let c = rusqlite::Connection::open(path).unwrap();
+    let app: i32 = c
+        .pragma_query_value(None, "application_id", |r| r.get(0))
+        .unwrap();
+    if app == 0x6878_6869 {
+        c.query_row(
+            "SELECT version FROM subsystem_schema WHERE name = 'findings'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap()
+    } else {
+        c.pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap()
+    }
+}
+
+/// A v3 file with two findings, evidence and a dismissed pair. `shared`:
+/// in the project's one database, as every project since F5; else in a file
+/// of its own. Returns what it holds.
+async fn v3_file(path: &std::path::Path, shared: bool) -> (Vec<Finding>, Vec<Evidence>) {
+    if shared {
+        drop(
+            crate::history::HistoryStore::open(path, crate::history::StoreOptions::default())
+                .await
+                .unwrap(),
+        );
+    }
+    let store = FindingsStore::open(path, StoreOptions::default())
+        .await
+        .unwrap();
+    let mut d = draft("SQL injection in login", "a.example");
+    d.description = "The `user` field".into();
+    d.tags.insert("sqli".into());
+    let a = store
+        .create(
+            d,
+            vec![
+                exchange(b"GET /a HTTP/1.1\r\n\r\n", Some(b"HTTP/1.1 500 E\r\n\r\nx")),
+                NewEvidence::note("seen twice"),
+            ],
+        )
+        .await
+        .unwrap();
+    let b = store
+        .create(draft("SQL injection in logout", "a.example"), vec![])
+        .await
+        .unwrap();
+    store.dismiss_duplicate(a.id, b.id).await.unwrap();
+    let evidence = store.evidence(a.id).await.unwrap();
+    drop(store);
+    rewind_to_v3(path);
+    (vec![a, b], evidence)
+}
+
+/// Everything an earlier hexe stored survives the step to v4, in both file
+/// layouts, and every note starts empty.
+#[tokio::test]
+async fn a_v3_file_keeps_everything_and_gets_empty_notes() {
+    for shared in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.sqlite");
+        let (findings, evidence) = v3_file(&path, shared).await;
+        assert_eq!(version_of(&path), 3);
+        let store = FindingsStore::open(&path, StoreOptions::default())
+            .await
+            .unwrap();
+        for f in &findings {
+            let got = store.get(f.id).await.unwrap().unwrap();
+            assert_eq!(&got, f);
+            assert_eq!(got.draft.note, "");
+        }
+        assert_eq!(store.evidence(findings[0].id).await.unwrap(), evidence);
+        let probe = DuplicateProbe {
+            title: findings[0].draft.title.clone(),
+            hosts: vec!["a.example".into()],
+            exclude: Some(findings[0].id),
+            ..DuplicateProbe::of(&findings[0].draft)
+        };
+        assert_eq!(
+            store.duplicates(probe).await.unwrap(),
+            vec![],
+            "the dismissed pair stays dismissed"
+        );
+        // Old text is still found, and a note can be written and found.
+        let find = |text: &str| FindingsQuery {
+            text: Some(text.into()),
+            ..FindingsQuery::default()
+        };
+        assert_eq!(store.count(find("user` field")).await.unwrap(), 1);
+        let mut d = findings[1].draft.clone();
+        d.note = "Ask Ops".into();
+        store.update(findings[1].id, 1, d).await.unwrap();
+        assert_eq!(store.count(find("ask ops")).await.unwrap(), 1);
+        drop(store);
+        assert_eq!(version_of(&path), 4);
+    }
+}
+
+/// A step that fails half way leaves the v3 file as it was: the old hexe
+/// can still open it, and so can the next try.
+#[tokio::test]
+async fn an_interrupted_step_to_v4_leaves_v3_intact() {
+    for shared in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.sqlite");
+        let (findings, _) = v3_file(&path, shared).await;
+        // The step's second statement fails after its first one ran.
+        {
+            let c = rusqlite::Connection::open(&path).unwrap();
+            c.execute_batch("CREATE TABLE findings_note_fts (x);")
+                .unwrap();
+        }
+        assert!(FindingsStore::open(&path, StoreOptions::default())
+            .await
+            .is_err());
+        assert_eq!(version_of(&path), 3);
+        {
+            let c = rusqlite::Connection::open(&path).unwrap();
+            let note: i64 = c
+                .query_row(
+                    "SELECT count(*) FROM pragma_table_info('findings') WHERE name = 'note'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(note, 0, "the column went with the step");
+            c.execute_batch("DROP TABLE findings_note_fts;").unwrap();
+        }
+        let store = FindingsStore::open(&path, StoreOptions::default())
+            .await
+            .unwrap();
+        assert_eq!(
+            store.get(findings[0].id).await.unwrap().as_ref(),
+            Some(&findings[0])
+        );
+    }
+}
+
+/// Findings from a newer hexe are refused with words that say what to do,
+/// and the file is not touched.
+#[tokio::test]
+async fn a_newer_findings_format_is_refused_by_name() {
+    for shared in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.sqlite");
+        v3_file(&path, shared).await;
+        {
+            let c = rusqlite::Connection::open(&path).unwrap();
+            if shared {
+                c.execute(
+                    "UPDATE subsystem_schema SET version = 5 WHERE name = 'findings'",
+                    [],
+                )
+                .unwrap();
+            } else {
+                c.pragma_update(None, "user_version", 5).unwrap();
+            }
+        }
+        let err = FindingsStore::open(&path, StoreOptions::default())
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(
+                err,
+                FindingsError::Newer {
+                    found: 5,
+                    known: 4,
+                    ..
+                }
+            ),
+            "{err}"
+        );
+        assert!(err.to_string().contains("newer hexe"), "{err}");
+        assert_eq!(version_of(&path), 5);
+    }
+}
+
+/// The note is searched like the other texts, long and short, and its index
+/// follows edits and deletes.
+#[tokio::test]
+async fn a_note_is_found_and_forgotten() {
+    let store = mem().await;
+    let mut d = draft("Open redirect", "a.example");
+    d.note = "Zeigt nach \"außen\"".into();
+    let f = store.create(d.clone(), vec![]).await.unwrap();
+    store
+        .create(draft("Other", "b.example"), vec![])
+        .await
+        .unwrap();
+    let hits = |text: &str| {
+        let store = store.clone();
+        let q = FindingsQuery {
+            text: Some(text.into()),
+            ..FindingsQuery::default()
+        };
+        async move { store.count(q).await.unwrap() }
+    };
+    assert_eq!(hits("AUSSEN").await, 0);
+    assert_eq!(hits("AUßEN").await, 1, "case folds past ASCII");
+    assert_eq!(hits("\"auß").await, 1, "a quote is text, not syntax");
+    assert_eq!(hits("ze").await, 1);
+    d.note = String::new();
+    store.update(f.id, 1, d).await.unwrap();
+    assert_eq!(hits("nach").await, 0);
+    assert!(store.delete(f.id).await.unwrap());
+    let rows: i64 = store
+        .with_conn(|c| {
+            c.query_row("SELECT count(*) FROM findings_note_fts", [], |r| r.get(0))
+                .unwrap()
+        })
+        .await;
+    assert_eq!(rows, 0);
+}
+
+/// A hexe before v4 that still has the project open deletes a finding
+/// without its note's index row, and the row id is used again.
+#[tokio::test]
+async fn a_stale_note_index_row_is_not_the_next_findings() {
+    for note in ["", "second"] {
+        let store = mem().await;
+        let mut d = draft("One", "a.example");
+        d.note = "first words".into();
+        store.create(d, vec![]).await.unwrap();
+        store
+            .with_conn(|c| {
+                c.execute_batch(
+                    "DELETE FROM finding_hosts; DELETE FROM finding_tags;
+                     DELETE FROM finding_cwes; DELETE FROM findings_fts;
+                     DELETE FROM findings;",
+                )
+                .unwrap();
+            })
+            .await;
+        let mut d = draft("Two", "a.example");
+        d.note = note.into();
+        store.create(d, vec![]).await.unwrap();
+        let q = |text: &str| FindingsQuery {
+            text: Some(text.into()),
+            ..FindingsQuery::default()
+        };
+        assert_eq!(store.count(q("first words")).await.unwrap(), 0);
+        if !note.is_empty() {
+            assert_eq!(store.count(q(note)).await.unwrap(), 1);
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_note_over_the_cap_is_refused() {
+    let store = mem().await;
+    let mut d = draft("t", "a.example");
+    d.note = "x".repeat(MAX_TEXT_BYTES + 1);
+    assert!(matches!(
+        store.create(d, vec![]).await,
+        Err(FindingsError::Invalid(_))
+    ));
+}
+
+/// Places are the exchanges only, in order, each cut at its mark.
+#[tokio::test]
+async fn places_are_the_exchanges_cut_at_their_marks() {
+    let store = mem().await;
+    let mut second = exchange(
+        b"POST /b?x=1 HTTP/1.1\r\n\r\n",
+        Some(b"HTTP/1.1 302 F\r\n\r\nhit"),
+    );
+    if let NewEvidenceKind::Exchange { highlights, .. } = &mut second.kind {
+        *highlights = vec![Highlight::new(Side::Response, 18..21)];
+    }
+    let f = store
+        .create(
+            draft("t", "a.example"),
+            vec![
+                exchange(b"GET /a HTTP/1.1\r\n\r\n", None),
+                NewEvidence::note("n"),
+                second,
+            ],
+        )
+        .await
+        .unwrap();
+    let places = store.places(f.id).await.unwrap();
+    assert_eq!(places.len(), 2);
+    assert_eq!(
+        (
+            places[0].method.as_str(),
+            places[0].path.as_str(),
+            places[0].status
+        ),
+        ("GET", "/a", None)
+    );
+    assert_eq!(places[0].response, CutSide::NotRecorded);
+    assert_eq!(places[0].proof(), Side::Request);
+    assert_eq!(
+        (places[1].path.as_str(), places[1].status),
+        ("/b?x=1", Some(302))
+    );
+    assert_eq!(places[1].proof(), Side::Response);
+    let CutSide::Cut(c) = &places[1].response else {
+        panic!("{:?}", places[1].response);
+    };
+    assert_eq!(&c.bytes[c.marks[0].clone()], b"hit");
+    let listed = store.list(FindingsQuery::default()).await.unwrap();
+    assert_eq!((listed[0].evidence_count, listed[0].exchange_count), (3, 2));
+}
+
+/// A grouped list has the severities on top, the chosen order inside; what
+/// a query hides is still in its tally.
+#[tokio::test]
+async fn grouped_lists_and_their_tally() {
+    let store = mem().await;
+    for (title, severity, status) in [
+        ("b", Severity::Low, Status::Draft),
+        ("a", Severity::High, Status::FalsePositive),
+        ("c", Severity::High, Status::Draft),
+        ("d", Severity::High, Status::Confirmed),
+    ] {
+        let mut d = draft(title, "a.example");
+        d.severity = severity;
+        d.status = status;
+        store.create(d, vec![]).await.unwrap();
+    }
+    let q = FindingsQuery {
+        grouped: true,
+        sort: FindingSort::Title,
+        dir: SortDir::Desc,
+        hidden: vec![Status::FalsePositive],
+        ..FindingsQuery::default()
+    };
+    let titles: Vec<String> = store
+        .list(q.clone())
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|r| r.title)
+        .collect();
+    assert_eq!(titles, ["d", "c", "b"]);
+    assert_eq!(store.count(q.clone()).await.unwrap(), 3);
+    let tally = store.tally(q).await.unwrap();
+    assert_eq!(tally.iter().map(|t| t.count).sum::<u64>(), 4);
+    assert_eq!(tally.last().map(|t| t.severity), Some(Severity::Low));
+    assert!(tally
+        .iter()
+        .any(|t| t.status == Status::FalsePositive && t.count == 1));
+}
+
+#[tokio::test]
+async fn drafts_before_counts_only_undecided_findings_recorded_earlier() {
+    let store = mem().await;
+    let before = SystemTime::now() - std::time::Duration::from_secs(60);
+    store
+        .create(draft("One", "a.example"), vec![])
+        .await
+        .unwrap();
+    let mut decided = draft("Two", "a.example");
+    decided.status = Status::Confirmed;
+    store.create(decided, vec![]).await.unwrap();
+    let three = store
+        .create(draft("Three", "b.example"), vec![])
+        .await
+        .unwrap();
+    assert_eq!(store.drafts_before(before).await.unwrap(), (0, None));
+    let later = SystemTime::now() + std::time::Duration::from_secs(60);
+    assert_eq!(
+        store.drafts_before(later).await.unwrap(),
+        (2, Some((three.id, "Three".to_owned())))
+    );
 }

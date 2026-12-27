@@ -24,11 +24,11 @@ expression: app.screen()
   ┃ - Content-Length: 9                                                      ┃  
   ┃ - role=user                                                              ┃  
   ┃ + Content-Length: 10                                                     ┃  
- ─┃ + role=admin                                                             ┃  
-  ┃                                                                          ┃  
+  ┃ + role=admin                                                             ┃  
+ ─┃                                                                          ┃  
   ┃ [ Save ]  [ Test ]  [ Delete ]  [ Cancel ]                               ┃  
   ┃ Tab next field · Space or ←→ change · Enter saves · Esc cancels          ┃  
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──
+     Project        │                                                           
    Files            │                                                           
-                    │                                                           
  Settings › Proxy │ Intercept off

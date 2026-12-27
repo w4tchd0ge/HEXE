@@ -26,6 +26,9 @@ const CORRELATION_TAG: &[u8] = b"hexe-oast-correlation-v1\0";
 /// the key itself).
 const VERIFIER_TAG: &[u8] = b"hexe-oracle-verifier-v1\0";
 
+/// Domain separation for the access-token hash kept with stored responses.
+const TOKEN_TAG: &[u8] = b"hexe-oracle-token-v1\0";
+
 /// RFC 4648 base32hex, lower case (the `rs/xid` alphabet).
 const BASE32HEX: &[u8; 32] = b"0123456789abcdefghijklmnopqrstuv";
 
@@ -49,6 +52,18 @@ pub fn verifier(key: &[u8; KEY_LEN]) -> [u8; 32] {
     let mut out = [0u8; 32];
     out.copy_from_slice(hash.as_ref());
     out
+}
+
+/// The hash that says which access token something was saved with (hex).
+pub fn token_hash(token: &str) -> String {
+    let mut ctx = digest::Context::new(&digest::SHA256);
+    ctx.update(TOKEN_TAG);
+    ctx.update(token.as_bytes());
+    ctx.finish()
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// Constant-time equality of two verifiers (no early exit).
@@ -114,6 +129,20 @@ pub fn label_correlation(label: &[u8]) -> Option<String> {
     is_correlation_shape(&lower).then_some(lower)
 }
 
+/// The payload `host` names: the label left of `domain`, as its correlation
+/// id and the 13 characters after it (case-folded; more labels may stand
+/// left of it). `None` for the domain itself, its other names and any other
+/// host.
+pub fn host_payload(host: &str, domain: &str) -> Option<(String, String)> {
+    let host = host.to_ascii_lowercase();
+    let host = host.strip_suffix('.').unwrap_or(&host);
+    let left = host.strip_suffix(domain)?.strip_suffix('.')?;
+    let label = left.rsplit('.').next()?;
+    let correlation = label_correlation(label.as_bytes())?;
+    let id = label.get(CORRELATION_LEN..ID_LEN)?;
+    Some((correlation, id.to_owned()))
+}
+
 /// Every candidate correlation id in `text`, in order: each maximal run of
 /// ASCII alphanumerics that has a payload label's shape. Bounded: at most
 /// `max` candidates are returned and the scan is linear in `text`.
@@ -176,7 +205,45 @@ mod tests {
         assert!(candidates(b"", 4).is_empty());
     }
 
+    #[test]
+    fn a_host_names_the_payload_left_of_the_domain() {
+        let corr = correlation_id(&[1; 32]);
+        let label = format!("{corr}abcdefghijklm");
+        let found = Some((corr.clone(), "abcdefghijklm".to_owned()));
+        for host in [
+            format!("{label}.oast.test"),
+            format!("{label}.OAST.test."),
+            format!("{label}custom.oast.test"),
+            format!("a.b.{label}.oast.test"),
+        ] {
+            assert_eq!(host_payload(&host, "oast.test"), found, "{host}");
+            let upper = host.to_ascii_uppercase();
+            assert_eq!(host_payload(&upper, "oast.test"), found, "{upper}");
+        }
+        for host in [
+            "oast.test".to_owned(),
+            "www.oast.test".to_owned(),
+            label.clone(),
+            format!("{label}.oast.test.example"),
+            format!("{label}.xoast.test"),
+            format!("{label}oast.test"),
+            // Another name left of the domain: the payload is only below it.
+            format!("{label}.www.oast.test"),
+            format!("x{label}.oast.test"),
+            String::new(),
+        ] {
+            assert_ne!(host_payload(&host, "oast.test"), found, "{host}");
+        }
+        assert_ne!(token_hash("a"), token_hash("b"));
+        assert_eq!(token_hash("a").len(), 64);
+    }
+
     proptest! {
+        #[test]
+        fn host_payload_never_panics(host in ".{0,300}", domain in "[a-z.]{0,20}") {
+            let _ = host_payload(&host, &domain);
+        }
+
         #[test]
         fn candidates_never_panic(bytes in proptest::collection::vec(any::<u8>(), 0..2048)) {
             let found = candidates(&bytes, 8);

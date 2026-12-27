@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Signals ▾ oracle ▾  │ Interactions 0 ▾ · ! http ! no cert ✗ unreachable        
- Payload  none yet · Alt+C copies a new one                        [ Copy new ] 
-━ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-dns http smtp  payload:all                                                      
+ Signals ▾ oast.invalid:9 ! plain http ! no cert check ✗ unreachable [ Retry ]  
                                                                                 
                                                                                 
                                                                                 
-                            Oracle server unreachable                           
-                                     refused                                    
-                      Retrying on its own · F5 retries now                      
                                                                                 
                                                                                 
                                                                                 
-─ Interaction ──────────────────────────────────────────────────────────────────
                                                                                 
                                                                                 
                                                                                 
-                             No interaction selected                            
-                           Select one in Interactions                           
+                                                                                
+                                    Reading…                                    
                                                                                 
                                                                                 
                                                                                 
- Signals │ Intercept off · OAST ✗          · ^G go to · ^P palette · Space menu
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ List │ Intercept off · OAST ✗    n canary · ^G go to · ^P palette · M-; menu

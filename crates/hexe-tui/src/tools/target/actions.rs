@@ -929,8 +929,19 @@ impl TargetCmd {
                 }
             }
             Self::MapSelectRow(_) => return ("mouse.map_select_row", "Select", C::Mouse),
-            Self::MapHostsScroll(_) => {
-                return ("mouse.map_hosts_scroll", "Scroll the Map's hosts", C::Mouse)
+            Self::MapHostsScroll(true) => {
+                return (
+                    "mouse.map_hosts_scroll_down",
+                    "Scroll the Map's hosts down",
+                    C::Mouse,
+                )
+            }
+            Self::MapHostsScroll(false) => {
+                return (
+                    "mouse.map_hosts_scroll_up",
+                    "Scroll the Map's hosts up",
+                    C::Mouse,
+                )
             }
             Self::MapBack => ("map.back", "Back one node in the Map card"),
             Self::MapForward => ("map.forward", "Forward one node in the Map card"),

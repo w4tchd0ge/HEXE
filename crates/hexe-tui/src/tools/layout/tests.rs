@@ -91,6 +91,73 @@ fn flat_resize_matches_the_old_arithmetic() {
     assert!(!tree.resize(1, 3, area));
 }
 
+/// A step (the grow and shrink keys: 3 cells, Resize panes' arrows: 2) and
+/// the step back cancel out, and both move at any width: rounded down, a
+/// grow and a shrink left the pane 1 % smaller each time, and above 200
+/// columns the arrow to the right did nothing.
+#[test]
+fn a_step_back_undoes_a_step_at_every_width() {
+    for w in [40, 86, 113, 160, 199, 201, 320, 700] {
+        let area = Rect::new(0, 0, w, 30);
+        for cells in [2, 3] {
+            let mut tree = LayoutTree::flat(Orientation::Cols, &[50, 50], 2);
+            assert!(tree.resize(0, cells, area));
+            assert!(tree.root_shares()[0] > 50, "{cells} of {w}");
+            assert!(tree.resize(0, -cells, area));
+            assert!(
+                tree.is_default(),
+                "{cells} of {w}: {:?}",
+                tree.root_shares()
+            );
+            assert!(tree.resize(0, -cells, area));
+            assert!(tree.root_shares()[0] < 50, "{cells} of {w}");
+        }
+    }
+}
+
+/// A pane that keeps its columns ([`SplitNode::keep_cols`]) has them at every
+/// share, a saved one too, which is not rewritten; a step starts at the sizes
+/// on screen and stops there.
+#[test]
+fn kept_columns_hold_where_the_share_is_less() {
+    let area = Rect::new(0, 0, 85, 30);
+    let cols = |t: &LayoutTree, w| {
+        let f = t.fit(Rect::new(0, 0, w, 30), Geometry::Flush);
+        (f.rects[0].width, f.rects[1].width)
+    };
+    let mut tree = LayoutTree::new(Node::split(
+        SplitNode::cols(vec![Node::pane(0), Node::pane(1)])
+            .pct(&[60, 40])
+            .keep_cols(1, 37),
+    ));
+    // 40 % of 85 is 34, of 120 it is 48.
+    assert_eq!(cols(&tree, 85), (48, 37));
+    assert_eq!(cols(&tree, 120), (72, 48));
+    assert_eq!(tree.root_shares(), vec![60, 40]);
+    // The other pane cannot grow, and nothing is stored for the try.
+    assert!(tree.resize(0, 2, area));
+    assert!(tree.is_default(), "{:?}", tree.root_shares());
+    // A step the other way starts at 37, not at the share's 34.
+    assert!(tree.resize(0, -4, area));
+    assert!(
+        (40..=42).contains(&cols(&tree, 85).1),
+        "{:?}",
+        cols(&tree, 85)
+    );
+    assert!(tree.resize(0, 40, area));
+    assert_eq!(cols(&tree, 85), (48, 37));
+    // A share saved on a wider screen counts again there.
+    assert!(tree.set_root_shares(&[75, 25]));
+    assert_eq!(cols(&tree, 85), (48, 37));
+    assert_eq!(cols(&tree, 160), (120, 40));
+    assert_eq!(tree.root_shares(), vec![75, 25]);
+    // Stacked, or with no room for twice that, the shares alone count.
+    let half = |t: &LayoutTree, r| t.fit(r, Geometry::Flush).rects[1];
+    assert_eq!(half(&tree, Rect::new(0, 0, 70, 40)).height, 10);
+    assert!(tree.turn(0));
+    assert_eq!(half(&tree, Rect::new(0, 0, 85, 40)).height, 10);
+}
+
 #[test]
 fn resize_pane_takes_the_trailing_boundary_or_the_leading_one_for_the_last() {
     let area = Rect::new(0, 0, 100, 30);
@@ -163,6 +230,13 @@ fn nested_boundaries_number_in_pre_order() {
     assert_eq!(tree.pane_boundary(2), Some((0, -1)));
     assert_eq!(tree.pane_boundary(1), Some((1, -1)));
     assert_eq!(tree.pane_boundary(0), Some((1, 1)));
+    // The top row's own boundary runs along both its panes; the inner one
+    // does not reach the detail.
+    assert_eq!(tree.boundary_touches(0, 0), Some(true));
+    assert_eq!(tree.boundary_touches(0, 2), Some(true));
+    assert_eq!(tree.boundary_touches(1, 1), Some(true));
+    assert_eq!(tree.boundary_touches(1, 2), Some(false));
+    assert_eq!(tree.boundary_touches(7, 0), None, "no such boundary");
 }
 
 #[test]

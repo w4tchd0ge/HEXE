@@ -174,6 +174,7 @@ fn row(id: i64) -> HistorySummary {
         session_id: None,
         listener_port: None,
         rewritten_by: None,
+        wire: Default::default(),
     }
 }
 
@@ -1491,6 +1492,30 @@ fn second_row_selected() -> Proxy {
     p
 }
 
+/// PROXY-1: a response too large to hold is marked incomplete although its
+/// exchange completed; a whole one is not.
+#[test]
+fn a_truncated_response_is_marked_incomplete_whatever_the_outcome() {
+    for truncated in [false, true] {
+        let mut all = twenty_summaries();
+        all[1].response_truncated = truncated;
+        assert_eq!(all[1].outcome, HistoryOutcome::Completed);
+        let fake = Fake::default();
+        let mut p = loaded(&all, &fake);
+        act(&mut p, &fake, Action::ScrollTop);
+        act(&mut p, &fake, Action::ScrollDown);
+        serve(&mut p, &fake, &all);
+        assert_eq!(p.table.selected_id(), Some(HistoryId(2)));
+        let (screen, _) = draw(&mut state_with(p), 200, 50);
+        assert!(screen.contains("Response"), "{screen}");
+        assert_eq!(
+            screen.contains("Response · incomplete"),
+            truncated,
+            "{screen}"
+        );
+    }
+}
+
 /// E6: the history state with the second row's response in the Render
 /// view, showing `r`.
 pub(crate) fn rendering_state(r: std::sync::Arc<hexe_core::render::Rendered>) -> AppState {
@@ -2030,7 +2055,7 @@ fn sorted_by_status_descending_snapshot() {
     let mut s = state_with(p);
     let (screen, _) = draw(&mut s, 80, 24);
     assert!(screen.contains("Status▼"), "{screen}");
-    assert!(screen.contains("Method "), "{screen}");
+    assert!(screen.contains("Method│"), "{screen}");
     insta::assert_snapshot!("history_sorted_status_desc_80x24", screen);
 }
 
@@ -2068,6 +2093,9 @@ fn truncated_message_snapshot() {
         .find(|l| l.contains("─ Response"))
         .unwrap_or_default();
     assert!(rule.contains("· Showing first 256 KiB"), "{wide}");
+    // Without the page the column's rule has 61 cells (beside the page a
+    // rule of 48 has the caveat mark alone, as at 80 columns).
+    s.apply(Action::History(HistoryAction::Places));
     let (screen, _) = draw(&mut s, 120, 40);
     assert!(!screen.contains("K B"), "{screen}");
     assert!(screen.contains("Showing first 256 KiB"), "{screen}");
@@ -2181,8 +2209,8 @@ fn the_row_menu_needs_a_row_and_highlights_with_a_check() {
     assert_eq!(m.item(&blue).and_then(|i| i.checked), Some(true));
     assert_eq!(m.item(&none).and_then(|i| i.checked), Some(false));
     // + 1: Send to Transmuter (QA-130); + 1: Columns and sort… (UX-01-02);
-    // + 1: the peek (UX-03-02, every width).
-    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1 + 1);
+    // + 1: the peek (UX-03-02, every width); + 1: Save request (P-DE-9).
+    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1 + 1 + 1);
 }
 
 /// H3: Send to Scry from a history row takes the loaded record's
@@ -2421,7 +2449,18 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
     let row = |r: usize| move |t: &HitTarget| matches!(t, HitTarget::Row { pane: HISTORY, row, .. } if *row == r as u64);
     let (x, y) = app.find(row(0));
     app.click(x + 2, y);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    // This row's record is the loaded one, so the other row's is not.
+    for _ in 0..crate::testkit::engine::polls(25) {
+        let tool = app.state.tools.get(ToolId::Proxy.index());
+        if tool.is_some_and(|t| {
+            crate::tools::sources_of(t.as_ref())
+                .compare_source(crate::tools::ComparePart::Request)
+                .is_some()
+        }) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     let (x, y) = app.find(row(1));
     app.right_click(x + 2, y);
     let state = |app: &App, a: &Action| match &app.state.overlay {
@@ -2433,7 +2472,12 @@ async fn a_row_menu_opened_while_loading_enables_its_items_when_the_record_lands
         Some(Some("loading")),
         "built before the record"
     );
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if state(&app, &Action::SendResponseToScry) == Some(None) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     // QA-130: the rebuild keeps the app's Findings rows (and Transmuter).
     for a in [
         Action::SendToScry,
@@ -2608,6 +2652,9 @@ mod layout_e3;
 
 #[path = "rewrite_tests.rs"]
 mod rewrite_mr;
+
+#[path = "page_tests.rs"]
+mod page_19;
 
 #[path = "tree_tests.rs"]
 mod tree_st5;
@@ -2857,7 +2904,7 @@ async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
     // Before the UI looks: the world holds the param (it takes the rows in
     // its own time).
     let mut ready = false;
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         let req = handle.graph().entity_enrich(ids[0].id);
         let n = rig
             .wait_for(
@@ -2900,6 +2947,11 @@ async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
     app.click(x + 2, y);
     app.wait_for_screen(&mut rig, "GET /user?id=1 HTTP/1.1")
         .await;
+    // §19: one word on the rule until it is asked for.
+    app.wait_for_screen(&mut rig, "1 derived").await;
+    assert!(!app.screen().contains("derived · id"), "{}", app.screen());
+    let (x, y) = app.find_text("1 derived");
+    app.click(x + 3, y);
     app.wait_for_screen(
         &mut rig,
         "derived · id seen 2 times here · same name on 1 other endpoint",

@@ -3,34 +3,36 @@ Window "HEXE" #root
     TabList "Attacks" count=1@0 #attacks
       Tab "#1" = «POST /api/v1/cart» [selected] {mouse.ritual_tab "Select Ritual tab" primary} #attack-1
       Button "New attack" {ritual.tab_new "New Ritual tab" primary} #new
-    TabList "Views" #views
-      Tab "Positions" [selected] {ritual.show_positions "Show Ritual positions" primary} #positions
-      Tab "Payloads" {ritual.show_payloads "Show Ritual payloads" primary} #payloads
-      Tab "Options" {ritual.show_options "Show Ritual options" primary} #options
-      Tab "Results" {ritual.show_results "Show Ritual results" primary} #results
-    Toolbar "Attack" #attack
-      Status "State" = "0 requests" #state
-      Button "Start" {ritual.start "Start attack" primary} #start
     Button "Target" = «http://127.0.0.1:9000» {ritual.edit_target "Edit Ritual target" primary} #target
+    Region "Attack" #ritual-outline
+      List "Attack outline" [focusable] {mouse.ritual_outline_scroll "Scroll the attack outline" navigation, mouse.ritual_outline_scroll "Scroll the attack outline" navigation} ctx=list count=8@0 #list
+        ListItem «1 sku» = "no payloads" [selected] {mouse.ritual_section "Show this part of the attack" primary} #point-1
+        ListItem «2 coupon» = "no payloads" {mouse.ritual_section "Show this part of the attack" primary} #point-2
+        Button "+ Add point" {ritual.add_point "Add point (selection becomes a position)" primary} #add
+        Button "Auto points" {ritual.auto_points "Auto points (mark every parameter)" primary} #auto
+        ListItem "Attack" = "Single" {mouse.ritual_section "Show this part of the attack" primary} #attack
+        ListItem "Checks" = "no checks" {mouse.ritual_section "Show this part of the attack" primary} #checks
+        ListItem "Options" = "8 at once" {mouse.ritual_section "Show this part of the attack" primary} #options
+        Button "▶ Start" = "0 requests" {ritual.start "Start attack" primary} #start
     Region "Template" = "Template · 2 ¤" [focusable] #template
       RequestView(editable) "Template" = «POST /api/v1/cart HTTP/1.1 · 245» [focusable, focused] ctx=editor #editor
         SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
         Status "Size" = "245 B" #size
-    Region "Positions" = "Positions · Single" [focusable] #positions
-      Toolbar "Position actions" #actions
-        Button "Add point" {ritual.add_point "Add point (selection becomes a position)" primary} #add
-        Button "Clear points" {ritual.clear_points "Clear points (remove every position)" primary} #clear
-        Button "Auto points" {ritual.auto_points "Auto points (mark every parameter)" primary} #auto
-      List "Position list" [focusable] ctx=list count=4@0 #list
-        ListItem "Attack" = "Single" [selected] #attack-type
-          Button "Previous" {mouse.ritual_attack_step "Step the attack type" primary} #previous
-          Button "Next" {mouse.ritual_attack_step "Step the attack type" primary} #next
-        ListItem "Encode payloads" = "default" #encode-all
-          Button "Previous" {mouse.ritual_encode_all_step "Step the payload encoding of every point" primary} #previous
-          Button "Next" {mouse.ritual_encode_all_step "Step the payload encoding of every point" primary} #next
-        ListItem "Position 1" = «sku» — "JSON · JSON string" #insertion:208-214
-          Button "Previous" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #previous
-          Button "Next" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #next
-        ListItem "Position 2" = «coupon» — "JSON · JSON string" #insertion:234-243
-          Button "Previous" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #previous
-          Button "Next" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #next
+    Region "Payloads" = «Point 1 · sku» [focusable] #payloads
+      List "Payload settings" [focusable] ctx=list count=11@0 #list
+        Paragraph "Place" = "JSON · line 9" #note-0
+        ListItem "Encode" = "‹ JSON string ›" #encode
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        Paragraph "Note" = "" #note-2
+        ListItem "Payloads" = "‹ Simple list ›" #type
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        Paragraph "Note" = "Shared by all 2 points (Single)" #note-4
+        ListItem "+ Add item · or paste lines here" #itemadd
+        Paragraph "Note" = "" #note-6
+        ListItem "Then" = "+ ‹ Add prefix ›" #ruleadd
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        Paragraph "Note" = "" #note-8
+        Paragraph "Sends" = "0 requests" #note-9

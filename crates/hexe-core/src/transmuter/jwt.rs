@@ -445,6 +445,45 @@ mod tests {
     }
 
     #[test]
+    fn deeply_nested_payload_never_overflows_the_stack() {
+        // RUSTSEC-2026-0650: `jwt_decode` parses the (untrusted) JWT payload
+        // into a `serde_json::Value` (see `jwt_decode`), so a crafted payload
+        // must never overflow the stack — it returns, whatever the nesting.
+        // Two shapes: plain nesting, which serde_json's recursion limit
+        // rejects, and the `$serde_json::private::RawValue` magic key that
+        // older serde_json (with the `raw_value` feature) let bypass that
+        // limit. Both must come back as a value or an error, never abort the
+        // process. Depth stays well past serde_json's 128-level cap.
+        let plain = {
+            let mut p = vec![b'['; 100_000];
+            p.resize(200_000, b']');
+            p
+        };
+        let raw_value_key = {
+            let key = br#"{"$serde_json::private::RawValue":"#;
+            let mut p = Vec::new();
+            for _ in 0..50_000 {
+                p.extend_from_slice(key);
+            }
+            p.extend_from_slice(b"null");
+            p.resize(p.len() + 50_000, b'}');
+            p
+        };
+        for payload in [plain, raw_value_key] {
+            let seg = b64::encode(&payload, super::super::Base64Variant::UrlSafeNoPad);
+            let token = format!(
+                "eyJhbGciOiJIUzI1NiJ9.{}.c2ln",
+                String::from_utf8(seg).unwrap()
+            );
+            // The header is valid, so decoding returns; the over-deep payload
+            // is simply not valid JSON and is kept verbatim. The point is that
+            // the call returns at all.
+            let jwt = jwt_decode(&token).expect("the header is valid JSON");
+            assert!(jwt.payload.is_none(), "over-deep payload is not JSON");
+        }
+    }
+
+    #[test]
     fn padded_and_standard_alphabet_segments_decode() {
         // Some issuers (incorrectly) pad segments or use the standard alphabet.
         let jwt = jwt_decode("eyJhbGciOiJIUzI1NiJ9.e30=.c2ln").unwrap();

@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tests.rs
+assertion_line: 1336
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                        │ Ritual ▾ a.test                                        3 results 
+                                 │─ Template · 2 ¤ ─────────────────────────────────────────────────
+ POST /login                     │  1 POST /login?q=abc HTTP/1.1                                    
+                                 │  2 Host: a.test                                                  
+ Points                          │  3 Cookie: s=1                                                   
+  1 user                 2 items │  4 Content-Type: application/x-www-form-urlencoded               
+  2 pass              3 payloads │  5 Content-Length: 15                                            
+  + Add point   Auto points      │  6                                                               
+                                 │  7 user=al&pass=pw                                               
+ Run                             │                                                                  
+  Attack            Combinations │                                                                  
+  Checks            grep Welcome │                                                                  
+▸ Options      8 at once · delay │                                                                  
+                                 │                                                                  
+  ‖ Pause   ■ Cancel             │                                                                  
+ █████░░░░░  3 of 6              │                                                                  
+  Results ›                    3 │ 141 B │ / find                                                   
+                                 │━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                 │ ▸Concurrency   8 at once                                        █
+                                 │  Delay         250 ms                                           █
+                                 │    jitter      0 ms                                             █
+                                 │                A fixed delay between requests                   █
+                                 │  Timeout       30 s                                             █
+                                 │  Retries       3                                                █
+                                 │  Retry delay   1 s                                              │
+  Apprentice                   0 │                [ ] Also retry POST, PATCH, …                    │
+  ○ off                          │ Only GET, HEAD, PUT, DELETE… are resent after a send            │
+ Ritual │ Intercept off    M-Right view · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

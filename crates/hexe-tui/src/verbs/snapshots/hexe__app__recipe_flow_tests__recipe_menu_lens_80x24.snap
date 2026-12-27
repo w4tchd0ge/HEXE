@@ -1,11 +1,12 @@
 ---
 source: crates/hexe-tui/src/verbs/recipe_tests.rs
+assertion_line: 347
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Recast ▾ 1 GET /  http 127.0.0.1                                               
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
-─ Request ──────────── brief  raw  hex ─│─ Response ────────────────────────────
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list 
+─ Request ──── brief  raw  pretty  hex ─│─ Response ────────────────────────────
   1 GET /?q=hello HTTP/1.1              │                                       
   2 Host: 127.0.0┏ Transmute 5 B with ━━━━━━┓                                   
   3              ┃▸ Upper            1 step ┃                                   

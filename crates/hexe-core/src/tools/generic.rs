@@ -15,7 +15,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::command::{CommandSpec, OutputSource};
-use super::discovery::Discovery;
+use super::discovery::{Discovery, MAX_LINE_RESULTS};
 use super::error::ToolError;
 use super::target::ToolTarget;
 use super::{program_for, HostOs, Tool, ToolOptions, ToolResult};
@@ -81,10 +81,12 @@ pub struct GenericToolConfig {
 /// Parsed output of a generic tool.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct GenericResult {
-    /// Extracted entries, in output order.
+    /// Extracted entries, in output order, at most [`MAX_LINE_RESULTS`].
     pub entries: Vec<String>,
     /// Lines that could not be parsed (jsonl only) and were skipped.
     pub bad_lines: usize,
+    /// Lines after the cap was reached: counted, not read.
+    pub over_cap: usize,
 }
 
 /// A tool defined entirely by a [`GenericToolConfig`].
@@ -221,10 +223,17 @@ impl Tool for GenericTool {
         let mut result = GenericResult::default();
         match self.config.output {
             OutputFormat::None => {}
-            OutputFormat::Lines => result.entries = lines.map(str::to_owned).collect(),
-            OutputFormat::Jsonl => {
+            OutputFormat::Lines | OutputFormat::Jsonl => {
                 for line in lines {
-                    match self.extract(line) {
+                    if result.entries.len() >= MAX_LINE_RESULTS {
+                        result.over_cap += 1;
+                        continue;
+                    }
+                    let entry = match self.config.output {
+                        OutputFormat::Jsonl => self.extract(line),
+                        _ => Some(line.to_owned()),
+                    };
+                    match entry {
                         Some(entry) => result.entries.push(entry),
                         None => result.bad_lines += 1,
                     }
@@ -232,6 +241,10 @@ impl Tool for GenericTool {
             }
         }
         Ok(ToolResult::Generic(result))
+    }
+
+    fn line_based(&self) -> bool {
+        true
     }
 
     fn into_discoveries(&self, result: &ToolResult) -> Vec<Discovery> {
@@ -246,6 +259,7 @@ impl Tool for GenericTool {
                 DiscoveryKind::Url => Discovery::bare_url(e.as_str()),
                 DiscoveryKind::Note => Discovery::Note { text: e.clone() },
             })
+            .chain(Discovery::lines_over_cap(result.over_cap))
             .collect()
     }
 }
@@ -391,5 +405,51 @@ mod tests {
             (OutputFormat::Jsonl, DiscoveryKind::Url)
         );
         assert!(toml::from_str::<File>("[tools.x]\nbinary=\"x\"\nbogus=1").is_err());
+    }
+
+    /// CRASHTOOLS-1: a `[tools.<id>]` tool that floods its output (up to
+    /// 64 MiB is captured) must not turn every line into a stored result.
+    #[test]
+    fn a_flood_of_lines_is_capped_and_the_rest_counted() {
+        let doc: String = (0..200_000).map(|i| format!("http://a/{i}\n")).collect();
+        let t = GenericTool::new(
+            "l",
+            cfg(&["{target}"], OutputFormat::Lines, DiscoveryKind::Url),
+        )
+        .unwrap();
+        let d = t.into_discoveries(&t.parse(doc.as_bytes()).unwrap());
+        let kept = d.iter().filter(|d| d.is_result()).count();
+        assert_eq!(kept, MAX_LINE_RESULTS, "{kept} lines kept");
+        assert_eq!(
+            d.last(),
+            Discovery::lines_over_cap(200_000 - MAX_LINE_RESULTS).as_ref()
+        );
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_output_never_panics(
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+            text in "([{}\":,a-z\\[\\]\\x00-\\x1f]{0,30}\n){0,8}",
+        ) {
+            for output in [OutputFormat::Lines, OutputFormat::Jsonl, OutputFormat::None] {
+                for finding in [DiscoveryKind::Host, DiscoveryKind::Url, DiscoveryKind::Note] {
+                    let t = GenericTool::new("x", cfg(&["{target}"], output, finding)).unwrap();
+                    for doc in [bytes.as_slice(), text.as_bytes()] {
+                        let _ = t.into_discoveries(&t.parse(doc).unwrap());
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn substitution_never_panics_and_keeps_plain_text(
+            template in "[{}a-zü]{0,20}", target in "\\PC{0,20}",
+        ) {
+            let out = substitute(&template, &target, "h");
+            if !template.contains("{target}") && !template.contains("{host}") {
+                proptest::prop_assert_eq!(out, template);
+            }
+        }
     }
 }

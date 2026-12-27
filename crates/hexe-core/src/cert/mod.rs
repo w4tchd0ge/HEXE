@@ -309,6 +309,7 @@ impl CertAuthority {
     }
 
     fn load(key_path: &Path, cert_path: &Path, cache_capacity: NonZeroUsize) -> Result<Self> {
+        tighten_key(key_path);
         let key_pem = read_to_string(key_path)?;
         let cert_pem = read_to_string(cert_path)?;
 
@@ -496,6 +497,34 @@ impl CertAuthority {
         self.cache.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
+
+/// Takes the group's and others' access to an existing CA key away (a
+/// restored backup, a loose umask): whoever reads it can sign for any site
+/// the user's browser visits. A failure is logged; the key still loads.
+#[cfg(unix)]
+fn tighten_key(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let Ok(meta) = std::fs::metadata(path) else {
+        return; // reading it reports the error
+    };
+    let mode = meta.permissions().mode() & 0o777;
+    if mode & 0o077 == 0 {
+        return;
+    }
+    match std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)) {
+        Ok(()) => tracing::warn!(
+            path = %path.display(),
+            "the CA key was open to other users (mode {mode:03o}); set to 600"
+        ),
+        Err(error) => tracing::warn!(
+            path = %path.display(), %error,
+            "the CA key is open to other users (mode {mode:03o}) and could not be closed"
+        ),
+    }
+}
+
+#[cfg(not(unix))]
+fn tighten_key(_path: &Path) {}
 
 fn exists(path: &Path) -> Result<bool> {
     path.try_exists().map_err(|source| CertError::Io {

@@ -59,6 +59,8 @@ impl Shelf {
 pub(crate) struct ArmedFire {
     /// The library read in flight.
     pub request: RequestId,
+    /// The request the point is in.
+    pub on: Option<crate::tools::PointsOn>,
     /// The point it fires at.
     pub point: hexe_core::insertion::InsertionPoint,
     /// The check.
@@ -471,8 +473,15 @@ impl AppState {
                         ),
                     _ => false,
                 };
-                if dropdown {
-                    self.show_insertion_dropdown();
+                // In place: built anew it stood on its first row again, and
+                // an Enter meant for the user's row ran that one (QA-MENU-3).
+                if let Some(fresh) = dropdown.then(|| self.insertion_dropdown()).flatten() {
+                    let clock = self.clock;
+                    if let Some(Overlay::Menu(m)) = self.overlay.as_mut() {
+                        m.clock = clock;
+                        m.refresh(fresh);
+                        self.dirty = true;
+                    }
                 }
                 if self.recipe_sel.as_ref().is_some_and(|s| s.bake.is_none()) {
                     let fresh = self.recipe_menu();

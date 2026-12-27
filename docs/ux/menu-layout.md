@@ -212,9 +212,16 @@ Scry item, Oracle HTTP interaction request. Response panes show
   The buffer is read-only for the duration, so no edit can drift the spans.
 - **Leaving**: `Esc`, `F9`, a click outside the pane, or running an action that
   moves focus (Send to Ritual etc.). Entering never alters bytes (rule 2).
-- **Stale spans**: points are recomputed when the message changes
-  (`EditorView` revision); a mark on a point that no longer exists is dropped
-  with a toast `3 marked points no longer exist`.
+- **One request** (QA-INS-3): the mode belongs to the request it was opened on:
+  its bytes, its points and its target go together into every scan, Cast and
+  Ritual tab. It ends, and its marks go, as soon as that request is not the one
+  shown with the keys: another row or tab, another view, a dialog, the find
+  field, the tab list, Cast Settings or the rail. Opened from one of those, it
+  takes the keys for the request pane. A list that is open at a point then
+  closes and says `The request changed · pick the point again`.
+- **Changed bytes**: a change that still reaches the message (a paste, undo, a
+  replace that lands late) ends the mode too. The points are found anew when it
+  is opened again.
 
 ### 4.5 The dropdown = a join
 
@@ -513,58 +520,9 @@ key.
 
 ## 6. Canary tab and Apprentice (window and lens)
 
-### 6.1 Canary tab (BUILT, M7)
+### 6.1 Canary
 
-> Built 2026-11-14 (`tools::canary`). The code-shape blockers below are resolved: the insert-time
-> matcher rides the generic `history::InsertObserver` hook (`HistoryStore::set_insert_observer`,
-> plus streaming `for_each_message` for sweeps); `aho-corasick` is a dependency; `ToolId::Canary`
-> and its `match` arms exist. The hit badge is "count since last shown, re-queried" (no per-hit
-> push), as the blocker note advised. `Insert Canary…` into an editor is deferred to a follow-up
-> (the token is copied on create; paste it anywhere).
-
-```
-+- Canaries -------------+- Forms ------------------------------------------------+
-| ● cnry_7fQ2xZ admin-id |  [x]raw [x]url [x]url-all [x]b64 [ ]hex [x]html +chain...  |
-| ○ cnry_Lm9aQ1 csrf-x   +- Hits  (12)  raw 5  b64 3  url 4 -----------------------+
-|                        |  #204 proxy   req Cookie  raw      -> resp body b64      |
-|                        |  #231 recast  req ?id     raw      -> resp hdr  raw      |
-|                        |  #7f2 scanner ...                                         |
-+------------------------+-----------------------------------------------------------+
-| Hit detail: request | response, matched span highlighted in the form that matched    |
-```
-
-- **Left**: canary list (token, label, active dot). `n` creates and copies the
-  token (`cnry_...`), the new token is *armed*.
-- **Forms strip**: toggle chips, live re-filter of the hit table (spec: "re-filters
-  the hit view instantly"). A custom chain is added from the Transmuter chain
-  picker; adding one triggers the retroactive sweep with a progress chip
-  (`sweeping 41k/120k`) -- never blocks the UI (rule 5).
-- **Hits table**: columns `# source direction location form -> where it came back`.
-  `source` comes from the store's `ToolSource` (proxy/recast/ritual/scanner/
-  apprentice/extension); Logger's source chips and Canary's filters must share
-  one vocabulary.
-- **Hit detail** reuses the response/request editor with a read-time overlay
-  (`OverlayKind::Match` today, a `CanaryHit` kind later) -- no bytes mutated.
-- **Insert Canary...** is in every editor's context menu, the insertion
-  dropdown, and the palette (4.5); the token is inserted as one undo step like
-  `oast.insert_payload`.
-- Status chip `Canary 3 new` counts hits since the tab was last viewed.
-- **Scrolling (UA1, CANARY-01, 2026-11-26).** The token list and the hits
-  table scroll so the selected row stays in the pane; the wheel scrolls them
-  without moving the selection; rows off screen are named on the pane's
-  border (rule under the lens) as `↑ N above · ↓ N more` (CONV-14).
-  Tutorial checklist: none (pure fix; no step, tour, tip, practice task or
-  last-card row). Regression: `tools/canary/tests.rs`
-  `the_lists_scroll_with_their_selection_at_80x24`.
-
-Code-shape blockers (flagged, not worked around):
-
-| Blocker | Cite |
-|---|---|
-| **No insert-time matcher.** The one hook is `HistoryStore::insert` (`history/store.rs:202`), with no listener API; and there is no `aho-corasick` dependency. | `docs/audit/reference/canary.md` sections 3, 8 |
-| **No push path for hits.** `EngineNotice` (`engine/notice.rs:150`) has no Canary variant and the fanout **coalesces to `Resync` under backpressure**, so a per-hit stream would silently drop. Design the badge as "count since last seen, re-queried" not "events received". | `engine/notice.rs:150` |
-| `ToolId::ALL` is a fixed `[ToolId; 14]` array; every `match ToolId` in the tree needs a Canary arm. | `tools/mod.rs:110` |
-| Blobs are inline, one per entry, no dedupe: retroactive sweeps re-read every blob. | `history/schema.rs:64-68` |
+The Canary tab was merged into the Signals view (2026-12-22): `docs/ux/signals.md`.
 
 ### 6.2 Apprentice: window and lens (AP0, 2026-11-18; built in AP2/AP3)
 

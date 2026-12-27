@@ -1117,6 +1117,12 @@ impl ToolView for ApprenticeLens {
         self.pane_chain(pane)
     }
 
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        self.filtering
+            .then(|| TextField::new(&mut self.filter, help::SEARCH))
+    }
+
     fn focused_title(&self) -> &'static str {
         match self.view {
             LensTab::Inbox if self.detail_focused() => "Handed over",

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/oracle/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Signals ▾ oast.fun … connecting                             + payload + canary 
+                                                                                
+           ┏ Which Oracle identity? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+           ┃                                                        ┃           
+           ┃  This project came with an Oracle identity that this   ┃           
+           ┃  computer has no record of making. Whoever made it     ┃           
+           ┃  could read the hits on your payloads. Your own        ┃           
+           ┃  project asks this once too, after you moved it or     ┃           
+           ┃  updated HEXE.                                         ┃           
+           ┃  What happens to payloads you already placed:          ┃           
+           ┃  · Old identity: they keep reporting.                  ┃           
+           ┃  · New identity: they stop reporting. The old one is   ┃           
+           ┃  kept in the project folder as                         ┃           
+           ┃  oast/client-….json.bak.                               ┃           
+           ┃  · Keep it off: nothing changes; hits are not fetched  ┃           
+           ┃  until you choose.                                     ┃           
+           ┃          Tab, Enter chooses · Esc keeps it off         ┃           
+           ┃                                                        ┃           
+           ┃ [ New identity ]   [ Old identity… ]   [ Keep it off ] ┃           
+           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+                                                                                
+                                                                                
+ Signals › Which Oracle identity? │ Intercept off

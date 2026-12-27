@@ -129,7 +129,9 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AssetsResult<JobSummar
             lines: 0,
             host_id: r.get::<_, Option<i64>>(20)?.map(HostId),
             service_id: r.get::<_, Option<i64>>(21)?.map(ServiceId),
-            rerunnable: r.get(22)?,
+            // 0.4.1 kept a command for browse runs too (RT9).
+            rerunnable: r.get(22)?
+                && !crate::rtree::browse::is_browse_action(&r.get::<_, String>(1)?),
             // Only shown: an unreadable one is left out, not an error.
             import: import.and_then(|s| serde_json::from_str(&s).ok()),
             urls: {
@@ -333,6 +335,18 @@ impl AssetStore {
     /// Job `id` with its output (decoded, at most `cap` bytes each) and
     /// results.
     pub async fn job(&self, id: JobId, cap: usize) -> AssetsResult<Option<JobRecord>> {
+        self.job_row(id, Some(cap)).await
+    }
+
+    /// Job `id` with its results, its output and transcript left unread
+    /// (empty in the answer).
+    pub async fn job_results(&self, id: JobId) -> AssetsResult<Option<JobRecord>> {
+        self.job_row(id, None).await
+    }
+
+    /// Job `id`; `cap`: read its output and transcript, at most this many
+    /// bytes each.
+    async fn job_row(&self, id: JobId, cap: Option<usize>) -> AssetsResult<Option<JobRecord>> {
         let inner = std::sync::Arc::clone(&self.inner);
         run_blocking(move || {
             let conn = lock(&inner.conn);
@@ -349,8 +363,13 @@ impl AssetStore {
             let mut summary = summary?;
             let (argv, output, out_codec, transcript, tr_codec, parsed, spec): BlobRow = conn
                 .query_row(
-                    "SELECT argv_redacted, output, output_codec, transcript, transcript_codec,
-                     parsed, spec FROM jobs WHERE id = ?",
+                    if cap.is_some() {
+                        "SELECT argv_redacted, output, output_codec, transcript, transcript_codec,
+                         parsed, spec FROM jobs WHERE id = ?"
+                    } else {
+                        "SELECT argv_redacted, NULL, output_codec, NULL, transcript_codec,
+                         parsed, spec FROM jobs WHERE id = ?"
+                    },
                     [id.0],
                     |r| {
                         Ok((
@@ -364,22 +383,32 @@ impl AssetStore {
                         ))
                     },
                 )?;
-            let output = blob::unpack(output.as_deref().unwrap_or_default(), &out_codec, cap)
-                .map_err(corrupt_owned)?;
-            let transcript = blob::read_lines(
-                &blob::unpack(transcript.as_deref().unwrap_or_default(), &tr_codec, cap)
-                    .map_err(corrupt_owned)?,
-            );
-            summary.lines = transcript.len() as u64;
+            let (output, transcript) = match cap {
+                Some(cap) => {
+                    let output =
+                        blob::unpack(output.as_deref().unwrap_or_default(), &out_codec, cap)
+                            .map_err(corrupt_owned)?;
+                    let transcript = blob::read_lines(
+                        &blob::unpack(transcript.as_deref().unwrap_or_default(), &tr_codec, cap)
+                            .map_err(corrupt_owned)?,
+                    );
+                    summary.lines = transcript.len() as u64;
+                    (output, transcript)
+                }
+                None => (Vec::new(), Vec::new()),
+            };
+            let parsed: Vec<Discovery> = parsed
+                .as_deref()
+                .map(from_json)
+                .transpose()?
+                .unwrap_or_default();
+            let fresh = super::fresh::fresh(&conn, &summary, &parsed)?;
             Ok(Some(JobRecord {
                 summary,
                 argv_redacted: from_json(&argv)?,
                 output,
-                parsed: parsed
-                    .as_deref()
-                    .map(from_json)
-                    .transpose()?
-                    .unwrap_or_default(),
+                parsed,
+                fresh,
                 transcript,
                 spec: spec.as_deref().map(from_json).transpose()?,
             }))

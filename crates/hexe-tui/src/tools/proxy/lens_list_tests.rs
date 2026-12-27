@@ -55,6 +55,7 @@ fn summary(
         session_id: None,
         listener_port: None,
         rewritten_by: None,
+        wire: Default::default(),
     }
 }
 
@@ -107,7 +108,7 @@ fn path_keeps_32_cells_while_optional_columns_remain() {
     for core in [CORE.to_vec(), with_host] {
         let mut kept_before = 0;
         for width in 60..=200u16 {
-            let l = layout(width, 3, &core, &OPTIONAL);
+            let l = layout(&LensColumns::default(), width, 3, &core, &OPTIONAL);
             let kept: Vec<Col> = l
                 .iter()
                 .map(|(c, _)| *c)
@@ -135,16 +136,16 @@ fn path_keeps_32_cells_while_optional_columns_remain() {
 /// three-column list (61) keeps only the bar at 33; 57 cells (56) none.
 #[test]
 fn mock_widths() {
-    let l = layout(79, 3, &CORE, &OPTIONAL);
+    let l = layout(&LensColumns::default(), 79, 3, &CORE, &OPTIONAL);
     assert_eq!(path_width(&l), 40);
     assert_eq!(l.len(), 8);
-    let l = layout(77, 3, &CORE, &OPTIONAL);
+    let l = layout(&LensColumns::default(), 77, 3, &CORE, &OPTIONAL);
     assert_eq!(path_width(&l), 38);
     assert_eq!(l.len(), 8);
-    let l = layout(61, 3, &CORE, &OPTIONAL);
+    let l = layout(&LensColumns::default(), 61, 3, &CORE, &OPTIONAL);
     assert_eq!(path_width(&l), 33);
     assert_eq!(l.last().map(|c| c.0), Some(Col::Bar));
-    let l = layout(56, 3, &CORE, &OPTIONAL);
+    let l = layout(&LensColumns::default(), 56, 3, &CORE, &OPTIONAL);
     assert_eq!(path_width(&l), 33);
     assert_eq!(l.len(), 5);
 }
@@ -161,10 +162,10 @@ fn narrow_widths_never_panic() {
         Col::Hist(HistoryColumn::Length),
     ];
     for w in 0..60u16 {
-        let l = layout(w, 9, &core, &OPTIONAL);
+        let l = layout(&LensColumns::default(), w, 9, &core, &OPTIONAL);
         assert_eq!(l.len(), core.len(), "{w}");
     }
-    let l = layout(44, 3, &core, &OPTIONAL);
+    let l = layout(&LensColumns::default(), 44, 3, &core, &OPTIONAL);
     let host = l
         .iter()
         .find(|c| c.0 == Col::Hist(HistoryColumn::Host))
@@ -391,7 +392,12 @@ fn the_column_toggle_under_lens() {
     assert!(lc.is_on(&PROXY_SET, &hidden, HistoryColumn::Title));
     assert!(hidden.contains(&HistoryColumn::Mime), "shared with classic");
     let entries = toggle_entries(&PROXY_SET, &lc, &hidden);
-    assert_eq!(entries.len(), 2 + PROXY_SET.extras.len());
+    // Every optional and extra column, the size bar, a separator and the
+    // widths (P-DE-14).
+    assert_eq!(
+        entries.len(),
+        PROXY_SET.optional.len() + PROXY_SET.extras.len() + 3
+    );
 }
 
 // ---- rows ---------------------------------------------------------------------

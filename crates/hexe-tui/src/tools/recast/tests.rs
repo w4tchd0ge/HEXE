@@ -25,7 +25,7 @@ use crate::testkit::{assert_styled, App};
 use crate::tools::Lifecycle;
 use crate::tools::Modal as _;
 
-const WAIT: Duration = Duration::from_secs(10);
+use crate::testkit::engine::WAIT;
 
 fn cx() -> ToolCx {
     ToolCx::new(None)
@@ -200,66 +200,31 @@ fn send_to_recast_opens_a_preloaded_tab_and_never_sends() {
 }
 
 #[test]
-fn tab_steps_fall_through_to_the_next_tool_past_either_end() {
+fn tab_steps_go_around_the_ends() {
     let mut r = Recast::default();
+    // No tab: said, and the view stays (R6, PT042-A).
     let mut c = cx();
-    // No tab: both directions carry on to the tool switch (R6).
-    assert_eq!(
-        r.handle(&Action::RecastTabNext, &mut c),
-        Handled::Instead(Action::TabNext)
-    );
-    assert_eq!(
-        r.handle(&Action::RecastTabPrev, &mut c),
-        Handled::Instead(Action::TabPrev)
-    );
+    assert_eq!(r.handle(&Action::RecastTabNext, &mut c), Handled::Yes);
+    assert_eq!(toasts(&c.take_requests()), ["No other Recast tab"]);
     send_to(&mut r, "/1", 80);
     send_to(&mut r, "/2", 80);
     send_to(&mut r, "/3", 80);
     assert_eq!(r.set.active_index(), Some(2));
-    assert_eq!(
-        r.handle(&Action::RecastTabNext, &mut c),
-        Handled::Instead(Action::TabNext)
-    );
-    assert_eq!(r.handle(&Action::RecastTabPrev, &mut c), Handled::Yes);
-    assert_eq!(r.handle(&Action::RecastTabPrev, &mut c), Handled::Yes);
-    assert_eq!(r.set.active_index(), Some(0));
-    assert_eq!(
-        r.handle(&Action::RecastTabPrev, &mut c),
-        Handled::Instead(Action::TabPrev)
-    );
-    assert_eq!(r.handle(&Action::RecastTabNext, &mut c), Handled::Yes);
-    assert_eq!(r.set.active_index(), Some(1));
+    for (action, at) in [
+        (Action::RecastTabNext, 0),
+        (Action::RecastTabNext, 1),
+        (Action::RecastTabPrev, 0),
+        (Action::RecastTabPrev, 2),
+    ] {
+        assert_eq!(r.handle(&action, &mut c), Handled::Yes);
+        assert_eq!(r.set.active_index(), Some(at), "{action:?}");
+    }
+    assert!(c.take_requests().is_empty());
     // A click on a strip label.
     r.handle(&Action::RecastSelectTab(2), &mut c);
     assert_eq!(r.set.active_index(), Some(2));
     r.handle(&Action::RecastSelectTab(99), &mut c);
     assert_eq!(r.set.active_index(), Some(2), "out of range is ignored");
-}
-
-// Migrated to the A8 testkit driver: real key chords instead of `apply`.
-#[test]
-fn the_app_falls_through_to_the_next_tool_after_the_last_recast_tab() {
-    let mut r = Recast::default();
-    send_to(&mut r, "/1", 80);
-    send_to(&mut r, "/2", 80);
-    let mut app = App::new();
-    app.install(Box::new(r)).keys("ctrl+shift+r");
-    assert_eq!(app.active(), ToolId::Recast);
-    app.keys("alt+,");
-    assert_eq!(app.active(), ToolId::Recast, "moved to tab 1");
-    app.keys("alt+.");
-    assert_eq!(app.active(), ToolId::Recast, "moved to tab 2");
-    app.keys("alt+.");
-    assert_eq!(app.active(), ToolId::Ritual, "past the last tab: next tool");
-    assert_eq!(
-        app.actions(),
-        [
-            Action::SwitchToRecast,
-            Action::RecastTabPrev,
-            Action::RecastTabNext,
-            Action::RecastTabNext
-        ]
-    );
 }
 
 #[test]
@@ -872,8 +837,13 @@ fn deferred_highlighting_is_ticked_by_the_app_timer() {
     // the UI thread, whose poll joins the deadline: lens Q3).
     assert!(r.tick_due.is_some_and(|d| d >= now + TICK_EVERY));
     assert!(r.deadline().is_some());
-    std::thread::sleep(Duration::from_millis(350));
-    r.on_tick(std::time::Instant::now(), &mut cx());
+    // (The diff runs on its own thread, so how long it takes is up to the
+    // machine: tick as the app does, until nothing is due.)
+    let limit = std::time::Instant::now() + WAIT;
+    while r.deadline().is_some() && std::time::Instant::now() < limit {
+        std::thread::sleep(Duration::from_millis(50));
+        r.on_tick(std::time::Instant::now(), &mut cx());
+    }
     // (Typing paused long enough: the timer re-highlights and disarms.)
     assert!(!active_ui(&r).request.highlight_pending(), "re-highlighted");
     assert_eq!(r.deadline(), None);
@@ -887,10 +857,15 @@ fn deferred_highlighting_is_ticked_by_the_app_timer() {
     r.handle(&key('y'), &mut cx());
     s.tools[ToolId::Recast.index()] = Box::new(r);
     assert!(s.next_deadline().is_some());
-    std::thread::sleep(Duration::from_millis(350));
-    s.dirty = false;
-    s.tick(std::time::Instant::now());
-    assert!(s.dirty);
+    let limit = std::time::Instant::now() + WAIT;
+    let mut redrawn = false;
+    while s.next_deadline().is_some() && std::time::Instant::now() < limit {
+        std::thread::sleep(Duration::from_millis(50));
+        s.dirty = false;
+        s.tick(std::time::Instant::now());
+        redrawn |= s.dirty;
+    }
+    assert!(redrawn);
     assert_eq!(s.next_deadline(), None);
 }
 
@@ -1018,6 +993,7 @@ async fn sends_through_the_real_engine_and_records_a_recast_row() {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     };
     let engine = match Engine::start(opts, tx).await {
@@ -1307,7 +1283,8 @@ async fn snapshot_hook_note_on_the_request_rule_at_three_widths() {
         (160, 45, "hook add-h applied"),
         (120, 40, "hook applied"),
         (80, 24, "hook applied"),
-        (60, 16, "hook add-h applied"),
+        // One message at a time (P14): both names are in the rule.
+        (60, 16, "hooks applied"),
     ] {
         let screen = draw(&s, w, h);
         let rule = screen
@@ -1497,7 +1474,7 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
         (160, 45, "! {{token}} not filled"),
         (120, 40, "vars not filled"),
         (80, 24, "vars not filled"),
-        (60, 16, "! {{token}} not filled"),
+        (60, 16, "vars not filled"),
     ] {
         let screen = draw(&s, w, h);
         let rule = screen
@@ -1580,7 +1557,7 @@ async fn the_withheld_note_is_a_click_target_for_variables() {
     );
     assert_eq!(hit_at(&s, 80, 24, "vars not filled"), want, "lens title");
     assert_eq!(
-        hit_at(&s, 60, 16, "! {{token}} not filled"),
+        hit_at(&s, 60, 16, "vars not filled"),
         want,
         "lens 60 columns"
     );
@@ -1712,10 +1689,12 @@ async fn snapshot_render_notices_and_failed() {
             renderer: None,
         }),
     );
+    // P14: one message at a time at this size.
+    r.panes.set_focus(RESPONSE);
     let s = app_with(r);
     let screen = draw(&s, 60, 16);
     assert!(screen.contains("timed out"), "{screen}");
-    insta::assert_snapshot!("recast_render_failed_stacked_60x16", screen);
+    insta::assert_snapshot!("recast_render_failed_60x16", screen);
 }
 
 /// A Recast tab whose response shows `picture` in the Render view.
@@ -3985,6 +3964,9 @@ mod scope_man;
 
 #[path = "scry_tests.rs"]
 mod scry_lens;
+
+#[path = "find_tests.rs"]
+mod find_p4;
 
 #[path = "pivot_tests.rs"]
 mod pivot_eg5;

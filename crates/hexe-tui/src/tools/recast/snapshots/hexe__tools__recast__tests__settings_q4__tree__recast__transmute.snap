@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 364
 expression: "super::tree::dialog_snapshot(rc(&app))"
 ---
 Window "HEXE" #root
@@ -18,11 +19,12 @@ Window "HEXE" #root
         Button "Cast Settings" [expanded] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
         Button "Tab list" {recast.tabs_focus "Focus Recast tab list" secondary} #tabs
-      Split "Request | Response" = "auto (by width)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by width)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
+      Split "Request | Response" = "auto (by size)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by size)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, recast.layout_single "Recast layout: one at a time" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
         RequestView(editable) "Request" = «POST /f HTTP/1.1 · 38 B» [focusable] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
           TabList "View" #view
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "pretty" [focusable] {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
             Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
           Status "Note" = "Content-Length does not match the body (9 B)" #note
           SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
@@ -40,9 +42,9 @@ Window "HEXE" #root
           ListItem "Row" = «as sent: abc» #ordinal:1
           ListItem "Row" = «decoded: nothing to decode» #ordinal:2
           ListItem "Row" = «[ Edit decoded ]    [ Transmute… ]    [ Copy decoded ]» #ordinal:4
-          ListItem "Row" = «Body 2: v  =  abc» [focusable] #ordinal:6
+          ListItem "Row" = «Body 2: v  =  abc    [ Edit value ]» [focusable] #ordinal:6
           ListItem "Row" = «w  =  1» [focusable] #ordinal:7
-          ListItem "Row" = «Headers 1: Host» #ordinal:8
+          ListItem "Row" = «Headers 1: Host :  a» [focusable] #ordinal:8
           ListItem "Row" = «Points 4: reveal them» [focusable] #ordinal:9
           ListItem "Row" = «Edit decoded changes the request: HEXE encodes it back the same way.» #ordinal:11
     Dialog "Transmute selection" [focused, modal] ctx=cast_settings #settings-dialog

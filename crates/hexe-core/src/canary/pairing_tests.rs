@@ -20,6 +20,7 @@ fn at(secs: u64) -> SystemTime {
 
 fn callback(seq: i64, received: SystemTime) -> InteractionSummary {
     InteractionSummary {
+        no_server_time: false,
         seq: OastSeq(seq),
         id: InteractionId::new(format!("i{seq}")),
         kind: InteractionKind::Http,

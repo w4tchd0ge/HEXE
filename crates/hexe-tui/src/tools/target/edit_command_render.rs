@@ -346,6 +346,7 @@ fn draw_row(
                 focused,
                 Some("/"),
                 frame,
+                hits,
                 theme,
             );
             push_click(
@@ -373,6 +374,7 @@ fn draw_row(
                 focused,
                 Some("any other options, as you would type them"),
                 frame,
+                hits,
                 theme,
             );
             hits.name(r, Region::EditRaw);
@@ -410,8 +412,10 @@ fn input(
     focused: bool,
     placeholder: Option<&str>,
     frame: &mut Frame,
+    hits: &mut HitMap,
     theme: &Theme,
 ) {
+    hits.text_field(r);
     let base = Style::default().fg(theme.text).bg(theme.bg);
     if input.text().is_empty() && !focused {
         if let Some(ph) = placeholder {
@@ -519,7 +523,15 @@ fn draw_field(
                 }
                 _ => {
                     if let Some(i) = &f.input {
-                        input(i, inner, focused, o.placeholder.as_deref(), frame, theme);
+                        input(
+                            i,
+                            inner,
+                            focused,
+                            o.placeholder.as_deref(),
+                            frame,
+                            hits,
+                            theme,
+                        );
                     }
                 }
             }

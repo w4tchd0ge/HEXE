@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 644
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ proxy ▾   / filter…               2xx  3xx  4xx  5xx   static  scope 
                                                                                 
                                                                                 
                                                                                 
@@ -13,16 +14,16 @@ expression: app.screen()
                                                                                 
                                                                                 
                                  No traffic yet                                 
-                      Point your browser at 127.0.0.1:8080                      
-              Get the CA certificate at http://127.0.0.1:8080/cert              
-                            Ctrl+T toggles intercept                            
-                  Select a row · . pivots to every next action                  
+                             [ Open HEXE's browser ]                            
+                       or point your own at 127.0.0.1:8080                      
+                     certificate: http://127.0.0.1:8080/cert                    
+                            CA file: not created yet                            
                                                                                 
         ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓        
         ┃ Someone browsed the Acme demo shop for you. These are the    ┃        
         ┃ requests HEXE saw.                                           ┃        
         ┃ Not yet · Enter goes on                                      ┃        
         ┃                                                              ┃        
-        ┃ [ Show me ]  [ Take me back ]   [ Next ]  [ Back ]  [ Skip ] ┃        
+        ┃ [ Next ]  [ Take me back ]                [ Back ]  [ Skip ] ┃        
         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
  Tutorial │ tutorial test                                             Esc leave

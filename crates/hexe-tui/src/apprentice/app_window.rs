@@ -556,13 +556,20 @@ impl AppState {
                 }
                 // One line: pasted line breaks become single spaces.
                 Action::Paste(text) => {
-                    let line = text
+                    let lines: Vec<&str> = text
                         .split(['\r', '\n'])
                         .map(str::trim)
                         .filter(|l| !l.is_empty())
-                        .collect::<Vec<_>>()
-                        .join(" ");
+                        .collect();
+                    let line = lines.join(" ");
                     compose.input.handle(&Action::Paste(line));
+                    // QA-2442: joined lines are said, before Enter sends.
+                    if lines.len() > 1 {
+                        self.toast(
+                            format!("{} lines pasted as one · check it first", lines.len()),
+                            ToastLevel::Warn,
+                        );
+                    }
                     // A line holds only so much: a cut paste says so (it is
                     // never sent short without a word).
                     if compose.input.truncated() {
@@ -1187,7 +1194,7 @@ impl AppState {
 
     /// Denies every approval parked on the Tier-3 run (hide, quit: leaving
     /// never approves). The run itself keeps going. Returns how many.
-    pub(super) fn apprentice_tier3_deny_parked(&mut self) -> usize {
+    pub(super) fn apprentice_tier3_deny_parked(&mut self, reason: DenyReason) -> usize {
         let Some(engine) = self.engine.clone() else {
             return 0;
         };
@@ -1199,7 +1206,7 @@ impl AppState {
             .collect();
         let n = ids.len();
         if n > 0 {
-            engine.apprentice().tier3_approval_batch(ids, false);
+            engine.apprentice().tier3_deny_for(ids, reason);
         }
         self.refresh_apprentice();
         n
@@ -1298,7 +1305,7 @@ impl AppState {
         // approval (leaving the approval view never auto-approves). The run
         // itself keeps going; only the waiting sends are denied.
         if was_tier3 {
-            let n = self.apprentice_tier3_deny_parked();
+            let n = self.apprentice_tier3_deny_parked(DenyReason::WindowHidden);
             if n > 0 {
                 self.toast(
                     format!("Window hidden · {n} pending denied"),
@@ -2181,7 +2188,7 @@ impl AppState {
     /// reference, and the focused editor's selection (at most 256 bytes),
     /// labelled by the parameter or cookie it is in, else by its escaped
     /// text. Every label is escaped and short.
-    fn apprentice_about(&self) -> apprentice::About {
+    pub(crate) fn apprentice_about(&self) -> apprentice::About {
         use hexe_core::graph::NodeId;
         let mut about = apprentice::About::default();
         let Some(tool) = self.active_tool() else {
@@ -2203,10 +2210,9 @@ impl AppState {
         }
         let selection: Option<Vec<u8>> = tool
             .focused_editor()
-            .filter(|f| f.editor.selection().is_some())
-            .map(|f| {
-                f.editor
-                    .selected_bytes()
+            .and_then(|f| f.editor.shared_selection())
+            .map(|(_, bytes)| {
+                bytes
                     .iter()
                     .take(apprentice::MAX_SELECTION)
                     .copied()

@@ -27,8 +27,15 @@
 //!
 //! Do not frame a finished frame again: that would neutralise its markers.
 //!
-//! Any bytes are accepted and nothing here panics. No production code calls
-//! the frame yet (QA-3078).
+//! Any bytes are accepted and nothing here panics.
+//!
+//! Who calls it (QA-3078): [`ToolText::framed`] frames every tool result of a
+//! Tier-3 stage, and is the only text those stages can put into a tool
+//! message; [`Situation::of`] frames the facts and the proposed goals
+//! the planner reads.
+//!
+//! [`ToolText::framed`]: crate::apprentice::driver::wire::ToolText::framed
+//! [`Situation::of`]: super::planner::Situation::of
 
 use super::prompts::TOOL_OUTPUT_NOTE;
 

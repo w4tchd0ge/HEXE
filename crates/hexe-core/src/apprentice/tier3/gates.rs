@@ -362,7 +362,7 @@ mod tests {
             prove_goal(&s, 123, &[], Confidence::Medium),
             ProveOutcome::Refused(ProveRefusal::NoSuchGoal)
         );
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         assert_eq!(
             prove_goal(&s, g.id, &[], Confidence::Medium),
             ProveOutcome::Refused(ProveRefusal::NoEvidence)
@@ -377,7 +377,7 @@ mod tests {
     #[test]
     fn prove_refuses_unbound_and_triaged_away() {
         let s = ExplorationStore::new();
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         let f = verified_bound_fact(&s, 1, Confidence::High);
 
         // Unbound: no finding status resolves.
@@ -410,7 +410,7 @@ mod tests {
     #[test]
     fn prove_accepts_qualitative_with_one_good_finding() {
         let s = ExplorationStore::new();
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         let f = verified_bound_fact(&s, 7, Confidence::High);
         let c = ProofCandidate {
             fact: f,
@@ -425,7 +425,7 @@ mod tests {
     #[test]
     fn prove_counts_quantitative_findings_distinctly() {
         let s = ExplorationStore::new();
-        let g = s.add_goal("find 2 IDORs", GoalKind::Quantitative, 2);
+        let g = s.add_operator_goal("find 2 IDORs", GoalKind::Quantitative, 2);
         let f1 = verified_bound_fact(&s, 1, Confidence::High);
         let f2 = verified_bound_fact(&s, 2, Confidence::High);
         // Two candidates on the SAME finding id count once ⇒ still unmet.
@@ -465,7 +465,7 @@ mod tests {
     #[test]
     fn prove_refuses_below_bar_candidate() {
         let s = ExplorationStore::new();
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         // Bound to a finding but unverified evidence.
         let f = s.add_fact(
             None,

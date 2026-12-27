@@ -3,9 +3,36 @@
 //! [`Action::Ritual`](crate::action::Action) so the palette lists each
 //! one with its live binding (`docs/ux/ritual.md` §8).
 
+use super::results::Pick;
 use crate::tools::proxy::actions::StatusClass;
 
-/// One of a Ritual tab's four sub-views (the attack tabs).
+/// A row of the attack outline that opens a form (`docs/ux/ritual.md` §4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Section {
+    /// A point and its payloads (0-based).
+    Point(usize),
+    /// How payloads are distributed, and what applies to every point.
+    Attack,
+    /// What each response is searched for.
+    Checks,
+    /// Concurrency, delay, retries, redirects.
+    Options,
+}
+
+impl Section {
+    /// The form's name.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Point(_) => "Payloads",
+            Self::Attack => "Attack",
+            Self::Checks => "Checks",
+            Self::Options => "Options",
+        }
+    }
+}
+
+/// A place in a Ritual tab. The first three are the setup (the template
+/// beside one form), the last the run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RitualView {
     /// The request template and its insertion points.
@@ -185,13 +212,14 @@ impl ResultColumn {
             Self::Status => "Status",
             Self::Length => "Length",
             Self::Time => "Time",
-            Self::Error => "Error",
+            // An error, or how an odd row stands out.
+            Self::Error => "Why",
             Self::Matched => "Grep",
             Self::Extract => "Extract",
             Self::Interactions => "Interactions",
             Self::Words => "W",
             Self::Lines => "L",
-            Self::Diff => "Δ",
+            Self::Diff => "± B",
             Self::Signal => "◆",
         }
     }
@@ -221,7 +249,7 @@ pub enum RitualCmd {
     TabPrev,
     /// Edit the active tab's target.
     EditTarget,
-    /// Next sub-view (Positions → Payloads → Options → Results).
+    /// Next sub-view (template → payloads → options → results).
     ViewNext,
     /// Previous sub-view.
     ViewPrev,
@@ -270,15 +298,6 @@ pub enum RitualCmd {
     /// Step the value of form row `row` back (`false`) or forward (`true`),
     /// wrapping: a click on its `‹` / `›` (UX-02-01; mouse only).
     FormStep(usize, bool),
-    /// Step the attack type back (`false`) or forward (`true`): a click on
-    /// the Attack row's `‹` / `›` (UX-02-01; mouse only).
-    AttackStep(bool),
-    /// K2: step the encoding of every point (`default` / `none`): a click
-    /// on the `Encode payloads` row's `‹` / `›` (mouse only).
-    EncodeAllStep(bool),
-    /// K2: step point `i`'s payload encoding back or forward: a click on
-    /// its row's `‹` / `›` (mouse only).
-    EncodingStep(usize, bool),
     /// K2: set point `i`'s payload encoding to choice `c` of its list (a
     /// row of the point's menu).
     SetEncoding(usize, usize),
@@ -302,6 +321,23 @@ pub enum RitualCmd {
     OutlierNext,
     /// Select the previous outlier row (QC3).
     OutlierPrev,
+    /// The results filters as a menu.
+    FilterMenu,
+    /// The attacks and what can be done with this one, as a menu.
+    TabMenu,
+    /// Put the attack outline back on the left bar, and the keys on it.
+    Outline,
+    /// Put the places back on the left bar.
+    Places,
+    /// Select an outline row's form; again moves the keys into it (mouse
+    /// only: the outline's keys do the same).
+    Section(Section),
+    /// List one kind of answer (mouse only, as [`Self::Section`]).
+    Pick(Pick),
+    /// Remove point `i` (mouse only; `Del` on its outline row).
+    RemovePoint(usize),
+    /// Scroll the outline down (`true`) or up one row (the wheel).
+    OutlineScroll(bool),
 }
 
 impl RitualCmd {
@@ -338,6 +374,10 @@ impl RitualCmd {
             Self::CompareBaseline,
             Self::OutlierNext,
             Self::OutlierPrev,
+            Self::FilterMenu,
+            Self::TabMenu,
+            Self::Outline,
+            Self::Places,
         ]);
         v
     }
@@ -451,15 +491,6 @@ impl RitualCmd {
             Self::SelectTab(_) => ("mouse.ritual_tab", "Select Ritual tab"),
             Self::CloseTabAt(_) => ("mouse.ritual_tab_close", "Close Ritual tab"),
             Self::FormStep(..) => ("mouse.ritual_form_step", "Step a Ritual setting's value"),
-            Self::AttackStep(_) => ("mouse.ritual_attack_step", "Step the attack type"),
-            Self::EncodeAllStep(_) => (
-                "mouse.ritual_encode_all_step",
-                "Step the payload encoding of every point",
-            ),
-            Self::EncodingStep(..) => (
-                "mouse.ritual_encoding_step",
-                "Step the point's payload encoding",
-            ),
             Self::SetEncoding(..) => (
                 "menu.ritual_point_encoding",
                 "Set the point's payload encoding",
@@ -480,6 +511,14 @@ impl RitualCmd {
             ),
             Self::OutlierNext => ("ritual.outlier_next", "Next outlier result"),
             Self::OutlierPrev => ("ritual.outlier_prev", "Previous outlier result"),
+            Self::FilterMenu => ("ritual.filter.menu", "Filter results…"),
+            Self::TabMenu => ("ritual.tab_menu", "Ritual attacks…"),
+            Self::Outline => ("ritual.outline", "Show the attack outline"),
+            Self::Places => ("ritual.places", "Show the places (from Ritual's outline)"),
+            Self::Section(_) => ("mouse.ritual_section", "Show this part of the attack"),
+            Self::Pick(_) => ("mouse.ritual_shape", "List these results"),
+            Self::RemovePoint(_) => ("mouse.ritual_point_remove", "Remove this point"),
+            Self::OutlineScroll(_) => ("mouse.ritual_outline_scroll", "Scroll the attack outline"),
         }
     }
 }

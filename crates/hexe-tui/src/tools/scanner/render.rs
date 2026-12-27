@@ -390,6 +390,7 @@ fn pane_empty(tool: &Scanner, pane: usize) -> bool {
 pub(super) fn task_reason(task: &ScanTask) -> Option<(&'static str, String)> {
     match &task.state {
         TaskState::Rejected(reason) => Some(("Scan refused", reason.clone())),
+        TaskState::Paused(reason) => Some(("Scan paused", reason.clone())),
         TaskState::Finished {
             verdict: ScanVerdictView::Inconclusive(reason),
             ..
@@ -533,7 +534,7 @@ pub(super) fn state_glyph(state: &TaskState, plain: bool, theme: &Theme) -> (&'s
             ..
         } => Style::default().fg(theme.ok),
         TaskState::Rejected(_) => Style::default().fg(theme.danger),
-        TaskState::Interrupted { .. } => Style::default().fg(theme.warn),
+        TaskState::Interrupted { .. } | TaskState::Paused(_) => Style::default().fg(theme.warn),
         TaskState::Finished { .. } | TaskState::Cancelled { .. } => theme.muted(),
     };
     (state_symbol(state, plain), style)
@@ -544,6 +545,7 @@ pub(super) fn state_glyph(state: &TaskState, plain: bool, theme: &Theme) -> (&'s
 pub(super) fn state_symbol(state: &TaskState, plain: bool) -> &'static str {
     let (uni, ascii) = match state {
         TaskState::Running => ("↻", "r"),
+        TaskState::Paused(_) => ("⏸", "p"),
         TaskState::Finished { verdict, .. } => match verdict {
             ScanVerdictView::Matched | ScanVerdictView::NotMatched => ("✓", "d"),
             ScanVerdictView::Inconclusive(_) => ("?", "?"),
@@ -586,11 +588,7 @@ pub(crate) fn sev_upper(s: Severity) -> &'static str {
 
 /// The tasks pane's drawn title (`Scan tasks · 1 running · 2 marked`).
 pub(super) fn tasks_title(tool: &Scanner) -> String {
-    let running = tool
-        .tasks()
-        .iter()
-        .filter(|t| matches!(t.state, TaskState::Running))
-        .count();
+    let running = tool.tasks().iter().filter(|t| t.running()).count();
     let mut title = if running > 0 {
         format!("Scan tasks · {running} running")
     } else {
@@ -795,7 +793,9 @@ fn draw_tasks(
                     task.state.word().to_owned(),
                     match &task.state {
                         TaskState::Running => theme.base().add_modifier(Modifier::BOLD),
-                        TaskState::Rejected(_) => Style::default().fg(theme.warn),
+                        TaskState::Rejected(_) | TaskState::Paused(_) => {
+                            Style::default().fg(theme.warn)
+                        }
                         _ => theme.muted(),
                     },
                 ),
@@ -1017,9 +1017,9 @@ fn request_line(msg: &hexe_core::http::HttpMessage) -> String {
 /// the selected check is named only when it fits a pane `width` wide
 /// (`None`: whenever there is one). `Issues` while a reloaded task's rows
 /// are in Traffic.
-pub(super) fn issues_title(tool: &Scanner, width: Option<u16>) -> String {
+pub(super) fn issues_title(tool: &Scanner, width: Option<u16>) -> TreeText {
     if unlisted_case(tool).is_some() {
-        return "Issues".to_owned();
+        return TreeText::hexe("Issues");
     }
     let total = tool.all_rows().len();
     let rows = tool.rows();
@@ -1063,11 +1063,22 @@ pub(super) fn issues_title(tool: &Scanner, width: Option<u16>) -> String {
                         .saturating_sub(12)
             });
             if fits {
-                title = format!("{title} · {name}");
+                return issue_name(&row, &format!("{title} · {name}"));
             }
         }
     }
-    title
+    TreeText::hexe(title)
+}
+
+/// `text` that names issue `row`, as the tree carries it: a passive check's
+/// title may hold what a page or a link wrote (a parameter's name, a host),
+/// so it is the target's; an active one is the check's own name.
+pub(super) fn issue_name(row: &super::rows::Row, text: &str) -> TreeText {
+    if row.passive {
+        TreeText::target(text)
+    } else {
+        TreeText::hexe(text)
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1264,10 +1275,14 @@ fn draw_issues_empty(
     };
     let body = |t: &str| fill(t).line(theme.muted(), theme);
     // The proxy's address, when it has one to name.
-    let browse = match cx.values.get("proxy.listener").filter(|l| !l.is_empty()) {
-        Some(l) => format!("Passive checks run on in-scope traffic as you browse ({l})."),
-        None => "Passive checks run on in-scope traffic as you browse.".to_owned(),
+    let listener = match cx.values.get("proxy.listener").filter(|l| !l.is_empty()) {
+        Some(l) => format!(" ({l})"),
+        None => String::new(),
     };
+    let browse = format!(
+        "Passive checks run on in-scope traffic as you browse{listener}, and on its Referers to \
+         other hosts."
+    );
     let mut button = None;
     let lines = if total > 0 {
         // The filter hides every row (a click shows them all).
@@ -1341,14 +1356,21 @@ fn draw_seen(
     };
     let label = |k: &str| Span::styled(format!("{k:<15}"), theme.muted());
     let value = |s: String| Span::styled(s, theme.base());
+    // A third party's request (SR8.a) is filed under the page it left.
+    let page = if v.third_party() { "page " } else { "" };
     let at = tool
         .passive_target(row.id)
-        .map_or_else(|| "–".to_owned(), ToString::to_string);
+        .map_or_else(|| "–".to_owned(), |t| format!("{page}{t}"));
     let seen = match txn {
         Some(t) => format!("Seen in #{t} · {at} · {side}"),
         None => format!("Seen · {at} · {side}"),
     };
     let conf = ((v.confidence * 100.0).round() as i64).clamp(0, 100);
+    let note = if v.third_party() {
+        "An in-scope page caused this request to a host out of scope. Open it to see the bytes."
+    } else {
+        "It was in scope when it was read. Open it to see the bytes."
+    };
     let lines = vec![
         Line::from(vec![label("Result"), value(seen)]),
         Line::from(vec![
@@ -1364,10 +1386,7 @@ fn draw_seen(
             value("passive · no request was sent".to_owned()),
         ]),
         Line::raw(""),
-        Line::styled(
-            "Passive checks read in-scope traffic only. Open it to see the bytes.",
-            theme.muted(),
-        ),
+        Line::styled(note, theme.muted()),
     ];
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
 }

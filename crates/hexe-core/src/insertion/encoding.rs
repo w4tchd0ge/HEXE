@@ -286,6 +286,91 @@ impl Encoding {
     }
 }
 
+impl Encoding {
+    /// `raw` (a value as written in a message) changed to read `new`: only
+    /// what differs is encoded for this context. The characters before and
+    /// after the change keep the bytes they were written with, so editing
+    /// the end of `a+b%2c1` does not turn the rest into `a%20b%2C`.
+    /// Always [`decode`](Self::decode)s to `new`, or is
+    /// [`apply`](Self::apply) of all of it.
+    pub fn rewrite(&self, raw: &[u8], new: &[u8]) -> Vec<u8> {
+        // Each written unit (an escape or a byte) and what it reads as.
+        let mut units: Vec<(usize, usize)> = Vec::new();
+        let (mut at, mut read) = (0usize, 0usize);
+        let mut old = Vec::with_capacity(raw.len());
+        while let Some(rest) = raw.get(at..).filter(|r| !r.is_empty()) {
+            let unit = rest.get(..self.unit(rest)).unwrap_or(rest);
+            let decoded = self.decode(unit);
+            units.push((at, read));
+            at += unit.len();
+            read += decoded.len();
+            old.extend_from_slice(&decoded);
+        }
+        units.push((at, read));
+        if old != self.decode(raw) {
+            return self.apply(new);
+        }
+        let same = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+        // The last unit boundary at or before the first difference.
+        let head = units.iter().rev().find(|(_, r)| *r <= same);
+        let (head_raw, head_read) = head.copied().unwrap_or((0, 0));
+        let most = old.len().min(new.len()).saturating_sub(head_read);
+        let same = old
+            .iter()
+            .rev()
+            .zip(new.iter().rev())
+            .take(most)
+            .take_while(|(a, b)| a == b)
+            .count();
+        let tail = units.iter().find(|(_, r)| old.len() - r <= same);
+        let (tail_raw, tail_read) = tail.copied().unwrap_or((raw.len(), old.len()));
+        let middle = new
+            .get(head_read..new.len().saturating_sub(old.len() - tail_read))
+            .unwrap_or_default();
+        let mut out = raw.get(..head_raw).unwrap_or_default().to_vec();
+        out.extend_from_slice(&self.apply(middle));
+        out.extend_from_slice(raw.get(tail_raw..).unwrap_or_default());
+        if self.decode(&out) == new {
+            out
+        } else {
+            self.apply(new)
+        }
+    }
+
+    /// Bytes of the escape (or the single byte) `rest` starts with.
+    fn unit(&self, rest: &[u8]) -> usize {
+        let hex = |r: std::ops::Range<usize>| {
+            rest.get(r)
+                .is_some_and(|h| h.iter().all(u8::is_ascii_hexdigit))
+        };
+        match (self, rest.first()) {
+            (
+                Self::UrlForm
+                | Self::UrlPath
+                | Self::Cookie
+                | Self::UrlChars(_)
+                | Self::UrlCharsLine(_)
+                | Self::PartHeader,
+                Some(b'%'),
+            ) if hex(1..3) => 3,
+            (Self::JsonString, Some(b'\\')) => match rest.get(1) {
+                Some(b'u') if surrogate_pair(rest).is_some() => 12,
+                Some(b'u') if hex(2..6) => 6,
+                Some(_) => 2,
+                None => 1,
+            },
+            (Self::Xml, Some(b'&')) => rest
+                .iter()
+                .take(14)
+                .position(|b| *b == b';')
+                .map_or(1, |i| i + 1),
+            // One piece: these are decoded and encoded as a whole.
+            (Self::GraphqlString { .. } | Self::Chain(_), _) => rest.len(),
+            _ => 1,
+        }
+    }
+}
+
 /// [`Encoding::Xml`]: the five predefined entities.
 fn xml_escape(input: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(input.len() + 8);
@@ -378,8 +463,26 @@ fn percent_decode(raw: &[u8], plus: bool) -> Vec<u8> {
     out
 }
 
-/// The inside of a JSON string, unescaped (`\"`, `\\`, `\n`, `\uXXXX`, …);
-/// a malformed escape stays as written.
+/// The character `rest` starts with when it is written as an escaped
+/// surrogate pair (`\ud83d\ude00`, 12 bytes), as JSON writes one beyond
+/// U+FFFF.
+fn surrogate_pair(rest: &[u8]) -> Option<char> {
+    let half = |at: usize| {
+        let h = rest.get(at..at + 6)?.strip_prefix(b"\\u")?;
+        if !h.iter().all(u8::is_ascii_hexdigit) {
+            return None;
+        }
+        u16::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok()
+    };
+    let mut pair = char::decode_utf16([half(0)?, half(6)?]);
+    // A lone half, or two characters of their own: no pair.
+    let c = pair.next()?.ok()?;
+    pair.next().is_none().then_some(c)
+}
+
+/// The inside of a JSON string, unescaped (`\"`, `\\`, `\n`, `\uXXXX`, …;
+/// a surrogate pair is its one character); a malformed escape stays as
+/// written.
 pub(crate) fn json_unescape(raw: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(raw.len());
     let mut i = 0;
@@ -407,6 +510,12 @@ pub(crate) fn json_unescape(raw: &[u8]) -> Vec<u8> {
         if let Some(v) = simple {
             out.push(v);
             i += 2;
+            continue;
+        }
+        if let Some(c) = raw.get(i..).and_then(surrogate_pair) {
+            let mut buf = [0u8; 4];
+            out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+            i += 12;
             continue;
         }
         if e == b'u' {
@@ -578,6 +687,61 @@ fn json_escape(input: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_rewrite_encodes_only_what_changed() {
+        let form = Encoding::UrlForm;
+        for (raw, new, want) in [
+            ("a+b%2c1", "a b,2", "a+b%2c2"),
+            ("a+b%2c1", "a b,1", "a+b%2c1"),
+            ("a+b%2c1", "x&a b,1", "x%26a+b%2c1"),
+            ("%3Cscript%3E", "<b>", "%3Cb%3E"),
+            ("1", "", ""),
+            ("", "a b", "a%20b"),
+            ("aa", "aaa", "aaa"),
+            ("100%", "100%1", "100%1"),
+            ("100%", "100%41", "100%2541"),
+        ] {
+            let out = form.rewrite(raw.as_bytes(), new.as_bytes());
+            assert_eq!(String::from_utf8_lossy(&out), want, "{raw} -> {new}");
+        }
+        assert_eq!(
+            Encoding::JsonString.rewrite(br#"a\u00e9\/b"#, "a\u{e9}/\"c".as_bytes()),
+            br#"a\u00e9\/\"c"#
+        );
+        assert_eq!(Encoding::Xml.rewrite(b"a&#38;b", b"a&<"), b"a&#38;&lt;");
+        // PLAYTESTFIX-7: a surrogate pair is one character.
+        let json = Encoding::JsonString;
+        let emoji = br"a\ud83d\ude00b";
+        assert_eq!(json.decode(emoji), "a\u{1f600}b".as_bytes());
+        assert_eq!(
+            json.rewrite(emoji, "a\u{1f600}c".as_bytes()),
+            br"a\ud83d\ude00c"
+        );
+        assert_eq!(json.rewrite(emoji, b"ab"), b"ab");
+        // A half alone is no character: it stays as written.
+        for half in [&br"\ud83d"[..], br"\ude00\ud83d", br"\ud83d\u0041"] {
+            assert!(json.decode(half).starts_with(br"\ud"), "{half:?}");
+        }
+        assert_eq!(Encoding::None.rewrite(b"17", b"-17"), b"-17");
+    }
+
+    proptest::proptest! {
+        /// Whatever was written and whatever is typed: it reads as typed.
+        #[test]
+        fn a_rewrite_reads_as_what_was_typed(
+            raw in "([a-c%+&;0-9\\\\\"u]|\\\\ud83d|\\\\ude00){0,16}",
+            new in "[a-c%+&;<é \\\\\"]{0,12}",
+        ) {
+            for e in [Encoding::UrlForm, Encoding::UrlPath, Encoding::JsonString, Encoding::Xml] {
+                let out = e.rewrite(raw.as_bytes(), new.as_bytes());
+                proptest::prop_assert_eq!(e.decode(&out), new.as_bytes(), "{:?}", e);
+                let same = e.decode(raw.as_bytes());
+                let kept = e.rewrite(raw.as_bytes(), &same);
+                proptest::prop_assert_eq!(e.decode(&kept), same);
+            }
+        }
+    }
 
     #[test]
     fn url_form_encodes_everything_but_unreserved() {

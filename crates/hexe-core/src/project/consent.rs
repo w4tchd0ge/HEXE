@@ -30,13 +30,24 @@
 //! ([`crate::hooks::rules::consent_item`]); the project's browser
 //! extensions (BX-E) use `browser-ext:<name>`
 //! ([`crate::browser::user_ext::consent_item`]) with the fingerprint of the
-//! folder's path and content hash.
+//! folder's path and content hash. Oracle's answers (QA-3105) are
+//! `oracle-server:<url>`, `oracle-provider:<plugin>`,
+//! `oracle-host:<plugin>:<host>` and `oracle-client`, the last with the
+//! fingerprint of the client made on this machine
+//! ([`crate::oast::ClientState::fingerprint`]).
 //!
 //! **Fail closed.** A file that is not exactly this format (another tag,
 //! broken TOML, an unknown key, too large, too many entries, not a regular
 //! file) consents to nothing: [`ConsentStore::load`] gives the empty set
-//! and a warning; the next grant replaces the file. Every call does file
-//! I/O: call it off the async threads.
+//! and a warning; the next grant sets the damaged file aside as
+//! `consent.toml.bad` and starts a new one. A file that cannot be read at
+//! all (no permission) is left alone, and the grant is not saved. Changes
+//! hold `consent.lock`, so two hexe processes never lose one. Every call
+//! does file I/O: call it off the async threads.
+//!
+//! **Moves.** Only HEXE's own move of a project ([`ConsentStore::carry`],
+//! `Save project as…`) takes the record along. A folder moved or copied
+//! outside HEXE asks again.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -49,6 +60,8 @@ use crate::project::fsutil;
 pub const CONSENT_DIR: &str = "trust";
 /// The file's name in it.
 pub const CONSENT_FILE: &str = "consent.toml";
+/// The advisory lock every change takes.
+const LOCK_FILE: &str = "consent.lock";
 /// The format tag.
 pub const CONSENT_FORMAT: &str = "hexe.project-consent/v1";
 /// Most projects kept; the one changed longest ago goes first.
@@ -257,6 +270,21 @@ pub enum ConsentError {
     Write(String),
 }
 
+/// Why the file gives no entries.
+enum Unreadable {
+    /// It was read, or is no regular file, and is not a consent file.
+    Damaged(String),
+    /// It could not be read; it may be fine.
+    Io(String),
+}
+
+impl std::fmt::Display for Unreadable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (Self::Damaged(why) | Self::Io(why)) = self;
+        f.write_str(why)
+    }
+}
+
 /// The consent file at one path. Every call does file I/O.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConsentStore {
@@ -276,14 +304,40 @@ impl ConsentStore {
         &self.path
     }
 
-    fn read(&self) -> Result<Vec<Entry>, String> {
+    fn read(&self) -> Result<Vec<Entry>, Unreadable> {
         match fsutil::read_bounded(&self.path, MAX_CONSENT_BYTES) {
-            Ok(bytes) => parse(&bytes),
+            Ok(bytes) => parse(&bytes).map_err(Unreadable::Damaged),
             Err(fsutil::ReadError::NotFound) => Ok(Vec::new()),
-            Err(fsutil::ReadError::TooLarge(_)) => Err("too large".to_owned()),
-            Err(fsutil::ReadError::NotAFile) => Err("not a regular file".to_owned()),
-            Err(fsutil::ReadError::Io(e)) => Err(fsutil::io_reason(&e)),
+            Err(fsutil::ReadError::TooLarge(_)) => Err(Unreadable::Damaged("too large".to_owned())),
+            Err(fsutil::ReadError::NotAFile) => {
+                Err(Unreadable::Damaged("not a regular file".to_owned()))
+            }
+            Err(fsutil::ReadError::Io(e)) => Err(Unreadable::Io(fsutil::io_reason(&e))),
         }
+    }
+
+    /// The entries for a grant (lock held): a damaged file is moved aside,
+    /// never overwritten; one that cannot be read stays and is an error.
+    fn read_for_grant(&self) -> Result<Vec<Entry>, ConsentError> {
+        let why = match self.read() {
+            Ok(list) => return Ok(list),
+            Err(Unreadable::Io(why)) => return Err(ConsentError::Write(why)),
+            Err(Unreadable::Damaged(why)) => why,
+        };
+        let aside = fsutil::quarantine(&self.path).map_err(|e| {
+            ConsentError::Write(format!(
+                "damaged ({why}) and not moved aside: {}",
+                fsutil::io_reason(&e)
+            ))
+        })?;
+        tracing::warn!(file = %aside.display(), "{CONSENT_FILE} damaged ({why}); set aside");
+        Ok(Vec::new())
+    }
+
+    /// Holds the store's advisory lock until dropped (`None` where it
+    /// cannot be had: the change goes on unlocked).
+    fn lock(&self) -> Option<std::fs::File> {
+        fsutil::lock_exclusive(self.path.parent()?, LOCK_FILE)
     }
 
     /// What the project `key` was allowed on this machine: nothing for a
@@ -310,10 +364,8 @@ impl ConsentStore {
     /// `key`, over what it had for them. Entries for the same id and path
     /// in another folder, or another project at this path, are dropped.
     pub fn grant(&self, key: &ProjectKey, items: &[(String, String)]) -> Result<(), ConsentError> {
-        let mut list = self.read().unwrap_or_else(|why| {
-            tracing::warn!(file = %self.path.display(), "{CONSENT_FILE} unreadable ({why}); it is replaced");
-            Vec::new()
-        });
+        let _lock = self.lock();
+        let mut list = self.read_for_grant()?;
         let mut entry = match list.iter().position(|e| e.is(key)) {
             Some(i) => list.remove(i),
             None => Entry {
@@ -338,12 +390,36 @@ impl ConsentStore {
         self.write(list)
     }
 
+    /// Takes the record of the project `from` along to `to`, the same
+    /// project after hexe itself moved its folder; `from` no longer has
+    /// one. `Ok(false)`, and nothing written, when `from` had no record
+    /// that counts (id, path and folder), or when `to` is another project.
+    pub fn carry(&self, from: &ProjectKey, to: &ProjectKey) -> Result<bool, ConsentError> {
+        if from.id() != to.id() || to.folder().is_none() {
+            return Ok(false);
+        }
+        let _lock = self.lock();
+        let Ok(mut list) = self.read() else {
+            return Ok(false);
+        };
+        let Some(at) = list.iter().position(|e| e.is(from)) else {
+            return Ok(false);
+        };
+        let mut entry = list.remove(at);
+        entry.path = to.path().to_owned();
+        entry.folder = to.folder().map(str::to_owned);
+        list.retain(|e| e.path != to.path());
+        list.push(entry);
+        self.write(list).map(|()| true)
+    }
+
     /// Drops every entry of the project folder `canonical`: hexe is
     /// deleting the project there. No file or no entry: nothing written.
     pub fn forget(&self, canonical: &Path) -> Result<(), ConsentError> {
         let Some(path) = canonical.to_str() else {
             return Ok(());
         };
+        let _lock = self.lock();
         let Ok(mut list) = self.read() else {
             return Ok(());
         };
@@ -441,12 +517,62 @@ mod tests {
             let c = store.load(&here);
             assert!(c.is_empty() && c.warning.is_some(), "{bad}");
         }
-        // The next grant replaces it.
+        // The next grant starts a new file and keeps the damaged one.
         store.grant(&here, &items(&[("k:b", "g")])).unwrap();
         let c = store.load(&here);
         assert!(c.allows("k:b", "g") && c.warning.is_none());
+        assert_eq!(
+            std::fs::read_to_string(store.path().with_extension("toml.bad")).unwrap(),
+            "format = \"hexe.project-consent/v1\"\nx = 1\n"
+        );
         store.forget(Path::new(here.path())).unwrap();
         assert!(store.load(&here).is_empty());
+    }
+
+    /// Review of QA-3105: a grant read, changed and wrote the file without
+    /// a lock, so of two at once one was lost.
+    #[test]
+    fn grants_at_the_same_time_are_all_kept() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().join("data");
+        let here = project(&tmp.path().join("p"));
+        let start = std::sync::Barrier::new(8);
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let (data, here, start) = (&data, &here, &start);
+                s.spawn(move || {
+                    let store = ConsentStore::in_data_dir(data);
+                    start.wait();
+                    for n in 0..10 {
+                        let item = format!("k:{t}-{n}");
+                        store.grant(here, &[(item, "f".to_owned())]).unwrap();
+                    }
+                });
+            }
+        });
+        let c = ConsentStore::in_data_dir(&data).load(&here);
+        assert_eq!(c.items().len(), 80);
+    }
+
+    #[test]
+    fn a_record_is_carried_only_from_a_key_that_has_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = ConsentStore::in_data_dir(&tmp.path().join("data"));
+        let old = project(&tmp.path().join("old"));
+        store.grant(&old, &items(&[("k:a", "f")])).unwrap();
+        // The same project, moved.
+        std::fs::rename(tmp.path().join("old"), tmp.path().join("new")).unwrap();
+        let new = ProjectKey::for_dir(&ProjectDir::new(tmp.path().join("new"))).unwrap();
+        // Another folder at the old path is not the one that was agreed to.
+        let other = old.clone().with_folder("1:2:3".to_owned());
+        assert_eq!(store.carry(&other, &new), Ok(false));
+        assert!(store.load(&new).is_empty());
+        // Nor does another project get the record.
+        let stranger = project(&tmp.path().join("stranger"));
+        assert_eq!(store.carry(&old, &stranger), Ok(false));
+        assert_eq!(store.carry(&old, &new), Ok(true));
+        assert!(store.load(&new).allows("k:a", "f"));
+        assert!(store.load(&old).is_empty());
     }
 
     #[test]

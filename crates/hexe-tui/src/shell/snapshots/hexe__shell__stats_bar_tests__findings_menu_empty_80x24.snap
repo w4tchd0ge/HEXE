@@ -6,9 +6,9 @@ expression: app.screen()
  ┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓ 
  ┃ No findings yet                                                            ┃ 
  ┃                                                                            ┃ 
- ┃ Passive checks read proxied traffic in scope; for an                       ┃ 
- ┃ active scan press F9 on a request, then pick a check.                      ┃ 
- ┃                                                                            ┃ 
+ ┃ Passive checks read proxied traffic in scope and its                       ┃ 
+ ┃ Referers; for an active scan press F9 on a request,                        ┃ 
+ ┃ then pick a check.                                                         ┃ 
  ┃                                                                            ┃ 
  ┃                                                                            ┃ 
  ┃                                                                            ┃ 

@@ -1,28 +1,26 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │
-                                                         │
-                                                         │
+ ← Places     Traffic │ / filter…
+ all  proxy  sockets  │
+                      │
+ Hosts                │
+▸all                  │
                   ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                  ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
-                  ┃                                                                                  ┃
-                  ┃ hexe intercepts, changes and replays web traffic, and runs scanners and external ┃
-                  ┃ tools against the targets you give it.                                           ┃
-                  ┃                                                                                  ┃l
+ Status           ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ [ ] 2xx          ┃                                                                                  ┃
+ [ ] 3xx          ┃ hexe intercepts, changes and replays web traffic, and runs scanners and external ┃
+ [ ] 4xx          ┃ tools against the targets you give it.                                           ┃
+ [ ] 5xx          ┃                                                                                  ┃
                   ┃ Use it only on systems you own or have written permission to test. Testing       ┃
-                  ┃ anything else may be illegal where you are. hexe keeps to scope and asks before  ┃
-                  ┃ it runs a tool against a target, but you are responsible for what you point it   ┃
-                  ┃ at.                                                                              ┃
+ Marks            ┃ anything else may be illegal where you are. hexe keeps to scope and asks before  ┃
+ [ ] ● marked     ┃ it runs a tool against a target, but you are responsible for what you point it   ┃
+ [ ] with a note  ┃ at.                                                                              ┃
                   ┃                                                                                  ┃
-                  ┃ The next steps show how to trust hexe's CA and use its proxy. hexe never changes ┃
-          Point yo┃ a trust store or your proxy settings: you run the commands yourself.             ┃
-  Get the CA certi┃                                                                                  ┃──────────────────
-                Ct┃                                                                                  ┃
-      Select a row┃                                                                                  ┃
-                  ┃                                                                                  ┃
+ Hide             ┃ The next steps show how to trust hexe's CA and use its proxy. hexe never changes ┃
+ [ ] static       ┃ a trust store or your proxy settings: you run the commands yourself.             ┃
+ [ ] out of scope ┃                                                                                  ┃
+                  ┃                                                                                  ┃──────────────────
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
@@ -30,11 +28,13 @@
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
+                  ┃                                                                                  ┃cted
+                  ┃                                                                                  ┃affic
                   ┃                                                                 [ I understand ] ┃
                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter I understand · Esc: ask again next start ┛
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │                                                │
  Traffic › First-run walkthrough │ Intercept off

@@ -12,8 +12,8 @@ expression: app.screen()
                                                                       
                                                                       
                                                                       
-                                                                      
-─ Output · 24 B ────────────────────────────────────────── text  hex ─
+  24 B │ / find                                                       
+─ Output · 24 B ──────────────────────────────────── copy  text  hex ─
  eyJ0aGVtZSI6ImRhcmsifQ==                                             
                                                                       
                                                                       
@@ -24,5 +24,5 @@ expression: app.screen()
                                                                       
                                                                       
                                                                       
-                                                                      
+  24 B │ / find                                                       
  Transmuter │ Intercept off        ✓ Sent 24 B to Transmuter › recipe

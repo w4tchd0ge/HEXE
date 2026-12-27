@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
+ Traffic ▾ proxy ▾   / filter…               2xx  3xx  4xx  5xx   static  scope 
             ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            
             ┃  Lenses                      Tools and pages         ┃            
             ┃▸ Traffic               –     Recast                  ┃            
@@ -11,7 +11,7 @@ expression: app.screen()
             ┃  Map                   0     Transmuter              ┃            
             ┃  Findings              –     Scry                    ┃            
             ┃  Signals               0     v HEXE's browser        ┃            
-            ┃  Jobs                  0     Dashboard               ┃            
+            ┃  Jobs                  0     d Messages              ┃            
             ┃  Apprentice            0     Settings                ┃            
             ┃                              Extensions              ┃            
             ┃  Learn                                               ┃            

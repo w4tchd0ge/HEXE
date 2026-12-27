@@ -7,9 +7,10 @@ Sources: `docs/hexe-spec.md` §5–§6 (and §9–§10), `docs/design/scanner.md
 `0452f52` (`crates/hexe-core/src/{scanner,matcher,insertion,send}/`,
 `crates/hexe-tui/src/tools/insertion/`).
 
-Rule kept: like `docs/design/scanner.md`, this document contains **no working attack
-strings**. Payloads are described as *shapes*; examples use benign `hexe…` markers, and
-real payload lists stay user-supplied `@file`s.
+Rule kept: like `docs/design/scanner.md`, this document ships **no working exploit
+strings**. In-box checks carry benign `hexe…` markers and non-destructive probe *shapes*
+(minimal syntax-breakers included); strings that execute, write, exfiltrate or damage stay
+user-supplied `@file`s.
 
 Today the scanner ships three checks (`reflected-input`, `time-blind`, `host-injection`)
 and one profile (`quick-web`). The ideas below are grouped by how much engine work each

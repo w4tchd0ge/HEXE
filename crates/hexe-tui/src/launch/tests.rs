@@ -15,6 +15,10 @@ fn installed(names: &'static [&'static str]) -> impl Fn(&str) -> Option<PathBuf>
     }
 }
 
+/// The terminals whose config names the override file (Konsole's holds its
+/// content, `konsole/tests.rs`).
+const ONE_FILE: [Terminal; 3] = [Terminal::Kitty, Terminal::Ghostty, Terminal::Wezterm];
+
 fn used(t: Terminal) -> Choice {
     Choice::Use(t, PathBuf::from(format!("/usr/bin/{}", t.id())))
 }
@@ -34,6 +38,16 @@ fn detection_order_is_flag_then_config_then_path() {
     assert_eq!(
         choose(None, None, Os::Linux, &only_wez).ok(),
         Some(used(Wezterm))
+    );
+    // Konsole only when there is nothing else, and not on macOS.
+    let konsole = installed(&["konsole"]);
+    assert_eq!(
+        choose(None, None, Os::Linux, &konsole).ok(),
+        Some(used(Konsole))
+    );
+    assert_eq!(
+        choose(None, None, Os::Mac, &konsole).ok(),
+        Some(Choice::NotFound)
     );
     // Config beats PATH, the flag beats config.
     assert_eq!(
@@ -65,7 +79,7 @@ fn macos_skips_ghostty_and_refuses_it_when_asked() {
     );
     for (flag, config) in [(Some(Ghostty), None), (None, Some(Ghostty))] {
         let e = choose(flag, config, Os::Mac, &ghostty_wez);
-        assert!(matches!(e, Err(LaunchError::GhosttyOnMacOs)), "{e:?}");
+        assert!(matches!(e, Err(LaunchError::NotOnMacOs(Ghostty))), "{e:?}");
         let text = e.err().map(|e| e.to_string()).unwrap_or_default();
         assert!(text.contains("macOS"), "{text}");
     }
@@ -356,7 +370,7 @@ fn ghostty_config_adds_the_optional_override() -> Result<(), LaunchError> {
 fn paths_that_a_format_would_misread_are_refused() {
     let bad = |local: &str, t: Terminal| files::render(t, false, &style(local)).is_err();
     // A newline would start a config line, in every format.
-    for t in DETECT_ORDER {
+    for t in ONE_FILE {
         assert!(bad("/home/u\ninclude /etc/x", t), "{t}");
         assert!(bad("/home/u\r", t), "{t}");
     }
@@ -540,7 +554,7 @@ fn hostile_paths_never_break_or_extend_a_config() -> Result<(), LaunchError> {
             wezterm_user: Some(PathBuf::from(bad)),
             local_dir: PathBuf::from(bad),
         };
-        for t in DETECT_ORDER {
+        for t in ONE_FILE {
             assert!(
                 matches!(
                     files::render(t, true, &paths),
@@ -575,7 +589,7 @@ fn spawn_detaches_with_the_argv_intact() -> Result<(), Box<dyn std::error::Error
          printf 'pid=%s\\n' \"$$\"\n\
          } > \"$1.tmp\"\n\
          mv \"$1.tmp\" \"$1\"\n\
-         sleep 2\n",
+         exec sleep 20\n",
     )?;
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700))?;
     let cmd = LaunchCommand {
@@ -595,10 +609,11 @@ fn spawn_detaches_with_the_argv_intact() -> Result<(), Box<dyn std::error::Error
     let started = std::time::Instant::now();
     spawn(Terminal::Kitty, &cmd)?;
     assert!(
-        started.elapsed() < std::time::Duration::from_millis(1500),
+        // Half of what the terminal runs, so a loaded machine has room.
+        started.elapsed() < std::time::Duration::from_secs(10),
         "spawn waited for the terminal"
     );
-    let deadline = started + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !out.exists() && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
@@ -665,11 +680,11 @@ fn a_terminal_that_exits_at_once_with_an_error_is_reported(
     assert!(text.contains("run `hexe` without `launch`"), "{text}");
     let forked = make("forked", "exit 0")?;
     assert!(spawn_watched(Terminal::Kitty, &cmd(forked), &log, EXIT_WATCH).is_ok());
-    let runs = make("runs", "sleep 3")?;
+    let runs = make("runs", "exec sleep 20")?;
     let started = std::time::Instant::now();
     assert!(spawn_watched(Terminal::Kitty, &cmd(runs), &log, EXIT_WATCH).is_ok());
     assert!(
-        started.elapsed() < std::time::Duration::from_secs(2),
+        started.elapsed() < std::time::Duration::from_secs(10),
         "bounded wait"
     );
     Ok(())

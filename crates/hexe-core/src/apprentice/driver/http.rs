@@ -84,6 +84,11 @@ pub fn model_client(ca_pem: Option<&[u8]>, idle: Duration) -> Result<Client, Cli
         // run the driver at all (QA-1700).
         connect: crate::net::ConnectPolicy::Any,
         probe: None,
+        // The model's traffic is not the user's.
+        watch: crate::net::SendWatch::default(),
+        // Always direct: the key goes only to the address checked above.
+        upstream: crate::net::Upstream::default(),
+        known_as: None,
     })
     .map_err(|e| ClientError::Tls(e.to_string()))
 }

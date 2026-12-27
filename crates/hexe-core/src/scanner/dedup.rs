@@ -161,7 +161,7 @@ impl IssueKey {
             method: String::new(),
             path_template: path_template.unwrap_or_default(),
             point: PASSIVE_POINT.to_owned(),
-            variant: item,
+            variant: item.map(bounded_item),
         }
     }
 
@@ -169,6 +169,26 @@ impl IssueKey {
     pub fn is_passive(&self) -> bool {
         self.point == PASSIVE_POINT && self.method.is_empty()
     }
+}
+
+/// The most bytes of a passive check's item a key holds.
+const MAX_ITEM: usize = 256;
+
+/// `item`, or for a long one its start, length and hash. An item is often a
+/// name the target chose (a field, a cookie, an issuer): whole, a few huge
+/// ones would push every other issue out of the book's file.
+fn bounded_item(item: String) -> String {
+    use sha2::{Digest as _, Sha256};
+    if item.len() <= MAX_ITEM {
+        return item;
+    }
+    let mut end = MAX_ITEM / 2;
+    while !item.is_char_boundary(end) {
+        end -= 1;
+    }
+    let digest = Sha256::digest(item.as_bytes());
+    let hash: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
+    format!("{}… {} bytes sha256:{hash}", &item[..end], item.len())
 }
 
 /// The path with numeric and UUID segments collapsed (`/users/1` and
@@ -936,6 +956,22 @@ mod tests {
             None,
             None,
         )
+    }
+
+    /// SR8 review: a huge name from the target takes a bounded key, and two
+    /// that differ only at the end stay two issues.
+    #[test]
+    fn a_huge_item_is_bounded_and_still_distinct() {
+        let key = |item: String| {
+            let target = crate::net::Target::new(Scheme::Https, "a.test", 443);
+            IssueKey::passive("c", &target, None, Some(item)).variant
+        };
+        let (a, b) = ("ä".repeat(500_000), "ä".repeat(499_999) + "b");
+        let (ka, kb) = (key(a.clone()), key(b));
+        assert!(ka.as_ref().is_some_and(|k| k.len() < 256));
+        assert_ne!(ka, kb);
+        assert_eq!(ka, key(a));
+        assert_eq!(key("lang".into()).as_deref(), Some("lang"));
     }
 
     /// Plan §19 V2/V3: rows and swept digests survive a write and a read,

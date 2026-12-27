@@ -2,5 +2,5 @@
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
 expression: first(&none)
 ---
- Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
-    · 0-1 @surface r | 1-9 accent@surface br | 9-16 text_muted@surface | 16-23 text@surface bu | 23-33 text_muted@surface | 33-35 key@surface b | 35-45 text_disabled@surface | 45-77 text_muted@surface | 77-80 text@surface b
+ Traffic ▾ proxy ▾   / filter…    2xx  3xx  4xx  5xx   static  scope   20 flows
+    · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-23 key@surface b | 23-34 text_disabled@surface | 34-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface

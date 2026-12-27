@@ -338,7 +338,7 @@ Fold (V0 follow-ups unless another item is named):
   Open project…. The help header line `Project acme · ~/…/projects/acme`
   is built too. There is no snapshot yet of either one with a project
   open outside the picker (fold, J1-7): add a status-bar snapshot at
-  100×30 with a project and a free pane (Dashboard), one at 80×24 where
+  100×30 with a project and a free pane (Extensions), one at 80×24 where
   the item must *not* show, and the help header with a project at 80×24.
 - #13 done. The picker uses the palette's anchor.
 - #14 done. `switch` and `workspace` find Open project… without
@@ -635,8 +635,11 @@ animation for the session (the still sign or the letters stay).
 
 - **No motion** (the still sign, the picker at once): `[ui]
   reduced_motion`, `NO_MOTION` / `HEXE_NO_MOTION` / `REDUCED_MOTION`
-  set and non-empty, a terminal without colour, a screen under 60×22.
-  The sign does not depend on `[ui] eyecandy`.
+  set and non-empty, a terminal without colour, a screen under 60×22,
+  and **`[ui] eyecandy = false`** [FIRSTRUN D3, user decision
+  2026-12-22]: one switch for everything that moves. A user who turns
+  eye candy off (in *Your setup*, Settings or the file) gets the still
+  sign from the next start on; nothing fades into the shell either.
 - **Colours** come from the theme's accent: the palette was designed
   against the default accent and is turned to the theme's hue (greys
   stay); a light theme gets black where a dark one gets white

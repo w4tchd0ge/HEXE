@@ -423,11 +423,12 @@ fn options_map_onto_attack_options() {
         items = ["x"]
         [cast.options]
         concurrency = 2
-        delay_ms = 150"#,
+        delay_ms = 150
+        jitter_ms = 40"#,
     );
     let o = c.options();
     assert_eq!(o.concurrency, 2);
-    assert_eq!(o.delay, Delay::Fixed(Duration::from_millis(150)));
+    assert_eq!(o.throttle, Throttle::new(150, 40));
     assert!(o.update_content_length);
     assert!(
         o.baseline,
@@ -903,6 +904,7 @@ fn every_kind_round_trips_through_toml() {
             options: OptionsSpec {
                 concurrency: Some(3),
                 delay_ms: Some(10),
+                jitter_ms: Some(4),
             },
         };
         let c = Cast::from_spec_trusted(spec.clone(), None, FileTrust::Operator).unwrap();
@@ -1112,4 +1114,41 @@ fn a_cast_recipe_is_the_last_processing_rule_and_resolved_at_fire() {
     // It round-trips through the file.
     let back = Cast::from_toml(c.to_toml().unwrap().as_bytes()).unwrap();
     assert_eq!(back.spec().recipe.as_deref(), Some("hexdec"));
+}
+
+/// CRASHFILES-7: a saved Cast loads again. A list over the file limit was
+/// written, and with `overwrite` replaced the good file.
+#[test]
+fn a_saved_cast_is_never_too_large_to_load() {
+    let dir = tempfile::tempdir().unwrap();
+    let casts = dir.path().join("casts");
+    save_cast(&casts, SaveDest::User, &cast(MINIMAL_LIST), false).unwrap();
+    let mut spec = cast(MINIMAL_LIST).spec().clone();
+    spec.payloads = PayloadSpec::List {
+        items: (0..10_000).map(|i| format!("payload-{i:05}")).collect(),
+    };
+    let big = Cast::from_spec(spec, None).unwrap();
+    let saved = save_cast(&casts, SaveDest::User, &big, true);
+    let mut reg = CastRegistry::new();
+    let report = load_cast_dir_trusted(&casts, &mut reg, FileTrust::UserConfig);
+    assert_eq!(report.loaded, ["l"], "saved: {saved:?}");
+}
+
+proptest::proptest! {
+    /// Any bytes, and a real Cast with a piece replaced: a Cast or an
+    /// error, never a panic.
+    #[test]
+    fn any_cast_file_is_read_without_a_panic(
+        junk in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        at in 0usize..200,
+        len in 0usize..40,
+        with in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..16),
+    ) {
+        let _ = Cast::from_toml(&junk);
+        let mut src = MINIMAL_LIST.as_bytes().to_vec();
+        let at = at.min(src.len());
+        let end = (at + len).min(src.len());
+        src.splice(at..end, with);
+        let _ = Cast::from_toml(&src);
+    }
 }

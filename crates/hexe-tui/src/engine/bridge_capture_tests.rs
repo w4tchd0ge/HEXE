@@ -188,7 +188,7 @@ async fn captured_card(rig: &mut RealEngine) -> Vec<String> {
         host: "shop.example".into(),
         port: 443,
     });
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         let c = card(rig, &port).await;
         let cookie = c.section(EntitySectionKind::PortCookies).is_some_and(|s| {
             s.rows
@@ -301,7 +301,7 @@ async fn a_credential_offer_opens_the_form_and_stores_nothing() {
         );
         assert_eq!(ask.secret.expose(), "eyJhbGciOiJub25lIn0.e30.");
         assert!(!format!("{ask:?}").contains("eyJ"), "never in a log");
-        let got = tokio::time::timeout(Duration::from_secs(5), call)
+        let got = tokio::time::timeout(crate::testkit::engine::WAIT, call)
             .await
             .unwrap()
             .unwrap();
@@ -377,7 +377,7 @@ async fn path_rules_hold_on_the_page_hexe_side() {
     let sent = offer("https://shop.example/app/settings");
     let call = tokio::spawn(async move { b.handle(req(RequestType::CredentialOffer, sent)).await });
     answer_cred(&mut rig, CredAnswer::Asking).await;
-    let got = tokio::time::timeout(Duration::from_secs(5), call)
+    let got = tokio::time::timeout(crate::testkit::engine::WAIT, call)
         .await
         .unwrap()
         .unwrap();

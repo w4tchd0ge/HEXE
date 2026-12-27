@@ -255,6 +255,9 @@ pub struct Interaction {
     pub kind: InteractionKind,
     /// When the server saw it.
     pub at: SystemTime,
+    /// The server gave no usable time: `at` is a stand-in.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_server_time: bool,
     /// Source address.
     pub client_ip: IpAddr,
     /// Source port.
@@ -404,6 +407,7 @@ mod tests {
         let mut resp = b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n".to_vec();
         resp.extend_from_slice(&[0xc3, 0x28, 0x00]);
         let base = Interaction {
+            no_server_time: false,
             id: InteractionId::new("int-1"),
             kind: InteractionKind::Http,
             at: SystemTime::UNIX_EPOCH + Duration::new(1_700_000_000, 123_456_789),
@@ -429,6 +433,7 @@ mod tests {
         assert_eq!(http.response.as_ref().unwrap().as_bytes(), resp.as_slice());
 
         let dns = Interaction {
+            no_server_time: false,
             kind: InteractionKind::Dns,
             http: None,
             dns: Some(DnsDetails {
@@ -444,6 +449,7 @@ mod tests {
         assert_eq!(back, dns);
 
         let smtp = Interaction {
+            no_server_time: false,
             kind: InteractionKind::Smtp,
             http: None,
             smtp: Some(SmtpDetails {
@@ -461,6 +467,7 @@ mod tests {
     #[test]
     fn bad_persisted_data_is_an_error_not_a_panic() {
         let good = Interaction {
+            no_server_time: false,
             id: InteractionId::new("i"),
             kind: InteractionKind::Dns,
             at: SystemTime::UNIX_EPOCH,

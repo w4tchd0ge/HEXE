@@ -8,7 +8,13 @@ the section says so and points at the request in §12. Shared rules live
 in `shell.md`, `interaction.md`, `editor.md`, `theme.md`, and in the
 Recast (`recast.md`) and Proxy history (`proxy-history.md`) specs.
 
-Evidence: the nine `ritual_*` snapshots in
+**Rebuilt as an outline (P10, 2026-12-22, layout B of the design round
+`design/ritual-layouts`, picked by the user).** §2, §4–§8, §9.1, §10.1 and
+§17 describe the new view; the engine, the scope check and the questions
+before a run (§9) did not change. §11–§16 are the record of earlier
+reviews and name parts that are gone (view strip, position list, chips).
+
+Evidence of the first build: the nine `ritual_*` snapshots in
 `crates/hexe-tui/src/tools/ritual/snapshots/` (every view at 80×24 and
 120×40, hostile results at 120×40), `tools/ritual/tests.rs`, the
 keymap, and the debug build in a pty at 140×40 (kitty keyboard) and
@@ -28,33 +34,45 @@ to Ritual only opens a preloaded tab.
 
 ## 2. Layout
 
-```
- 1 POST /login?q=abc ↻  +                                  ← tab strip (§3)
- Positions  Payloads  Options  Results 3   3/6  ⏸ Pause M-P  ■ Cancel M-K  ← view strip (§4)
- Target https://a.test:443                               ^L edit   ← Positions only
-┏ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━┓┌ Positions · Combinations ─┐
-┃  7 user=al&pass=pw              ┃│  Attack ‹ Combinations ›  │
-┃                                 ┃│  [Add point] [Clear points]│
-┗━ Ln 7, Col 8 · 133/141 B ━ Form ┛│  [Auto points]            │
-                                   │  1 user body param · URL … │
+One screen for the setup and one for the run. An **outline** lists what
+there is; the panes show the outline's selected row.
+
+```text
+left bar (the view's page)   │ Ritual ▾  target http 127.0.0.1:18147
+ ← Places                    │ ─ Template · 2 ¤ ─────────┬─ Point 1 · user ───────
+ ‹ 1 of 3 ›  POST /api/login │ POST /api/login HTTP/1.1  │ Place     JSON · line 7
+                             │ …                         │ Encode    ‹ JSON ›
+ Points                      │ {"user":"admin",          │
+▸ 1 user            3 items  │  "pass":"x"}              │ Payloads  ‹ Simple list ›
+  2 pass         words.txt   │                           │           alice
+  + Add point  Auto points   │                           │           + Add item …
+                             │                           │ Then      + ‹ Add prefix ›
+ Run                         │                           │
+  Attack       Combinations  │                           │ Goes in as  "alice" → …
+  Checks    grep Set-Cookie  │                           │
+  Options         8 at once  │                           │ Sends     120 requests
+                             │                           │
+ ▶ Start       120 requests  │                           │
 ```
 
-- Positions: target bar, then Template (editor, `[editor]`) and Positions
-  (list) side by side 60/40 from 80 columns, stacked below (shell §1).
-- Payloads, Options: one form pane each (`[list]`).
-- Results: the table (top half; `[results] > [list]`), then Request and
-  Response viewers (read-only editors) side by side from 80 columns.
-- No tab: every pane shows a teaching empty state (§10.1). Typing or
-  pasting into the template opens a tab.
+| Where | Setup | Run |
+|---|---|---|
+| Left bar shown (from 100 cells) | page on the bar; template │ form (60/40, the form at least 42 cells wide so its longest labelled control stays whole `[2026-12-26]`; resizable, turns with `{layout.split_toggle}`) | page on the bar; table over one message, `request │ response` on its rule |
+| Body of 110 cells and more | the same | table over the request, the response full height beside them |
+| No left bar (under 100 cells, or the bar hidden) | outline as a block on top (at most a third of the view), then **one** pane: the form while it or a row of *Run* has the keys, else the template | the block (`Shapes`), the table, one message |
+| No tab | the empty state (§10.1); the bar keeps the places | |
 
-Review: layout, gutters, focus (one thick `border_focus` pane with `▸`)
-and the 80×24 / 120×40 renders are good. Nothing is cut that matters;
-the Positions list ellipsises the encoding (`URL (f…`) at 80 columns,
-which is acceptable because the selected row's footer repeats it.
+`{ritual.places}` (`← Places`) gives the bar back to the places,
+`{ritual.outline}` brings the page back and puts the keys on it; going away
+and coming back does too. The split between table and message and the one
+beside the response persist as `[layout.ritual]`.
 
 ## 3. Tabs
 
-On the context line after `Ritual ▾` (`shell.md` L7), as Recast's
+On the left bar's page as `‹ 1 of 3 ›  POST /api/login`: the marks step, the
+name opens the attacks as a menu (`{ritual.tab_menu}`: every attack, the
+shown one ticked, then rename, close, new). Without the bar they stand on
+the context line after `Ritual ▾` (`shell.md` L7), as Recast's
 (`recast.md` §3): ` <id> <title><marker> `, title = request
 line or the user's name, cut at 24 cells; `‹ ›` overflow, `+` after the
 tabs. Markers: `↻` starting or running, `⏸` paused, `?` waiting for the
@@ -66,63 +84,82 @@ tab. Ids are never reused.
 There is no Reopen closed tab for Ritual (accepted, §11 Q3). Closing a
 tab with results or a live attack asks first (Cancel default).
 
-## 4. View strip
+## 4. The outline
 
-`Positions  Payloads  Options  Results N` on the left of the row under
-the context line (the shown view `selection`, bold; N = results
-received), clickable. Right-aligned:
-the attack state then its buttons, each with its compact key:
+**Setup.** `Points`: a row per point (`1 user`, its payloads at the right:
+`3 items`, `words.txt`, `256 payloads`, `no payloads` or `stale · re-add` in
+`warn`), then `+ Add point` and `Auto points`. `Run`: `Attack` (the type),
+`Checks` (the grep rules), `Options` (`8 at once`). Then `▶ Start` with the
+number of requests, and `Results ›` once there are any. With no point one
+row `Payloads` stands for the list, so payloads can be written first.
 
-| State | Text | Buttons |
-|---|---|---|
-| never started | estimate (`6 requests`, `≤ 36 requests`, `counted at start`, `no positions`) | `▶ Start F4` (`▶ Start ^Enter` with kitty) |
-| starting / confirming | `Starting…` / `Confirm the target` | none |
-| running | `37/300` (`· paused`) | `⏸ Pause M-P` (`▶ Resume M-P`), `■ Cancel M-K` (danger) |
-| ended | `300/300 finished` / `cancelled` / `failed`, or `not started` | `▶ Start F4` |
+**Run.** `▶ Start again` / `‹ Setup`, or `‖ Pause` `■ Cancel` `‹ Setup` and
+the progress (`██████░░░░  66 of 120`, `· paused`) with the requests out
+right now and the limit (`7 of 8 at once`, P-DE-20). When an upstream proxy
+refuses the login, the run pauses itself after that one refusal and the
+outline says why, in `danger`: `Proxy login refused`, then `Correct it, then
+Resume` (one line in the block); the refused payloads are sent on Resume
+(`upstream-proxy.md` §3). Without a tunnel (plain `http` through an HTTP
+proxy) the `407` comes after the request was written and may be the target's
+own, so the outline adds `Last request may have arrived`, `Resume sends it
+again`: no dialog, Resume and Cancel stay the user's choice. After it `✓ 120 of 120 ·
+4.1 s`, `66 of 120 · cancelled`, `✗ … · why`, or `not started · 2 results
+kept`. Then what it left out (`2 errors · 4 skipped · 10 not kept`), and the
+kinds of answer:
 
-The strip is visible in every view, so progress and Cancel are always one
-glance and one click away. Attacks keep running in other tabs and tools.
-Because the strip carries Pause and Cancel with their keys, the status
-bar does not repeat them (§9.1, request 5).
+- `All, in the order sent`: what the table shows first, always.
+- `Odd`: the kinds that stand out, by the same rule as the table's `▌`
+  (§8.2), the most frequent first.
+- `Like the baseline` (or `Most answers` when the baseline is another
+  kind): the rest.
+- `Marked`: each grep rule that matched, `payload came back` (reflected or
+  a Canary hit), `Oracle interactions`.
 
-## 5. Positions
+A **shape** is the outcome (status, timed out, failed) and the length, equal
+within the noise margin of §8.2: `500 · 301 B`, `200 · ~255 B`; late answers
+are `slow · over 1.2 s`; past the list's cap the rest is `others · 4 kinds`.
+A row sits in one shape only; `Marked` counts rows again. Counting is off
+the UI thread for more than 5,000 rows.
+
+**Keys and mouse.** Moving onto a row shows it, the keys stay. `Enter`,
+`Space` or a second click goes into what it shows; `Esc` in a form comes
+back. `← →` step a point's encoding or the attack type, `Del` removes a
+point, lines pasted on a point are its payloads. Buttons act on `Enter` or
+one click. **Nothing starts by being selected**: Start is a row that must be
+pressed. `Tab` goes places → outline → panes.
+
+## 5. The template, the points and the attack
 
 - Template: the C3 editor, editable, wrapped, status in the border, points
   drawn as `insertion` overlays. Title `Template · n ¤`.
 - Points follow edits: an edit before a point shifts it, typing inside
   grows it, deleting all its bytes removes it (toast `Edit removed 1
   position`, in `warn`; the pane footer keeps the message).
-- Positions list: row 0 `Attack ‹ Single ›` (Enter / ← → / double click
-  cycle Single, Mirror, Paired, Combinations: **Single** tries every
-  payload in one position at a time while the others keep their value;
-  **Mirror** puts the same payload in every position; **Paired** takes one
-  list per position and walks them in step, stopping at the shortest;
-  **Combinations** takes one list per position and tries every
-  combination), row 1 `Encode payloads ‹ default ›` (playtest K2, below),
-  then the buttons
-  `[Add point] [Clear points] [Auto points]` (a button that does not fit
-  the row starts the next one: two rows at 80 columns), then one row per
-  point: `n name kind · encode ‹ encoding ›` (a row too narrow for it drops
-  the kind first, `n name encode ‹ … ›`, as at 80×24; then shortens the
-  label, `n name enc ‹ … ›`; the bare marks only when `enc` does not fit
-  either). Enter (or double click) selects
-  the point's bytes in the template; ← → cycle its encoding (the kind's
-  default first, then none, URL form, URL path, JSON string, cookie, the
-  standard URL-encode set); Del removes it. Footer: the last positions error
-  in `danger`, else the selected row's keys (`←/→ or a click on ‹ › sets the
-  encoding · Del removes` on a point, `←/→ or Enter: every point default /
-  none` on the Encode payloads row).
-- **Payload encoding is a visible control (playtest K2).** Where a payload
-  is encoded, and by what, was only in a footer hint. Now:
-  - **Each point row** ends in `encode ‹ URL (form) ›`: the label, then the
-    encoding between the two marks. A click on `‹` or `›` steps it (and
-    selects the row); ← → do the same by key. The point list's context menu
-    (right click, or the menu key on the list) lists the choices under the
-    heading `Encode payloads at <name>`, the current one ticked, the kind's
-    own one marked `(default)`, **`none`** always among them. A layered
-    point (SC7) has fixed layers: no marks, and the menu says `Encoding: the
-    point's layers (fixed)`.
-  - **Row 1, `Encode payloads ‹ default ›`**, is the switch for the whole
+- A point with nothing in it (insert, not replace) is `¤` in a cell of its
+  own between its bytes (P-DE-18; the editor's `mark_empty_points`, on for
+  this template only: in Recast's reveal the text would move): the caret can stand on it, no byte is hidden or changed. Text wraps
+  that much earlier; at most a quarter of a row is given to such cells.
+- The shown point is drawn as `insertion`, the others as candidates (dim
+  underline with brackets); under `Attack`, `Checks` or `Options` all are
+  `insertion`. A click on a point in the template shows its form.
+- **`Attack` form**: `Type ‹ Single ›` with a line that says what it does
+  (**Single** tries every payload at one point at a time while the others
+  keep their value; **Mirror** puts the same payload at every point;
+  **Paired** takes a list for each point and walks them in step, stopping at
+  the shortest; **Combinations** takes a list for each point and tries every
+  combination), `Encode all ‹ default ›` (below), `+ Auto points · every
+  parameter`, `+ Auto points · header values too`, `✕ Clear 2 points`, and
+  `Sends`, the number of requests with what keeps them from being sent.
+- **Payload encoding is a visible control (playtest K2).**
+  - **Each point's form** has `Encode ‹ URL (form) ›`: `← →`, a click on
+    `‹` / `›`, or `← →` on its outline row step it (the kind's default
+    first, then none, URL form, URL path, JSON string, cookie, the standard
+    URL-encode set). The form's and the outline's context menu lists the
+    choices under `Encode payloads at <name>`, the current one ticked, the
+    kind's own one marked `(default)`, **`none`** always among them. A
+    layered point (SC7) has fixed layers: no marks, and the menu says
+    `Encoding: the point's layers (fixed)`.
+  - **`Encode all ‹ default ›`** in the Attack form, is the switch for the whole
     attack: `default` (every point has its kind's own encoding, what a new
     point gets), `none` (every point inserts the payload raw), or `mixed`
     (shown only; some points were set by hand). ← →, Enter, Space, a click
@@ -138,13 +175,13 @@ bar does not repeat them (§9.1, request 5).
     muted word without marks, and Enter, ← →, a click and the two actions
     say why instead of claiming a change:
 
-    | Points | Row 1 | A step says |
+    | Points | `Encode all` | A step says |
     |---|---|---|
-    | none yet | `Encode payloads default` | `No positions yet · nothing to set` |
-    | raw is every point's own default and each has it (header value, JWT claim, GraphQL field, multipart name, raw JSON) | `Encode payloads raw (the default here)` | `Payloads go in raw at every point · it is each point's default here · a point's own row sets another encoding` |
-    | only layered points | `Encode payloads fixed layers` | `Every point has fixed layers · nothing to switch` |
+    | none yet | `default` | `No positions yet · nothing to set` |
+    | raw is every point's own default and each has it (header value, JWT claim, GraphQL field, multipart name, raw JSON) | `raw (the default here)` | `Payloads go in raw at every point · it is each point's default here · a point's own row sets another encoding` |
+    | only layered points | `fixed layers` | `Every point has fixed layers · nothing to switch` |
 
-    The hint under the list names the same reason (`raw is every point's
+    The note under it names the same reason (`raw is every point's
     default here`); the menu's two rows are greyed with it (`raw by
     default`), both ticked in the raw case. Once one such point is set by
     hand the row reads `mixed` and steps again. The toasts say only what
@@ -152,24 +189,16 @@ bar does not repeat them (§9.1, request 5).
     2 points · 1 layered point keeps its layers`; an action that finds
     everything already so says `Payloads already go in raw at every point`
     / `Every point already has its default encoding`.
-  - **The Payloads processing rule is worded apart from it.** The rule that
+  - **The payload rule is worded apart from it.** The rule that
     was `URL-encode all` is `URL-encode payload (rule)`: a rule rewrites the
     payload itself, before it reaches a point; the point's encoding is
     applied after it, at the point. With both on, a payload is encoded
     twice, which is sometimes wanted and now readable.
-  - Tree schema (rule 10; the Positions list is not on the tree yet): the
-    list is a `list` node; `attack-type` and `encode-all` are `switch`
-    children (actions `ritual.attack_type`; `ritual.encode_default`,
-    `ritual.encode_none`), each point a `row` child keyed by its index with
-    the name (target-controlled text, marked untrusted), the place, and an
-    `encoding` child of role `choice` whose options are the menu's rows
-    (action `menu.ritual_point_encoding`, steps `mouse.ritual_encoding_step`).
-    None of these sends traffic.
 - Add point uses the selection (an empty selection adds a zero-width point at
   the caret, like a bare `¤¤`) and classifies it with
   `InsertionPoint::from_selection`. An overlapping or invalid range is
   refused: toast `Not added · overlaps another point` (Error), full reason in
-  the footer.
+  the form.
 - **Clear points and Auto points say what they did** (request 3): `Cleared 6
   positions`, `Marked 7 positions` (`Marked 7 positions · replaced 2`
   when points existed); `No positions to clear` with none. An Auto points
@@ -187,12 +216,17 @@ bar does not repeat them (§9.1, request 5).
 
 ## 6. Payloads
 
-One form, rows `label  value`:
+The form of a point, titled `Point 1 · user`: `Place` (`JSON · line 7`),
+`Encode`, its payloads, what is done to them (`Then`), `Goes in as`, `Sends`.
 
-- `Set ‹ 1 of 2 › · ¤ user`: Paired and Combinations have one set per
-  point (named after it); Single and Mirror one for all
-  (`‹ 1 of 1 › · every position`).
-- `Type ‹ Simple list ›`: simple list, wordlist file, numbers, case
+- **The payloads belong to the point.** Paired and Combinations have a list
+  for each point: the form shows its own, and it stays with the point when
+  another one is added or removed. Single and Mirror share one: `Shared by
+  all 2 points (Single)`. There is no `Set 1 of 2` to keep in mind.
+- **`Goes in as  "a%20b" → "c"`**: the first three payloads of a simple list
+  after the rules and the encoding. Not shown for files, generators, plugin
+  rules and saved recipes, whose result is only known at the start.
+- `Payloads ‹ Simple list ›`: simple list, wordlist file, numbers, case
   modification, character blocks, null payloads, Oracle payloads
   (§6.1). Each type keeps its fields when you switch away and back.
 - Type fields: list items (Enter edits, Del removes, `+ Add item · or
@@ -203,7 +237,7 @@ One form, rows `label  value`:
   file` / `is a directory` / `no such file`; devices and FIFOs are
   refused); numbers From / To / Step / `Base ‹ decimal ›` / Min digits;
   case modes as checkboxes; block base string and lengths; null count.
-- `Processing, in order`: one row per rule (Del removes, Shift+↑/↓ moves),
+- `Then`: one row per rule, in order (Del removes, Shift+↑/↓ moves),
   then `+ ‹ Add prefix ›`: ← → choose the kind (prefix, suffix,
   match/replace `regex => replacement`, skip if matches, URL-encode payload (rule),
   URL-decode, Base64 encode/decode, HTML-encode, hex, MD5, SHA-1,
@@ -212,13 +246,14 @@ One form, rows `label  value`:
   (or, without one, asks for a library name and checks it; TX-T9,
   `transmuter-recipe.md` §14.3); the recipe is read again when the
   attack starts.
-- `Requests`: the estimate, then each used set's problem in `danger`
-  (`Set 1: The list is empty`). Start refuses with that problem and shows
-  Payloads.
+- `Sends`: the estimate, then each used list's problem in `danger` (`user:
+  The list is empty`). Start refuses with that problem and shows the point's
+  form (toast `Point 2: The list is empty`; no number where one list is
+  shared).
 
 ### 6.1 Oracle payloads (K6)
 
-`Type ‹ Oracle payloads ›` is the seventh type. Fields: `Count`
+`Payloads ‹ Oracle payloads ›` is the seventh type. Fields: `Count`
 (how many items the set contributes, like Null payloads) and `Custom data
 ‹ off | request number ›`; then the muted note `A fresh payload for every
 request`.
@@ -238,8 +273,8 @@ request`.
 - **Disabled with a reason** while Oracle cannot mint (consent gate,
   `oracle.md` §12): `✗ Oracle is off · not configured or not
   agreed to`, `✗ Oracle is starting · or waiting for your consent`,
-  `✗ Oracle stopped · <reason>`, in `danger`, also as the set's
-  problem under `Requests`. Start refuses with it (toast, shows Payloads);
+  `✗ Oracle stopped · <reason>`, in `danger`, also as the list's
+  problem under `Sends`. Start refuses with it (toast, shows Payloads);
   the engine checks again and rejects the attack before anything is sent.
 - **Next step under the reason** (K6 review request 3): a `text_muted`
   line right after the `✗` row, `Alt+Shift+C shows how to turn it on`
@@ -250,7 +285,7 @@ request`.
   `Oracle is off · Alt+Shift+C shows how` (43),
   `Oracle not ready · answer its notice` (42),
   `Oracle stopped · Alt+Shift+C shows why` (44). Built in the K6
-  fix round; the `Set 1:` row under `Requests` stays.
+  fix round; the `Payloads:` row under `Sends` stays.
   An unreachable server only warns (`⚠ Server unreachable · hits arrive
   once it is back`) once a client is registered: payloads still mint and
   hits are collected later. **Before any client registered** (QA-110:
@@ -258,22 +293,46 @@ request`.
   block like the others: `✗ Oracle not registered · server
   unreachable`, muted `Start works once the server answers`, toast
   `Oracle not ready · server unreachable` (42).
-- **Count** (QA-112): `0` is a problem under Requests (`Set 1: Count
+- **Count** (QA-112): `0` is a problem under `Sends` (`Payloads: Count
   must be at least 1`, as for Null payloads); above 1,000,000 the field
   refuses with `At most 1,000,000 · each records a payload`.
 
-## 7. Options
+## 7. Options and checks
 
-Concurrency (1–1024), `Delay ‹ none | fixed | random ›` with interval or
-min/max, Timeout (`0` = none), Retries, Retry delay,
+Two rows of the outline, two forms: `Options` and, for the grep rules,
+`Checks`.
+
+Concurrency (1–1024), `Delay` and `jitter` (RT1: the send throttle, shared
+with the Scanner through `hexe_core::send::Throttle`), Timeout (`0` = none),
+Retries, Retry delay,
 `[ ] Also retry POST, PATCH, …` with the note `Only GET, HEAD, PUT,
 DELETE… are resent after a send`; when ticked the note becomes `⚠ The
 server may act on a request twice` in `danger`. `Redirects ‹ never | same
-origin | always (allowed hosts) ›`; `always` adds `⚠ Follows other ports
-and schemes on allowed hosts` in `warn` (F+ follow-up), and any policy but
-never shows `at most n`. `[x] Fix Content-Length per payload` (ticked by
+origin | in scope ›` (user decision P-DE-21, 2026-12-22): `same origin` says
+`Follows only the target's scheme, host and port`; `in scope` says
+`Follows what the project scope allows · every hop checked` and has the row
+`Show scope rules` (`target.show_scope`) under it. Every hop, on the
+target's own origin too, is asked about by scheme, host, port and path: an
+excluded URL is never requested, and one outside the scope only on the
+origin of a target the user confirmed (RITUALVIEW-1). No choice follows
+everywhere. Any policy but never shows `at most n`. `[x] Fix Content-Length
+per payload` (ticked by
 default since the 2026-12 playtest, B7; untick it to send a length as
-written), `[x] Keep connections alive`. `Grep · match`: rules `Welcome · text, any case` (← → cycle text /
+written), `[x] Keep connections alive`.
+
+**Send throttle (RT1, user decision 2026-12-26).** `Delay` is the base pause
+between the starts of consecutive requests, in milliseconds; `jitter` adds a
+uniform random `± jitter` to each interval, so the pace is not a clean
+fingerprint. The exact rule is `interval = base + uniform(−jitter, +jitter)`
+clamped to `base−jitter … base+jitter` (never below 0). `jitter = 0` is a
+fixed delay (the row shows `A fixed delay between requests`); otherwise the
+row shows `Random · each wait lo–hi ms`. `0`/`0` is off. The gate is shared
+across the attack's workers, so the effective rate is about `1 / interval`
+whatever the concurrency, and hitting Stop interrupts a pending delay at
+once. The same `Throttle` (and formula) paces the Scanner — behaviour of the
+shared engine, not the feature (rule 12).
+
+Checks: `Grep · match`: rules `Welcome · text, any case` (← → cycle text /
 regex × any / exact case, Del removes), `+ Add match · /regex/ or text`,
 `[ ] Body only`. `Grep · extract`: `between "a" and "b"` or `/re/ group
 1`; `+ Add extract · start|end or /regex/`. Bad input keeps the field open
@@ -281,20 +340,39 @@ with a `warn` toast (`Between 1 and 1024`).
 
 ## 8. Results
 
-- Title `Results`, `Results · 12 of 300` while filtered (same form as
-  `HTTP history · 6 of 12`).
-- Row 1: a 10-cell progress bar, `37/300 · running · 2 err · 4 skipped`
-  (`paused` in `warn`, `failed` in `danger`), and the chips `2xx 3xx 4xx
-  5xx error match` (+ `clear`), right-aligned, dropped from the end when
-  narrow. Status chips and `error` are OR'ed; `match` is AND'ed. Chip
-  style as history (`proxy-history.md` §4: on = `key` bold reverse).
-  Before the first start, row 1 shows only the chips (request 15; as
-  built it shows an empty bar `0/0 · idle`).
-- Header: `# Payload Status Length Time <grep…> Error Extract`; required
-  `#`, Payload, Status, Length; optional Time, one `✓` column per grep
-  rule (header = its pattern), Error, Extract, dropped in reverse at narrow
-  widths. A click sorts, again reverses; `▲▼` on the sorted column. Length,
-  Time and Grep sort descending first.
+- **Title**: what is listed, and how much of it. `All, in the order sent`,
+  `200 · ~255 B · 2 of 120`, `… · 1 marked`, `… · sorting…` while a large
+  table is ordered off the UI thread.
+- **Filters** are a menu on the title's rule: `filter ▾`, or what is on,
+  `filter: 2xx, differs ▾`, and `clear`. `{ritual.filter.menu}` opens it:
+  differs, reflected, outliers, 2xx 3xx 4xx 5xx, error, match (hits in an
+  Oracle attack). Status filters and `error` are OR'ed, the rest AND'ed, and
+  all of them apply to the picked kind of answer.
+- Header: `# Payload Status Length ± B Time <grep…> Extract`. `Status` is
+  not drawn while the picked shape says it. `Why` (the error, or how the row
+  stands out: `status length`) is there once a row has a reason. A click
+  sorts, again reverses; `▲▼` on the sorted column. Length, Time and Grep
+  sort descending first.
+- **`± B`**: how much longer or shorter than the baseline's answer (`+69`,
+  `-1204`); at the same length what the content says, `=` same, `~` close,
+  `≠` differs; `·` on the baseline, `?` when it got no answer. A muted line
+  under the table says so from 10 rows on.
+- **A redirect that was not followed** keeps its `3xx` and says so in `Why`:
+  `not followed: out of scope`, `excluded from scope`, `other origin` (with
+  `same origin`), `hop limit` or `no usable address`; a narrow column has the
+  reason alone. The Response pane's title says it first, with the address
+  (the server's text: escaped, cut at 48 cells). With `never` there is no
+  note.
+- **The baseline** is muted, underlined across the table (a line between it
+  and the results, without colour too) and, in any order but the one sent,
+  reads `baseline · not sorted`: it stays on top of every sort (P-DE-19).
+- **The message under the table** follows the selected row. Where one fits,
+  its rule is the message role's `request │ response` switch
+  (`{message.switch}`); the last side looked at is kept.
+- **Changed lines**: the response's lines that the baseline's response does
+  not have carry `▎`, with `▎ not in the baseline's response` under it.
+  Raw view only; the baseline's row and hex, brief or rendered views have
+  none. Over 32 KiB the comparison runs off the UI thread.
 - **`#` is 1-based** (request 4): the first payload request is `#1`, by
   convention, where `#0` is the unmodified base request. As built the table
   starts at `0`, which a user reads as the baseline.
@@ -307,7 +385,7 @@ with a `warn` toast (`Between 1 and 1024`).
   row not yet flushed is retried for 3 s). Failed requests show their
   error in the viewers.
 - **Row cap** (`77b0ed1`): the table keeps at most 200,000 rows. Later
-  results are counted on row 1 (`· 1,234 not kept`), stay in Proxy ›
+  results are counted in the outline (`1,234 not kept`), stay in Proxy ›
   HTTP history, and one Warn toast says so when the cap is first hit.
 - Everything from traffic is cleaned (controls, bidi and zero-width
   characters become `·`); verified in the hostile snapshot.
@@ -321,15 +399,15 @@ with a `warn` toast (`Between 1 and 1024`).
 - Differences from Proxy history, decided: no follow mode and no `N new`
   badge (an attack table is read top-down and ends; comparable tools have neither);
   no text filter yet (request 13 adds `/`). Shared with history: `s S x`,
-  header-click sort, chip style, `· n of m` title, `No matching results`
+  header-click sort, `· n of m` title, `No matching results`
   with `{n} hidden · x clears filters`.
 
 ### 8.1 Oracle interactions (K6)
 
 An attack with Oracle payloads adds a required `Interactions`
 column after Length (`2 DNS HTTP`: count, then the kinds seen; empty
-without hits; `accent` bold) and a `hits` chip after `match` (AND'ed,
-like `match`). Neither shows for other attacks.
+without hits; `accent` bold), a `hits` filter after `match` (AND'ed,
+like `match`) and an `Oracle interactions` row in the outline. Neither shows for other attacks.
 
 - **Width** (K6 review request 4): 16 cells, so the widest common label
   `12 DNS HTTP SMTP` fits (built in the K6 fix round; it was 13, which
@@ -342,12 +420,6 @@ like `match`). Neither shows for other attacks.
   fix round, 80×24: every row read `aaaaaaaaaaaaaaaaaaaa…`) hides exactly the part
   that tells rows apart. Request-number custom data sits at the end and
   stays visible. Other attacks keep the right cut.
-- **Chip `hits`, column `Interactions`: decided, keep.** Chips are short
-  lowercase state words and already differ from their column (`match`
-  vs the grep pattern header); `interactions` would be the widest chip
-  and the first to drop at 80 columns. The palette label gains the word
-  (fold 6): `Toggle results filter: hits (Oracle interactions)`.
-
 - Counts update live from Oracle notices, also after the attack
   ended. Each hit is counted once by its store arrival number: a hit
   polled before its row's result arrived waits in a bounded buffer (4,096,
@@ -389,16 +461,16 @@ keys below are action ids, the live binding is what the UI shows.
   is sent once before any payload request, through the same scope decision
   and confirmation, recorded in history like any row. It is row `0`, payload
   `baseline` (muted), pinned first in every sort, passes every filter, and
-  is **not counted** in `37/300`, the `Results N` label, `· n of m`, the
+  is **not counted** in `37 of 300`, the shapes, `· n of m`, the
   `Replace N results?` question or the toasts. A baseline that fails shows
-  its error and every `Δ` reads `?`; the run continues.
+  its error and every `± B` reads `?`; the run continues.
 - **Columns** `W` (words: runs of non-whitespace bytes of the body; space,
   tab, LF, VT, FF, CR separate), `L` (lines: LF-separated segments, a
   trailing LF ends the last line, CRLF counts once; an empty body is 0),
   both of the de-chunked, content-decoded body (R1 `decode_body`, at most
   4 MiB, the raw bytes when decoding fails; QC4), computed in core when
   the response arrives; the similarity and the reflection check read the
-  same decoded body. `Δ`, the comparison with the baseline
+  same decoded body. The **difference** from the baseline (drawn in `± B`)
   (core `ritual::metrics`; similarity is the matcher module's bounded
   byte-trigram Jaccard ratio): `=` same status, same length and ≥ 98 %
   similar; `~` same status, length within the noise margin
@@ -406,7 +478,7 @@ keys below are action ids, the live binding is what the UI shows.
   else (status changed, no response, past the margin, < 80 %); `?` the
   baseline got no response; `·` the baseline itself; blank without a
   baseline. `≠` is bold `warn`; the glyph carries the meaning without
-  colour. Sorting by `Δ` orders by distance (class, then dissimilarity,
+  colour. Sorting by it orders by distance (class, then dissimilarity,
   then the length difference; most different first).
 - **`◆` column** (2 cells): `◆` the row's transaction has a Canary hit
   (the engine's by-transaction index, polled since a cursor; hits that
@@ -422,8 +494,9 @@ keys below are action ids, the live binding is what the UI shows.
   more than the same noise margin; the time is above median + max(5 ×
   MAD, 50 ms). An outlier row is **bold** with `▌` in the first cell (the
   selected row has `▸` there, its `▌` in the second cell unless an A / B
-  mark takes it, and keeps the bold; so without colour too), row 1 says
-  `· N outliers`, the `outliers` chip shows them only,
+  mark takes it, and keeps the bold; so without colour too), the other
+  payloads are `text_muted` then, the outline lists their kinds under `Odd`,
+  the `outliers` filter shows them only,
   `{ritual.outlier_next}` / `{ritual.outlier_prev}` select the next /
   previous one (wrapping). When the attack ends with outliers and the
   operator has neither moved the selection nor changed the sort since the
@@ -432,21 +505,16 @@ keys below are action ids, the live binding is what the UI shows.
   errors] · {ritual.outlier_next} next · {ritual.compare_baseline} vs
   baseline` (the last part only with a baseline) instead of `Attack #N
   finished`.
-- **Chips** (AND'ed with the rest): `differs` (`Δ` is `~` or `≠`), `refl`
-  (reflected or a Canary hit), `outliers`, drawn before the status chips
-  so a narrow table drops the status chips first.
-- **80 columns.** Required: `#`, Payload, Status, Length, `Δ`, `◆` (and
-  Interactions in an Oracle attack); then, while they fit, Time, `W`,
-  `L`, the grep columns, Error, Extract (so Extract goes first, then
-  Error, grep, `L`, `W`, Time). Everything hidden stays sortable
-  (palette `Sort results by words / lines / difference from the baseline /
-  reflection`) and filterable, and the Response pane's title carries the
-  selected row's detail, `Δ` first with its glyph named: `Response · Δ ~
-  close 96% · 312 W · 14 L · reflected · ◆ canary · outlier: time`.
-- **`Δ` legend.** From 100 columns the Results pane's bottom border
-  carries, muted, `Δ: = same · ~ close · ≠ differs · ? no baseline` (runs
-  with a baseline); at 80 the Response title names the selected row's
-  (`Δ ≠ differs`).
+- **Filters** (AND'ed with the rest): `differs` (`~` or `≠`), `refl`
+  (reflected or a Canary hit), `outliers`.
+- **Narrow tables.** Required: `#`, Payload, Status, Length, `± B` with a
+  baseline, `◆` (and Interactions in an Oracle attack); then, while they
+  fit, Time, `Why`, the grep columns, `W`, `L`, Extract (Extract goes
+  first). Everything hidden stays sortable (palette `Sort results by words /
+  lines / difference from the baseline / reflection`) and filterable, and
+  the Response pane's title carries the selected row's detail, the
+  difference first, named: `Response · ~ close 96% · 312 W · 14 L ·
+  reflected · ◆ canary · outlier: time`.
 - **Send to Recast** (`{recast.send_to}`, the row menu) works on any row
   with a stored exchange, loaded or not: the record is loaded and the
   preloaded Recast tab opens when it arrives (the row's exact request,
@@ -528,12 +596,14 @@ for the session only (§11 Q5); the quit dialog says so (request 17).
 
 | Pane / state | Hints, highest priority first |
 |---|---|
-| Template, Positions list | `M-A add point` · `F4 start` · `M-Right view` · `^N new tab` (`Alt+A` works from the list too) |
-| Payloads, Options | `F4 start` · `M-Right view` · `^N new tab` |
+| Outline, setup | `{confirm} open` · `{ritual.start} start` · `{ritual.add_point} add point` · `{ritual.tab_new} new tab` |
+| Outline, run | `open` · `outlier` · `view` · `outline` |
+| Template | `M-A add point` · `F4 start` · `M-Right view` · `^N new tab` |
+| A form | `F4 start` · `M-Right view` · `^N new tab` |
 | Results table and viewers | `o outlier` (with outliers) · `b vs baseline` (with a baseline) · `s sort` · `^R Recast` · `M-Right view` (QC3 review U1, provisional `b` / `o`: they lead, and at 80 columns the pinned `^P palette` gives way before they do) |
 | Results table, rows marked for Scry (QC3) | `{scry.compare} compare` · `m mark/unmark` · `s sort` · `^R Recast` |
 | Results table, Oracle attack, selected row has hits (K6 review request 1) | `i interactions` · `s sort` · `^R Recast` · `M-Right view` |
-| any pane, attack running | **the pane's own hints without `F4 start`** (built at `8462d04`; Pause and Cancel live in the view strip) |
+| any pane, attack running | **the pane's own hints without `F4 start`** (built at `8462d04`; Pause and Cancel live in the outline) |
 | no tab | `^N new tab` |
 | target, rename or form field open | `Esc cancel` |
 
@@ -570,17 +640,16 @@ dropped unless the user binds `tab.select.4`.
 | Where | Headline | Teaching |
 |---|---|---|
 | Template, no tab | `No attack yet` | `{ritual.send_to} on any message sends it here` · `The selection becomes a payload position` |
-| Positions, no tab | `No positions yet` | `{ritual.tab_new} opens a blank tab` (dropped while unbound; going to Ritual never makes a tab, so this is what the navigation menu's `i` shows with none, user decision 2026-11-27) |
-| Positions, tab without points | `No positions yet` | `Select text in the template` · `and press {ritual.add_point}` · `or {ritual.auto_points} marks parameters` (request 21; built as `… marks every parameter`, which wraps in the 28-cell list at 80×24) |
-| Payloads / Options, no tab | `No attack yet` | `{ritual.send_to} on any message sends it here` · `{ritual.tab_new} opens a blank tab` (built) |
+| Settings, no tab | `No attack yet` | `{ritual.tab_new} opens a blank tab` (dropped while unbound; going to Ritual never makes a tab, user decision 2026-11-27) |
+| A tab without points (its form) | `No point yet` | `Select text · {ritual.add_point}` · `{ritual.auto_points} finds them`; the outline has `+ Add point` and `Auto points` as buttons |
 | Results, never started | `No results yet` | `{ritual.start} starts the attack` |
 | Results, starting / confirming | `Waiting for the first response` / `Confirm the target to start` | |
 | Results, rejected | `Not started` | the reason, cleaned |
 | Results, filtered to nothing | `No matching results` | `{n} hidden · {ritual.filter.clear} clears filters` |
 | Viewers | `Select a result` / `Loading…` / `Not recorded (history is off)` | |
 
-A send from a message with no selection lands with zero ¤, so the
-Positions empty state is the first thing a user sees; it must name
+A send from a message with no selection lands with zero ¤, so that
+empty state is the first thing a user sees; it must name
 Auto points.
 
 ## 11. Answers to the implementer's questions
@@ -842,64 +911,72 @@ As built for CQ-11, CQ-7 and CQ-4 (`docs/chaotic-qa/ISSUES.md`).
   the change is undoable in the Map). It never starts the attack: Start
   does, without the question.
 
-## 17. Tree schema (ST5, as built)
+## 17. Tree schema (P10)
 
-Ritual as nodes, built by `crates/hexe-tui/src/tools/ritual/tree.rs`, pinned
-by `tree__ritual__{empty,positions,payloads,results}` and the captures
-`docs/design/captures/tree__ritual__*.txt`. Keys after `#`, actions in `{}`;
-`«…»` is the target's text (`Origin::Target`). Ported as it is (no visual
-change). The view's own chain is the focus path's (`list` → `results` →
-`ritual` on the table, `editor` → `ritual` on the template and viewers,
-`text_input` → `ritual` while a field is open).
+Ritual as nodes, built by `crates/hexe-tui/src/tools/ritual/tree.rs` and
+`page.rs`, pinned by `tree__ritual__{empty,positions,payloads,results}`.
+Keys after `#`, actions in `{}`; `«…»` is the target's text
+(`Origin::Target`). The view's own chain is the focus path's (`list` →
+`ritual` on the setup outline and the forms, `list` → `results` → `ritual`
+on the run's outline and the table, `editor` → `ritual` on the template and
+viewers, `text_input` → `ritual` while a field is open).
 
 ```text
+Left bar slots, start | start | mid                       (bar slots, semantic-tree.md §8.2)
+├─ Button "Places" {ritual.places}                                 #ritual-back
+├─ Group "Attack" = "1 of 3"                                       #ritual-attack
+│  ├─ Button "Previous attack" | "Next attack" {ritual.tab_prev|next}  #previous, #next (HIDDEN with one)
+│  └─ Button "This attack" = «title» {ritual.tab_menu}             #name
+└─ Region "Attack" | "Shapes" [run: ctx=results]                   #ritual-outline
+   └─ List "Attack outline" ctx=list count=N {scroll}              #list
+      ├─ Heading "Points" | "Run" | "Odd" = <n> | …                #head-<line>
+      ├─ ListItem «1 user» = "3 items" [selected] {mouse.ritual_section}   #point-<n>, #payloads
+      ├─ ListItem "Attack" | "Checks" | "Options" = <value>        #attack, #checks, #options
+      ├─ ListItem "All, in the order sent" | <shape> = <rows> {mouse.ritual_shape}  #all, #shape-<i>, #grep-<n>, #reflected, #hits
+      ├─ Status "Run" = "66 of 120 · paused"                       #note-<line>
+      └─ Button {ritual.add_point | auto_points | start | pause | cancel | show_positions | show_results}
+
 Place(ritual) "Ritual" = <view> ctx=ritual                         #ritual
-├─ TabList "Attacks" count=N   (drawn by the shell's context line)  #attacks
-│  ├─ Tab "#<id>" = «title» [selected] {mouse.ritual_tab}           #attack-<id>
-│  └─ Button "New attack" {ritual.tab_new}                          #new
-├─ TabList "Views" → Tab "Positions" | … | "Results" = <requests>   #views
-│     {ritual.show_<view>}
-├─ Toolbar "Attack"                                                 #attack
-│  ├─ Status "State" = "37/300 · paused"                            #state
-│  └─ Button "Start" | "Pause"/"Resume" + "Cancel" {ritual.start | ritual.pause, ritual.cancel}
-├─ (Positions) Button "Target" = «https://a.test:443» {ritual.edit_target}   #target
-│  Region "Template" = <title> → RequestView(editable) ctx=editor   #template/editor
-│  Region "Positions" = <title>                                     #positions
-│  ├─ Toolbar "Position actions" → Add / Clear / Auto points        #actions
-│  └─ List "Position list" ctx=list count=N                         #list
-│     ├─ ListItem "Attack" = <type> → Button Previous/Next          #attack-type
-│     ├─ ListItem "Encode payloads" = <state> → Previous/Next       #encode-all
-│     └─ ListItem "Position k" = «name» — <place · encoding>        #insertion:<start>-<end>
-├─ (Payloads | Options) Region <title> → List ctx=list count=N@first
-│     Heading / Paragraph (notes)                                   #note-<row>
-│     ListItem <label> = <value> → Button Previous/Next (‹ ›)      #<field> (`set`, `item(3)`, …)
-├─ (Results) Region "Results" = <title> ctx=results                 #results
-│  ├─ Status "Progress" = "3/6 · running · 1 err"                   #progress
-│  ├─ Toolbar "Filters" → Button <chip> = on|off {ritual.filter.*}  #filter-<label>, #clear
-│  └─ Table "Result list" ctx=list count=N@first                    #table
-│     ├─ Row "Columns" → ColumnHeader per column {ritual.sort.*}    #header (shed columns HIDDEN in the frame)
-│     └─ Row "Request n" | "Base request" → Cell per column         #result-<index> | #baseline
-│        (the Interactions cell offers ritual.show_interactions_at)
-│  Region "Request" → RequestView (read-only) ctx=editor            #request/viewer
-│  Region "Response" = «detail» → ResponseView ctx=editor           #response/viewer
+├─ TabList "Attacks" count=N → Tab "#<id>" = «title»; Button "New attack"   #attacks
+├─ Button "Target" = «https://a.test:443» {ritual.edit_target}     #target  (drawn by the context line)
+├─ Region #ritual-outline: the same node, where the bar does not carry it
+├─ (setup) Region "Template" = <title> → RequestView(editable) ctx=editor   #template/editor
+│  Region "Payloads" | "Attack" | "Checks" | "Options" = «title»   #payloads, #attack, #checks, #options
+│  └─ List ctx=list count=N@first                                  #list
+│     Heading / Paragraph (facts, notes)                           #note-<row>
+│     ListItem <label> = <value> → Button Previous/Next (‹ ›)      #<field> (`encode`, `item(3)`, `delay`, `jitter`, …)
+├─ (run) Region "Results" = <title> ctx=results                    #results
+│  ├─ Button "Filter" = "2xx, differs" {ritual.filter.menu}        #filter
+│  ├─ Button "Clear filters" {ritual.filter.clear}                 #clear (while one is on)
+│  └─ Table "Result list" ctx=list count=N@first                   #table
+│     ├─ Row "Columns" → ColumnHeader per column {ritual.sort.*}   #header (shed columns HIDDEN in the frame)
+│     └─ Row "Request n" | "Base request" → Cell per column        #result-<index> | #baseline
+│  TabList (message role's switch) where one message fits          #message
+│  Region "Request" → RequestView (read-only) ctx=editor           #request/viewer
+│  Region "Response" = «detail» → ResponseView ctx=editor          #response/viewer
 └─ TextInput "Rename tab" | "Target" | <form row> [modal] ctx=text_input   #input
 ```
 
 No action here is offered to agents (`AgentExposure::Never`): Start, Pause,
-Cancel, the points, the form steps and the view switches stay on the keys,
+Cancel, the points, the form steps and the outline's rows stay on the keys,
 the mouse and the palette; `a11y::allow` lists none of them (pinned by
 `no_attack_control_is_agent_runnable`). Every click region the view draws
-(panes, rows, steps, buttons, headings, chips, the rename field) is placed as
+(panes, rows, steps, buttons, headings, the rename field) is placed as
 its node with the press it always had.
 
 ## Tutorial checklist
 - Main tutorial:  none
-- First visit:    none
+- First visit:    kept: one card on the context line (`tours.toml`, `ritual`), wording follows the view (points)
 - Live tip:       none
 - Practice:       none
 - Last card/help: none
 - Data and test:  not needed
 
 Playtest K2 (encoding controls): no tutorial step, tour, tip or practice
-task; the tutorial has no Ritual chapter, and the control is now on screen in
-the row it changes. Nothing to build.
+task; the tutorial has no Ritual chapter, and the control is on screen in
+the form it changes. P10: the outline names its own parts, so no new step.
+
+RT1 (Delay/Jitter): none. The two rows sit in the Options form beside
+Concurrency, Timeout and Retries, which have no tutorial step either; the
+`A fixed delay` / `Random · each wait lo–hi ms` note under them explains the
+jitter in place, so no new step, tour, tip or practice task is warranted.

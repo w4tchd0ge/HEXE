@@ -10,8 +10,9 @@ use std::time::Duration;
 use hexe_core::http::HttpMessage;
 use hexe_core::insertion::Context as InsertionContext;
 use hexe_core::net::{Scheme, Target};
-use hexe_core::ritual::{AttackProgress, AttackResult, Delay, NumberRange};
+use hexe_core::ritual::{AttackProgress, AttackResult, NumberRange};
 use hexe_core::scope::{Scope, ScopeRule};
+use hexe_core::send::Throttle;
 
 use super::actions::{ResultColumn, ResultFilter, RitualCmd, RitualView};
 use super::setup::{SetKind, SetSetup};
@@ -104,6 +105,8 @@ fn feed(i: &mut Ritual, results: Vec<AttackResult>, total: u64) {
         total,
         progress: AttackProgress::default(),
         paused: false,
+        login_refused: false,
+        may_have_arrived: false,
     };
     let done = results.len() as u64;
     let notice = EngineNotice::ritual(
@@ -120,6 +123,128 @@ fn feed(i: &mut Ritual, results: Vec<AttackResult>, total: u64) {
         },
     );
     i.on_engine(&notice, &mut cx());
+}
+
+/// A refused proxy login pauses the attack: the outline says why and what
+/// goes on from there until the user resumes; a pause of the user's own has
+/// no reason. A refused request that may have arrived is said to be sent
+/// again, on screen and on the tree.
+#[test]
+fn a_refused_proxy_login_is_named_in_the_outline() {
+    const WHY: &str = "Proxy login refused";
+    const TWICE: [&str; 2] = ["Last request may have arrived", "Resume sends it again"];
+    for (w, h) in [(80, 24), (120, 40)] {
+        for (reason, arrived) in [
+            (Some("it refused the login"), false),
+            (Some("it refused the login"), true),
+            (None, false),
+        ] {
+            let refused = reason.is_some();
+            let (mut i, _) = with_positions(vec![span_of("abc")]);
+            feed(&mut i, vec![result(0, "x", Some(200))], 3);
+            i.set_view(RitualView::Results);
+            let paused = RitualUpdate::Paused {
+                progress: AttackProgress::default(),
+                in_flight: 0,
+                reason: reason.map(Into::into),
+                may_have_arrived: arrived,
+            };
+            let mut c = cx();
+            i.on_engine(&EngineNotice::ritual(99, paused.clone()), &mut c);
+            i.on_engine(&EngineNotice::ritual(99, paused), &mut c);
+            assert_eq!(toasts(&mut c).len(), usize::from(refused), "said once");
+            let notes: Vec<String> = super::page::lines(tab(&i), w == 80)
+                .into_iter()
+                .filter_map(|l| match l {
+                    super::page::Line::Text(s, _) => Some(s),
+                    _ => None,
+                })
+                .collect();
+            let notes = notes.join("\n");
+            let mut app = App::sized(w, h);
+            app.install(Box::new(i));
+            app.act(Action::SelectTab(TabId(3)));
+            app.settle();
+            let screen = app.screen();
+            assert!(screen.contains("· paused"), "{screen}");
+            assert!(screen.contains("▶ Resume"), "{screen}");
+            assert_eq!(screen.contains(WHY), refused, "{screen}");
+            for part in TWICE {
+                assert_eq!(screen.contains(part), arrived, "{part}\n{screen}");
+                assert_eq!(notes.contains(part), arrived, "{part}\n{notes}");
+            }
+            assert_eq!(
+                screen.contains("orrect it, then Resume"),
+                refused,
+                "{screen}"
+            );
+            app.notice(EngineNotice::ritual(99, RitualUpdate::Resumed));
+            app.settle();
+            let screen = app.screen();
+            assert!(screen.contains("‖ Pause"), "{screen}");
+            assert!(!screen.contains(WHY), "{screen}");
+            assert!(!screen.contains(TWICE[0]), "{screen}");
+        }
+    }
+}
+
+/// Rule 2: points chosen by mouse while the template is drawn pretty are
+/// the raw message's byte ranges, and the bytes do not change.
+#[test]
+fn points_chosen_in_the_pretty_view_are_raw_byte_ranges() {
+    let raw = "POST /login HTTP/1.1\r\nHost: a.test\r\nContent-Type: application/json\r\n\r\n\
+               {\"n\":12345,\"pin\":\"\",\"o\":{\"user\":\"al\"}}";
+    let byte = |s: &str| raw.find(s).unwrap_or_else(|| panic!("{s} not in raw"));
+    let mut i = Ritual::default();
+    let req = AppRequest::SendToRitual {
+        request: HttpMessage::request(raw.as_bytes().to_vec()),
+        target: target(),
+        positions: vec![],
+    };
+    assert!(i.receive(&req, &mut cx()));
+    tab_mut(&mut i).template.set_options(EditorOptions {
+        pretty: true,
+        ..host_options(false)
+    });
+    assert!(tab(&i).template.pretty_shown());
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    // A value on an indented line, up to its comma.
+    let (x, y) = app.find_text("\"n\":12345,");
+    app.drag((x + 4, y), (x + 9, y));
+    app.act(Action::Ritual(RitualCmd::AddPoint)).settle();
+    // Nothing between two quotes: the caret on the second one.
+    let (x, y) = app.find_text("\"pin\":\"\"");
+    app.click(x + 7, y);
+    app.act(Action::Ritual(RitualCmd::AddPoint)).settle();
+    // A value after both, on a line indented deeper.
+    let (x, y) = app.find_text("\"user\":\"al\"");
+    app.drag((x + 8, y), (x + 10, y));
+    app.act(Action::Ritual(RitualCmd::AddPoint)).settle();
+    let screen = app.screen();
+    assert!(screen.contains("\"pin\":\"¤\""), "{screen}");
+    let i = app
+        .state
+        .tools
+        .get(ToolId::Ritual.index())
+        .and_then(|t| t.as_any())
+        .and_then(|a| a.downcast_ref::<Ritual>())
+        .unwrap_or_else(|| panic!("no Ritual"));
+    let t = tab(i);
+    let (n, pin, user) = (byte("12345"), byte("\"\"") + 1, byte("al\""));
+    let spans: Vec<Span> = t.points.iter().map(|p| p.span).collect();
+    assert_eq!(
+        spans,
+        [
+            Span::new(n, n + 5),
+            Span::empty(pin),
+            Span::new(user, user + 2)
+        ]
+    );
+    assert_eq!(t.template.message().as_bytes(), raw.as_bytes());
+    assert!(t.points.iter().all(|p| p.matches(t.template.message())));
 }
 
 // ---- F2: send to Ritual ---------------------------------------------------
@@ -164,11 +289,9 @@ fn alt_i_on_a_recast_selection_sends_a_point() {
     app.act(Action::SelectTab(TabId(3)));
     let screen = app.screen();
     assert!(screen.contains("Template · 1 ¤"), "{screen}");
-    assert!(
-        screen.contains("q URL param · encode ‹ URL (form) ›"),
-        "{screen}"
-    );
-    assert!(screen.contains("Positions · Single"), "{screen}");
+    assert!(screen.contains("URL param · line 1"), "{screen}");
+    assert!(screen.contains("‹ URL (form) ›"), "{screen}");
+    assert!(screen.contains("Point 1 · q"), "{screen}");
 }
 
 // ---- Positions ----------------------------------------------------------------
@@ -265,15 +388,11 @@ fn an_overlapping_point_is_refused_with_an_error() {
     let reqs = c.take_requests();
     assert!(reqs.iter().any(|r| matches!(r,
         AppRequest::Toast(t, ToastLevel::Error) if t == "Not added · overlaps another point")));
-    // The error is drawn in the Positions pane.
+    // The error is drawn in the form.
     let mut app = App::sized(120, 40);
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3)));
-    assert!(
-        app.screen().contains("Not added · insertion point"),
-        "{}",
-        app.screen()
-    );
+    assert!(app.screen().contains("Not added · "), "{}", app.screen());
 }
 
 #[test]
@@ -305,23 +424,338 @@ fn points_follow_template_edits_and_vanish_with_their_bytes() {
 }
 
 #[test]
-fn point_list_cycles_type_and_encoding_and_removes() {
+fn the_outline_steps_the_encoding_and_the_type_and_removes() {
     let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
-    i.views[0].set_focus(POINTS);
+    i.outline_focus();
     let mut c = cx();
     let key = |k: Key| Action::Key(KeyChord::new(Mods::NONE, k));
+    assert_eq!(tab(&i).section, Section::Point(0));
+    let enc = tab(&i).points.get(0).map(|p| p.encoding.clone());
+    i.handle(&key(Key::Right), &mut c);
+    assert_ne!(tab(&i).points.get(0).map(|p| p.encoding.clone()), enc);
+    // Moving onto a row shows it; the keys stay on the outline.
+    i.handle(&Action::ScrollDown, &mut c);
+    assert_eq!(tab(&i).section, Section::Point(1));
+    assert!(i.page.keys);
+    i.handle(&key(Key::Delete), &mut c);
+    assert_eq!(tab(&i).points.len(), 1);
+    assert_eq!(tab(&i).section, Section::Point(0), "a row that exists");
+    i.show_section(Section::Attack);
     i.handle(&key(Key::Right), &mut c);
     assert_eq!(
         tab(&i).setup.attack_type,
         hexe_core::ritual::AttackType::Mirror
     );
+    // Enter: into the form; Esc: back to the row.
+    i.handle(&Action::Confirm, &mut c);
+    assert!(!i.page.keys);
+    assert_eq!(i.panes().focus(), FORM);
+    i.handle(&Action::Cancel, &mut c);
+    assert!(i.page.keys);
+    assert_eq!(tab(&i).section, Section::Attack);
+}
+
+/// P-DE-17: the attack form says in a sentence what the chosen type does.
+#[test]
+fn every_attack_type_is_explained() {
+    let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
+    i.show_section(Section::Attack);
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..4 {
+        let rows = tab(&i).rows();
+        let at = rows
+            .iter()
+            .position(|r| r.field == form::Field::Attack)
+            .unwrap_or_else(|| panic!("no type row"));
+        let said = rows
+            .get(at + 1)
+            .map(|r| r.value.clone())
+            .unwrap_or_default();
+        assert!(said.contains(" · "), "{said}");
+        seen.insert(said);
+        i.cycle_attack_type(1);
+    }
+    assert_eq!(seen.len(), 4, "a sentence of its own for each");
+}
+
+/// P-DE-19: under a descending sort the baseline is on top, says that it is
+/// not sorted, and has a line under it (no colour needed).
+#[test]
+fn the_baseline_does_not_read_as_a_result() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    let mut base = result(0, "", Some(200));
+    base.baseline = true;
+    base.payloads.clear();
+    feed(
+        &mut i,
+        vec![
+            base,
+            result(1, "one", Some(200)),
+            result(2, "two", Some(200)),
+        ],
+        2,
+    );
+    i.set_view(RitualView::Results);
+    let mut app = App::sized(200, 60);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    assert!(!app.screen().contains("not sorted"), "{}", app.screen());
+    app.act(Action::Ritual(RitualCmd::SortBy(ResultColumn::Time)))
+        .settle();
+    let (x, y) = app.find_text("baseline · not sorted");
+    let (_, one) = app.find_text("two");
+    assert!(y < one, "still on top: {}", app.screen());
+    let lined = |y: u16| {
+        app.buffer()[(x, y)]
+            .modifier
+            .contains(ratatui::style::Modifier::UNDERLINED)
+    };
+    assert!(lined(y));
+    assert!(!lined(one));
+}
+
+/// P-DE-21: a redirect that was not followed says why on its row and in
+/// the detail; the host it names is the server's text.
+#[test]
+fn a_redirect_not_followed_says_why_on_the_row() {
+    use hexe_core::ritual::{HeldReason, HeldRedirect};
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    let mut away = result(1, "away", Some(302));
+    away.held = Some(HeldRedirect {
+        reason: HeldReason::OutOfScope,
+        target: Some(format!(
+            "http://\u{1b}[2J\u{202e}evil.example{}",
+            "x".repeat(200)
+        )),
+    });
+    feed(&mut i, vec![away, result(2, "stay", Some(302))], 2);
+    i.set_view(RitualView::Results);
+    let detail = super::render::response_detail(tab(&i), false);
+    assert!(
+        detail.starts_with("Response · not followed: out of scope (http://"),
+        "{detail}"
+    );
+    assert!(detail.chars().count() < 160, "{detail}");
+    let mut app = App::sized(200, 60);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    let screen = app.screen();
+    let (_, y) = app.find_text("away");
+    let row = screen.lines().nth(usize::from(y)).unwrap_or_default();
+    assert!(row.contains("not followed: out of scope"), "{screen}");
+    let (_, y) = app.find_text("stay");
+    let row = screen.lines().nth(usize::from(y)).unwrap_or_default();
+    assert!(!row.contains("not followed"), "{screen}");
+    for bad in ['\u{1b}', '\u{202e}'] {
+        assert!(!screen.contains(bad), "{bad:?} reached the screen");
+    }
+}
+
+/// P-DE-20: how many requests are out, and how many may be, while it runs.
+#[test]
+fn the_run_shows_how_many_are_sent_at_once() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut i, _) = with_positions(vec![span_of("abc")]);
+        feed(&mut i, vec![result(0, "a", Some(200))], 9);
+        i.set_view(RitualView::Results);
+        let t = tab_mut(&mut i);
+        t.limit = 8;
+        if let AttackState::Running { progress, .. } = &mut t.attack {
+            progress.in_flight = 7;
+        }
+        let mut app = App::sized(w, h);
+        app.install(Box::new(i));
+        app.act(Action::SelectTab(TabId(3)));
+        app.settle();
+        assert!(app.screen().contains("7 of 8 at once"), "{}", app.screen());
+    }
+}
+
+/// Selecting a row, or walking past Start, sends nothing: only a press
+/// on Start does (rule 9).
+#[test]
+fn walking_the_outline_never_starts() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    let mut c = cx();
+    i.handle(&Action::Paste("a".into()), &mut c);
+    i.outline_focus();
+    for step in [Action::ScrollBottom, Action::ScrollTop, Action::PageDown] {
+        i.handle(&step, &mut c);
+        assert_eq!(tab(&i).attack, AttackState::Idle, "{step:?}");
+        assert!(toasts(&mut c).is_empty(), "{step:?}");
+    }
+}
+
+/// With a list for each point the payloads stay with their point when one
+/// before it is removed or added.
+#[test]
+fn payload_sets_stay_with_their_points() {
+    let (mut i, _) = with_positions(vec![span_of("abc"), span_of("al"), span_of("pw")]);
+    let t = tab_mut(&mut i);
+    t.setup.attack_type = hexe_core::ritual::AttackType::Combinations;
+    t.setup.ensure_sets(3);
+    for (k, s) in t.setup.sets.iter_mut().enumerate() {
+        s.items = vec![format!("for-{k}").into_bytes()];
+    }
+    let of = |i: &Ritual| -> Vec<(String, String)> {
+        let t = tab(i);
+        t.points
+            .iter()
+            .enumerate()
+            .map(|(k, p)| {
+                let item = t.setup.sets[k].items.first().cloned().unwrap_or_default();
+                (p.name.clone(), String::from_utf8_lossy(&item).into_owned())
+            })
+            .collect()
+    };
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    i.remove_point(0);
+    assert_eq!(of(&i), [pair("user", "for-1"), pair("pass", "for-2")]);
+    // Its text deleted: the same.
+    let span = tab(&i).points.get(0).map(|p| p.span).unwrap_or_default();
+    i.set_view(RitualView::Positions);
+    tab_mut(&mut i).template.set_selection(span);
+    i.handle(
+        &Action::Key(KeyChord::new(Mods::NONE, Key::Backspace)),
+        &mut cx(),
+    );
+    assert_eq!(of(&i), [pair("pass", "for-2")]);
+    // One added before it, by hand or from the reveal, takes a spare list.
+    let revealed = |needle: &str| {
+        let msg = request();
+        hexe_core::insertion::InsertionPoint::from_selection(&msg, span_of(needle).into())
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let (mut i, _) = with_positions(vec![span_of("al"), span_of("pw")]);
+    let t = tab_mut(&mut i);
+    t.setup.attack_type = hexe_core::ritual::AttackType::Combinations;
+    t.setup.ensure_sets(2);
+    for (k, s) in t.setup.sets.iter_mut().enumerate() {
+        s.items = vec![format!("for-{k}").into_bytes()];
+    }
+    i.add_revealed_point(&request(), &target(), &revealed("abc"), false, &mut cx());
+    assert_eq!(
+        of(&i),
+        [pair("q", ""), pair("user", "for-0"), pair("pass", "for-1")]
+    );
+    // Auto points finds the same places, and more: the lists stay.
+    i.auto_points(false, &mut cx());
+    let now = of(&i);
+    for want in [pair("user", "for-0"), pair("pass", "for-1")] {
+        assert!(now.contains(&want), "{now:?}");
+    }
+}
+
+/// The reveal's replacement and its undo keep every point's list.
+#[test]
+fn undoing_a_replaced_point_brings_its_list_back() {
+    let (mut i, _) = with_positions(vec![span_of("abc"), span_of("al")]);
+    let t = tab_mut(&mut i);
+    t.setup.attack_type = hexe_core::ritual::AttackType::Combinations;
+    t.setup.ensure_sets(2);
+    for (k, s) in t.setup.sets.iter_mut().enumerate() {
+        s.items = vec![format!("for-{k}").into_bytes()];
+    }
+    let lists = |i: &Ritual| -> Vec<Vec<Vec<u8>>> {
+        let t = tab(i);
+        let n = t.points.len();
+        t.setup
+            .sets
+            .iter()
+            .take(n)
+            .map(|s| s.items.clone())
+            .collect()
+    };
+    let before = lists(&i);
+    let point =
+        hexe_core::insertion::InsertionPoint::from_selection(&request(), span_of("bc").into())
+            .unwrap_or_else(|e| panic!("{e}"));
+    i.add_revealed_point(&request(), &target(), &point, false, &mut cx());
+    assert_eq!(tab(&i).points.len(), 2);
+    assert_eq!(
+        lists(&i),
+        before,
+        "the new point stands in the old one's place"
+    );
+    assert!(i.undo_points(&mut cx()));
+    assert_eq!(lists(&i), before);
+}
+
+/// A late comparison is not drawn on what is shown by then.
+#[test]
+fn a_late_line_comparison_is_dropped() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    let t = tab_mut(&mut i);
+    t.marks_of = Some((HistoryId(1), MsgView::Raw, false));
+    t.marks_ask = Some(7);
+    t.compare_lines(None);
+    assert_eq!((t.marks_of, t.marks_ask), (None, None));
+    i.on_worked(7, &RitualWorked::Lines(Some(vec![1])), &mut cx());
+    assert!(tab(&i).response.editor().line_marks().is_none());
+}
+
+/// Picks and columns are named after the run's checks, not after what
+/// Checks says now.
+#[test]
+fn a_runs_grep_picks_keep_their_names() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    let t = tab_mut(&mut i);
+    t.setup.grep_match = vec![hexe_core::ritual::GrepMatch::literal("now")];
+    t.results.set_checks(vec!["first".into(), "second".into()]);
+    t.results.push(AttackResult {
+        matched_grep: vec![true, false],
+        ..result(0, "a", Some(200))
+    });
+    t.results.set_pick(super::results::Pick::Grep(0));
+    assert_eq!(super::page::pick_name(t), "grep first");
+    assert_eq!(super::render::grep_headers(t), ["first", "second"]);
+}
+
+/// 80x24: kinds of answer below the block's edge are said on its rule, and
+/// the baseline's signs are explained where the table has room.
+#[test]
+fn a_small_outline_says_there_is_more_and_the_signs_are_explained() {
+    for ((w, h), more, legend) in [((80, 24), true, false), ((200, 60), false, true)] {
+        let (mut i, _) = with_positions(vec![span_of("abc")]);
+        let mut base = result(0, "", Some(200));
+        base.baseline = true;
+        base.payloads.clear();
+        let mut rows = vec![base];
+        rows.extend((1..9).map(|k| result(k, "x", Some(200 + k as u16))));
+        feed(&mut i, rows, 20);
+        i.set_view(RitualView::Results);
+        let mut app = App::sized(w, h);
+        app.install(Box::new(i));
+        app.act(Action::SelectTab(TabId(3)));
+        app.settle();
+        let screen = app.screen();
+        let said = screen
+            .lines()
+            .any(|l| l.contains("↓ ") && l.contains(" more "));
+        assert_eq!(said, more, "{screen}");
+        assert_eq!(screen.contains("~ close"), legend, "{screen}");
+    }
+}
+
+/// `Goes in as`: the first payloads after the rules and the encoding, and
+/// nothing where that is only known at the start.
+#[test]
+fn the_preview_shows_what_goes_in() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    i.set_view(RitualView::Payloads);
+    let mut c = cx();
+    i.handle(&Action::Paste("a b\nc".into()), &mut c);
+    // A space goes out as `%20` in a URL form (user decision 2026-12-26).
+    assert_eq!(tab(&i).preview, "\"a%20b\" → \"c\"");
+    tab_mut(&mut i).setup.sets[0].rules =
+        vec![hexe_core::ritual::ProcessingRule::AddPrefix(b"x".to_vec())];
     i.handle(&Action::ScrollDown, &mut c);
+    assert_eq!(tab(&i).preview, "\"xa%20b\" → \"xc\"");
+    tab_mut(&mut i).setup.sets[0].kind = SetKind::Wordlist;
     i.handle(&Action::ScrollDown, &mut c);
-    let enc = tab(&i).points.get(0).map(|p| p.encoding.clone());
-    i.handle(&key(Key::Right), &mut c);
-    assert_ne!(tab(&i).points.get(0).map(|p| p.encoding.clone()), enc);
-    i.handle(&key(Key::Delete), &mut c);
-    assert_eq!(tab(&i).points.len(), 1);
+    assert_eq!(tab(&i).preview, "");
 }
 
 // ---- Payloads and options ---------------------------------------------------
@@ -329,7 +763,7 @@ fn point_list_cycles_type_and_encoding_and_removes() {
 #[test]
 fn payload_count_follows_items_and_attack_type() {
     let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     let mut c = cx();
     i.handle(&Action::Paste("a\nb\nc".into()), &mut c);
     assert_eq!(tab(&i).setup.estimate(2).label(), "6 requests", "single");
@@ -338,11 +772,7 @@ fn payload_count_follows_items_and_attack_type() {
     let mut app = App::sized(80, 24);
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3)));
-    assert!(
-        app.screen().contains("Payloads · 3 requests"),
-        "{}",
-        app.screen()
-    );
+    assert!(app.screen().contains("3 requests"), "{}", app.screen());
 }
 
 #[test]
@@ -367,13 +797,13 @@ fn wordlist_paths_are_checked_off_the_ui_thread() {
     let mut c = cx();
     i.handle(&Action::Ritual(RitualCmd::Start), &mut c);
     assert_eq!(tab(&i).view, RitualView::Payloads);
-    assert_eq!(toasts(&mut c), ["Set 1: Wordlist: not a regular file"]);
+    assert_eq!(toasts(&mut c), ["Wordlist: not a regular file"]);
 }
 
 #[test]
 fn form_editing_commits_and_reports_bad_input() {
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Options;
+    i.set_view(RitualView::Options);
     let mut c = cx();
     // First selectable row is Concurrency.
     i.handle(&Action::Confirm, &mut c);
@@ -441,7 +871,7 @@ fn results_sort_filter_and_select() {
 #[test]
 fn the_automatic_selection_is_the_top_row() {
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     feed(&mut i, vec![result(4, "four", Some(200))], 6);
     let top = |i: &Ritual| tab(i).results.selected_row().map(|r| r.index);
     assert_eq!(top(&i), Some(4));
@@ -470,7 +900,7 @@ fn the_automatic_selection_is_the_top_row() {
 #[test]
 fn enter_or_double_click_on_a_result_reads_the_response() {
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     feed(&mut i, vec![result(0, "zero", Some(200))], 1);
     let focus = |i: &Ritual| i.panes().focus();
     assert_eq!(focus(&i), TABLE);
@@ -496,16 +926,16 @@ fn running_hints_are_the_panes_own() {
     assert!(tab(&i).attack.is_live());
     let labels = |i: &Ritual| -> Vec<&str> { i.hints().iter().map(|h| h.verb).collect() };
     assert_eq!(labels(&i), ["add point", "view", "new tab"]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     assert_eq!(labels(&i), ["view", "new tab"]);
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     // No baseline and no outliers: neither QC3 hint (U1).
     assert_eq!(labels(&i), ["sort", "Recast", "view"]);
     tab_mut(&mut i).attack = AttackState::Idle;
-    tab_mut(&mut i).view = RitualView::Positions;
+    i.set_view(RitualView::Positions);
     assert_eq!(labels(&i), ["add point", "start", "view", "new tab"]);
     // On screen at 80×24 while running.
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     feed(&mut i, vec![], 5);
     let mut app = App::sized(80, 24);
     app.install(Box::new(i));
@@ -526,7 +956,7 @@ fn running_hints_are_the_panes_own() {
 fn results_context_menu_offers_recast_and_copy() {
     let (mut i, _) = with_positions(vec![span_of("abc")]);
     feed(&mut i, vec![result(0, "zero", Some(200))], 1);
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     i.handle(&Action::ScrollDown, &mut cx());
     let menu = i
         .context_menu(&MenuTarget::Keyboard)
@@ -582,7 +1012,7 @@ fn compare_labels_number_rows_like_the_table() {
     let mut first = result(0, "zero", Some(200));
     first.history_id = Some(hexe_core::history::HistoryId(7));
     feed(&mut i, vec![first], 1);
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     i.handle(&Action::ScrollDown, &mut cx());
     let t = tab_mut(&mut i);
     t.shown = Some(hexe_core::history::HistoryId(7));
@@ -613,7 +1043,7 @@ fn hostile_results_render_escaped() {
     evil.error = Some("\u{1b}[2J\u{202e}boom\nsecond".into());
     evil.extracted = vec!["\u{1b}[31mred\u{200b}".into()];
     feed(&mut i, vec![evil], 1);
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     tab_mut(&mut i).setup.grep_extract = vec![hexe_core::ritual::GrepExtract::between("a", "b")];
     let mut app = App::sized(120, 40);
     app.install(Box::new(i));
@@ -838,12 +1268,12 @@ fn tabs_open_rename_and_step() {
     assert_eq!((i.tabs.len(), i.active), (2, 1));
     assert_eq!(
         i.handle(&Action::Ritual(RitualCmd::TabNext), &mut c),
-        Handled::Instead(Action::TabNext)
-    );
-    assert_eq!(
-        i.handle(&Action::Ritual(RitualCmd::TabPrev), &mut c),
         Handled::Yes
     );
+    assert_eq!(i.active, 0, "around the end");
+    i.handle(&Action::Ritual(RitualCmd::TabNext), &mut c);
+    assert_eq!(i.active, 1);
+    i.handle(&Action::Ritual(RitualCmd::TabPrev), &mut c);
     assert_eq!(i.active, 0);
     i.handle(&Action::Ritual(RitualCmd::TabRename), &mut c);
     assert_eq!(i.focus_chain(), [Context::TextInput, Context::Ritual]);
@@ -869,7 +1299,7 @@ pub(super) fn preloaded() -> Ritual {
             ..SetSetup::default()
         };
         t.setup.grep_match = vec![hexe_core::ritual::GrepMatch::literal("Welcome")];
-        t.setup.options.delay = Delay::Fixed(Duration::from_millis(250));
+        t.setup.options.throttle = Throttle::new(250, 0);
     }
     let mut a = result(0, "admin!", Some(200));
     a.payloads.push(b"1".to_vec());
@@ -883,7 +1313,7 @@ pub(super) fn preloaded() -> Ritual {
 /// response shown.
 pub(crate) fn results_with_response() -> Ritual {
     let mut i = preloaded();
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     i.handle(&Action::ScrollTop, &mut cx());
     let t = tab_mut(&mut i);
     t.shown = Some(hexe_core::history::HistoryId(7));
@@ -946,8 +1376,12 @@ fn positions_empty_state_names_auto() {
         app.install(Box::new(i));
         app.act(Action::SelectTab(TabId(3)));
         let screen = app.screen();
-        assert!(screen.contains("and press Alt+A"), "{screen}");
-        assert!(screen.contains("Alt+U marks every"), "{screen}");
+        assert!(screen.contains("+ Add point"), "{screen}");
+        assert!(screen.contains("Auto points"), "{screen}");
+        if w > 80 {
+            assert!(screen.contains("Select text · "), "{screen}");
+            assert!(screen.contains(" finds them"), "{screen}");
+        }
         assert_screen!(app, "ritual_positions_empty");
     }
 }
@@ -960,6 +1394,126 @@ fn views_at_80x24() {
 #[test]
 fn views_at_120x40() {
     snapshot_views(120, 40);
+}
+
+#[test]
+fn views_at_100x30() {
+    snapshot_views(100, 30);
+}
+
+#[test]
+fn views_at_200x60() {
+    snapshot_views(200, 60);
+}
+
+/// Without colour the shown row, the keys' row and the odd answers can
+/// still be told apart.
+#[test]
+fn the_outline_reads_without_colour() {
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(results_with_response()));
+    app.act(Action::SelectTab(TabId(3)));
+    app.act(Action::Ritual(RitualCmd::Outline));
+    app.settle();
+    insta::assert_snapshot!(
+        "ritual_outline_none",
+        app.styled_at(crate::theme::Depth::None)
+    );
+}
+
+/// The narrow view shows one setup pane: the template, or the form of the
+/// row that has the keys.
+#[test]
+fn one_setup_pane_at_a_time_at_80_columns() {
+    let mut app = App::sized(80, 24);
+    app.install(Box::new(preloaded()));
+    app.act(Action::SelectTab(TabId(3)));
+    app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)));
+    let screen = app.screen();
+    assert!(screen.contains("Template · 2 ¤"), "{screen}");
+    assert!(!screen.contains("Point 1 · "), "{screen}");
+    app.act(Action::Ritual(RitualCmd::Show(RitualView::Payloads)));
+    let screen = app.screen();
+    assert!(!screen.contains("Template · "), "{screen}");
+    assert!(screen.contains("Point 1 · user"), "{screen}");
+}
+
+/// One message where one fits: the switch names both, and choosing a side
+/// puts the keys in it.
+#[test]
+fn the_message_switch_shows_the_other_side() {
+    use crate::action::MessageCmd;
+    let mut app = App::sized(100, 30);
+    app.install(Box::new(results_with_response()));
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("Welcome admin"), "{screen}");
+    assert!(!screen.contains("POST /login?q=abc"), "{screen}");
+    app.act(Action::Message(MessageCmd::Request)).settle();
+    let screen = app.screen();
+    assert!(screen.contains("POST /login?q=abc"), "{screen}");
+    assert!(!screen.contains("Welcome admin"), "{screen}");
+    app.act(Action::Message(MessageCmd::Switch)).settle();
+    assert!(app.screen().contains("Welcome admin"), "{}", app.screen());
+    // Wide: both, no switch needed.
+    app.resize(200, 60);
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("Welcome admin"), "{screen}");
+    assert!(screen.contains("POST /login?q=abc"), "{screen}");
+}
+
+/// A click on a kind of answer lists its rows, the table is named after
+/// it, and `All` brings every row back.
+#[test]
+fn a_shape_lists_its_rows() {
+    let (mut i, _) = with_positions(vec![span_of("abc")]);
+    let mut rows: Vec<AttackResult> = (0..20)
+        .map(|k| {
+            let mut a = result(k, &format!("p{k}"), Some(200));
+            a.length = Some(500);
+            a
+        })
+        .collect();
+    rows[7].status = Some(500);
+    rows[7].length = Some(9_000);
+    feed(&mut i, rows, 20);
+    i.set_view(RitualView::Results);
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(i));
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    let (x, y) = app.find_text("500 · 9,000 B");
+    app.click(x, y);
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("500 · 9,000 B · 1 of 20"), "{screen}");
+    assert!(screen.contains("p7"), "{screen}");
+    assert!(!screen.contains("p8"), "{screen}");
+    let (x, y) = app.find_text("All, in the order sent");
+    app.click(x, y);
+    app.settle();
+    assert!(app.screen().contains("p8"), "{}", app.screen());
+}
+
+/// The left bar's way back to the places, and to the outline again.
+#[test]
+fn places_and_the_outline_take_turns_on_the_left_bar() {
+    let mut app = App::sized(120, 40);
+    app.install(Box::new(preloaded()));
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    assert!(app.screen().contains("← Places"), "{}", app.screen());
+    app.act(Action::Ritual(RitualCmd::Places)).settle();
+    assert!(!app.screen().contains("← Places"), "{}", app.screen());
+    app.act(Action::Ritual(RitualCmd::Outline)).settle();
+    assert!(app.screen().contains("← Places"), "{}", app.screen());
+    // An empty Ritual keeps the places.
+    let mut app = App::sized(120, 40);
+    app.act(Action::SelectTab(TabId(3)));
+    app.settle();
+    assert!(!app.screen().contains("← Places"), "{}", app.screen());
 }
 
 // ---- the real engine --------------------------------------------------------------
@@ -995,7 +1549,8 @@ async fn a_result_menu_opened_while_loading_keeps_the_finding_rows() {
         .await;
     app.tick(past_grace());
     app.keys("tab enter");
-    app.wait_for_screen(&mut rig, "3/3 finished").await;
+    app.wait_for_screen(&mut rig, "✓ 3 of 3").await;
+    app.act(Action::Message(crate::action::MessageCmd::Request));
     app.wait_for_screen(&mut rig, "1 POST /login?q=").await;
     app.pump(&mut rig, Duration::from_millis(100)).await;
     let (x, y) = app.find_text("three");
@@ -1007,7 +1562,12 @@ async fn a_result_menu_opened_while_loading_keeps_the_finding_rows() {
     let create = Action::Findings(FindingsCmd::CreateFrom);
     let add = Action::Findings(FindingsCmd::AddEvidence);
     assert_eq!(state(&app, &create), Some(Some("loading")), "before");
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if state(&app, &create) == Some(None) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     for a in [create, add] {
         assert_eq!(state(&app, &a), Some(None), "{a:?} after the record");
     }
@@ -1069,12 +1629,13 @@ async fn attack_against_a_local_echo_origin_streams_results() {
     );
     app.tick(past_grace());
     app.keys("tab enter");
-    app.wait_for_screen(&mut rig, "3/3 finished").await;
+    app.wait_for_screen(&mut rig, "✓ 3 of 3").await;
     let screen = app.screen();
     for want in ["one", "two", "three", "200"] {
         assert!(screen.contains(want), "{want}: {screen}");
     }
     // The first row's request, as sent, is loaded from history.
+    app.act(Action::Message(crate::action::MessageCmd::Request));
     app.wait_for_screen(&mut rig, "1 POST /login?q=").await;
     app.pump(&mut rig, Duration::from_millis(100)).await;
     // Again: the replace question first, then the scope question.
@@ -1161,7 +1722,7 @@ async fn a_click_inside_the_scope_grace_is_ignored() {
     assert_eq!(connections.load(std::sync::atomic::Ordering::SeqCst), 0);
     app.click(x, y);
     assert!(app.state.overlay.is_none(), "{}", app.screen());
-    app.wait_for_screen(&mut rig, "1/1 finished").await;
+    app.wait_for_screen(&mut rig, "✓ 1 of 1").await;
     // The baseline (QC3) and the one payload request.
     assert_eq!(connections.load(std::sync::atomic::Ordering::SeqCst), 2);
     rig.shutdown(Duration::from_secs(3)).await;
@@ -1214,18 +1775,18 @@ async fn pause_resume_and_cancel() {
             ..SetSetup::default()
         };
         t.setup.options.concurrency = 1;
-        t.setup.options.delay = Delay::Fixed(Duration::from_millis(100));
+        t.setup.options.throttle = Throttle::new(100, 0);
     }
     let mut app = App::sized(120, 40);
     app.attach(&rig);
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3))).keys("f4");
-    app.wait_for_screen(&mut rig, "· running").await;
+    app.wait_for_screen(&mut rig, "‖ Pause").await;
     app.keys("alt+p");
     app.wait_for_screen(&mut rig, "· paused").await;
     assert!(app.screen().contains("▶ Resume"), "{}", app.screen());
     app.keys("alt+p");
-    app.wait_for_screen(&mut rig, "· running").await;
+    app.wait_for_screen(&mut rig, "‖ Pause").await;
     // Quitting now would stop it: the quit dialog says so.
     assert_eq!(
         app.state.held().first().map(String::as_str),
@@ -1259,7 +1820,12 @@ async fn an_answer_never_reaches_another_dialogs_question() {
     app.keys("f4");
     // The palette opens before the engine's question arrives.
     app.act(Action::CommandPalette);
-    app.pump(&mut rig, Duration::from_millis(300)).await;
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if !app.state.deferred.is_empty() {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     assert!(
         matches!(app.state.overlay, Some(crate::app::Overlay::Palette(_))),
         "{}",
@@ -1316,7 +1882,7 @@ fn the_scope_dialog_shows_a_long_host_in_full() {
         joined.contains(&format!("{label}isnotinscope")),
         "{label} cut:\n{screen}"
     );
-    assert!(!screen.contains('…'), "{screen}");
+    assert!(!joined.contains('…'), "{screen}");
     assert_screen!(app, "ritual_scope_long_host");
 }
 
@@ -1386,7 +1952,7 @@ fn a_count_above_the_cap_is_refused_before_any_question() {
         "too many requests · max 100,000,000"
     );
     for from in [RitualView::Positions, RitualView::Payloads] {
-        tab_mut(&mut i).view = from;
+        i.set_view(from);
         let mut c = cx();
         i.handle(&Action::Ritual(RitualCmd::Start), &mut c);
         let reqs = c.take_requests();
@@ -1564,7 +2130,7 @@ fn the_out_of_scope_questions_offer_add_to_scope_and_it_starts_nothing() {
 fn the_saved_recipe_field_uses_a_fresh_library_read() {
     use crate::engine::recipe_run::LibraryReply;
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     tab_mut(&mut i).rule_kind = super::setup::RuleKind::Recipe;
     let shelf = |stem: &str| hexe_core::recipe::ShelfRecipe {
         stem: stem.into(),
@@ -1621,7 +2187,7 @@ fn the_saved_recipe_field_uses_a_fresh_library_read() {
 #[test]
 fn start_with_the_empty_add_field_open_adds_no_item() {
     let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     let mut c = cx();
     i.handle(&Action::Paste("aaa".into()), &mut c);
     assert_eq!(tab(&i).setup.sets[0].items.len(), 1);
@@ -1640,7 +2206,7 @@ fn start_with_the_empty_add_field_open_adds_no_item() {
 fn a_pasted_wordlist_into_the_open_add_field_is_one_item_per_line() {
     use super::form::Field;
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     let mut c = cx();
     if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
         f.edit = Some((Field::ItemAdd, LineInput::new("pre-")));
@@ -1666,7 +2232,7 @@ fn a_pasted_wordlist_into_the_open_add_field_is_one_item_per_line() {
 fn a_single_line_paste_stays_in_the_open_add_field() {
     use super::form::Field;
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     let mut c = cx();
     if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
         f.edit = Some((Field::ItemAdd, LineInput::new("ad")));
@@ -1683,7 +2249,7 @@ fn a_single_line_paste_stays_in_the_open_add_field() {
 fn a_multi_line_paste_into_an_edited_item_follows_it_and_respects_the_cap() {
     use super::form::Field;
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     let mut c = cx();
     i.handle(&Action::Paste("a\nz".into()), &mut c);
     if let Some(f) = tab_mut(&mut i).forms.get_mut(0) {
@@ -1728,7 +2294,7 @@ fn an_idle_tab_with_kept_results_says_so() {
         2,
     );
     tab_mut(&mut i).attack = AttackState::Idle;
-    tab_mut(&mut i).view = RitualView::Results;
+    i.set_view(RitualView::Results);
     let mut app = App::sized(120, 40);
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3)));
@@ -1737,12 +2303,12 @@ fn an_idle_tab_with_kept_results_says_so() {
     assert!(!screen.contains("0/0 · idle"), "{screen}");
 }
 
-/// UX-02-01 (ux-loop iter 2): a mouse user steps a payload Type both ways
+/// UX-02-01 (ux-loop iter 2): a mouse user steps the payload type both ways
 /// with single clicks on `‹` / `›` (wrapping), with no key event.
 #[test]
 fn a_click_on_an_arrow_steps_the_value_both_ways() {
     let (mut i, _) = with_positions(vec![span_of("abc")]);
-    tab_mut(&mut i).view = RitualView::Payloads;
+    i.set_view(RitualView::Payloads);
     let mut app = App::sized(120, 40);
     app.install(Box::new(i));
     app.act(Action::SelectTab(TabId(3)));
@@ -1757,7 +2323,7 @@ fn a_click_on_an_arrow_steps_the_value_both_ways() {
                                 .screen()
                                 .lines()
                                 .nth(usize::from(r.y))
-                                .is_some_and(|l| l.contains("Type")) =>
+                                .is_some_and(|l| l.contains("Payloads")) =>
                     {
                         Some((r.x, r.y))
                     }
@@ -1785,8 +2351,8 @@ fn a_click_on_an_arrow_steps_the_value_both_ways() {
     assert_ne!(type_line(&app), first, "‹ wraps from the first value");
 }
 
-/// UX-03-06 #3 (F-KC-08): editing the target from a view that does not
-/// draw it switches to Positions, so the field is never invisible.
+/// UX-03-06 #3 (F-KC-08): the target is on the context line of every view,
+/// so its field is never invisible.
 #[test]
 fn the_target_edit_is_never_an_invisible_field() {
     for from in [
@@ -1800,7 +2366,7 @@ fn the_target_edit_is_never_an_invisible_field() {
         app.act(Action::Ritual(RitualCmd::Show(from)));
         app.act(Action::Ritual(RitualCmd::EditTarget));
         let screen = app.screen();
-        assert!(screen.contains("Target"), "{from:?}\n{screen}");
+        assert!(screen.contains("target "), "{from:?}\n{screen}");
         assert!(
             screen.contains("Enter"),
             "the field's own keys: {from:?}\n{screen}"
@@ -1814,7 +2380,7 @@ fn the_target_edit_is_never_an_invisible_field() {
 fn every_step_target_is_on_its_drawn_arrow() {
     for view in [RitualView::Payloads, RitualView::Options] {
         let (mut i, _) = with_positions(vec![span_of("abc")]);
-        tab_mut(&mut i).view = view;
+        i.set_view(view);
         let mut app = App::sized(120, 40);
         app.install(Box::new(i));
         app.act(Action::SelectTab(TabId(3)));
@@ -1838,47 +2404,79 @@ fn every_step_target_is_on_its_drawn_arrow() {
 }
 // ---- K2: the payload encoding is a visible control ---------------------------
 
-/// The Positions screen of a lens-shell app holding `ritual`, Positions
-/// list focused.
-fn k2_app(ritual: Ritual) -> App {
+/// A lens-shell app holding `ritual` with the form of `section` shown.
+fn k2_app(ritual: Ritual, section: Section) -> App {
     let mut app = App::sized(120, 30);
     app.lens();
     app.install(Box::new(ritual));
     app.act(Action::SelectTab(TabId(3)));
     app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)));
+    app.act(Action::Ritual(RitualCmd::Section(section)));
     app.settle();
     app
+}
+
+/// The keys in the Attack form, on its `Encode all` row.
+fn on_encode_all(i: &mut Ritual, c: &mut ToolCx) {
+    i.show_section(Section::Attack);
+    i.focus_pane(FORM);
+    i.handle(&Action::ScrollTop, c);
+    i.handle(&Action::ScrollDown, c);
+    assert_eq!(field_at(i), form::Field::EncodeAll);
+}
+
+/// The field the shown form's selection is on.
+fn field_at(i: &Ritual) -> form::Field {
+    let t = tab(i);
+    t.forms[t.form_index()].field(&t.rows())
+}
+
+/// Clicks the `‹` (`fwd` false) or `›` mark of the shown form's `field`.
+fn click_step(app: &mut App, field: form::Field, fwd: bool) {
+    let row = app
+        .state
+        .tools
+        .get(ToolId::Ritual.index())
+        .and_then(|t| t.as_any())
+        .and_then(|a| a.downcast_ref::<Ritual>())
+        .and_then(|r| tab(r).rows().iter().position(|x| x.field == field))
+        .unwrap_or_else(|| panic!("no {field:?} row"));
+    let (x, y) = app.find(|t| {
+        matches!(t, HitTarget::Button(a)
+            if **a == Action::Ritual(RitualCmd::FormStep(row, fwd)))
+    });
+    app.click(x, y);
+    app.settle();
 }
 
 fn k2_encodings(i: &Ritual) -> Vec<Encoding> {
     tab(i).points.iter().map(|p| p.encoding.clone()).collect()
 }
 
-/// K2: every point row shows its encoding as a labelled control, and the
-/// list has the whole-attack switch above the points.
+/// K2: a point's form shows its encoding as a labelled control, the
+/// Attack form the switch for all of them.
 #[test]
-fn k2_point_rows_and_the_switch_show_the_encoding() {
-    let (i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
-    let defaults: Vec<&str> = tab(&i)
+fn k2_the_point_and_the_switch_show_the_encoding() {
+    let make = || with_positions(vec![span_of("abc"), span_of("pw")]).0;
+    let default = make().tabs[0]
         .points
-        .iter()
+        .get(0)
         .map(|p| p.context.default_encoding().label())
-        .collect();
-    let app = k2_app(i);
-    let screen = app.screen();
-    assert!(screen.contains("Encode payloads ‹ default ›"), "{screen}");
-    for d in defaults {
-        assert!(screen.contains(&format!("encode ‹ {d} ›")), "{d}\n{screen}");
-    }
+        .unwrap_or_default();
+    let screen = k2_app(make(), Section::Point(0)).screen();
+    assert!(screen.contains("Encode"), "{screen}");
+    assert!(screen.contains(&format!("‹ {default} ›")), "{screen}");
+    let screen = k2_app(make(), Section::Attack).screen();
+    assert!(screen.contains("Encode all"), "{screen}");
+    assert!(screen.contains("‹ default ›"), "{screen}");
 }
 
-/// K2, keyboard: on the switch row ←/→/Enter set every point to none and
-/// back to its default; on a point row ←/→ step that point only, and the
+/// K2, keyboard: on the switch ←/→/Enter set every point to none and back
+/// to its default; in a point's form ←/→ step that point only, and the
 /// switch then reads `mixed`.
 #[test]
 fn k2_the_switch_and_the_point_control_work_by_keyboard() {
     let (mut i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
-    i.views[0].set_focus(POINTS);
     let mut c = cx();
     let key = |k: Key| Action::Key(KeyChord::new(Mods::NONE, k));
     let defaults = k2_encodings(&i);
@@ -1887,9 +2485,7 @@ fn k2_the_switch_and_the_point_control_work_by_keyboard() {
         "the fixture has an encoded point"
     );
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
-    // Row 1 is the switch.
-    i.handle(&Action::ScrollDown, &mut c);
-    assert_eq!(tab(&i).point_row, ROW_ENCODE);
+    on_encode_all(&mut i, &mut c);
     i.handle(&key(Key::Right), &mut c);
     assert!(k2_encodings(&i).iter().all(|e| *e == Encoding::None));
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
@@ -1904,16 +2500,18 @@ fn k2_the_switch_and_the_point_control_work_by_keyboard() {
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
     i.handle(&Action::Confirm, &mut c);
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
-    // The first point's row steps that point only.
-    i.handle(&Action::ScrollDown, &mut c);
-    assert_eq!(tab(&i).point_row, FIRST_POINT);
+    // The first point's own row steps that point only.
+    i.show_section(Section::Point(0));
+    i.focus_pane(FORM);
+    i.handle(&Action::ScrollTop, &mut c);
+    assert_eq!(field_at(&i), form::Field::Encode);
     i.handle(&key(Key::Right), &mut c);
     let now = k2_encodings(&i);
     assert_ne!(now[0], defaults[0]);
     assert_eq!(now[1], defaults[1]);
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Mixed);
     // From mixed: forward is none, back is default.
-    i.handle(&Action::ScrollUp, &mut c);
+    on_encode_all(&mut i, &mut c);
     i.handle(&key(Key::Left), &mut c);
     assert_eq!(k2_encodings(&i), defaults);
     // The palette actions do the same from anywhere.
@@ -1929,13 +2527,13 @@ fn k2_the_switch_and_the_point_control_work_by_keyboard() {
 }
 
 /// K2, mouse: a click on a point's `‹` / `›` steps its encoding, a click
-/// on the switch's marks sets every point, and the list's menu lists the
+/// on the switch's marks sets every point, and the form's menu lists the
 /// choices with `none` among them.
 #[test]
 fn k2_the_switch_and_the_point_control_work_by_mouse() {
     let (i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
     let defaults = k2_encodings(&i);
-    let mut app = k2_app(i);
+    let mut app = k2_app(i, Section::Point(0));
     let encodings = |app: &App| {
         app.state
             .tools
@@ -1945,50 +2543,24 @@ fn k2_the_switch_and_the_point_control_work_by_mouse() {
             .map(k2_encodings)
             .unwrap_or_default()
     };
-    // The marks sit where they are drawn: `‹` right after the label.
-    let (lx, ly) = app.find_text("encode ‹");
-    let back = app.find(|t| {
-        matches!(t, HitTarget::Button(a)
-            if **a == Action::Ritual(RitualCmd::EncodingStep(0, false)))
-    });
-    assert_eq!(back, (lx + 7, ly), "{}", app.screen());
-    let (sx, sy) = app.find_text("Encode payloads ‹");
-    let all_back = app.find(|t| {
-        matches!(t, HitTarget::Button(a)
-            if **a == Action::Ritual(RitualCmd::EncodeAllStep(false)))
-    });
-    assert_eq!(all_back, (sx + 16, sy), "{}", app.screen());
     // The first point's forward mark.
-    let (x, y) = app.find(|t| {
-        matches!(t, HitTarget::Button(a)
-            if **a == Action::Ritual(RitualCmd::EncodingStep(0, true)))
-    });
-    app.click(x, y);
-    app.settle();
+    click_step(&mut app, form::Field::Encode, true);
     let now = encodings(&app);
     assert_ne!(now[0], defaults[0], "{}", app.screen());
     assert_eq!(now[1], defaults[1]);
-    assert!(app.screen().contains("‹ mixed ›"), "{}", app.screen());
     // Its back mark returns it.
-    let (x, y) = app.find(|t| {
-        matches!(t, HitTarget::Button(a)
-            if **a == Action::Ritual(RitualCmd::EncodingStep(0, false)))
-    });
-    app.click(x, y);
-    app.settle();
+    click_step(&mut app, form::Field::Encode, false);
     assert_eq!(encodings(&app), defaults);
     // The switch's mark: every point raw.
-    let (x, y) = app.find(|t| {
-        matches!(t, HitTarget::Button(a)
-            if **a == Action::Ritual(RitualCmd::EncodeAllStep(true)))
-    });
-    app.click(x, y);
-    app.settle();
+    app.act(Action::Ritual(RitualCmd::Section(Section::Attack)))
+        .settle();
+    click_step(&mut app, form::Field::EncodeAll, true);
     assert!(encodings(&app).iter().all(|e| *e == Encoding::None));
     assert!(app.screen().contains("‹ none ›"), "{}", app.screen());
     // The point's menu: the choices, `none` and the default named.
-    let (x, y) = app.find_text("encode ‹");
-    app.click(x, y);
+    app.act(Action::Ritual(RitualCmd::Section(Section::Point(0))))
+        .settle();
+    let (x, y) = app.find_text("Encode ");
     app.right_click(x, y);
     app.settle();
     let screen = app.screen();
@@ -2022,11 +2594,9 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
         "the fixture's point is raw by default"
     );
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Raw);
-    i.views[0].set_focus(POINTS);
     let mut c = cx();
     let key = |k: Key| Action::Key(KeyChord::new(Mods::NONE, k));
-    i.handle(&Action::ScrollDown, &mut c);
-    assert_eq!(tab(&i).point_row, ROW_ENCODE);
+    on_encode_all(&mut i, &mut c);
     // Every way to step it: nothing changes, and it says why (never
     // "go in raw" as if that were news).
     for step in [
@@ -2034,7 +2604,6 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
         key(Key::Left),
         key(Key::Enter),
         Action::Confirm,
-        Action::Ritual(RitualCmd::EncodeAllStep(true)),
     ] {
         i.handle(&step, &mut c);
         assert_eq!(k2_encodings(&i), [Encoding::None], "{step:?}");
@@ -2048,24 +2617,24 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
         );
     }
     // On screen: the word for what is in effect, no marks, no step
-    // target; the hint under the list names the reason.
-    let mut app = k2_app(i);
+    // target; the note under it names the reason.
+    let mut app = k2_app(i, Section::Attack);
     let screen = app.screen();
-    assert!(
-        screen.contains("Encode payloads raw (the default here)"),
-        "{screen}"
-    );
-    assert!(!screen.contains("Encode payloads ‹"), "{screen}");
-    assert!(
-        screen.contains("raw is every point's default here"),
-        "{screen}"
-    );
-    assert!(!app.hits().lowered().any(|(_, t)| {
-        matches!(t, HitTarget::Button(a)
-            if matches!(**a, Action::Ritual(RitualCmd::EncodeAllStep(_))))
-    }));
+    assert!(screen.contains("raw (the default here)"), "{screen}");
+    let rows = {
+        let (i, _) = with_positions(vec![span_of("a.test")]);
+        let mut t = i.tabs;
+        t[0].section = Section::Attack;
+        t[0].rows()
+    };
+    let all = rows
+        .iter()
+        .find(|r| r.field == form::Field::EncodeAll)
+        .map(|r| r.value.clone())
+        .unwrap_or_default();
+    assert!(!all.contains('‹'), "no marks: {all}");
     // The menu's two rows are both what is on, greyed with the reason.
-    let (x, y) = app.find_text("Encode payloads raw");
+    let (x, y) = app.find_text("raw (the default here)");
     app.right_click(x, y);
     app.settle();
     let screen = app.screen();
@@ -2086,10 +2655,10 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
         .and_then(|t| t.as_any_mut())
         .and_then(|a| a.downcast_mut::<Ritual>())
         .unwrap_or_else(|| panic!("no Ritual"));
-    i.handle(&Action::Ritual(RitualCmd::EncodingStep(0, true)), &mut c);
+    i.cycle_encoding(0, 1);
     assert_ne!(k2_encodings(i), [Encoding::None]);
     assert_eq!(encode_all(&tab(i).points), EncodeAll::Mixed);
-    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    i.step_encode_all(true, &mut c);
     assert_eq!(k2_encodings(i), [Encoding::None]);
     assert_eq!(toasts(&mut c), ["Payloads go in raw at every point"]);
     assert_eq!(encode_all(&tab(i).points), EncodeAll::Raw);
@@ -2101,7 +2670,7 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
     let (mut i, _) = with_positions(vec![span_of("a.test"), span_of("pw")]);
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
     let mut c = cx();
-    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    i.step_encode_all(true, &mut c);
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::None);
     assert_eq!(toasts(&mut c), ["Payloads go in raw at every point"]);
     i.handle(&Action::Ritual(RitualCmd::EncodeNone), &mut c);
@@ -2109,7 +2678,7 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
         toasts(&mut c),
         ["Payloads already go in raw at every point"]
     );
-    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    i.step_encode_all(true, &mut c);
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Default);
     assert_eq!(
         toasts(&mut c),
@@ -2124,7 +2693,7 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
     i.handle(&Action::Ritual(RitualCmd::ClearPoints), &mut c);
     toasts(&mut c);
     assert_eq!(encode_all(&tab(&i).points), EncodeAll::Empty);
-    i.handle(&Action::Ritual(RitualCmd::EncodeAllStep(true)), &mut c);
+    i.step_encode_all(true, &mut c);
     assert_eq!(toasts(&mut c), ["No positions yet · nothing to set"]);
     for state in [
         EncodeAll::Default,
@@ -2139,50 +2708,7 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
             state.fixed_menu_why().is_some(),
             "{state:?}"
         );
-        assert_eq!(
-            state.fixed_why().is_some(),
-            state.fixed_hint().is_some(),
-            "{state:?}"
-        );
     }
-}
-
-/// K2 UX review: at 80x24 the point row keeps a label on its control.
-/// The place (`body param ·`) gives way first; the label stays `encode`
-/// while it fits and shortens to `enc` when it does not (a longer name,
-/// a narrower pane); the marks are never alone while `enc` fits.
-#[test]
-fn k2_the_point_row_keeps_its_label_at_80x24() {
-    let at = |first: &str| {
-        let (i, _) = with_positions(vec![span_of(first), span_of("pw")]);
-        let mut app = App::sized(80, 24);
-        app.lens();
-        app.install(Box::new(i));
-        app.act(Action::SelectTab(TabId(3)));
-        app.act(Action::Ritual(RitualCmd::Show(RitualView::Positions)));
-        app.settle();
-        app
-    };
-    let app = at("al");
-    let screen = app.screen();
-    assert!(screen.contains("1 user encode ‹ URL (form) ›"), "{screen}");
-    assert!(!screen.contains("body param"), "{screen}");
-    // A longer name (the path's): `enc`, never the bare marks.
-    let app = at("login");
-    let screen = app.screen();
-    assert!(screen.contains(" enc ‹ URL (path) ›"), "{screen}");
-    assert!(screen.contains("2 pass encode ‹ URL (form) ›"), "{screen}");
-    // The step target is still on the drawn mark.
-    let (lx, ly) = app.find_text("enc ‹");
-    let back = app.find(|t| {
-        matches!(t, HitTarget::Button(a)
-            if **a == Action::Ritual(RitualCmd::EncodingStep(0, false)))
-    });
-    assert_eq!(back, (lx + 4, ly), "{screen}");
-    // With room, the whole label and the place.
-    let (i, _) = with_positions(vec![span_of("abc"), span_of("pw")]);
-    let screen = k2_app(i).screen();
-    assert!(screen.contains("· encode ‹ URL (form) ›"), "{screen}");
 }
 
 /// K2: the Payloads processing rule is worded apart from the points'

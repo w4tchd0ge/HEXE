@@ -99,10 +99,13 @@ use std::time::{Duration, SystemTime};
 
 use crate::http::{BinaryKind, BodyKind, HttpMessage};
 use crate::net::Scheme;
+use crate::proxy::WireFacts;
 
 pub(crate) use entry::find_ci;
 pub use entry::{NewEntry, TITLE_MAX_CHARS};
-pub use facets::{Facet, FacetCancel, HistoryFacets, StatusMark, FACET_SCAN_CAP};
+pub use facets::{
+    Facet, FacetCancel, FacetCounts, HistoryFacets, HostCount, RowCount, StatusMark, FACET_SCAN_CAP,
+};
 pub use migrate_pieces::{FailureCause, MigrationFailure, MigrationProgress};
 pub use query::{
     CursorKey, HideClass, HideSet, HistoryBase, HistoryCursor, HistoryQuery, HistoryTally,
@@ -495,6 +498,8 @@ pub struct HistorySummary {
     /// The match-and-replace rules that changed the request before it was
     /// sent (MR), comma-separated; `None` when none did.
     pub rewritten_by: Option<String>,
+    /// What happened on the wire that the messages do not show.
+    pub wire: WireFacts,
 }
 
 impl HistorySummary {
@@ -572,6 +577,10 @@ pub enum HistoryError {
         #[source]
         source: rusqlite::Error,
     },
+    /// The database, or a file SQLite keeps beside it (`-wal`, `-shm`), is a
+    /// link or not a regular file: nothing was opened (CRASHFILES-4).
+    #[error("{} is a link or not a regular file; hexe does not write traffic through it", .0.display())]
+    NotAFile(std::path::PathBuf),
     /// The file is not a SQLite database or is damaged.
     #[error("history database is corrupt or not a database: {0}")]
     Corrupt(#[source] rusqlite::Error),

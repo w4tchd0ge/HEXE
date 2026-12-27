@@ -1,0 +1,41 @@
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
+    Region "Recipe" = "3 steps" #recipe
+      Group "Steps" ctx=transmuter_steps #steps
+        List "Steps" [focusable] ctx=list count=3@0 #list
+          ListItem "Step 1" = "URL decode" [focusable] #ordinal:0
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Show the whole value" {mouse.transmuter_recipe "Show the whole value" primary} #value
+            Button "Move down" {mouse.transmuter_recipe "Move down" primary} #down
+            Button "Take out" {mouse.transmuter_recipe "Take out" primary} #delete
+          ListItem "Step 2" = "Base64 decode" [focusable] #ordinal:1
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Show the whole value" {mouse.transmuter_recipe "Show the whole value" primary} #value
+            Button "Move up" {mouse.transmuter_recipe "Move up" primary} #up
+            Button "Move down" {mouse.transmuter_recipe "Move down" primary} #down
+            Button "Take out" {mouse.transmuter_recipe "Take out" primary} #delete
+          ListItem "Step 3" = "JSON beautify" [focusable, focused, selected] #ordinal:2
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Show the whole value" {mouse.transmuter_recipe "Show the whole value" primary} #value
+            Button "Move up" {mouse.transmuter_recipe "Move up" primary} #up
+            Button "Take out" {mouse.transmuter_recipe "Take out" primary} #delete
+      Button "Add step" {transmuter.recipe.add_op "Add step" primary} #add
+    MultilineTextInput "Input" = "48 B" [focusable] ctx=editor #input
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Status "Size" = "48 B" #size
+    Document "Output" = "39 B" [focusable, read-only] ctx=editor #output
+      Toolbar "Output actions" #bar
+        Button "Copy output" {transmuter.recipe.copy_output "Copy output" primary} #copy
+        Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
+        Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Status "Size" = "39 B" #size

@@ -224,15 +224,42 @@ impl Find {
         self.focus.filter(|_| self.open)
     }
 
+    /// The message takes the keys; the bar stays as it is.
+    pub fn rest(&mut self) {
+        self.focus = None;
+    }
+
     /// The find field's text.
     pub fn query(&self) -> &str {
         self.query.text()
+    }
+
+    /// The replace field's text.
+    #[cfg(test)]
+    pub fn replace_text(&self) -> &str {
+        self.replace.text()
     }
 
     /// How the fields are read.
     #[allow(dead_code)] // the bar's tests
     pub fn mode(&self) -> Mode {
         self.mode
+    }
+
+    /// The field with the keys, for the larger editor; a recipe is picked,
+    /// not typed.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        let slot = self.focus()?;
+        let help = match (slot, self.mode) {
+            (Slot::Replace, Mode::Recipe) => return None,
+            (_, Mode::Escape) => help::ESCAPE,
+            (Slot::Query, Mode::Plain) => help::FIND,
+            (Slot::Query, _) => help::REGEX,
+            (Slot::Replace, Mode::Plain) => help::REPLACE,
+            (Slot::Replace, _) => help::REPLACE_REGEX,
+        };
+        Some(TextField::new(self.field_mut(slot), help))
     }
 
     /// Rows the bar takes at the bottom of a pane: one, or two while an
@@ -279,6 +306,17 @@ impl Find {
         self.replacing = None;
         self.scope = None;
         self.note = None;
+    }
+
+    /// The bar goes on to another message with its text, mode and options
+    /// (Recast's tabs share one bar per side): [`Self::reset`], and a
+    /// replace still running for the message left says that it did nothing.
+    pub fn rehost(&mut self) {
+        let lost = self.replacing.is_some();
+        self.reset();
+        if lost {
+            self.note = Some(("another tab now · replace again".to_owned(), true));
+        }
     }
 
     /// Opens the bar with `text` as a plain query and finds it (a host's
@@ -516,7 +554,7 @@ impl Find {
                 return true;
             }
             Action::Click(_) | Action::DoubleClick(_) | Action::TripleClick(_) => {
-                self.focus = None;
+                self.rest();
                 return false;
             }
             _ => {}
@@ -845,6 +883,16 @@ impl Bars {
         self.get(response).typing()
     }
 
+    /// One side's message takes the keys from its bar.
+    pub fn rest(&mut self, response: bool) {
+        self.find[usize::from(response)].rest();
+    }
+
+    /// The field with the keys of one side's bar.
+    pub fn text_field(&mut self, response: bool) -> Option<crate::ui::roles::field::TextField<'_>> {
+        self.find[usize::from(response)].text_field()
+    }
+
     /// Forgets both bars' matches (the host shows another exchange).
     pub fn reset(&mut self) {
         for f in &mut self.find {
@@ -910,11 +958,42 @@ pub fn agent_readable(name: &str) -> bool {
     matches!(name, "find.open" | "find.next" | "find.prev" | "find.close")
 }
 
-/// The action a press on a control of the bar of the `response` (else the
-/// request) pane runs: the node action's resolution and the hit region's
-/// gesture are this one value.
-fn press(response: bool, cmd: FindCmd) -> Action {
-    Action::PaneFind { response, cmd }
+/// The pane a bar's presses name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    /// A request's pane, or the one message of a view.
+    Request,
+    /// A response's pane.
+    Response,
+    /// Panel `n` of the Transmuter's panels view.
+    Panel(u8),
+}
+
+impl From<bool> for Side {
+    fn from(response: bool) -> Self {
+        if response {
+            Self::Response
+        } else {
+            Self::Request
+        }
+    }
+}
+
+/// The action a press on a control of the bar of the `side` pane runs: the
+/// node action's resolution and the hit region's gesture are this one
+/// value.
+fn press(side: Side, cmd: FindCmd) -> Action {
+    use crate::tools::transmuter::actions::{PanelCmd, TransmuterCmd};
+    match side {
+        Side::Request | Side::Response => Action::PaneFind {
+            response: side == Side::Response,
+            cmd,
+        },
+        Side::Panel(panel) => Action::Transmuter(TransmuterCmd::On {
+            panel,
+            cmd: PanelCmd::Find(cmd),
+        }),
+    }
 }
 
 /// The bar's nodes under the message node `parent`: the `SearchBox` (its
@@ -929,15 +1008,16 @@ pub fn nodes(
     meta: &Meta,
     parent: NodeId,
     focused: bool,
-    response: bool,
+    side: impl Into<Side>,
     editable: bool,
     resolve: &mut Vec<(NodeId, ActionName, Action)>,
 ) -> Vec<NodeSpec> {
+    let side = side.into();
     let id = parent.child(&bar_key());
     let text_ctx = || ContextName::new(Context::TextInput.name());
     let mut offer = |node: NodeSpec, at: NodeId, cmd: FindCmd, kind: ActionKind| -> NodeSpec {
         let (name, title) = cmd.meta();
-        resolve.push((at, ActionName::new(name), press(response, cmd)));
+        resolve.push((at, ActionName::new(name), press(side, cmd)));
         let agent = match cmd {
             FindCmd::Open | FindCmd::Close | FindCmd::Next | FindCmd::Prev => AgentExposure::Read,
             _ => AgentExposure::Never,
@@ -1086,7 +1166,7 @@ struct Pen<'a, 'f> {
     hits: &'a mut HitMap,
     theme: &'a Theme,
     bar: NodeId,
-    response: bool,
+    side: Side,
     x: u16,
     y: u16,
     end: u16,
@@ -1127,7 +1207,7 @@ impl Pen<'_, '_> {
             r,
             id,
             Part::Body,
-            Some(HitTarget::Button(Box::new(press(self.response, cmd)))),
+            Some(HitTarget::Button(Box::new(press(self.side, cmd)))),
         );
     }
 
@@ -1200,8 +1280,8 @@ pub struct Look {
     pub meta: Meta,
     /// The message can be edited: the bar has a replace row.
     pub editable: bool,
-    /// The bar of the response pane (what its presses name).
-    pub response: bool,
+    /// The pane its presses name.
+    pub side: Side,
     /// The pane has the focus (the field with the keys shows the caret).
     pub focused: bool,
     /// The current match lies past what the viewer shows.
@@ -1245,7 +1325,7 @@ pub fn draw(
         hits,
         theme,
         bar: id,
-        response: look.response,
+        side: look.side,
         x: bar.x.saturating_add(1),
         y: bar.y,
         end: bar.right(),

@@ -788,10 +788,7 @@ fn draw_hosts(
         return;
     };
     hits.place_node(list_rect, list.id, Part::Body, None);
-    let nav = actions.all_of_kind(list, ActionKind::Navigation);
-    if let [down, up] = nav.as_slice() {
-        hits.wheel_node(list.id, (*up).clone(), (*down).clone());
-    }
+    actions.wheel(tree, list, hits);
     let s = &t.surface;
     let tops = s.tops();
     let fit = usize::from(list_rect.height);

@@ -152,11 +152,11 @@ fn adding_a_layered_point_replaces_the_carrier_in_one_undo_step() {
         names(&mut app),
         [("prefs>lang".to_owned(), InsertionContext::CookieValue, true)]
     );
-    // The Positions row names the chain as the encoding.
+    // The point's form names the chain as the encoding.
     app.act(Action::SelectTab(TabId(3)));
     let screen = app.screen();
     assert!(screen.contains("prefs>lang"), "{screen}");
-    assert!(screen.contains("cookie.value · base64›json"), "{screen}");
+    assert!(screen.contains("base64›json"), "{screen}");
     // One undo step: the carrier is back, the layered point gone.
     app.act(Action::Undo);
     assert_eq!(
@@ -231,7 +231,7 @@ fn an_edit_that_breaks_the_carrier_leaves_a_stale_point_the_attack_refuses() {
     app.state.dirty = true;
     app.tick(10);
     let screen = app.screen();
-    assert!(screen.contains("carrier changed · re-add"), "{screen}");
+    assert!(screen.contains("stale · re-add"), "{screen}");
     let mut cx = ToolCx::new(None);
     ritual(&mut app).handle(&Action::Ritual(RitualCmd::Start), &mut cx);
     let said: Vec<String> = cx
@@ -357,6 +357,30 @@ fn auto_points_places_plain_plugin_points_and_counts_plugin_layered_ones() {
         "{}",
         app.toast()
     );
+}
+
+/// QA-INS-3: the reveal is on in one Recast tab, then another one is shown.
+/// It stayed on, and Send to Ritual took the first tab's request, cookies
+/// included, to the second one's host.
+#[test]
+fn no_request_reaches_ritual_with_another_tabs_target() {
+    let mut app = App::sized(120, 40);
+    for host in ["one.test", "two.test"] {
+        app.request(AppRequest::SendToRecast {
+            request: HttpMessage::request(raw()),
+            target: Target::new(Scheme::Https, host, 443),
+        });
+    }
+    app.act(Action::SelectTab(TabId(2)));
+    let send = Action::Insertion(InsertionCmd::SendToRitual);
+    app.act(Action::Insertion(InsertionCmd::Toggle));
+    assert!(app.state.insertion.is_some(), "{}", app.toast());
+    app.act(Action::RecastTabPrev).act(send.clone());
+    assert!(ritual(&mut app).tab().is_none(), "{}", app.screen());
+
+    app.act(Action::Insertion(InsertionCmd::Toggle)).act(send);
+    let target = ritual(&mut app).tab().and_then(|t| t.target.clone());
+    assert_eq!(target.map(|t| t.host), Some("one.test".to_owned()));
 }
 
 /// SC7 review S6: Send to Ritual with this point takes the request of the

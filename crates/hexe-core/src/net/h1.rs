@@ -89,7 +89,7 @@ pub enum Framing {
 /// Offset just past the head terminator (`\n\r\n` or `\n\n`) in `buf`, if
 /// present. Scanning starts at `from` (a resume hint; anything before it has
 /// already been checked).
-fn find_head_end(buf: &[u8], from: usize) -> Option<usize> {
+pub(crate) fn find_head_end(buf: &[u8], from: usize) -> Option<usize> {
     let mut i = from;
     while i < buf.len() {
         if buf.get(i) == Some(&b'\n') {
@@ -359,6 +359,31 @@ pub fn request_body_matches_framing(msg: &HttpMessage) -> bool {
     request_framing(msg).is_ok_and(|f| body_matches(f, msg.body()))
 }
 
+/// True if there are bytes behind the end of the body `msg`'s head declares
+/// (or no telling where it ends): a peer would read them as the next
+/// request. A body that is still incomplete does not count.
+pub fn request_overruns_framing(msg: &HttpMessage) -> bool {
+    let body = msg.body();
+    match request_framing(msg) {
+        Ok(Framing::Empty) => !body.is_empty(),
+        Ok(Framing::Length(n)) => u64::try_from(body.len()).is_ok_and(|len| len > n),
+        Ok(Framing::Chunked) => {
+            let mut reader = BodyReader::strict(Framing::Chunked, usize::MAX);
+            let mut pos = 0;
+            loop {
+                let rest = body.get(pos..).unwrap_or(b"");
+                match reader.step(rest, false) {
+                    Ok(Step::Done) => return pos < body.len(),
+                    Ok(Step::Piece { consumed, .. }) => pos += consumed,
+                    Ok(Step::NeedMore) => return false,
+                    Err(_) => return true,
+                }
+            }
+        }
+        Ok(Framing::UntilClose) | Err(_) => true,
+    }
+}
+
 /// True if the body stored in a complete response is exactly what its head
 /// declares for a request made with `request_method` (e.g. still true after
 /// an intercept edit). When false, the client would read a different body
@@ -543,6 +568,12 @@ impl BodyReader {
         self.state == State::Done
     }
 
+    /// True between the last chunk of a chunked body and its end: what is
+    /// read next is a trailer line (or the blank line after them).
+    pub fn in_trailers(&self) -> bool {
+        matches!(self.state, State::Trailers { .. })
+    }
+
     /// Advances over `buf` (bytes available now); `eof` says no more will
     /// ever arrive. Never consumes more than `buf.len()`.
     pub fn step(&mut self, buf: &[u8], eof: bool) -> Result<Step, FrameError> {
@@ -707,19 +738,26 @@ pub async fn read_body_limited<S: AsyncRead + AsyncWrite + Unpin>(
     limit: usize,
 ) -> Result<LimitedBody, FrameError> {
     let mut raw = BytesMut::new();
+    let complete = read_body_into(conn, reader, |n| n <= limit, &mut raw).await?;
+    Ok(LimitedBody { raw, complete })
+}
+
+/// [`read_body_limited`] into `raw`, which keeps what was read when this
+/// fails; the value says whether the body is complete.
+pub async fn read_body_into<S: AsyncRead + AsyncWrite + Unpin>(
+    conn: &mut BufConn<S>,
+    reader: &mut BodyReader,
+    mut fits: impl FnMut(usize) -> bool,
+    raw: &mut BytesMut,
+) -> Result<bool, FrameError> {
+    let start = raw.len();
     while let Some(piece) = reader.next(conn).await? {
         raw.extend_from_slice(&piece.raw);
-        if raw.len() > limit && !reader.is_done() {
-            return Ok(LimitedBody {
-                raw,
-                complete: false,
-            });
+        if !fits(raw.len() - start) && !reader.is_done() {
+            return Ok(false);
         }
     }
-    Ok(LimitedBody {
-        raw,
-        complete: true,
-    })
+    Ok(true)
 }
 
 /// De-chunks a complete raw chunked body (chunk extensions and trailers are

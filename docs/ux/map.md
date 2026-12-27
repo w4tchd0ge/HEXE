@@ -2772,7 +2772,7 @@ Bar(left) › the Map's page                                            #rail
 │  │  └─ CheckBox "smb" = on|off — "2 services" {map.kind.smb}       #<kind>
 │  └─ Group ctx=services → Group ctx=sitemap → Group ctx=list
 │     └─ List "Hosts" ctx=map_tree count=N@first                     #hosts
-│        {mouse.map_hosts_scroll ×2, navigation: the wheel}
+│        {mouse.map_hosts_scroll_down / _up, navigation: the wheel}
 │        └─ ListItem «host» = "35 requests" — "in scope"
 │           [selected: the shown host; focused: the keys are here]
 │           {mouse.map_select_row}                                   #row-<hash>

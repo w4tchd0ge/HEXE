@@ -107,7 +107,7 @@ async fn a_shortcut_change_while_the_browser_runs_is_told_once() {
 /// request it carried.
 async fn answer_next(rig: &mut RealEngine, answer: GoAnswer) -> GoRequest {
     loop {
-        let n = tokio::time::timeout(Duration::from_secs(5), rig.rx.recv())
+        let n = tokio::time::timeout(crate::testkit::engine::WAIT, rig.rx.recv())
             .await
             .unwrap()
             .unwrap();
@@ -539,7 +539,7 @@ fn changes_push_what_moved() {
 /// Answers the next `BrowserIntercept` with `answer`; returns what it asked.
 async fn answer_intercept(rig: &mut RealEngine, answer: InterceptAnswer) -> bool {
     loop {
-        let n = tokio::time::timeout(Duration::from_secs(5), rig.rx.recv())
+        let n = tokio::time::timeout(crate::testkit::engine::WAIT, rig.rx.recv())
             .await
             .unwrap()
             .unwrap();
@@ -594,7 +594,7 @@ async fn intercept_set_asks_the_ui() {
 /// Answers the next `BrowserScope` with `answer`; returns the ask.
 async fn answer_scope(rig: &mut RealEngine, answer: ScopeAnswer) -> ScopeAsk {
     loop {
-        let n = tokio::time::timeout(Duration::from_secs(5), rig.rx.recv())
+        let n = tokio::time::timeout(crate::testkit::engine::WAIT, rig.rx.recv())
             .await
             .unwrap()
             .unwrap();
@@ -851,7 +851,7 @@ fn now_ms() -> u64 {
 /// Answers the next `BrowserSend` with `answer`; returns what it asked.
 async fn answer_send(rig: &mut RealEngine, answer: SendAnswer) -> SendWhat {
     loop {
-        let n = tokio::time::timeout(Duration::from_secs(5), rig.rx.recv())
+        let n = tokio::time::timeout(crate::testkit::engine::WAIT, rig.rx.recv())
             .await
             .unwrap()
             .unwrap();

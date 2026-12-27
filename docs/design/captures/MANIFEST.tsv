@@ -55,6 +55,27 @@ held	find-replace	200x60	message-bottom-bar	ok
 held	empty	80x24	held	ok	
 held	empty	120x40	held	ok	
 held	empty	200x60	held	ok	
+held	kinds	80x24	held	ok	
+held	kinds	120x40	held	ok	
+held	kinds	200x60	held	ok	
+held	edited	80x24	held	ok	
+held	edited	120x40	held	ok	
+held	edited	200x60	held	ok	
+held	answers	80x24	held	ok	
+held	answers	120x40	held	ok	
+held	answers	200x60	held	ok	
+held	gave-up	80x24	held	ok	
+held	gave-up	120x40	held	ok	
+held	gave-up	200x60	held	ok	
+held	let-pass	80x24	held	ok	
+held	let-pass	120x40	held	ok	
+held	let-pass	200x60	held	ok	
+held	chooser	80x24	held	ok	
+held	chooser	120x40	held	ok	
+held	chooser	200x60	held	ok	
+held	hostile	80x24	held	ok	
+held	hostile	120x40	held	ok	
+held	hostile	200x60	held	ok	
 traffic	long-url	80x24	hostile: long URL	ok	
 traffic	long-url	120x40	hostile: long URL	ok	
 traffic	long-url	200x60	hostile: long URL	ok	
@@ -67,9 +88,12 @@ traffic	many-rows	200x60	hostile: 50k rows	ok
 traffic	failed-row	80x24	hostile: failed send	ok	
 traffic	failed-row	120x40	hostile: failed send	ok	
 traffic	failed-row	200x60	hostile: failed send	ok	
-dashboard	stub	80x24	dashboard	ok	
-dashboard	stub	120x40	dashboard	ok	
-dashboard	stub	200x60	dashboard	ok	
+traffic	waiting	80x24	no-dashboard	ok	
+traffic	waiting	120x40	no-dashboard	ok	
+traffic	waiting	200x60	no-dashboard	ok	
+traffic	messages	80x24	no-dashboard	ok	
+traffic	messages	120x40	no-dashboard	ok	
+traffic	messages	200x60	no-dashboard	ok	
 overlay	space-menu	80x24	ovl-space-menu	ok	
 overlay	space-menu	120x40	ovl-space-menu	ok	
 overlay	space-menu	200x60	ovl-space-menu	ok	
@@ -193,6 +217,15 @@ transmuter	input	200x60	transmuter	ok
 transmuter	smart-decode	80x24	transmuter	ok	
 transmuter	smart-decode	120x40	transmuter	ok	
 transmuter	smart-decode	200x60	transmuter	ok	
+transmuter	recipe-empty	80x24	transmuter-recipe	ok	
+transmuter	recipe-empty	120x40	transmuter-recipe	ok	
+transmuter	recipe-empty	200x60	transmuter-recipe	ok	
+transmuter	recipe-broken	80x24	transmuter-recipe	ok	
+transmuter	recipe-broken	120x40	transmuter-recipe	ok	
+transmuter	recipe-broken	200x60	transmuter-recipe	ok	
+transmuter	recipe	80x24	transmuter-recipe	ok	
+transmuter	recipe	120x40	transmuter-recipe	ok	
+transmuter	recipe	200x60	transmuter-recipe	ok	
 scry	empty	80x24	scry	ok	
 scry	empty	120x40	scry	ok	
 scry	empty	200x60	scry	ok	
@@ -238,18 +271,15 @@ jobs	scans-issues	200x60	scans	ok
 jobs	scans-tasks	80x24	scans, scans-menu	ok	
 jobs	scans-tasks	120x40	scans, scans-menu	ok	
 jobs	scans-tasks	200x60	scans, scans-menu	ok	
-signals	oracle-off	80x24	signals-oracle	ok	
-signals	oracle-off	120x40	signals-oracle	ok	
-signals	oracle-off	200x60	signals-oracle	ok	
-signals	oracle-interaction	80x24	signals-oracle	ok	
-signals	oracle-interaction	120x40	signals-oracle	ok	
-signals	oracle-interaction	200x60	signals-oracle	ok	
-signals	canary-empty	80x24	signals-canary	ok	
-signals	canary-empty	120x40	signals-canary	ok	
-signals	canary-empty	200x60	signals-canary	ok	
-signals	canary-field-dialog	80x24	signals-canary	ok	
-signals	canary-field-dialog	120x40	signals-canary	ok	
-signals	canary-field-dialog	200x60	signals-canary	ok	
+signals	oracle-off	80x24	signals	ok	
+signals	oracle-off	120x40	signals	ok	
+signals	oracle-off	200x60	signals	ok	
+signals	oracle-interaction	80x24	signals	ok	
+signals	oracle-interaction	120x40	signals	ok	
+signals	oracle-interaction	200x60	signals	ok	
+signals	canary-field-dialog	80x24	signals	ok	
+signals	canary-field-dialog	120x40	signals	ok	
+signals	canary-field-dialog	200x60	signals	ok	
 settings	sections	80x24	settings	ok	
 settings	sections	120x40	settings	ok	
 settings	sections	200x60	settings	ok	
@@ -364,6 +394,15 @@ colours	nightshade-berry	200x60	Your colours	ok
 colours	custom-accent	80x24	Your colours	ok	
 colours	custom-accent	120x40	Your colours	ok	
 colours	custom-accent	200x60	Your colours	ok	
+setup	first-start	80x24	ovl-setup	ok	
+setup	first-start	120x40	ovl-setup	ok	
+setup	first-start	200x60	ovl-setup	ok	
+setup	active-checks	80x24	ovl-setup	ok	
+setup	active-checks	120x40	ovl-setup	ok	
+setup	active-checks	200x60	ovl-setup	ok	
+setup	eye-candy	80x24	ovl-setup	ok	
+setup	eye-candy	120x40	ovl-setup	ok	
+setup	eye-candy	200x60	ovl-setup	ok	
 plugin	header-tally	80x24	plugin tab (corpus)	ok	
 plugin	header-tally	120x40	plugin tab (corpus)	ok	
 plugin	native-demo	80x24	plugin tab (corpus)	ok	
@@ -375,11 +414,10 @@ plugin	rows-v2	120x40	plugin tab (corpus)	ok
 plugin	limits-v2	80x24	plugin tab (corpus)	ok	
 plugin	limits-v2	120x40	plugin tab (corpus)	ok	
 shell	hover	-	shell-hover	skipped	the hover highlight shows in the .ansi of any capture with a pointer; no dedicated state
-held	parked-request	-	held	skipped	parking a request needs the intercept view's private API (intercept tests' park()); held__parked-response uses the public fixture
 external-editor	running	-	external-editor	skipped	hexe draws nothing while $EDITOR runs
 overlay	pivot-menu	-	menu-pivot	skipped	pivots are the engine graph's reply; without an engine the row menu has no pivot section (overlay__row-menu)
 recast	failed-send	-	recast	skipped	a failed cast needs the tab's private send state (Recast tests' fail()) or a live engine; Traffic › failed-row shows a failed exchange
-signals	canary-populated	-	signals-canary	skipped	Canary reads the engine's CanaryEngine snapshot; its populated fixture is private to the canary tests
+signals	canary-populated	-	signals	skipped	the Signals tests snapshot canaries with hits (signals_many)
 jobs	browser	-	jobs-browser	skipped	the managed browser needs a Chromium process
 render	image	-	render-view	skipped	pictures need a graphics protocol and the render worker; text captures cannot show them
 startup	prompt	-	startup-prompt	skipped	drawn before AppState exists (startup.rs), outside the App driver

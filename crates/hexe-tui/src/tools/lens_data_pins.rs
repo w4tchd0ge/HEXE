@@ -94,9 +94,8 @@ fn all_answers(app: &App) -> Vec<String> {
 #[tokio::test]
 async fn every_tab_answers_the_lens_questions_as_before_under_the_lens() {
     let got = all_answers(&app());
-    let want: [&str; 17] = [
-        r#"Dashboard count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Dashboard ▾]"#,
-        r#"Proxy count=None goes_to_id=true strip_row=true exchange=true act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all  proxy  sockets   / filter…                 2xx 3xx 4xx 5xx  static scope   20 flows]"#,
+    let want: [&str; 15] = [
+        r#"Proxy count=None goes_to_id=true strip_row=true exchange=true act_rows=None line=lens=Some(Traffic) [ / filter…                                                → Recast → Ritual ● mark note…   20 flows]"#,
         r#"Recast count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Recast ▾ shop.test]"#,
         r#"Ritual count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Ritual ▾ + New tab]"#,
         // ST0.c: the Map's Space-menu tool rows (scan, import, …) answer
@@ -105,11 +104,10 @@ async fn every_tab_answers_the_lens_questions_as_before_under_the_lens() {
         r#"Scanner count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans · 0 tasks]"#,
         r#"Transmuter count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Transmuter ▾ │ panels  recipe]"#,
         r#"Scry count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Scry ▾]"#,
-        r#"Logger count=None goes_to_id=true strip_row=false exchange=false act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all ▾   / filter…            from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause clear…]"#,
+        r#"Logger count=None goes_to_id=true strip_row=false exchange=false act_rows=None line=lens=Some(Traffic) [ / filter…                                                                             pause clear…]"#,
         r#"Findings count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Findings) [ Findings ▾]"#,
         r#"Tools count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Jobs) [ Jobs ▾ tools  scans                                                                         0 jobs]"#,
-        r#"Oracle count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Signals) [ Signals ▾ oracle  canary]"#,
-        r#"Canary count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Signals) [ Signals ▾ oracle  canary                                                                0 canaries]"#,
+        r#"Signals count=Some(0) goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=Some(Signals) [ Signals ▾                                                                       + payload + canary]"#,
         r#"Extensions count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Extensions ▾]"#,
         r#"Settings count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Settings ▾ / filter…]"#,
         r#"Apprentice count=Some(0) goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=Some(Apprentice) [ Apprentice ▾ inbox  thread  activity  cage  memory]"#,
@@ -146,8 +144,7 @@ async fn both_accessors_name_the_same_object() {
             "Logger",
             "Findings",
             "Tools",
-            "Oracle",
-            "Canary",
+            "Signals",
             "Settings",
             "Apprentice",
             "host-notes: Host notes",

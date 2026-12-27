@@ -421,7 +421,7 @@ export function errorText(code) {
     case "unreadable": return "! could not read this page";
     case "navigated": return "! the page changed while reading · try again";
     case "too_large": return "! too much to capture · try Keys and digests";
-    case "no_canaries": return "! no active canary in HEXE · make one in Signals › canary";
+    case "no_canaries": return "! no active canary in HEXE · make one in Signals";
     case "not_web": return "! not a web page";
     default: return `! HEXE said no · ${code || "error"}`;
   }

@@ -11,11 +11,13 @@ root.
 ```sh
 cargo install cargo-deny cargo-audit   # once
 cargo deny check                       # advisories + licences + bans + sources
-cargo audit --ignore RUSTSEC-2023-0071 # advisories only
+cargo audit --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0459 \
+  --ignore RUSTSEC-2026-0253 --ignore RUSTSEC-2026-0194 \
+  --ignore RUSTSEC-2026-0195           # advisories only
 ```
 
-`cargo deny check` reads `deny.toml`. Keep the `cargo audit --ignore` list in
-sync with the `[advisories].ignore` entries there.
+`cargo deny check` reads `deny.toml`. Keep the `cargo audit --ignore` list
+(here and in `ci.yml`) in sync with the `[advisories].ignore` entries there.
 
 ## Licence allow-list
 
@@ -46,8 +48,9 @@ is needed.
 
 ## Accepted advisory: RUSTSEC-2023-0071 (rsa 0.9, "Marvin")
 
-The only ignored advisory is the Marvin timing side-channel in `rsa` 0.9's
-non-constant-time decryption. `rsa` is used solely by the interactsh OAST client
+Four more advisories are carried for now, each with its reason in `deny.toml`:
+QA-3127 in `docs/qa/ISSUES.md`. This one is the Marvin timing side-channel in
+`rsa` 0.9's non-constant-time decryption. `rsa` is used solely by the interactsh OAST client
 (`crates/hexe-core/src/oast/interactsh/crypto.rs`) to unwrap the AES-256 session
 key the interactsh **server** wraps and returns on each poll — not an
 attacker-controlled padding oracle in hexe's own surface. The unwrap is cached

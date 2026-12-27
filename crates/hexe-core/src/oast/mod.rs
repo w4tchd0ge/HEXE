@@ -55,7 +55,9 @@ pub mod interactsh;
 mod key;
 mod memory;
 pub mod payload;
+pub mod planted;
 pub mod poller;
+pub mod responses;
 pub mod scripted;
 mod state;
 pub mod store;
@@ -210,6 +212,12 @@ pub trait OastClient: Send + Sync + fmt::Debug {
     /// without server-side registration do nothing.
     fn deregister(&self) -> BoxFuture<'_, Result<(), OastError>> {
         Box::pin(async { Ok(()) })
+    }
+
+    /// Setting what this client's links answer (K10); `None`: this kind of
+    /// server cannot.
+    fn link_rules(&self) -> Option<&dyn responses::LinkRules> {
+        None
     }
 }
 

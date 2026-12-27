@@ -75,6 +75,8 @@ pub struct SplitNode {
     /// Smallest a child may be made along the axis by a resize; `None` is
     /// [`MIN_PANE_COLS`] / [`MIN_PANE_ROWS`] by the effective axis.
     min_cells: Option<u16>,
+    /// A child and the columns it keeps side by side ([`Self::keep_cols`]).
+    keep_cols: Option<(usize, u16)>,
     /// Records gutters and takes resizes.
     resizable: bool,
     /// Takes a turn.
@@ -106,6 +108,7 @@ impl SplitNode {
             sizing: Sizing::Pct(&[]),
             shares: None,
             min_cells: None,
+            keep_cols: None,
             resizable: true,
             turnable: true,
             narrow_stack: true,
@@ -126,6 +129,7 @@ impl SplitNode {
     }
 
     /// Neither resized nor turned: no gutter is recorded (a fixed strip).
+    #[allow(dead_code)] // no view has one since Canary's strip went; tested
     pub fn fixed(mut self) -> Self {
         self.resizable = false;
         self.turnable = false;
@@ -143,6 +147,16 @@ impl SplitNode {
     /// A larger minimum along the axis than the hard floor.
     pub fn min(mut self, cells: u16) -> Self {
         self.min_cells = Some(cells);
+        self
+    }
+
+    /// Side by side, `child` is at least `cells` columns wide, the separator
+    /// before it included (`panels.md`, "Minimum sizes"): a form shows its
+    /// longest control whole. A smaller share stays stored and counts again
+    /// where it is enough. In an area narrower than twice that, or stacked,
+    /// the shares alone count.
+    pub fn keep_cols(mut self, child: usize, cells: u16) -> Self {
+        self.keep_cols = Some((child, cells));
         self
     }
 
@@ -200,36 +214,62 @@ impl SplitNode {
         }
     }
 
+    /// The user's shares, else the default percentages; `None` for a
+    /// content-fit default.
+    fn pcts(&self) -> Option<Vec<u16>> {
+        self.shares
+            .clone()
+            .filter(|s| s.len() == self.children.len())
+            .or_else(|| self.default_pcts())
+    }
+
+    /// The child that keeps its columns at `area`, and how many
+    /// ([`Self::keep_cols`]).
+    fn kept(&self, area: Rect, axis: Orientation) -> Option<(usize, u16)> {
+        self.keep_cols
+            .filter(|(_, cells)| axis == Orientation::Cols && area.width / 2 >= *cells)
+    }
+
+    /// [`Self::kept`] where `pcts` give that child less.
+    fn held(&self, pcts: &[u16], area: Rect, axis: Orientation) -> Option<(usize, u16)> {
+        self.kept(area, axis).filter(|(child, cells)| {
+            pcts.get(*child)
+                .is_some_and(|p| u32::from(*p) * u32::from(area.width) < u32::from(*cells) * 100)
+        })
+    }
+
     /// The constraints for the children at `area` along `axis`.
     fn constraints(&self, area: Rect, axis: Orientation) -> Vec<Constraint> {
-        let n = self.children.len();
-        if let Some(s) = self.shares.as_ref().filter(|s| s.len() == n) {
-            return s.iter().map(|p| Constraint::Percentage(*p)).collect();
+        if let Some(pcts) = self.pcts() {
+            let held = self.held(&pcts, area, axis);
+            return pcts
+                .into_iter()
+                .enumerate()
+                .map(|(i, p)| match held {
+                    Some((child, cells)) if child == i => Constraint::Length(cells),
+                    Some(_) => Constraint::Fill(p),
+                    None => Constraint::Percentage(p),
+                })
+                .collect();
         }
         match self.sizing {
             Sizing::Fit(f) => {
                 let mut c = f(area, axis);
-                c.resize(n, Constraint::Fill(1));
+                c.resize(self.children.len(), Constraint::Fill(1));
                 c
             }
-            Sizing::Pct(_) => self
-                .default_pcts()
-                .unwrap_or_default()
-                .into_iter()
-                .map(Constraint::Percentage)
-                .collect(),
+            Sizing::Pct(_) => Vec::new(),
         }
     }
 
     /// The shares in effect at a fitted `split`: the user's, the default
     /// percentages, a content-fit default's percentages, or (for a
-    /// content-fit default in cells) the sizes on screen.
+    /// content-fit default in cells, or beside a child held at its columns)
+    /// the sizes on screen.
     fn current_shares(&self, fitted: Option<&SplitFit>) -> Vec<u16> {
         let n = self.children.len();
-        if let Some(s) = self.shares.as_ref().filter(|s| s.len() == n) {
-            return s.clone();
-        }
-        if let Some(p) = self.default_pcts() {
+        let held = |p: &[u16]| fitted.is_some_and(|f| self.held(p, f.area, f.axis).is_some());
+        if let Some(p) = self.pcts().filter(|p| !held(p)) {
             return p;
         }
         let Some(f) = fitted else {
@@ -543,6 +583,7 @@ impl LayoutTree {
                     s.min_cells
                         .unwrap_or(if rows { MIN_PANE_ROWS } else { MIN_PANE_COLS }),
                 );
+            let kept = s.kept(fit.area, fit.axis);
             let mut pcts = s.current_shares(Some(&fit));
             let (Some(a), Some(b)) = (pcts.get(local).copied(), pcts.get(local + 1).copied())
             else {
@@ -550,13 +591,23 @@ impl LayoutTree {
             };
             // Smallest allowed share as a percentage of the axis, capped at
             // the pair's total so a tiny area still yields a valid split.
-            let min_pct = (min * 100).div_euclid(span).min(100);
-            let delta_pct = (i64::from(delta_cells) * 100).div_euclid(span);
+            // Kept columns round up: that share is wide enough by itself.
+            let min_pct = |child: usize| {
+                let cells = kept.filter(|(c, _)| *c == child);
+                let cols = cells.map_or(0, |(_, n)| (i64::from(n) * 100 + span - 1) / span);
+                (min * 100).div_euclid(span).max(cols).min(100)
+            };
+            let delta_pct = cells_as_pct(delta_cells, span);
             let (a, b) = (i64::from(a), i64::from(b));
             let total = a + b;
-            let lo = min_pct.min(total / 2);
-            let hi = (total - min_pct).max(lo);
+            let lo = min_pct(local).min(total / 2);
+            let hi = (total - min_pct(local + 1)).max(lo);
             let new_a = (a + delta_pct).clamp(lo, hi);
+            // Beside a held child the clamp can lie behind the start (the
+            // sizes on screen, rounded): then nothing moves that way.
+            if kept.is_some() && (new_a - a).signum() != delta_pct.signum() {
+                return true;
+            }
             if let Some(x) = pcts.get_mut(local) {
                 *x = u16::try_from(new_a).unwrap_or(0);
             }
@@ -579,6 +630,13 @@ impl LayoutTree {
         let mut best = None;
         pane_boundary(&self.root, pane, &mut next, &mut best);
         best
+    }
+
+    /// Whether `boundary` runs along the pane `pane` or a split holding it;
+    /// `None` for one that is not this tree's (a tool may draw its own, as
+    /// Recast does for Cast Settings).
+    pub fn boundary_touches(&self, boundary: usize, pane: PaneIx) -> Option<bool> {
+        touches(&self.root, boundary, pane, &mut 0)
     }
 
     /// Grows (positive) or shrinks the pane `pane` by `delta_cells` along its
@@ -792,6 +850,17 @@ impl LayoutTree {
     }
 }
 
+/// A move of `delta_cells` along an axis of `span` cells (more than 0), in
+/// percent: cut toward zero, so a step back undoes a step, and never less
+/// than one, so a step moves on a very wide screen too.
+pub(super) fn cells_as_pct(delta_cells: i32, span: i64) -> i64 {
+    let delta = i64::from(delta_cells);
+    match delta * 100 / span {
+        0 => delta.signum(),
+        pct => pct,
+    }
+}
+
 /// `pcts` scaled so it sums to exactly 100 (the arithmetic remainder goes to
 /// the largest share). An all-zero input is spread evenly. Never panics on a
 /// degenerate input.
@@ -983,6 +1052,24 @@ fn pane_boundary(node: &Node, pane: PaneIx, next: &mut usize, best: &mut Option<
         }
         skip_numbers(c, next);
     }
+}
+
+/// Whether a child on either side of `boundary` holds `pane`; `None` when no
+/// split under `node` owns the boundary (numbering as in [`find_split`]).
+fn touches(node: &Node, boundary: usize, pane: PaneIx, next: &mut usize) -> Option<bool> {
+    let Node::Split(s) = node else {
+        return None;
+    };
+    let base = *next;
+    let n = s.children.len().saturating_sub(1);
+    *next += n;
+    if boundary >= base && boundary < base + n {
+        let mut sides = s.children.iter().skip(boundary - base).take(2);
+        return Some(sides.any(|c| c.holds(pane)));
+    }
+    s.children
+        .iter()
+        .find_map(|c| touches(c, boundary, pane, next))
 }
 
 /// Records in `best` a boundary of the deepest turnable split holding `pane`.

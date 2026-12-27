@@ -160,13 +160,17 @@ fn hints(state: &AppState, m: &FindingsMenu) -> String {
                 add(key(Action::Confirm), "open");
             }
             add(key(filter), "filter");
-            if m.current().is_some_and(|r| r.evidence.is_some()) {
+            if m.current()
+                .is_some_and(|r| r.evidence.is_some() && !r.third_party)
+            {
                 add(key(Action::SendToRecast), "to Recast");
             }
             add(key(Action::Cancel), "close");
         }
         View::Detail => {
-            if m.current().is_some_and(|r| r.evidence.is_some()) {
+            if m.current()
+                .is_some_and(|r| r.evidence.is_some() && !r.third_party)
+            {
                 add(key(Action::SendToRecast), "to Recast");
             }
             add(key(Action::Cancel), "back");
@@ -292,7 +296,7 @@ fn empty_lines(state: &AppState, filter: IssueSource, passive_on: bool) -> Vec<L
         IssueSource::Passive => "No passive findings yet",
     };
     let how = if passive_on {
-        "Passive checks read proxied traffic in scope; for an active scan press \
+        "Passive checks read proxied traffic in scope and its Referers; for an active scan press \
          {insertion.toggle} on a request, then pick a check."
     } else {
         "Passive checks are off ([scanner] passive); for an active scan press \

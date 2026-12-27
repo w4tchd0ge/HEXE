@@ -11,7 +11,14 @@
 //!   toggle ([`crate::ui::roles::field::TOGGLE`]) resolved in the
 //!   dispatcher (roles-forms), or
 //! - a request or response pane that shows a message has no bottom bar
-//!   (the message role's `SearchBox` offering `find.open`, F5).
+//!   (the message role's `SearchBox` offering `find.open`, F5), or
+//! - the focus is in a one-line text field the view does not hand over
+//!   for the larger editor ([`crate::tools::ToolView::text_field`],
+//!   PT042-A), or one that is drawn nowhere as its node, so a double click
+//!   could not open it, or
+//! - a field answers a double click with anything but `field.expand`, once
+//!   (one gesture, one resolver: `docs/ux/search-menu.md` §6). Each scenario is asked as it is and again after
+//!   `find.open`, which opens most views' filter.
 //!
 //! Each failure names the view (scenario) and the node's key path.
 
@@ -26,6 +33,7 @@ use super::{quiet_panics, runtime, scenarios, App};
 use crate::action::Action;
 use crate::dispatch::View;
 use crate::testkit::ops::{PathArgOp, PATH_ARG_OP_ID};
+use crate::tools::settings::Settings;
 use crate::tools::transmuter::actions::TransmuterCmd;
 use crate::tools::transmuter::recipe::cmd::RecipeCmd;
 use crate::tools::transmuter::Transmuter;
@@ -126,6 +134,19 @@ fn problems(name: &str, view: &View) -> Vec<String> {
                 n.label.text
             ));
         }
+        // One gesture, one resolver: a field offers `field.expand` once,
+        // and never the search menu beside it (`docs/ux/search-menu.md` §6).
+        let offers = |name: &str| n.actions.iter().filter(|a| a.name.as_str() == name).count();
+        let field = crate::ui::roles::field::larger(&n.role).is_some()
+            && !n.state.contains(NodeState::DISABLED);
+        if offers(crate::ui::roles::field::EXPAND) != usize::from(field) {
+            out.push(format!(
+                "{name}: node {} ({}) offers `field.expand` {} times",
+                key_path(view, n),
+                n.role.name(),
+                offers(crate::ui::roles::field::EXPAND)
+            ));
+        }
         if is_path(&n.role) && view.resolve(n.id, COMPLETE).is_none() {
             out.push(format!(
                 "{name}: node {} is a Field(Path) without the `{COMPLETE}` action",
@@ -151,6 +172,86 @@ fn problems(name: &str, view: &View) -> Vec<String> {
     out
 }
 
+/// Why the focused one-line text field of `app` cannot be enlarged, if the
+/// focus is in one: by the action (the view holds it) and by a double
+/// click (its node is on screen). `None` also when no field has the focus.
+fn unenlarged(app: &mut App) -> Option<String> {
+    use crate::ui::roles::field::{larger, EXPAND};
+    if app.state.overlay.is_some() || app.state.scry.is_some() || app.state.rail_focused() {
+        return None;
+    }
+    let view = app.state.ui_view()?;
+    let node = view.focus().last().copied()?.clone();
+    larger(&node.role)?;
+    let path = key_path(&view, &node);
+    if view.resolve(node.id, EXPAND).is_none() {
+        return Some(format!("{path} does not offer `{EXPAND}`"));
+    }
+    if app.state.text_field().is_none() {
+        return Some(format!("{path}: the view's `text_field` does not name it"));
+    }
+    let spot = app
+        .hits()
+        .layout()
+        .iter()
+        .find(|(r, id, _)| *id == node.id && app.state.field_at(app.hits(), r.x, r.y))
+        .map(|(r, _, _)| *r)
+        .or_else(|| app.hits().text_field_rects().first().copied())
+        .filter(|r| r.area() > 0)
+        .map(|r| (r.x, r.y));
+    let Some((x, y)) = spot else {
+        return Some(format!(
+            "{path} is drawn, but not recorded (no double click)"
+        ));
+    };
+    double_click_problem(app, x, y).map(|p| format!("{path}: {p}"))
+}
+
+/// Why a double click on the text field at a cell is not one thing: its
+/// second press must dispatch `field.expand` and nothing else, open one
+/// box, and a double click in that box must open no other. Leaves `app`
+/// with the box closed.
+fn double_click_problem(app: &mut App, x: u16, y: u16) -> Option<String> {
+    use crate::app::Overlay;
+    app.tick(2_000);
+    let before = app.state.applied.len();
+    app.dbl(x, y);
+    // The first press focuses (or says nothing); the second is the one.
+    let ran = app.state.applied.get(before..).unwrap_or_default().to_vec();
+    let expands = ran.iter().filter(|a| **a == Action::FieldExpand).count();
+    if ran.len() > 2 || expands != 1 || ran.last() != Some(&Action::FieldExpand) {
+        return Some(format!(
+            "a double click ran {ran:?}, not `field.expand` once"
+        ));
+    }
+    let nested = |app: &App| match &app.state.overlay {
+        Some(Overlay::Field(ed)) => Some(ed.beneath.is_some()),
+        _ => None,
+    };
+    if nested(app) != Some(false) {
+        return Some("a double click did not open the one box".to_owned());
+    }
+    let (w, h) = app.size();
+    app.tick(2_000).dbl(w / 2, h / 2);
+    let after = nested(app);
+    app.keys("esc").settle();
+    (after != Some(false)).then(|| "a double click in the box opened another".to_owned())
+}
+
+/// [`unenlarged`] as `app` is and after `find.open`; `fields` counts the
+/// fields seen.
+fn text_field_problems(name: &str, app: &mut App, fields: &mut usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for step in ["", " + find.open"] {
+        if !step.is_empty() {
+            app.keys("ctrl+f").settle();
+        }
+        *fields += usize::from(app.state.text_field().is_some());
+        out.extend(unenlarged(app).map(|p| format!("{name}{step}: {p}")));
+    }
+    out
+}
+
 /// The number of `Field(Path)` nodes in `view`.
 fn path_fields(view: &View) -> usize {
     view.tree().preorder().filter(|n| is_path(&n.role)).count()
@@ -162,6 +263,13 @@ fn bool_fields(view: &View) -> usize {
         .preorder()
         .filter(|n| matches!(n.role, Role::Field(FieldKind::Bool { .. })))
         .count()
+}
+
+/// 1 if the focus is in a one-line text field.
+fn text_focused(view: &View) -> usize {
+    use crate::ui::roles::field::larger;
+    let last = view.focus().last().copied();
+    usize::from(last.is_some_and(|n| larger(&n.role).is_some()))
 }
 
 /// Builds a state on a lens app.
@@ -223,6 +331,19 @@ fn extra_states() -> Vec<(&'static str, Setup, Count, &'static str)> {
             "Field(Path)",
         ),
         (
+            // Drawn masked by hand: only `text_field` says it is a secret.
+            "settings/upstream-password",
+            |app| {
+                let tool = Settings::typing_upstream_password("SENTINEL");
+                if let Some(slot) = app.state.tools.get_mut(ToolId::Settings.index()) {
+                    *slot = Box::new(tool);
+                }
+                app.act(Action::SelectTab(ToolId::Settings.tab()));
+            },
+            text_focused,
+            "focused text field",
+        ),
+        (
             "shell/save-to-file",
             |app| {
                 app.state.overlay = Some(crate::app::Overlay::GoToId(
@@ -264,6 +385,20 @@ fn extra_states() -> Vec<(&'static str, Setup, Count, &'static str)> {
             path_fields,
             "Field(Path)",
         ),
+        (
+            // The export dialog's path row (rule 12): a `Field(Path)` that
+            // completes on Tab, like every other path input. No capture
+            // scenario opens it, so the rule would be invisible without this.
+            "findings/export-dialog",
+            |app| {
+                app.act(Action::SelectTab(ToolId::Findings.tab()));
+                app.act(Action::Findings(
+                    crate::tools::findings::actions::FindingsCmd::Export,
+                ));
+            },
+            path_fields,
+            "Field(Path)",
+        ),
     ]
 }
 
@@ -276,6 +411,7 @@ fn path_fields_are_field_path_and_complete() {
     let mut failures = Vec::new();
     let mut walked = 0usize;
     let mut messages = 0usize;
+    let mut fields = 0usize;
     for s in scenarios() {
         let Some(&(w, h)) = s.sizes.first() else {
             continue;
@@ -286,12 +422,17 @@ fn path_fields_are_field_path_and_complete() {
             app.lens();
             (s.setup)(&mut app);
             app.resize(w, h).settle();
-            app.state.window_view()
+            let view = app.state.window_view();
+            let mut n = 0;
+            let bad = text_field_problems(&name, &mut app, &mut n);
+            view.map(|v| (v, bad, n))
         }));
         // A scenario that cannot be built is the capture check's to
         // report, not this test's.
-        if let Ok(Some(view)) = view {
+        if let Ok(Some((view, bad, n))) = view {
             walked += 1;
+            fields += n;
+            failures.extend(bad);
             messages += view
                 .tree()
                 .preorder()
@@ -306,10 +447,14 @@ fn path_fields_are_field_path_and_complete() {
             app.lens();
             setup(&mut app);
             app.settle();
-            app.state.window_view()
+            let view = app.state.window_view();
+            let mut n = 0;
+            let bad = text_field_problems(name, &mut app, &mut n);
+            view.map(|v| (v, bad))
         }));
         match view {
-            Ok(Some(view)) => {
+            Ok(Some((view, bad))) => {
+                failures.extend(bad);
                 if count(&view) == 0 {
                     failures.push(format!("{name}: no {what} in the tree"));
                 }
@@ -322,6 +467,7 @@ fn path_fields_are_field_path_and_complete() {
     assert!(walked > 100, "only {walked} scenario trees walked");
     // F5: the find rule saw the message panes of many views.
     assert!(messages > 20, "only {messages} shown messages walked");
+    assert!(fields > 40, "only {fields} text fields with the keys seen");
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 

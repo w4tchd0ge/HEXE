@@ -1,14 +1,15 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 3900
 expression: "draw(&s, w, h)"
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ 192.0.2.10                                                                                                                                               
-                                    │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
+                                    │        ▶ Cast         GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
  / search tabs                      │ Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried                                                                             M-T change 
- 1 tab · 192.0.2.10                 │─ Request ────────────────────────────────────────────────────── brief  raw  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
+ 1 tab · 192.0.2.10                 │─ Request ────────────────────────────────────────────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
 ▸ 1 GET    /account?tab=1           │  1 GET /account?tab=1 HTTP/1.1                                                   │                                                                                
                                     │  2 Host: app.example                                                             │                                                                                
                                     │  3 User-Agent: Mozilla/5.0                                                       │                                                                                

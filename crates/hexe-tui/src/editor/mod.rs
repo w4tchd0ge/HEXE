@@ -66,6 +66,9 @@ pub(crate) mod highlight;
 mod history;
 mod job;
 mod layout;
+mod pretty;
+#[cfg(test)]
+mod pretty_tests;
 #[cfg(test)]
 mod qa_tests;
 mod render;
@@ -83,6 +86,8 @@ use self::highlight::Runs;
 use self::history::{Caret, EditKind, History, Record};
 use self::job::{HighlightJob, JobPoll};
 use self::layout::{Anchor, Layout, RowCache, CHECKPOINT_KEY};
+use self::pretty::Pretty;
+pub use self::pretty::PrettyMiss;
 pub use self::status::EditorStatus;
 use self::status::{Caveat, DetectionLabel};
 
@@ -108,6 +113,23 @@ pub struct EditorOptions {
     /// How the bytes are read: as an HTTP message (the default), as plain
     /// text, or as a hex dump (Transmuter panels, G2).
     pub mode: ViewMode,
+    /// Give insertion points with nothing in them a cell of their own
+    /// (`¤`). Text wraps narrower by as many cells, so only a host whose
+    /// points stay (Ritual's template) asks for it: where they come and go
+    /// (the reveal) the text would move.
+    pub mark_empty_points: bool,
+    /// The user's own text: what is selected in it is not offered to
+    /// plugins or to the Apprentice ([`Editor::shared_selection`]).
+    pub private: bool,
+    /// Draw a JSON or XML body indented, one member per line (the pretty
+    /// view, HTTP mode only). A layout of the same bytes: offsets keep
+    /// their meaning, and typing is refused while it is on.
+    pub pretty: bool,
+    /// The text is no HTTP message: a pasted line break stays as it is, and
+    /// a typed one is like the first in the text (LF when there is none).
+    /// Otherwise everything up to the first empty line is a head and gets
+    /// that head's line ends.
+    pub plain_breaks: bool,
 }
 
 /// How an editor reads its bytes.
@@ -134,6 +156,10 @@ impl Default for EditorOptions {
             read_only: false,
             show_status: true,
             mode: ViewMode::Http,
+            mark_empty_points: false,
+            private: false,
+            pretty: false,
+            plain_breaks: false,
         }
     }
 }
@@ -181,6 +207,13 @@ pub enum OverlayKind {
     },
 }
 
+impl OverlayKind {
+    /// An insertion point, set or offered.
+    fn is_point(self) -> bool {
+        matches!(self, Self::Insertion | Self::Candidate { .. })
+    }
+}
+
 /// A styled byte span drawn on top of syntax (injection points, matches).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Overlay {
@@ -206,6 +239,9 @@ pub enum Rejection {
     LengthMatches,
     /// Fix Content-Length: `Transfer-Encoding` frames the body.
     TransferEncoded,
+    /// The pretty view is on: what a line break or an indent typed there
+    /// would mean for the bytes is not visible.
+    PrettyView,
 }
 
 impl Rejection {
@@ -218,6 +254,7 @@ impl Rejection {
             Rejection::NotDecodable => "Selection does not decode · unchanged",
             Rejection::LengthMatches => "Content-Length already matches the body",
             Rejection::TransferEncoded => "Transfer-Encoding frames the body · unchanged",
+            Rejection::PrettyView => "The pretty view is read-only · edit in raw",
         }
     }
 }
@@ -383,6 +420,8 @@ pub struct Editor {
     body: BodyView,
     runs: Runs,
     detection: DetectionLabel,
+    /// The pretty view's lines, or why there are none.
+    pretty: Pretty,
     opts: EditorOptions,
     cursor: usize,
     anchor: Option<usize>,
@@ -393,6 +432,9 @@ pub struct Editor {
     history: History,
     expand_stack: Vec<Span>,
     overlays: Vec<Overlay>,
+    /// Offsets of the empty insertion points among `overlays` (sorted):
+    /// each has a cell of its own, else it could not be seen.
+    empty_points: Vec<usize>,
     cache: RowCache,
     drag: Option<DragState>,
     /// Bumped by every change of the bytes; tags highlight jobs.
@@ -407,6 +449,8 @@ pub struct Editor {
     tokens_warm: bool,
     /// The running background highlight, if any.
     job: Option<HighlightJob>,
+    /// When [`Editor::tick`] last looked at it.
+    polled: Instant,
     /// Body start as of the last refresh or edit (pre-edit reference).
     body_start: usize,
     /// Change marks (Q3): sorted 0-based lines drawn with `▎` in the
@@ -518,6 +562,7 @@ impl Editor {
             body: BodyView::default(),
             runs: Vec::new(),
             detection: DetectionLabel::default(),
+            pretty: Pretty::Off,
             opts: EditorOptions::default(),
             cursor: 0,
             anchor: None,
@@ -528,6 +573,7 @@ impl Editor {
             history: History::default(),
             expand_stack: Vec::new(),
             overlays: Vec::new(),
+            empty_points: Vec::new(),
             cache: RowCache::new(),
             drag: None,
             gen: 0,
@@ -535,6 +581,7 @@ impl Editor {
             restyle_now: false,
             tokens_warm: false,
             job: None,
+            polled: Instant::now(),
             body_start: 0,
             line_marks: None,
             marks: Vec::new(),
@@ -563,6 +610,7 @@ impl Editor {
     pub fn set_message(&mut self, msg: HttpMessage) {
         self.lines = LineIndex::new(msg.as_bytes());
         self.msg = msg;
+        self.pretty = Pretty::Off;
         self.cursor = 0;
         self.anchor = None;
         self.goal_x = None;
@@ -571,6 +619,7 @@ impl Editor {
         self.history = History::default();
         self.expand_stack.clear();
         self.overlays.clear();
+        self.empty_points.clear();
         self.marks.clear();
         self.hits.clear();
         self.hit_at = None;
@@ -590,7 +639,10 @@ impl Editor {
         if opts.tab_width != self.opts.tab_width {
             self.cache.clear();
         }
-        let remode = opts.mode != self.opts.mode;
+        let remode = opts.mode != self.opts.mode || opts.pretty != self.opts.pretty;
+        // The byte at the top of the view: a view with other lines opens
+        // at the same place.
+        let at_top = (opts.pretty != self.opts.pretty).then(|| self.top_byte());
         self.opts = opts;
         if remode {
             self.cache.clear();
@@ -600,11 +652,33 @@ impl Editor {
             self.hcol = 0;
         }
         self.sync_cache_mode();
-        self.top = self.layout().clamp(Anchor {
-            line: self.top.line,
-            sub: 0,
-        });
+        self.top = match at_top {
+            Some(byte) => self.layout().anchor_of(byte),
+            None => self.layout().clamp(Anchor {
+                line: self.top.line,
+                sub: 0,
+            }),
+        };
         self.ensure_visible();
+    }
+
+    /// The first byte in view.
+    fn top_byte(&self) -> usize {
+        let lay = self.layout();
+        lay.row(lay.clamp(self.top)).map_or(0, |r| r.start)
+    }
+
+    /// True while the body is drawn in the pretty view.
+    pub fn pretty_shown(&self) -> bool {
+        self.pretty.map().is_some()
+    }
+
+    /// Why the body is drawn raw although the pretty view is on.
+    pub fn pretty_miss(&self) -> Option<PrettyMiss> {
+        match &self.pretty {
+            Pretty::Missed(m) => Some(*m),
+            _ => None,
+        }
     }
 
     /// Byte offset of the caret.
@@ -634,6 +708,14 @@ impl Editor {
     /// The selected bytes (empty when nothing is selected).
     pub fn selected_bytes(&self) -> &[u8] {
         self.selection().map_or(&[][..], |s| self.msg.span_bytes(s))
+    }
+
+    /// The selection as plugins and the Apprentice may read it: `None` in a
+    /// private editor ([`EditorOptions::private`]), as when nothing is
+    /// selected.
+    pub fn shared_selection(&self) -> Option<(Span, &[u8])> {
+        let span = self.selection().filter(|_| !self.opts.private)?;
+        Some((span, self.msg.span_bytes(span)))
     }
 
     /// Moves the caret (clears the selection) and scrolls it into view.
@@ -734,6 +816,35 @@ impl Editor {
             })
             .collect();
         self.overlays.sort_by_key(|o| (o.span.start, o.span.end));
+        self.find_empty_points();
+    }
+
+    fn find_empty_points(&mut self) {
+        self.empty_points = self
+            .overlays
+            .iter()
+            .filter(|o| o.span.is_empty() && o.kind.is_point())
+            .map(|o| o.span.start)
+            .collect();
+        self.empty_points.dedup();
+    }
+
+    /// The empty points drawn in text `width` cells wide: at most a quarter
+    /// of a row, so the text keeps its place.
+    fn points_for(&self, width: usize) -> &[usize] {
+        let most = if self.opts.mark_empty_points {
+            width / 4
+        } else {
+            0
+        };
+        let n = self.empty_points.len().min(most);
+        self.empty_points.get(..n).unwrap_or_default()
+    }
+
+    /// The cells text wraps at in a view `text_width` wide.
+    fn wrap_width(&self, text_width: u16) -> usize {
+        let w = usize::from(text_width);
+        (w - self.points_for(w).len()).max(1)
     }
 
     /// Replaces `span` with `bytes` as one undoable edit, for tools (C5
@@ -903,6 +1014,13 @@ impl Editor {
             };
             for x in text.x..text.right() {
                 let off = match &row {
+                    // The pretty view's empty cells are no part of a span.
+                    Some(Some(r))
+                        if self.pretty_shown()
+                            && !lay.covers(r, usize::from(x.saturating_sub(g.text.x)) + hcol) =>
+                    {
+                        None
+                    }
                     // Past the last row: the end of the message.
                     None => Some(self.msg.len()),
                     Some(None) => None,
@@ -1007,10 +1125,20 @@ impl Editor {
         EditorOutcome::Edited
     }
 
+    /// True while the pretty view is switched on (drawn or not: a body
+    /// that becomes well-formed while typing must not change under the
+    /// caret).
+    fn pretty_on(&self) -> bool {
+        self.opts.pretty && self.opts.mode == ViewMode::Http
+    }
+
     /// Why [`insert_text`](Self::insert_text) would be refused here now.
     pub fn insert_refusal(&self) -> Option<Rejection> {
         if self.opts.read_only {
             return Some(Rejection::ReadOnly);
+        }
+        if self.pretty_on() {
+            return Some(Rejection::PrettyView);
         }
         let span = self
             .selection()
@@ -1084,14 +1212,16 @@ impl Editor {
     }
 
     /// Records the geometry of the frame just drawn; mouse mapping, paging
-    /// and scroll-into-view use it.
-    pub fn set_view(&mut self, view: EditorView) {
+    /// and scroll-into-view use it. True when the text area moved: a host
+    /// that names cells from it (insertion points) draws once more.
+    pub fn set_view(&mut self, view: EditorView) -> bool {
         let resized = view.area != self.view.area;
         self.view = view;
         if resized {
             self.sync_cache_mode();
             self.top = self.layout().clamp(self.top);
         }
+        resized
     }
 
     /// Delivers background highlighting and drives drag auto-scroll.
@@ -1108,10 +1238,11 @@ impl Editor {
     /// When the host should call [`tick`](Self::tick) next, if anything is
     /// pending (a highlight job, a typing pause, a held drag).
     pub fn next_deadline(&self) -> Option<Instant> {
-        let now = Instant::now();
+        // Fixed moments, never `now + …`: a host that asks again when its
+        // timer fires (`deadline() <= now`) would wait for ever.
         let highlight = match (&self.job, self.stale_since) {
-            (Some(_), _) => Some(now + POLL_EVERY),
-            (None, Some(_)) if self.restyle_now => Some(now),
+            (Some(_), _) => Some(self.polled + POLL_EVERY),
+            (None, Some(t)) if self.restyle_now => Some(t),
             (None, Some(t)) => Some(t + RESTYLE_AFTER),
             (None, None) => None,
         };
@@ -1167,6 +1298,7 @@ impl Editor {
             None,
             &self.cache,
         )
+        .with_pretty(self.pretty.map())
         .line_count()
     }
 
@@ -1218,6 +1350,12 @@ impl Editor {
         if rows == 0 {
             return false;
         }
+        // An indented row has at least half the width.
+        let width = if self.pretty_shown() {
+            width / 2
+        } else {
+            width
+        };
         lines > rows
             || (self.opts.wrap
                 && lines.saturating_add(self.msg.len() / usize::from(width.max(1))) > rows)
@@ -1257,15 +1395,17 @@ impl Editor {
             &self.lines,
             self.body.hex_start,
             self.display_options(),
-            self.opts.wrap.then_some(usize::from(text_width).max(1)),
+            self.opts.wrap.then(|| self.wrap_width(text_width)),
             &self.cache,
         )
+        .with_points(self.points_for(usize::from(text_width)))
+        .with_pretty(self.pretty.map())
     }
 
     /// Drops cached layouts of widths no longer in use.
     fn sync_cache_mode(&mut self) {
         let mode = if self.opts.wrap {
-            usize::from(self.geometry(self.view.area).text.width).max(1)
+            self.wrap_width(self.geometry(self.view.area).text.width)
         } else {
             CHECKPOINT_KEY
         };
@@ -1286,7 +1426,7 @@ impl Editor {
     /// are parsed and tokenized; plain text and hex views get no runs.
     fn compute_now(&self) -> job::Highlighted {
         match self.opts.mode {
-            ViewMode::Http => job::compute(&self.msg),
+            ViewMode::Http => job::compute(&self.msg, self.opts.pretty),
             ViewMode::Text | ViewMode::Hex => job::Highlighted {
                 body: BodyView {
                     hex_start: (self.opts.mode == ViewMode::Hex && !self.msg.is_empty())
@@ -1296,6 +1436,7 @@ impl Editor {
                 },
                 runs: Vec::new(),
                 detection: DetectionLabel::default(),
+                pretty: Pretty::Off,
                 warm: None,
             },
         }
@@ -1318,6 +1459,7 @@ impl Editor {
         // result is dropped by generation): see `tick_highlight`.
         self.body_start = self.body_offset();
         if self.large_body() {
+            self.set_pretty(Pretty::Off);
             self.body = body_view(&self.msg);
             self.runs = highlight::build(&self.msg, false);
             self.tokens_warm = false;
@@ -1329,8 +1471,24 @@ impl Editor {
         }
     }
 
+    /// Draws the body on other lines from now on, the same byte at the top
+    /// of the view.
+    fn set_pretty(&mut self, pretty: Pretty) {
+        if self.pretty == pretty {
+            return;
+        }
+        let redraw = self.pretty_shown() || pretty.map().is_some();
+        let at = redraw.then(|| self.top_byte());
+        self.pretty = pretty;
+        if let Some(at) = at {
+            self.cache.clear();
+            self.top = self.layout().anchor_of(at.min(self.msg.len()));
+        }
+    }
+
     /// Takes a finished highlight for the current generation.
     fn install(&mut self, h: job::Highlighted) {
+        self.set_pretty(h.pretty);
         if h.body.hex_start != self.body.hex_start {
             let len = self.msg.len();
             self.body = h.body;
@@ -1368,6 +1526,7 @@ impl Editor {
 
     /// Starts, polls and installs the background highlight.
     fn tick_highlight(&mut self) -> bool {
+        self.polled = Instant::now();
         if self.stale_since.is_none() {
             return false;
         }
@@ -1390,7 +1549,11 @@ impl Editor {
             if !due {
                 return false;
             }
-            self.job = Some(HighlightJob::start(self.msg.clone(), self.gen));
+            self.job = Some(HighlightJob::start(
+                self.msg.clone(),
+                self.gen,
+                self.opts.pretty,
+            ));
         }
         let Some(job) = self.job.as_mut() else {
             return false;
@@ -1426,8 +1589,14 @@ impl Editor {
     fn after_edit(&mut self, old: Span, new_len: usize, kind: EditKind) {
         let body_start = self.body_start;
         self.gen += 1;
+        // The old lines are of other bytes; the highlight brings new ones.
+        self.pretty = Pretty::Off;
         self.lines.apply_edit(self.msg.as_bytes(), old, new_len);
-        self.cache.edit(old, new_len);
+        if self.opts.pretty {
+            self.cache.clear();
+        } else {
+            self.cache.edit(old, new_len);
+        }
         if self.defer_highlight(kind) {
             // Shift the runs, rebuild the head's at once if the edit touched
             // it, re-highlight the rest once typing pauses.
@@ -1457,6 +1626,7 @@ impl Editor {
             o.span = if was_empty { Span::empty(s.start) } else { s };
             was_empty || !o.span.is_empty()
         });
+        self.find_empty_points();
         self.marks.retain_mut(|o| {
             o.span = shift_span(o.span, old, new_len);
             !o.span.is_empty()
@@ -1532,6 +1702,9 @@ impl Editor {
     fn edit(&mut self, span: Span, bytes: Vec<u8>, kind: EditKind) -> EditorOutcome {
         if self.opts.read_only {
             return EditorOutcome::Rejected(Rejection::ReadOnly);
+        }
+        if self.pretty_on() {
+            return EditorOutcome::Rejected(Rejection::PrettyView);
         }
         if let Some(h) = self.body.hex_start {
             if span.start >= h || span.end > h {

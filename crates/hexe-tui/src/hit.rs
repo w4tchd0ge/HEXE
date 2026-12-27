@@ -299,6 +299,12 @@ impl HitTarget {
         }
     }
 
+    /// A row of a menu, a palette or a picker: letting the button go on it
+    /// runs it.
+    fn is_list_row(&self) -> bool {
+        matches!(self, HitTarget::MenuRow { .. } | HitTarget::PaletteRow(_))
+    }
+
     /// The action a middle press on this target fires, if any.
     fn middle_action(&self) -> Option<Action> {
         match self {
@@ -425,6 +431,9 @@ pub struct HitMap {
     /// What a wheel notch runs over a node with a wheel of its own (up,
     /// down), [`HitMap::wheel_node`].
     wheels: std::collections::HashMap<hexe_core::tree::NodeId, (Action, Action)>,
+    /// The one-line text fields an overlay drew (an overlay is not in the
+    /// view's tree, so its fields say so here; a view's are nodes).
+    text_fields: Vec<Rect>,
 }
 
 /// The focused editor's status and its host's caveat forms (longest first),
@@ -657,6 +666,26 @@ impl HitMap {
         }
     }
 
+    /// Runs `wrap` over the button presses recorded since `from` (a
+    /// [`HitMap::mark`]), a node's gesture included; a press it answers
+    /// `Some` for is replaced. For a host that draws a shared widget twice
+    /// and has to know which of the two was pressed.
+    pub fn wrap_presses(&mut self, from: usize, wrap: impl Fn(&Action) -> Option<Action>) {
+        for (_, target) in self.regions.iter_mut().skip(from) {
+            let press = match target {
+                HitTarget::Node(id) => match self.gestures.get_mut(id) {
+                    Some(HitTarget::Button(press)) => press,
+                    _ => continue,
+                },
+                HitTarget::Button(press) => press,
+                _ => continue,
+            };
+            if let Some(wrapped) = wrap(press) {
+                **press = wrapped;
+            }
+        }
+    }
+
     /// `target` as the pointer meets it: a [`HitTarget::Node`] becomes its
     /// node's gesture (itself, inert, when it has none); anything else is
     /// itself.
@@ -678,6 +707,24 @@ impl HitMap {
         }
     }
 
+    /// Records a one-line text field drawn in `rect` whose cells are not
+    /// (or not all) its node's.
+    pub fn text_field(&mut self, rect: Rect) {
+        self.text_fields.push(rect);
+    }
+
+    /// The rects recorded by [`Self::text_field`].
+    #[cfg(test)]
+    pub fn text_field_rects(&self) -> &[Rect] {
+        &self.text_fields
+    }
+
+    /// True for a cell of a field recorded by [`Self::text_field`].
+    pub fn text_field_at(&self, column: u16, row: u16) -> bool {
+        let p = Position::new(column, row);
+        self.text_fields.iter().any(|r| r.contains(p))
+    }
+
     /// The layout map of this frame, in draw order.
     #[allow(dead_code)] // the export adapter (ST4); tests
     pub fn layout(&self) -> &[(Rect, hexe_core::tree::NodeId, crate::ui::roles::Part)] {
@@ -690,6 +737,12 @@ impl HitMap {
     /// gives what the pointer meets.
     pub fn regions(&self) -> &[(Rect, HitTarget)] {
         &self.regions
+    }
+
+    /// How many windows lie over the screen: each has its backdrop.
+    fn windows(&self) -> usize {
+        let regions = self.regions.iter();
+        regions.filter(|(_, t)| *t == HitTarget::Backdrop).count()
     }
 
     /// Every recorded `(rect, target)` as the pointer meets it (node
@@ -970,6 +1023,8 @@ struct LastPress {
     /// a quick press after an overlay closed is not a double-click on
     /// whatever was underneath.
     target: Option<HitTarget>,
+    /// [`HitMap::windows`] then.
+    windows: usize,
     count: u8,
 }
 
@@ -1014,11 +1069,32 @@ impl<C: Clock> ClickTracker<C> {
         self.config = config;
     }
 
+    /// How many presses the last one completed (1, 2 or 3).
+    pub fn presses(&self) -> u8 {
+        self.last.as_ref().map_or(0, |l| l.count)
+    }
+
     /// Forgets the held press: its release fires no button and ends no
     /// drag (a dialog swallowed it in its input grace, QA-37).
     pub fn forget_press(&mut self) {
         self.pressed = None;
         self.dragging = false;
+    }
+
+    /// Forgets a press held on a list row after a `key`, the wheel or a
+    /// resize, where letting the button go could run another row than the
+    /// pressed one (QA-MENU-3). In a menu that is the row on the cell by
+    /// then. A palette's or a picker's row is known by its entry, which only
+    /// typing changes.
+    pub fn forget_row_press(&mut self, key: bool) {
+        let other = match self.pressed.as_ref().and_then(|p| p.target.as_ref()) {
+            Some(HitTarget::MenuRow { .. }) => true,
+            Some(HitTarget::PaletteRow(_)) => key,
+            _ => false,
+        };
+        if other {
+            self.forget_press();
+        }
     }
 
     /// Resolves a mouse event against `hits`. `None` for events hexe
@@ -1061,7 +1137,12 @@ impl<C: Clock> ClickTracker<C> {
         };
         match ev.kind {
             MouseEventKind::Down(MouseButton::Left) => {
-                let count = self.press(&at);
+                let windows = hits.windows();
+                if self.stray(&at, windows) {
+                    self.forget_press();
+                    return None;
+                }
+                let count = self.press(&at, windows);
                 self.pressed = Some(at.clone());
                 self.dragging = false;
                 if let Some(a) = at.target.as_ref().and_then(|t| t.press_action_for(count)) {
@@ -1076,8 +1157,11 @@ impl<C: Clock> ClickTracker<C> {
             MouseEventKind::Drag(MouseButton::Left) => {
                 let from = self.pressed.clone()?;
                 self.dragging = true;
-                // A drag ends any multi-click sequence.
-                self.last = None;
+                // A drag ends any multi-click sequence; where it began is
+                // still the first press of a gesture ([`Self::stray`]).
+                if let Some(last) = &mut self.last {
+                    last.count = 0;
+                }
                 Some(Action::Drag { from, to: at })
             }
             MouseEventKind::Up(MouseButton::Left) => {
@@ -1104,6 +1188,16 @@ impl<C: Clock> ClickTracker<C> {
                 {
                     if a == b && from.column == at.column && from.row == at.row {
                         return t.release_action();
+                    }
+                }
+                // A button for a set that grew under the pointer (`Forward
+                // these 44`, one more came): the press meant the set it was
+                // drawn for, and that is what the release sends.
+                if let (Some(HitTarget::ReleaseButton(a)), Some(HitTarget::ReleaseButton(b))) =
+                    (&from.target, &at.target)
+                {
+                    if a.same_button(b) {
+                        return Some((**a).clone());
                     }
                 }
                 was_dragging.then_some(Action::DragEnd { from, to: at })
@@ -1144,8 +1238,38 @@ impl<C: Clock> ClickTracker<C> {
         }
     }
 
+    /// True for the second press of a double click that lost what it was
+    /// aimed at (interaction.md §6.1, QA-MENU-3): the first one opened a
+    /// window over the pointer or beside it, or closed the one it was on. It
+    /// would run a row nobody saw, press what the window uncovered, or close
+    /// it again. After a press outside a window the next one is another aim.
+    /// A hand slips by a cell between the two, but a press on the next row of
+    /// an open list is meant. The presses that follow count from this one: a
+    /// burst of clicks is one gesture.
+    fn stray(&mut self, at: &MouseAt, windows: usize) -> bool {
+        let now = self.clock.now();
+        let interval = self.config.interval;
+        let Some(last) = &mut self.last else {
+            return false;
+        };
+        let row = |t: &Option<HitTarget>| t.as_ref().is_some_and(HitTarget::is_list_row);
+        let outside = |t: &Option<HitTarget>| matches!(t, None | Some(HitTarget::Backdrop));
+        let (was, is) = (row(&last.target), row(&at.target));
+        let turned = windows != last.windows || outside(&at.target);
+        let lost = was || is || (turned && !outside(&last.target));
+        let slip = u16::from(!(was && is));
+        let stray = lost
+            && last.column.abs_diff(at.column) <= 1
+            && last.row.abs_diff(at.row) <= slip
+            && now.saturating_duration_since(last.at) <= interval;
+        if stray {
+            last.at = now;
+        }
+        stray
+    }
+
     /// Registers a left press and returns its click count (1..=3, cycling).
-    fn press(&mut self, at: &MouseAt) -> u8 {
+    fn press(&mut self, at: &MouseAt, windows: usize) -> u8 {
         let now = self.clock.now();
         let d = self.config.max_distance;
         let count = match &self.last {
@@ -1164,6 +1288,7 @@ impl<C: Clock> ClickTracker<C> {
             column: at.column,
             row: at.row,
             target: at.target.clone(),
+            windows,
             count,
         });
         count
@@ -1668,7 +1793,7 @@ pub(crate) mod tests {
     /// is the press's own; a release elsewhere still runs nothing.
     #[test]
     fn a_menu_row_moved_under_a_still_pointer_runs_on_release() {
-        let (_clock, mut t) = tracker();
+        let (clock, mut t) = tracker();
         let mut before = HitMap::new();
         before.push(
             Rect::new(0, 1, 10, 1),
@@ -1688,11 +1813,122 @@ pub(crate) mod tests {
             t.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 3, 1), &after),
             Some(Action::ActivateMenuRow { level: 0, row: 3 })
         );
+        clock.advance(1000);
         t.translate(&left(3, 1), &before);
         assert_eq!(
             t.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 3, 2), &after),
             None
         );
+    }
+
+    /// QA-MENU-3: a menu, a palette or a picker that the first press of a
+    /// double click opened gets nothing from the second one, nor from the
+    /// rest of a burst. A press after a pause runs the row, and so does a
+    /// left press right after the right press that opened the menu.
+    #[test]
+    fn the_second_press_of_a_double_click_starts_on_no_list_row() {
+        let up = mouse(MouseEventKind::Up(MouseButton::Left), 3, 1);
+        let map = |target: HitTarget| {
+            let mut hits = HitMap::new();
+            hits.push(Rect::new(0, 1, 10, 1), target);
+            hits
+        };
+        let point = map(HitTarget::Point {
+            tool: TabId(1),
+            pane: 0,
+            index: 0,
+        });
+        let row = HitTarget::MenuRow { level: 0, row: 5 };
+        for (row, runs) in [
+            (row, Action::ActivateMenuRow { level: 0, row: 5 }),
+            (HitTarget::PaletteRow(2), Action::ActivateRow(2)),
+        ] {
+            // The first press lands on something else, or on such a row.
+            for first in [&point, &map(row.clone())] {
+                let (clock, mut t) = tracker();
+                let list = map(row.clone());
+                t.translate(&left(3, 1), first);
+                t.translate(&up, first);
+                for _ in 0..4 {
+                    clock.advance(200);
+                    assert_eq!(t.translate(&left(3, 1), &list), None, "{row}");
+                    assert!(!t.button_held());
+                    assert_eq!(t.translate(&up, &list), None, "{row}");
+                }
+                clock.advance(401);
+                assert_eq!(kind_of(t.translate(&left(3, 1), &list)), "click");
+                assert_eq!(t.translate(&up, &list), Some(runs.clone()));
+            }
+            let (clock, mut t) = tracker();
+            let list = map(row.clone());
+            let right = mouse(MouseEventKind::Down(MouseButton::Right), 3, 1);
+            t.translate(&left(3, 1), &point);
+            t.translate(&up, &point);
+            t.translate(&right, &point);
+            clock.advance(100);
+            assert_eq!(kind_of(t.translate(&left(3, 1), &list)), "click");
+            assert_eq!(t.translate(&up, &list), Some(runs));
+        }
+    }
+
+    /// QA-MENU-3: the hand slips by a cell between the two presses, or while
+    /// the button is down. The second press still gets nothing from a list
+    /// that opened over the pointer, nor from what a closing one uncovered,
+    /// and it does not close one that opened beside the pointer, not even on
+    /// the button that opened it or on an empty cell of the status line. The
+    /// next row of an open list is another aim, and so is what lies under a
+    /// menu that a press outside closed.
+    #[test]
+    fn a_double_click_that_slips_gets_nothing_from_a_list() {
+        let map = |target: HitTarget| {
+            let mut hits = HitMap::new();
+            hits.push(Rect::new(0, 0, 20, 10), target);
+            hits
+        };
+        let point = map(HitTarget::Point {
+            tool: TabId(1),
+            pane: 0,
+            index: 0,
+        });
+        let cast = map(HitTarget::Button(Box::new(Action::CastRequest)));
+        let row = map(HitTarget::MenuRow { level: 0, row: 5 });
+        let beside = map(HitTarget::Backdrop);
+        // A window below that leaves these cells as they were.
+        let window = |mut hits: HitMap| {
+            hits.push(Rect::new(0, 12, 20, 10), HitTarget::Backdrop);
+            hits
+        };
+        let open = window(map(HitTarget::Button(Box::new(Action::CastRequest))));
+        let empty = window(HitMap::new());
+        for (first, second, dx, dy, lost) in [
+            (&point, &row, 1, 1, true),
+            (&point, &row, 2, 0, false),
+            (&row, &cast, 0, 0, true),
+            (&row, &cast, 1, 1, true),
+            (&row, &row, 1, 0, true),
+            (&row, &row, 0, 1, false),
+            (&point, &beside, 0, 0, true),
+            (&beside, &cast, 0, 0, false),
+            (&cast, &cast, 0, 0, false),
+            (&cast, &open, 0, 0, true),
+            (&open, &cast, 0, 0, true),
+            (&cast, &empty, 1, 0, true),
+            (&empty, &cast, 0, 0, false),
+        ] {
+            for slips in [false, true] {
+                let (clock, mut t) = tracker();
+                t.translate(&left(5, 5), first);
+                if slips {
+                    let drag = mouse(MouseEventKind::Drag(MouseButton::Left), 6, 5);
+                    t.translate(&drag, first);
+                }
+                t.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 5, 5), first);
+                clock.advance(150);
+                let got = t.translate(&left(5 + dx, 5 + dy), second);
+                let case = format!("{:?} → {:?}", first.regions(), second.regions());
+                assert_eq!(got.is_none(), lost, "{case} {dx} {dy} {slips}: {got:?}");
+            }
+        }
     }
 
     /// Regression (QA A4 review #2): closing an overlay on release and

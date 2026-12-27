@@ -109,3 +109,24 @@ id = "api-description-exposed"
 
 [[profile.check]]
 id = "broad-allow"
+
+[[profile.check]]
+id = "serialized-object-observed"
+
+[[profile.check]]
+id = "debug-page"
+
+[[profile.check]]
+id = "viewstate-without-mac"
+
+[[profile.check]]
+id = "referer-leakage"
+
+[[profile.check]]
+id = "csv-formula-cell"
+
+[[profile.check]]
+id = "private-jwk-in-response"
+
+[[profile.check]]
+id = "password-over-http"

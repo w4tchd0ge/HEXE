@@ -1,24 +1,24 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
  Settings ▾ / filter…
-─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   Proxy           █│ ▸ Double-click      400 ms                        50–2000
-   Scope           █│   Scroll lines      3 lines                         1–100
-   Browser         █│   Hover highlight   [x] on
-   Display         █│
- ▸ Mouse           █│
-   Clipboard       █│
-   Render          █│
-   Oracle          █│
-   Apprentice      █│
-   Scanner         █│
-   Jobs            █│
-   Findings        █│
-   Target          █│
-   Wordlists       █│
-   Startup         █│
-     Tutorial      █│
-   Logging         █│
-   Keymap           │ [mouse] double_click_ms ──────────────────────────────────
- ── read-only ──    │ Two clicks within this time are a double-click
-   Editors          │ Default 400
- Settings › Mouse │ Intercept off  ^E path · ^G go to · ^P palette · M-; menu
+─ Sections ─────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 2 more ━
+   Proxy           █│ ▸ Key labels            [physical]  produced       1 of 2█
+   Upstream proxy  █│   Theme                 [auto]  dark  light  ansi  1 of 4█
+   Scope           █│   Colour depth          ‹ auto ›                   1 of 5█
+   Browser         █│   Accent                default           name or #rrggbb█
+ ▸ Display         █│   [ Choose your colours… ]                               █
+   Mouse           █│   Glyphs                [auto]  unicode  plain     1 of 3█
+   Clipboard       █│   Terminal              ‹ auto ›                  1 of 14█
+   Render          █│   Inside                ‹ auto ›                   1 of 5█
+   Oracle          █│   [ Choose your terminal… ]                              █
+   Apprentice      █│   Brief folds           User-Age…r, Sec-*                █
+   Scanner         █│   Traffic layout        [auto]  side  bottom       1 of 3█
+   Jobs            █│   Recast layout         ‹ auto ›                   1 of 4█
+   Findings        █│   Window title          [x] on                           █
+   Target          █│   Eye candy             [x] on                           █
+   Wordlists       █│   Reduced motion        [ ] off                          █
+   Startup         █│   Dim unfocused panes   [x] on                           │
+     Tutorial       │   Menu icons            [x] on                           │
+   Logging          │ [ui] key_labels ──────────────────────────────────────────
+   Keymap           │ How chords are labelled in the palette, help, menus
+ ── read-only ──    │ Default physical
+ Settings │ Intercept off          ^E path · ^G go to · ^P palette · M-; menu

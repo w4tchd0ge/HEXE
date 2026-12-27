@@ -152,7 +152,8 @@ fn every_section_has_a_live_unique_default_letter() {
         // SCOPE-MAN: no letter is free for Scope (keybindings.md §3.11);
         // the palette, the list and Enter reach it until the user settles
         // the provisional letters.
-        if s == SectionId::Scope {
+        // Nor for Upstream proxy: a new default key is the user's call.
+        if matches!(s, SectionId::Scope | SectionId::UpstreamProxy) {
             assert!(chords.is_empty(), "{s:?}: {chords:?}");
             continue;
         }

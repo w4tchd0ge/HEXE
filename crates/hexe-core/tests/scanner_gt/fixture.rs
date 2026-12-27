@@ -418,6 +418,24 @@ pub fn budget(check: &str) -> usize {
         "vcs-metadata-exposed" => 7,
         "crossdomain-policy-probe" => 2,
         "http-methods-probe" => 1,
+        // SR3 (roadmap §5 M3): the baseline, the two calibration controls
+        // and the payload shapes, like the error-dialect family.
+        "ldap-injection-signal" => 20,
+        // The command-injection checks (SR3 rework) carry a time + OAST +
+        // error-lead detect: 7 shapes sent `samples` (3) times, plus the
+        // baseline and the two calibration controls (24), with headroom —
+        // `max_requests` is 30, as `time-delay`.
+        "command-injection-signal" | "command-injection-intrusive" => 30,
+        "xpath-injection-signal" => 20,
+        "crlf-response-splitting" => 20,
+        "ssti-expression-eval" => 20,
+        "ssti-error-signal" => 20,
+        "deserialization-signal" => 20,
+        "negative-value-accepted" => 20,
+        "xxe-file-read" => 20,
+        "web-cache-deception" => 8,
+        "graphql-get-mutation" => 8,
+        "ssrf-internal-reach" => 10,
         _ => usize::MAX,
     }
 }

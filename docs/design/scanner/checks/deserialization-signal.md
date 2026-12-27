@@ -16,6 +16,23 @@ engine_requirements: []
 implementation: null
 ---
 
+> **Implemented 2026-12-23 (task checks-2, branch `vibe/checks-2`)**: active leg green
+> (red unknown-check lease `lease-1a2a43865ff-841156` → green lease
+> `lease-1a2a42c1e5e-c99bae` filter `sr3` `ok. 161 passed; 0 failed`; whole suite
+> lease `lease-1a2a452773f-44c3ce` exit 0). The passive companion
+> `serialized-object-observed` is already built on the base (native builtin, observes
+> traffic, sends nothing). In-box payloads are format markers only — public format
+> header fragments (`rO0ABQ==`, `aced0005`, `AAEAAAD/////`, `O:8:"stdClass":`, `gASV`,
+> `BAhv`) plus plain-text twins; real serialized objects stay user-supplied `@file`;
+> error patterns sourced from public JDK/.NET/PHP/Python documentation only. Deviations
+> vs this record: detection ships mode "all" (new_only signature AND diff) where this
+> record says "or" — a lone anomaly/diff would fire on any WAF block page; the
+> record's `anomaly` member is realized as the family's `diff` member (length +
+> body_similarity vs the calibrated controls); uniform refusals and no-reflection apps
+> read quiet (no per-host refusal grammar yet — same deferral as the LDAP, XPath, CRLF
+> and SSTI records). Fixtures: `tests/scanner_gt/checks/sr3_deser.rs` (19 runnable +
+> 1 N/A). Frontmatter left for the coordinator.
+
 ## Summary
 
 Detect that a value at an insertion point is deserialized by the target — the class

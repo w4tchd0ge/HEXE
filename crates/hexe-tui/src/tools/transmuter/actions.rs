@@ -87,6 +87,8 @@ pub enum PanelCmd {
     View(PanelView),
     /// Remove the transform that made this panel (and every panel below).
     Remove,
+    /// A control of the panel's find bar.
+    Find(crate::action::FindCmd),
     /// Focus it (the `▲` / `▼` rows).
     Focus,
 }

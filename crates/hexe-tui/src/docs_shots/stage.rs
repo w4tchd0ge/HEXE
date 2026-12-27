@@ -152,6 +152,8 @@ impl Stage {
             example: Some(app::ExampleStart {
                 previous: None,
                 tutorial: scene.tutorial,
+                // The scenes name the twenty requests' rows.
+                full: false,
             }),
             state_dir: Some(data_dir.to_path_buf()),
             ..app::SessionStart::default()

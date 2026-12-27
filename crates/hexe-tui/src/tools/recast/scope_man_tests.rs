@@ -60,6 +60,11 @@ fn sending(app: &App) -> bool {
     recast(app).set.tabs().iter().any(RecastTab::is_sending)
 }
 
+/// The question's title for `host` at the origin's port.
+fn asks(host: &str, addr: SocketAddr) -> String {
+    format!("{host}:{} is out of scope", addr.port())
+}
+
 /// Out of scope with enforcement on: the question opens, Enter (Cancel
 /// is the default) and Esc send nothing and change no setting.
 #[tokio::test]
@@ -69,13 +74,13 @@ async fn an_out_of_scope_cast_asks_and_cancel_or_esc_send_nothing() {
     let mut app = lens_app(r, 120, 40);
     app.act(Action::CastRequest);
     let screen = app.screen();
-    assert!(screen.contains("127.0.0.1 is out of scope"), "{screen}");
+    assert!(screen.contains(&asks("127.0.0.1", addr)), "{screen}");
     assert!(!sending(&app), "nothing before an answer");
     app.keys("enter");
     assert!(!app.screen().contains("is out of scope"), "Enter closed it");
     assert!(!sending(&app), "Enter keeps (Cancel default)");
     app.act(Action::CastRequest);
-    assert!(app.screen().contains("127.0.0.1 is out of scope"));
+    assert!(app.screen().contains(&asks("127.0.0.1", addr)));
     app.keys("esc");
     assert!(!sending(&app), "Esc sends nothing");
     assert!(app.state.manual_enforcement, "the setting is unchanged");
@@ -239,7 +244,7 @@ async fn send_once_does_not_cover_a_target_changed_meanwhile() {
     let (r, _rx) = gated(addr, true);
     let mut app = lens_app(r, 120, 40);
     app.act(Action::CastRequest);
-    assert!(app.screen().contains("127.0.0.1 is out of scope"));
+    assert!(app.screen().contains(&asks("127.0.0.1", addr)));
     let moved = hexe_core::net::Target::new(hexe_core::net::Scheme::Http, "localhost", addr.port());
     let r = app
         .state
@@ -257,7 +262,7 @@ async fn send_once_does_not_cover_a_target_changed_meanwhile() {
     app.keys("tab enter");
     assert!(!sending(&app), "nothing sent to the new target");
     assert!(
-        app.screen().contains("localhost is out of scope"),
+        app.screen().contains(&asks("localhost", addr)),
         "asks again for the new one: {}",
         app.screen()
     );
@@ -275,7 +280,7 @@ async fn the_cast_key_never_answers_the_question() {
     app.keys("ctrl+space");
     assert!(!sending(&app), "the cast key sent once");
     let screen = app.screen();
-    assert!(screen.contains("127.0.0.1 is out of scope"), "{screen}");
+    assert!(screen.contains(&asks("127.0.0.1", addr)), "{screen}");
     assert!(
         screen.contains("Y sends once · Esc sends nothing"),
         "{screen}"

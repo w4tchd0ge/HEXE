@@ -47,6 +47,12 @@ fn history_state() -> AppState {
     s
 }
 
+fn signals_state() -> AppState {
+    let mut s = state();
+    crate::tools::signals::tests::fill(s.tools[ToolId::Oast.index()].as_mut());
+    s
+}
+
 /// The `(text width, text height)` of every editor the active tool drew,
 /// by pane slot.
 fn editor_cells(app: &App, tool: ToolId) -> Vec<(usize, u16, u16)> {
@@ -296,7 +302,7 @@ async fn clicks_and_the_separator_drag_in_recast() {
 /// columns.
 #[test]
 fn rule_controls_win_over_the_stacked_splitter() {
-    let mut app = app(lens(history_state()), 79, 24);
+    let mut app = app(lens(history_state()), 79, 40);
     app.keys("enter");
     app.settle();
     let gutter = app.find(|t| matches!(t, HitTarget::PaneGutter { boundary: 1, .. }));
@@ -324,7 +330,7 @@ fn rule_controls_win_over_the_stacked_splitter() {
 /// opened exchange below 80 columns).
 #[test]
 fn a_press_on_the_stacked_rule_title_focuses_the_pane() {
-    let mut app = app(lens(history_state()), 79, 24);
+    let mut app = app(lens(history_state()), 79, 40);
     app.keys("enter");
     app.settle();
     let proxy = ToolId::Proxy.index();
@@ -411,25 +417,27 @@ async fn a_lens_drag_moves_the_separator_by_the_dragged_cells() {
             crate::tools::logger::tests::one_selected_state(),
             1,
         ),
-        (
-            ToolId::Findings,
-            crate::tools::findings::tests::evidence_state(false),
-            0,
-        ),
+        // The two messages. (Findings has no vertical splitter any more: its
+        // list is on the left bar.)
+        (ToolId::Oast, signals_state(), 0),
         (ToolId::Recast, recast_state(), 0),
     ];
     for (id, s, boundary) in cases {
         let mut app = app(lens(s), 120, 40);
         app.act(Action::SelectTab(id.tab()));
-        if id == ToolId::Recast {
-            // The left bar hidden: Recast has the 120 cells to itself.
+        if matches!(id, ToolId::Recast | ToolId::Oast) {
+            // The left bar hidden: the two panes have the 120 cells to
+            // themselves.
             app.act(Action::Shell(
                 crate::shell::quick_menu::ShellCmd::RailToggle,
             ));
         }
         app.settle();
         if matches!(id, ToolId::Proxy | ToolId::Logger) {
-            // U4: request │ response is an opened exchange under the lens.
+            // U4: request │ response is an opened exchange under the lens,
+            // over the whole 120 cells without Traffic's page.
+            app.act(Action::History(crate::action::HistoryAction::Places))
+                .settle();
             app.keys("enter");
             app.settle();
         }

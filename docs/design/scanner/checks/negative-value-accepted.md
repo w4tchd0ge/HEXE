@@ -11,10 +11,22 @@ taxonomy:
   owasp: []
 contexts: [insertion-point]
 detection: [response-diff]
-intrusiveness: standard
+intrusiveness: intrusive
 engine_requirements: []
 implementation: null
 ---
+
+> **Coded 2026-12-23 (build-free session, user instruction; worktree `/mnt/junk/scanner-next`)**:
+> implemented build-free — NOT COMPILED, UNTESTED; red-first procedure in the commit
+> message. Deviations vs this record: (1) payloads are fixed numeric shapes (`-1`, `0`,
+> `999999999999`, coordinator Review 3) instead of @base-derived twins — the engine's
+> derivations (derive.rs) have no negate/zero/above-max; the gap is listed in REPORT.md;
+> (2) without the required `success_markers` parameter the run is REFUSED before any send
+> (ScanError::MissingParams / ParamRefused, zero requests), not judged inconclusive —
+> safer for an intrusive check; (3) no [check.hints] table (QA-2821: a numeric value hint
+> would match `next=5`); (4) contexts are the three value points param/form/json
+> (cookie/header/multipart are N/A fixtures); (5) intrusiveness corrected to `intrusive`
+> in the frontmatter above. status/implementation left for the coordinator until green.
 
 ## Summary
 

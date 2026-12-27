@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │                      No request selected
-                    ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                    ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃ual
+ ← Places     Traffic │ / filter…
+ all  proxy  sockets  │
+                      │
+ Hosts                │
+▸all                  │
+                      │
+ Status               │
+ [ ] 2xx              │                                         No traffic yet
+ [ ] 3xx              │                                     [ Open HEXE's browser ]
+ [ ] 4xx            ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ [ ] 5xx            ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃
                     ┃ is saved until Use this. Settings › Display changes them later.              ┃
-                    ┃                                                                              ┃
-                    ┃ Palette                                                                      ┃
-                    ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
+ Marks              ┃                                                                              ┃
+ [ ] ● marked       ┃ Palette                                                                      ┃
+ [ ] with a note    ┃  Match my terminal   (detected: dark) follows your terminal's background     ┃
                     ┃  Graphite            the dark workbench                                      ┃
-                    ┃  Graphite light      the same on a light background                          ┃
-          Point your┃▸ Nightshade          violet-cast dark                                        ┃
-  Get the CA certifi┃  High contrast       white on black, strongest contrast                      ┃────────────────────
-                Ctrl┃  High contrast light black on white, strongest contrast                      ┃
-      Select a row ·┃                                                                              ┃
+ Hide               ┃  Graphite light      the same on a light background                          ┃
+ [ ] static         ┃▸ Nightshade          violet-cast dark                                        ┃
+ [ ] out of scope   ┃  High contrast       white on black, strongest contrast                      ┃
+                    ┃  High contrast light black on white, strongest contrast                      ┃────────────────────
+                    ┃                                                                              ┃
                     ┃ Accent                                                                       ┃
                     ┃ █ Default  █ Ember  █ Plum  █ Berry  █ Indigo  █ Teal  █ Moss  Custom…       ┃
                     ┃                                                                              ┃
                     ┃ [ Use this ]  [ Skip ]                                                       ┃
                     ┗ ↑↓ palette · ←→ accent · Tab part · Enter use · Esc skip ━━━━━━━━━━━━━━━━━━━━┛
-                                                         │                     No response selected
-                                                         │                     Select one in Traffic
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
+                      │               No request selected              │
+                      │              Select one in Traffic             │              No response selected
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │                                                │
  Colours │ first start │ Intercept off                                                             Enter use · Esc skip

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Ritual ▾ 1 POST /login?q=abc ↻  +                                                                            3 results 
- Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K 
-━ ▸ Payloads · 6 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Payload set                                                                                                            
-  Set           ‹ 1 of 2 › · ¤ user                                                                                     
-  Type          ‹ Simple list ›                                                                                         
-    1           admin                                                                                                   
-    2           root                                                                                                    
-                + Add item · or paste lines here                                                                        
-                ✕ Clear 2 items                                                                                         
- Processing, in order                                                                                                   
-    1           Add suffix "!"                                                                                          
-                + ‹ Add prefix ›                                                                                        
- Requests                                                                                                               
-                6 requests                                                                                              
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
+ ← Places                         │ Ritual ▾ a.test                                                           3 results 
+                                  │─ Template · 2 ¤ ──────────────────────────│━ ▸ Point 1 · user ━━━━━━━━━━━━━━━━━━━━━━
+ POST /login                      │  1 POST /login?q=abc HTTP/1.1             │  Place        body param · line 7       
+                                  │  2 Host: a.test                           │  Encode       ‹ URL (form) ›            
+ Points                           │  3 Cookie: s=1                            │                                         
+▸ 1 user                  2 items │  4 Content-Type: application/x-www-form-ur│  Payloads     ‹ Simple list ›           
+  2 pass               3 payloads │    lencoded                               │               admin                     
+  + Add point   Auto points       │  5 Content-Length: 15                     │               root                      
+                                  │  6                                        │  + Add item · or paste lines here       
+ Run                              │  7 user=al&pass=pw                        │               ✕ Clear 2 items           
+  Attack             Combinations │                                           │                                         
+  Checks             grep Welcome │                                           │  Then         Add suffix "!"            
+  Options       8 at once · delay │                                           │               + ‹ Add prefix ›          
+                                  │                                           │                                         
+  ‖ Pause   ■ Cancel              │                                           │  Goes in as   "admin%21" → "root%21"    
+ █████░░░░░  3 of 6               │                                           │                                         
+  Results ›                     3 │                                           │  Sends        6 requests                
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+  Apprentice                    0 │                                           │                                         
+  ○ off                           │ 141 B │ / find                            │                                         
  Ritual › Payloads │ Intercept off   M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

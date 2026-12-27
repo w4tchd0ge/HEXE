@@ -1,21 +1,23 @@
-# Proxy › Intercept spec (B3 UI)
+# Held spec (the intercept queue)
 
-Owner: ux-engineer. Status: **signed off at `3cf3dc4`** (§13). The first
-review at `5c7e4f9` (built in `ccb49d0`) requested changes (§12); all
-fix-now requests are done. This file records the intercept view as built
-and the review decisions. Shared rules live in `shell.md`, `interaction.md`,
-`editor.md` and `theme.md`. The sibling view is `proxy-history.md`.
-
-Evidence: the six `intercept_*` snapshots, plus a pty run of the debug
-build at 80×24, 200×60 and 60×16 (kitty answered, local origin, curl
-through the proxy). Keyboard and mouse were both used.
+The view is the layout **Kinds** of the design round of 2026-12-22 (§3 to
+§6, §10, tree schema). Placement, chords, hints, toasts and the
+`Content-Length` rule are older decisions that still hold (§2, §7 to §9,
+§14, §15); the reviews in §12 and §13 are about the view before it.
+Shared rules live in `shell.md`, `interaction.md`, `editor.md` and
+`theme.md`.
 
 ## 1. What it is
 
-The Intercept tab. Requests (and, if switched on, responses) that the
-proxy holds wait in a queue. The user edits, forwards or drops them one at
-a time, in any order. Nothing leaves until the user acts, or turns
-intercept off, which releases everything.
+The messages the proxy holds until the user forwards or drops them, listed
+by **kind**: the method, the host and the path with numbers, ids and the
+query left out (`hexe_core::intercept::RequestKind`). A page that polls
+sends one kind forty times; the user acts on the kind once, or lets it pass
+from then on, and sees the one request that matters.
+
+Nothing leaves until the user acts, or turns intercept off, which releases
+everything. A held message always has a row: nothing the view does may leave
+a browser waiting for one that is not on screen.
 
 ## 2. Placement (decision 2)
 
@@ -43,98 +45,150 @@ break the "exactly one focused pane" rule.
 
 ## 3. Layout
 
+From 100 columns, while the left bar is shown, the kinds are its page. From
+130 columns beside it the messages of the shown kind stand beside the
+message, else under it.
+
+```text
+ ← Places              Held │ ─ GET /api/poll · 44 · shop.local ────│   ▶ Forward     [ ] stop its response   [ Drop ]     → Recast
+                            │ [ Forward these 44 ]  Let this kind … │ ━ ▸ Request · edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Stopped             oldest │                                       │  1 GET /api/poll?t=1 HTTP/1.1
+▸•GET  /api/poll 44  2m 06s │ ▸•GET  /api/poll?t=1           2m 06s │  2 Host: shop.local
+  POST /api/cart         9s │   GET  /api/poll?t=2           2m 03s │
+                            │   GET  /api/poll?t=3           2m 00s │
+                            │                                       │
+ Passes by itself    so far │                                       │
+ [x] GET /api/ping       31 │                                       │
+ [x] static files       212 │                                       │
+ [x] responses              │                                       │
+ [x] sockets                │                                       │
+ [ ] anything new           │                                       │
+ [ Forward all 45 ]         │                                       │ 1 change · line 1  t=1 → t=2           Show before   Undo
 ```
- [ Forward ] [ Drop ] [ Forward all ]  [ Intercept is on ] [ Responses off ]
-┏ ▸ Intercept · request 1 of 2 · edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ → POST http://example.com/login · from 127.0.0.1:50001 · 22:13:21         ┃  ← info line
-┃  1 POST /login HTTP/1.1                                                   ┃  ← editor (C3)
-┗━ Ln 1, Col 1 · 0/75 B ━━━━ ! Content-Length 12 ≠ body 16 · conn… ━ Form ━┛  ← EditorStatus
-┌ Pending · 2 ─────────────────────────────────────────────────────────────┐
-│ ▸• 1 → POST    http://example.com/login                         22:13:21 │
-│    2 → GET     http://example.com/static/app.js                 22:13:23 │
-└──────────────────────────────────────────────────────────────────────────┘
+
+Without the page (under 100 columns, the bar hidden, or after `← Places`)
+one list under the message holds the kinds, with the shown kind's messages
+under its line, and the last row holds the verbs:
+
+```text
+   ▶ Forward     [ ] stop its response   [ Drop ]              → Recast
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 1 GET /api/poll?t=1 HTTP/1.1
+  GET  /api/poll 44                                              2m 06s
+▸   GET  /api/poll?t=1                                           2m 06s
+    GET  /api/poll?t=2                                           2m 03s
+[ Forward these 44 ]  Let pass  wider ▾  [ Drop 44 ]   Passes  [ Forward all 45 ]
 ```
 
-- Toolbar row, then the message pane (fills the rest), then Pending (as
-  tall as its rows, at least 1, at most a third of the body). Reading
-  order = Tab order: message, then Pending. The toolbar is not a pane. Its
-  buttons are mouse targets, and every one is also a palette action.
-- 80×24: the message pane gets 13–15 rows. 60×16: toolbar drops
-  `Responses`, then `Forward all` (both stay in the palette). 200×60: the
-  editor gets the height, and Pending stays as tall as its rows. All checked.
+- **A kind of one message is one row and no list of its own**: its row says
+  the message's path, and `Let this kind pass` is on the message's bar.
+- **Buttons keep their rows.** The message's verbs are the first row and,
+  where a list shares the message's column, the kind's verbs the last, so a
+  growing or shrinking list moves neither. What stands between Forward and
+  Drop is as wide for a response as for a request.
+- **The checklist keeps its rows.** `Passes by itself` stands on the last
+  rows over `Forward all`, which is there also with nothing to forward. The
+  four switches are always its last rows; the user's rules stand above them,
+  the newest on top. Kinds that come and go move none of them.
+- Kinds keep the order they first came in; a kind that empties goes. Which
+  of them waits longest is in the `oldest` column.
+- After a message leaves, the next of its kind is shown, else the one after
+  it, else the one before.
 
-## 4. Toolbar
+## 4. The verbs
 
-| Button | Style | Fires | Action |
-|---|---|---|---|
-| `Forward` | `accent` bold; `text_disabled` with nothing pending | release | `proxy.forward_item(id)` |
-| `Drop` | `danger` bold; disabled likewise | release | `proxy.drop_item(id)` |
-| `Forward all` | `text`; disabled when off and empty | release | `proxy.forward_all` |
-| `Intercept is on` / `off` | `warn` bold / `text_muted` | release | `proxy.intercept_toggle` |
-| `Responses on` / `off` | `text` / `text_muted` | press | `proxy.intercept_responses` |
-
-Forward and Drop carry the id they were drawn for, so if the queue moves
-between press and release nothing fires (good, keep it).
-
-**Forward all keeps intercept on (change, §12 #1).** As built it forwards
-everything *and* turns intercept off. That is exactly what the
-`Intercept is on` toggle already does, so two controls have the same
-effect, and there is no way to clear a burst of noise while staying in
-intercept mode. That second use is the reason Forward all exists. New
-behaviour: forward every message queued at the moment of the click (edited
-ones with their edits), leave intercept on, and toast `Forwarded 7
-messages`.
-
-## 5. Message pane
-
-- Title: `Intercept · request 2 of 3[ · edited | · too large to edit]`.
-  Empty: `Intercept`.
-- Info line (1 cell padded): direction arrow (`accent`), method or
-  `302 for GET` (bold), URL, then `· from <client> · <time>` muted.
-  Truncated with `…`. Good as built.
-- **Editor options (change, §12 #2):** line numbers **on**. Editable message
-  panes (Intercept, Recast request, Ritual positions) show line
-  numbers. Read-only viewers (history Request/Response) do not. As built,
-  the intercept editor has numbers off and its text touches the left
-  border (`┃GET /a`), which breaks the 1-cell padding rule (`shell.md`
-  §1). Wrap stays **on** (a long Cookie must not hide its tail while you
-  edit it). `Alt+L` / `Alt+Z` toggle per editor as usual.
-- **Bottom border = `EditorStatus::line()` (change, §12 #3).** As built, the
-  pane hand-rolls the border. When a framing warning shows it replaces the
-  detection segment and **drops the caret position**. The editor spec
-  says the position is never dropped (`editor.md` §6). Use the shared
-  `EditorStatus` with the framing warning as the caveat (`warn`, bold, `! `
-  prefix), so the narrowing order is the same everywhere: drop `CRLF`,
-  shorten the position, drop charset and kind, truncate the caveat (12
-  cells minimum). The position is never dropped.
-- Framing warning copy (as built, good): `Content-Length 12 ≠ body 16 ·
-  connection will close`, `Body of 5 B where none is allowed`, `Chunked
-  body is malformed`, … It is information, not a block: forwarding stays
-  allowed (this is a testing tool). C5 added the opt-in fix: when Fix
-  Content-Length (`Alt+K`) would cure the warning, the caveat names it
-  before the consequence: `! Content-Length 12 ≠ body 16 · M-K fixes ·
-  connection will close` (the message menu lists it too, `editor.md` §11).
-- Empty states (as built, good; they follow `shell.md` §6):
-
-| State | Headline | Teaching lines |
+| Control | Does | Action |
 |---|---|---|
-| off | Intercept is off | `{proxy.intercept_toggle} turns it on` / Requests then wait here to be edited |
-| on | Intercept is on | Waiting for requests to `{proxy.listener}` / `{proxy.intercept_toggle} turns it off` |
-| on + responses | Intercept is on | Waiting for requests and responses / `{proxy.intercept_toggle} turns it off` |
-| loading | Loading the message… | (none) |
+| `▶ Forward`, `Drop` | the shown message | `proxy.forward`, `proxy.drop` |
+| `[ ] stop its response` | when this request is forwarded, its response is held too (this one only) | `proxy.stop_response` |
+| `Forward these N`, `Drop N` | the messages of the kind | `proxy.forward_kind`, `proxy.drop_kind` |
+| `Let this kind pass` / `Stop this kind again` | a pass rule for the kind; sends nothing that waits | `proxy.let_pass` |
+| `wider ▾` | menu: the kind, its folder, its host, its method, each with how many wait of it | `proxy.let_pass_wider` |
+| `Passes` | menu of all that passes, each with a tick | `proxy.passes` |
+| `Forward all N` | everything held; intercept stays on | `proxy.forward_all` |
+| `→ Recast` | a request, as edited, in a new tab; sends nothing | `recast.send_to` |
 
-## 6. Pending pane
+**What a press means (QA-3124).** A held message leaves, is dropped or
+loses its edit only through an action aimed at it, or at the set it was in
+when the user saw it. Every button and every row of the menu carries its
+message, its kind, or the last message that was there, and a release runs
+what was pressed. What arrives in between stays held; what left in between
+is named (`That message already left the queue`). An open row menu stays
+about the message it was opened on; when that one leaves, the rows that would
+act on the message shown now (Paste, Send to Recast) are off, `its message
+left`. The status bar's `forward` and `drop` name their message too.
 
-- Rows: `▸` current marker, edited marker, index, `→ METHOD` or `← 302`,
-  URL, time. Oldest first. A click selects (that is out-of-order
-  forwarding), Enter focuses the editor, arrows/PgUp/PgDn/Home/End move,
-  and the wheel scrolls.
-- **Edited marker is `•` in `warn` (change, §12 #4)**, the same glyph
-  Recast's tab strip uses for unsent edits. As built it is `*`.
-- **1-cell padding (change, §12 #4):** rows start one cell in from the
-  border and the time ends one cell before it (`shell.md` §1). As built,
-  `│▸* 1` and `22:13:21│` touch the border.
-- Empty: `Nothing pending` (as built).
+For 0.4 s after a change these are held back, with `That just changed ·
+nothing was done`; the buttons are dim meanwhile:
+
+| What changed | Held back |
+|---|---|
+| the user's own Forward, Drop or Discard brought up another message, or `Let this kind pass` flipped | clicks on every verb; keys go on, so Forward can be repeated |
+| `Forward all` or a kind's verb ran | those clicks, and the keys for all and for a kind |
+| the message was replaced by itself, or one arrived in an empty view | those clicks, and every key that sends, drops, lets pass, ticks `stop its response` or undoes the edit |
+
+A row the user picked takes everything at once. The switches of the chooser
+take no click and no Enter for 0.4 s after the last message left, `Stop these` / `Turn
+off` none after a click on it, and a rule's row none after a rule came or
+went.
+
+**Pass rules** live for the session. They are listed under `Passes by
+itself` with how many requests each let through; unticking one takes it
+back. If a wider rule still lets the kind pass, the toast says so. A
+response to a request a rule let pass passes too, unless `stop its response`
+was ticked for it. A folder's rule does not match a path that may lead out
+of the folder (`/api/../admin`, also encoded): that one stops. `anything
+new` is about requests; socket messages follow `sockets` alone.
+
+## 5. The message
+
+- The rule: `Request`, `Response · 200`, `Socket message to the server`,
+  then `· edited`, `· before the edit`, `· edit kept`, `· too large to
+  edit`, `· rule no-gzip applied`. The framing caveat and the length note
+  stand on it (§15).
+- **Held response:** the request it answers stands above it, as it was
+  sent, read-only, with the lines changed by its edit marked. With fewer
+  than 24 rows one of them shows, with the `Request  Response` switch
+  (`message-views.md` §4).
+- **What the edit changed:** the last row says `2 changes · line 10
+  "price":4200 → 1`; `Show before` shows the message as it came (read-only),
+  and Forward reads `▶ Send edit` meanwhile; opening Find goes back to the
+  edit. `Undo` puts it back as one undoable step. Changed lines are marked in the
+  editor.
+- `goes to https://10.0.0.5:8443` stands over the message only when it goes
+  somewhere else than its URL says. The client's address and the time are in
+  the row's menu (`This kind ▸`).
+- **The browser gave up (QA-3125):** an edited message stays as a row
+  (`gave up`), with the reason and `→ Recast` and `Discard the edit` in the
+  place of Forward and Drop. Nobody waits for it, so the verbs for a kind
+  and for all leave it. At most 20 are kept; quitting names them (`2 kept
+  edits will be lost`).
+
+## 6. The lists
+
+`▸` marks the shown one, `•` (`warn`) an unsent edit, `←` what comes back
+from the server. The host follows the path only when the held kinds go to
+more than one. The wait turns `warn` after 60 s. Clicking a row shows it;
+the wheel scrolls and never changes what is shown. `Enter` goes to the
+message, `Tab` steps through what is on screen.
+
+**Nothing held** is the place to choose what stops:
+
+```text
+ Intercept is off   Tick what should stop here                  ▶ Stop these
+
+ Stop  What the browser asked for                                      seen
+▸[x]   GET    /api/poll            shop.local                            31
+ [ ]   POST   /api/cart            shop.local                             2
+
+ [x] anything new   [ ] every response   [ ] socket messages   [ ] static files
+```
+
+The rows are the kinds seen this session (at most 200), counted with
+intercept off too. With the proxy stopped the view says so and offers to
+start it. When a message arrives while the arrows or `Enter` were used here,
+the keys do not reach it for 0.4 s, so an `Enter` meant for a tick is not an
+edit.
 
 ## 7. Bindings (decision 1)
 
@@ -218,7 +272,9 @@ Budget: ≤ 44 cells measured with the longest labels (kitty), `shell.md` §5.
 | Forward / Drop | `Forwarded GET example.com/login` / `Forwarded edited …` / `Dropped …`: method + host + path, `…`-cut to fit. As built only the host shows (`Forwarded GET 127.0.0.1`), which does not say *which* request left when several share a host. An edited request names the request line that was sent (`Forwarded edited POST example.com/new`; a first line that is no request line is quoted, `Forwarded edited "lol" to example.com`; CQ-5). | Info |
 | Forward all | `Forwarded 7 messages` | Info |
 | Toggle off with edits | `Sent 2 messages with edits · intercept is off` (as built) | Info |
-| Edits lost | `Edits discarded · the client disconnected` etc. (as built) | Warn |
+| The browser gives up on an edited message | the edit is kept (§5); the toast says why it left | Warn |
+| A kind forwarded / dropped | `Forwarded 44 · GET /api/poll` / `Dropped 44 · …` | Info |
+| Let pass / taken back | `Passes now · GET /api/poll` / `Stops again · …` | Info |
 | Ctrl+F / Ctrl+D outside Proxy › Intercept (other tools and HTTP history) | §7 | Info |
 | Send to Recast/Ritual on a response | `A response · send its request from history` (was `This is a response · that takes a request`). Fold into B3+: send the response's originating request. Do that, and this toast goes away. | Info |
 | Right-click / `Alt+M` (no E3 yet) | `No menu yet · Ctrl+Shift+P lists actions` (40). As built, `No context menu yet · Ctrl+Shift+P lists act…` overflows with kitty labels. | Info |
@@ -227,13 +283,15 @@ Budget: ≤ 44 cells measured with the longest labels (kitty), `shell.md` §5.
 
 | Capability | Keyboard | Mouse |
 |---|---|---|
-| Forward / Drop current | Ctrl+F / Ctrl+D | toolbar (release) |
-| Forward all, responses toggle | palette | toolbar |
-| Toggle intercept | Ctrl+T | toolbar, (status bar later) |
-| Pick another pending item | ↑/↓ in Pending | click a row |
-| Edit | type in the editor | click, drag, double/triple-click |
-| Show intercept | Alt+Shift+I | Go menu `Held` row, status `N pending` (§12 #9) |
-| Send to Recast / Ritual, Copy URL / curl | Ctrl+R / Alt+I, palette | E3 context menu (fold) |
+| Forward / Drop the shown message | `{proxy.forward}` / `{proxy.drop}` | the message's bar (release) |
+| A kind, everything | palette, Space menu, `This kind ▸` in the menu | their buttons (release) |
+| Let pass, wider, take back | palette, the menus | their buttons, the ticks |
+| Show another | arrows in a list | click |
+| Choose what stops | arrows and `Enter` with nothing held | click a row |
+| Intercept, responses, sockets, static files | `{proxy.intercept_toggle}`, palette | the ticks, the top bar |
+| Before / Undo | palette, `{editor.undo}` | the change line |
+
+The new actions ship unbound (`keybindings.md` §3.11).
 
 ## 11. Decisions log
 
@@ -409,49 +467,77 @@ message pane's status text (target-controlled: no, it is HEXE's number).
 explains itself). First-visit tour: none. Tip: none. Practice task: none.
 Last-card row: none.
 
-## Tree schema [ST5, built]
+## Tree schema
 
-Held on the semantic tree (`docs/arch/semantic-tree.md` §16 WP-T5, D13; builder
-`crates/hexe-tui/src/tools/proxy/intercept_render.rs`, pinned by
-`tree__held__two_held` in `tools/proxy/snapshots/` and the
-`tree__held__<scenario>.txt` captures). The tree drives the drawing (the bar
-from the `Toolbar` node's buttons, the message through the rule and the message
-role, the Pending rows from the `List` node's items), the dispatcher's chain,
-help and palette by node. Keys after `#`, actions in `{}`, `«…»` is
-target-written text (`Origin::Target`). Nothing here is offered to agents.
+Built by `tools/proxy/intercept_render.rs` (the view) and
+`tools/proxy/held_page.rs` (the left bar's page). Keys after `#`, actions in
+`{}`, `«…»` is target-written text (`Origin::Target`). Nothing here is
+offered to agents but the view switch and find (`read`).
 
 ```text
-Window "HEXE"                                                              #root
-└─ Lens(held) "Held" = "on" | "off"  ctx=proxy                              #held
-   ├─ Toolbar "Held actions"                                                #bar
-   │  ├─ Button "Forward" [disabled with nothing held] {proxy.forward primary}          #forward
-   │  ├─ Button "Drop" [disabled with nothing held] {proxy.drop}                         #drop
-   │  ├─ Button "Forward all" [disabled while off and empty] {proxy.forward_all}         #forward-all
-   │  ├─ Button "Intercept is on" | "Intercept is off" {proxy.intercept_toggle}           #switch
-   │  └─ Button "Responses on" | "Responses off" {proxy.intercept_responses}              #responses
-   ├─ RequestView{editable} | ResponseView "Intercept · request 1 of 3 · edited · …"
-   │     = «GET /login HTTP/1.1 · 312 B» — "! Content-Length 12 ≠ body 15 · …"
-   │     [focusable, focused?, read-only when too large] ctx=editor (once loaded)       #message
-   │  └─ Label "Held message" = «→ GET http://app.test/login · from 127.0.0.1:5 · 12:01:33»   #info
-   └─ List "Pending" count={held, first shown} [focusable, focused while no row is] ctx=list   #pending
-      └─ ListItem "1" = «→ GET http://app.test/login 12:01:33» — "edited"
-            [selected = the message shown, focused while the list has the keys]        #intercept:<id>
+Lens(held) "Held" = "on" | "off"  ctx=proxy                                 #held
+├─ with something held
+│  ├─ List "Stopped" count ctx=list            (only without the page)      #kinds
+│  │  ├─ ListItem «GET /api/poll» = "44 waiting, 2m 06s" — «host, edited»
+│  │  │     [selected?, focused?] {proxy.select_kind primary}               #kind-<n>
+│  │  └─ ListItem «GET /api/poll?t=1» = "2m 06s" {proxy.select_item}        #intercept:<id>
+│  ├─ Toolbar "Kind actions" (likewise)                                     #kinds-bar
+│  ├─ Region «GET /api/poll» = "44 held"  (page, a kind of two or more)     #kind
+│  │  ├─ Toolbar "Kind actions"                                             #bar
+│  │  │  ├─ Button "Forward these 44" {proxy.forward_kind}                  #forward-kind
+│  │  │  ├─ Button "Let this kind pass" | "Stop this kind again" {proxy.let_pass}  #let-pass
+│  │  │  ├─ Button "wider" {proxy.let_pass_wider}                           #wider
+│  │  │  └─ Button "Drop 44" {proxy.drop_kind}                              #drop-kind
+│  │  └─ List "Messages" count ctx=list, items as above                     #members
+│  ├─ Toolbar "Held actions"                                                #bar
+│  │  ├─ Button "Forward" {proxy.forward primary}                           #forward
+│  │  ├─ CheckBox "stop its response" = on|off {proxy.stop_response}        #stop-response
+│  │  │     (Label "What it is" for a response or socket message)           #what
+│  │  ├─ Button "Drop" {proxy.drop}                                         #drop
+│  │  ├─ #let-pass, #wider (a kind of one)
+│  │  └─ Button "Recast" {recast.send_to}                                   #recast
+│  │     (a kept edit: #recast, "Discard the edit" #discard, Label #why)
+│  ├─ Label "Held message" = «→ GET http://… · from 127.0.0.1:5 at 12:01»   #info
+│  ├─ RequestView "Request · as sent" = «…» [read-only] ctx=editor          #answers
+│  ├─ RequestView{editable} | ResponseView "Request · edited" = «…» ctx=editor  #message
+│  │  ├─ TabList "View": Tab "raw" {view.raw}, "pretty" {view.pretty}, both offered  #view
+│  │  │     to agents as `read` (not for a socket message, nor while "before" shows)
+│  │  └─ the message role's bottom bar; the Request/Response switch where one fits
+│  └─ Toolbar "What the edit changed"                                       #change
+│     Label "Changes", Label "Change" = «old → new» (a credential: its length),
+│     Button "Show before" {proxy.show_before}, Button "Undo" {proxy.undo_edit}
+└─ with nothing held
+   └─ Region "What stops" = "Intercept is off"                              #chooser
+      ├─ Toolbar "Intercept": Label #headline, Label #hint | #why,
+      │     Button "Stop these" {proxy.intercept_toggle}                 #switch
+      │     | "Start the proxy" {proxy.restart}                             #proxy
+      ├─ List "What the browser asked for" count ctx=list                   #seen
+      │  └─ CheckBox «GET /api/poll» = on|off — «host, seen 31» {proxy.toggle_seen}  #kind-<n>
+      │     (Status "Nothing seen yet" #empty before any)
+      └─ Toolbar "Also stops": CheckBox #new {proxy.stop_new}, #responses, #sockets
+            {proxy.intercept_ws}, #static {proxy.stop_static}, Button "Passes"  #also
+
+Left bar page:
+├─ Button "Places" {proxy.held_places}                                      #held-back
+├─ Region "Held kinds" ctx=proxy                                            #held-kinds
+│  ├─ List "Stopped" ctx=list, a ListItem a kind                            #kinds
+│  └─ Group "Passes by itself"                                              #passes
+│     └─ CheckBox «GET /api/ping» | "static files" | "responses" | "sockets" | "anything new"
+│          = on|off — "31 passed" {the switch | proxy.take_back}            #static … #pass-<n>
+└─ Button "Forward all 45" {proxy.forward_all} [disabled with none]         #held-all
 ```
 
-- **Keys:** a Pending row is its intercept id, wherever it scrolls; the list
-  holds the rows drawn (the dispatcher's tree: the last frame's rows) and the
-  `Count` of the whole queue.
-- **Mouse:** the buttons' gestures are the targets they were drawn for
-  (release-fired, carrying the item id, the queue generation or the state they
-  set: a release after the queue moved on hits nothing), a layout hint like the
-  bar's colours (Forward accent, Drop danger, the switch warn while on). The bar
-  keeps its own look (one cell between buttons, coloured verbs) until the
-  redesign; the Toolbar role's look (two cells, the default button) would change
-  the screen.
-- **Chain (pinned):** message `editor` (once loaded) → `proxy`; Pending `list`
-  → `proxy`, exactly the pane chain.
+- **Mouse:** a sending button's press is a hint of the toolbar role
+  (`Hint::press`): the action with what it was drawn for, on release.
+- **Give-way on the message's rule:** the title and the framing caveat first;
+  of the view switch `pretty` goes first, then all of it. The caveat gives up
+  whole parts (what the connection does, then the key). While the pretty view
+  is on, the switch is the way back: it stays, and the title gives up its
+  `pretty view` for it. The pretty view is read-only, a key typed there goes back to raw and changes
+  nothing (`message-views.md` §1.6).
+- **Chain:** the messages `editor` → `proxy`; the lists `list` → `proxy`;
+  the chooser `list` → `proxy`, or `proxy` before anything was seen.
 
-**Tutorial checklist (ST5 port).** Steps: none new (the Held steps of the
-Traffic chapter still pass the headless run). First-visit tour: none. Tip:
-none. Practice task: none. Last-card row: none.
-
+**Tutorial checklist.** Steps: none (the Traffic chapter's Held steps name
+actions, not places). First-visit tour: the step names the verbs of a kind
+and the pass rule. Tip: none. Practice task: none. Last-card row: none.

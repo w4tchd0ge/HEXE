@@ -82,7 +82,7 @@ pub use dedup::{
     MAX_BOOK_ENTRIES, MAX_BOOK_FILE, PASSIVE_POINT,
 };
 pub use error::{CheckLoadError, ScanError};
-pub use gate::{BudgetAccount, ScanGate};
+pub use gate::{BudgetAccount, ClassPolicy, ScanGate};
 pub use issue_query::{EvidenceMark, IssueQuery, IssueSource, IssueSummary};
 pub use late::{LateWatch, MAX_LISTEN};
 pub use loader::{
@@ -96,7 +96,7 @@ pub use params::{
 };
 pub use passive::{
     BookListener, PairContext, PassiveExchange, PassiveRunner, PluginHitListener, Referrer,
-    SweepReport, MAX_PASSIVE_BODY,
+    SweepReport, MAX_PASSIVE_BODY, MAX_THIRD_PARTY_PER_PAGE, THIRD_PARTY_TAG,
 };
 pub use profile::{
     load_builtin_profiles, load_intrusive_builtin_profiles, offered_builtin_profiles,
@@ -113,4 +113,4 @@ pub use tracer::{
 };
 
 pub use crate::plugin::scanner::ScanClass;
-pub use runner::{InsertionTarget, ScanRunner};
+pub use runner::{InsertionTarget, LoginPause, ScanRunner};

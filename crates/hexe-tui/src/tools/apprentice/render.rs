@@ -2095,13 +2095,30 @@ fn draw_detail(
                 }
             }
         }
-        None => lines.push(DLine::Text(
-            2,
-            vec![(
-                "not visible · asked through your MCP client".to_owned(),
-                theme.muted(),
-            )],
-        )),
+        None => match asked.and_then(|a| a.step.as_deref()) {
+            // A worker of an autonomous run (QA-3081). The step is the
+            // planner's text, so escaped like any other.
+            Some(step) => {
+                lines.push(DLine::Text(
+                    2,
+                    vec![(
+                        "asked by the Tier 3 worker · its step:".to_owned(),
+                        theme.muted(),
+                    )],
+                ));
+                let step = safe(step, hexe_core::apprentice::handoff::MAX_PROMPT);
+                for row in word_wrap(&step.replace('\n', " "), inner.saturating_sub(2)) {
+                    lines.push(DLine::Text(4, vec![(row, Style::default().fg(theme.text))]));
+                }
+            }
+            None => lines.push(DLine::Text(
+                2,
+                vec![(
+                    "not visible · asked through your MCP client".to_owned(),
+                    theme.muted(),
+                )],
+            )),
+        },
     }
     if let Some(about) = asked
         .and_then(|a| a.about.as_deref())

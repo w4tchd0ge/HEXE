@@ -322,7 +322,7 @@ fn write(path: &Path, refs: &[CredentialRef]) -> Result<(), CredError> {
     let body = format!(
         "# hexe credential references. Secrets are in the OS keychain, never here.\n{text}"
     );
-    fsutil::write_atomic(path, body.as_bytes())
+    fsutil::write_bounded(path, body.as_bytes(), MAX_FILE)
         .map_err(|e| CredError::Store(format!("{}: {e}", path.display())))
 }
 

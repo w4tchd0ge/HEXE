@@ -1,7 +1,7 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
-   #▼ Method Path                                  Status  Size      Type  Time
-   20 GET    /search?q=shoes&sort=name&page=2         200  2844 ███  html 83 ms
+ Traffic ▾ proxy ▾   /     2xx  3xx  4xx  5xx   static  scope● assets  19 of 20
+   #▼ Method│Path                                       Status│ Size│Type│ Took│
+▸  20 GET    /search?q=shoes&sort=name&page=2              200  2844 html 83 ms
    19┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓0 ms
    18┃                                                                    ┃7 ms
    17┃▸ 1 Look around        1 min   top line, bottom line, help          ┃4 ms
@@ -10,15 +10,15 @@
    14┃  4 Map                1 min   the tree and the card                ┃5 ms
    13┃  5 Recast             3 min   change a request and send it         ┃2 ms
  ● 12┃  6 Insertion points   1 min   where a test value can go            ┃9 ms
-▸● 11┃  7 Scan               2 min   run a check, read the evidence       ┃6 ms
+ ● 11┃  7 Scan               2 min   run a check, read the evidence       ┃6 ms
    10┃  8 Settings           1 min   make it yours                        ┃3 ms
     9┃                                                                    ┃0 ms
     8┃                                                                    ┃7 ms
     7┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃4 ms
     6┃                                                                    ┃1 ms
     5┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛8 ms
-    4 POST   /login                                   302   217 ▎    -    55 ms
-    2 GET    /static/app.js                           200  3784 ████ js   29 ms
-    1 GET    /                                        200   481 ▌    html 16 ms
+    4 POST   /login                                        302   217 -    55 ms
+    2 GET    /static/app.js                                200  3784 js   29 ms
+    1 GET    /                                             200   481 html 16 ms
 
  Tutorial │ capture                                  Enter continue · Esc close

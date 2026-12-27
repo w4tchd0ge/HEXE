@@ -515,3 +515,79 @@ fn what_a_moved_project_left_behind_is_neither_listed_nor_adopted() -> R {
     ));
     Ok(())
 }
+
+/// CRASHFILES-7: a settings change that would make the manifest larger than
+/// it may be when read is refused; written, it cost the project its id and
+/// every setting at the next open.
+#[test]
+fn a_saved_manifest_is_never_too_large_to_open() -> R {
+    let data = tempfile::tempdir()?;
+    let dir = data.path().join("p");
+    let p = Project::open(&dir, OpenMode::OpenOrCreate)?;
+    let id = p.id();
+    let big = "x".repeat(manifest::MAX_MANIFEST as usize);
+    let saved = update_settings(p.dir(), |s| {
+        s.insert("big".into(), toml::Value::String(big));
+    });
+    drop(p);
+    let again = Project::open(&dir, OpenMode::Open)?;
+    assert_eq!(again.id(), id, "saved: {saved:?}");
+    assert_eq!(again.manifest().settings.contains_key("big"), saved.is_ok());
+    Ok(())
+}
+
+/// CRASHFILES-7: a manifest an earlier build wrote over the limit opens
+/// with its id and settings, can be made smaller, and not larger.
+#[test]
+fn a_manifest_already_over_the_limit_keeps_its_id_and_settings() -> R {
+    let data = tempfile::tempdir()?;
+    let dir = data.path().join("p");
+    let p = Project::open(&dir, OpenMode::OpenOrCreate)?;
+    let id = p.id();
+    let mut m = p.manifest().clone();
+    let big = "x".repeat(manifest::MAX_MANIFEST as usize);
+    m.settings
+        .insert("big".into(), toml::Value::String(big.clone()));
+    m.settings.insert("keep".into(), toml::Value::Integer(1));
+    std::fs::write(p.dir().manifest(), m.to_toml()?)?;
+    drop(p);
+    let p = Project::open(&dir, OpenMode::Open)?;
+    assert_eq!(p.id(), id);
+    assert!(p.notes().is_empty(), "{:?}", p.notes());
+    let grown = update_settings(p.dir(), |s| {
+        s.insert("more".into(), toml::Value::String(big));
+    });
+    assert!(grown.is_err());
+    update_settings(p.dir(), |s| {
+        s.remove("big");
+    })?;
+    let settings = read_settings(p.dir())?;
+    assert!(settings.contains_key("keep") && !settings.contains_key("big"));
+    Ok(())
+}
+
+/// CRASHFILES-7: a manifest too large to read refuses the project; it is
+/// not set aside, so nothing in it is lost.
+#[test]
+fn a_manifest_too_large_to_read_is_refused_and_left_alone() -> R {
+    let data = tempfile::tempdir()?;
+    let dir = data.path().join("p");
+    drop(Project::open(&dir, OpenMode::OpenOrCreate)?);
+    let file = dir.join(MANIFEST_FILE);
+    let mut text = std::fs::read_to_string(&file)?;
+    text.push_str(&"#".repeat(manifest::MAX_MANIFEST_READ as usize));
+    std::fs::write(&file, &text)?;
+    let err = Project::open(&dir, OpenMode::Open).err();
+    assert!(
+        matches!(
+            err,
+            Some(ProjectError::Manifest {
+                source: ManifestError::TooLarge(_),
+                ..
+            })
+        ),
+        "{err:?}"
+    );
+    assert!(std::fs::read_to_string(&file)? == text, "it was changed");
+    Ok(())
+}

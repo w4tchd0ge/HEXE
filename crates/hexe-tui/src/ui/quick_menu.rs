@@ -907,6 +907,11 @@ pub fn render_go_to_id(
     if rect.height < 2 {
         return;
     }
+    hits.text_field(Rect {
+        y: rect.y + 1,
+        height: 1,
+        ..rect
+    });
     if two {
         render_path_prompt(state, p, rect, frame);
         return;

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/findings/tests.rs
+expression: screen
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Findings ▾                                                          5 findings 
+━ ▸ Detail · F-3 · v1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 2 more ━
+ Title       SQL injection in login                                            █
+ Status      [New] Confirmed  Not real  Fixed  Retest                          █
+ Severity    follows CVSS (Critical)                                           █
+ CVSS 4.0    ▸ 9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC█
+ Asset       api.shop.test                                                     █
+             + add asset                                                       █
+ Reference   CWE-89                                                            █
+             + add reference                                                   █
+ Tags        none                                                              █
+ Description The `user` parameter is concatenated into SQL. · 2 lines          │
+ Risk        empty · Enter writes it                                           │
+─ Description ──────────────────────────────────────────────────────────────────
+ The `user` parameter is concatenated into SQL.                                 
+ See the evidence.                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 3/5 │ Intercept off  Enter edit · s status · F8 mode · ^P palette · Space menu

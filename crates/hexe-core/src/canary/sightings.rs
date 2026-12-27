@@ -621,7 +621,7 @@ impl SightingStore {
             }
         };
         let bytes = serde_json::to_vec(&body).map_err(|e| StoreError::Io(e.to_string()))?;
-        tokio::task::spawn_blocking(move || fsutil::write_atomic(&path, &bytes))
+        tokio::task::spawn_blocking(move || fsutil::write_bounded(&path, &bytes, MAX_FILE))
             .await
             .map_err(|e| StoreError::Io(e.to_string()))?
             .map_err(|e| StoreError::Io(fsutil::io_reason(&e)))

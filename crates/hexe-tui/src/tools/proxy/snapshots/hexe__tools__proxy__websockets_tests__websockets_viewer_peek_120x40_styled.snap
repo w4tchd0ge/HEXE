@@ -8,57 +8,77 @@ expression: app.styled()
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
     · 0-120 surface_raised
- Traffic ▾ all  proxy  sockets   / filter…                                 both ways all types edited hex   12 messages
-    · 0-1 @accent | 1-9 accent_fg@accent b | 9-22 text_muted@surface | 22-23 @selection | 23-31 selection_fg@selection b | 31-33 @surface | 33-35 key@surface b | 35-75 text_disabled@surface | 75-108 text_muted@surface | 108-111 text@surface b | 111-120 text_muted@surface
-    #▲ Conn Dir      Type    Length UTC      Flags URL
-    · 4-6 text b | 7-54 text_muted b
- ▸  #1   #3 → server text      14 B 22:13:21       wss://chat.example.com/socket?room=1
-    · 1-4 accent@selection b | 4-9 selection_fg@selection | 9-21 text_muted@selection | 21-36 selection_fg@selection | 36-51 text_muted@selection | 51-120 selection_fg@selection
-    #2   #3 ← client text      22 B 22:13:22       wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-    #3   #3 → server binary    23 B 22:13:23       wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-    #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-46 text_muted | 51-87 text
-    #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 45-46 warn | 51-87 text
-    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 45-46 warn | 51-87 text
-    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-25 text_muted | 31-35 text | 36-44 text_muted | 45-46 warn b | 51-87 text
-    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1
-    · 3-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1
-    · 3-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1
-    · 3-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-87 text
-
-
-
-
-
-
-
-
-
-
-
-─ Message #1 → server · text · 14 B ────────────────────────────────────────────────────────────────────────────────────
-    · 0-1 border | 2-35 text_muted | 36-120 border
- {"op":"hello"}
-    · 1-15 plain
-
-
-
-
-
-
-
-
-
- 1/12 │ Intercept off           Enter open · v close peek · / filter · t direction · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-6 text@surface | 6-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-47 key@surface b | 47-58 text@surface | 58-60 border@surface | 60-62 key@surface b | 62-69 text@surface | 69-71 border@surface | 71-73 key@surface b | 73-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ ← Places     Traffic │ / filter…                                          both ways all types edited hex   12 messages
+    · 1-2 accent b | 3-9 text | 14-21 text b | 22-23 border | 23-24 @surface | 24-26 key@surface b | 26-75 text_disabled@surface | 75-108 text_muted@surface | 108-111 text@surface b | 111-120 text_muted@surface
+ all  proxy  sockets  │    #▲ Conn Dir      Type    Length UTC      Flags URL
+    · 1-11 text_muted | 12-13 @selection | 13-21 selection_fg@selection b | 22-23 border | 27-29 text b | 30-77 text_muted b
+                      │ ▸  #1   #3 → server text      14 B 22:13:21       wss://chat.example.com/socket?room=1
+    · 22-23 border | 24-27 accent@selection b | 27-32 selection_fg@selection | 32-44 text_muted@selection | 44-59 selection_fg@selection | 59-74 text_muted@selection | 74-120 selection_fg@selection
+                      │    #2   #3 ← client text      22 B 22:13:22       wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │    #3   #3 → server binary    23 B 22:13:23       wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │    #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-69 text_muted | 74-110 text
+                      │    #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 68-69 warn | 74-110 text
+                      │    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 68-69 warn | 74-110 text
+                      │    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-48 text_muted | 54-58 text | 59-67 text_muted | 68-69 warn b | 74-110 text
+                      │    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1
+    · 22-23 border | 27-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1
+    · 22-23 border | 26-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1
+    · 22-23 border | 26-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1
+    · 22-23 border | 26-29 text | 32-43 text_muted | 44-58 text | 59-67 text_muted | 74-110 text
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │─ Message #1 → server · text · 14 B ─────────────────────────────────────────────────────────────
+    · 22-24 border | 25-58 text_muted | 59-120 border
+                      │ {"op":"hello"}
+    · 22-23 border | 24-38 plain
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+                      │
+    · 22-23 border
+  Apprentice        0 │
+    · 2-12 text | 20-21 text_disabled | 22-23 border
+  ○ off               │
+    · 2-7 text_muted | 22-23 border
+ Traffic › 1/12 │ Intercept off               Enter open · v close peek · / filter · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-9 accent@surface b | 9-16 text@surface | 16-46 text_muted@surface | 46-52 key@surface b | 52-57 text@surface | 57-59 border@surface | 59-61 key@surface b | 61-72 text@surface | 72-74 border@surface | 74-76 key@surface b | 76-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

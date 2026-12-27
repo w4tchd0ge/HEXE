@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 1134
 expression: "mask(app.styled_at(crate::theme::Depth::None))"
 ---
 
@@ -9,10 +10,10 @@ expression: "mask(app.styled_at(crate::theme::Depth::None))"
     · 0-120 border
  ← Places                           │ Recast ▾ http 127.0.0.1:PORT_
     · 1-2 border b | 3-37 border | 37-38 @surface r | 38-45 border@surface br | 45-120 border@surface
-                                    │   ▶ Cast ^Space    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off
-    · 36-37 border | 38-40 r | 40-55 border br | 57-79 border | 81-82 r | 82-88 border br | 90-113 border
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ────── raw  decoded  render ─
-    · 1-67 border | 69-72 border bu | 74-97 border | 98-101 border bu | 103-120 border
+                                    │   ▶ Cast    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off  → Ritual
+    · 36-37 border | 38-40 r | 40-48 border br | 50-72 border | 74-75 r | 75-81 border br | 83-116 border
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ────── raw  decoded  render ─
+    · 1-59 border | 61-64 border bu | 66-97 border | 98-101 border bu | 103-120 border
  1 tab · http 127.0.0.1:PORT_       │  1 GET /start HTTP/1.1                   │  1 HTTP/1.1 302 Found
     · 1-40 border | 41-44 border b | 45-92 border | 93-96 border b | 97-102 border
 ▸ 1 GET    /start               302 │  2 Host: a.test                          │  2 Location: http://169.254.169.254/lat
@@ -45,7 +46,7 @@ expression: "mask(app.styled_at(crate::theme::Depth::None))"
     · 31-43 border_focus@surface | 43-88 text@surface | 88-89 border_focus@surface
                                ┃            Y follows it · Esc sends nothing            ┃
     · 31-44 border_focus@surface | 44-88 text_muted@surface | 88-89 border_focus@surface
-                               ┃                                                        ┃N ms │ / find
+                               ┃                                                        ┃# ms │ / find
     · 31-89 border_focus@surface | 89-102 border
                                ┃                [ Follow ]   [ Cancel ]                 ┃ttings ─ sel  req  resp  opts ─
     · 31-48 border_focus@surface | 48-61 danger@surface | 61-71 accent@surface br | 71-88 @surface | 88-89 border_focus@surface | 89-106 border | 108-112 border bu | 114-120 border
@@ -53,7 +54,7 @@ expression: "mask(app.styled_at(crate::theme::Depth::None))"
     · 31-89 border_focus@surface | 95-98 border b | 99-104 border
                                     │                                          │   Size        0 B (112 B with headers)
     · 36-119 border
-                                    │                                          │   Time        N ms
+                                    │                                          │   Time        # ms
     · 36-99 border
                                     │                                          │   Redirect    →
     · 36-96 border

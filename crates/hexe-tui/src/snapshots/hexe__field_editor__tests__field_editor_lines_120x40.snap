@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/field_editor_tests.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
+                      │                                                                                                 
+ Hosts                │                                                                                                 
+▸all                  │                                                                                                 
+                      │                                                                                                 
+ Status               │                                                                                                 
+ [ ] 2xx              │                                         No traffic yet                                          
+ [ ] 3xx  ┏ Pipe to shell ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+ [ ] 4xx  ┃ echo A⏎echo B                                                                                    ┃          
+ [ ] 5xx  ┃                                                                                                  ┃          
+          ┃                                                                                                  ┃          
+ Marks    ┃                                                                                                  ┃          
+ [ ] ● mar┃                                                                                                  ┃          
+ [ ] with ┃ The paste had 2 lines and this field holds one · ⏎ was a line break: replace or delete to accept ┃          
+          ┃                                                                                                  ┃          
+ Hide     ┃ [ Accept ]  [ Cancel ]                                                             13 characters ┃          
+ [ ] stati┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛          
+ [ ] out of scope     │                                                                                                 
+                      │─ Request ──────────────────────────────────────│─ Response ─────────────────────────────────────
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │               No request selected              │                                                
+                      │              Select one in Traffic             │              No response selected              
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic             
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+━ Pipe to shell ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
+  $  command · stdin is the selection, else the message                                                                 
+ Traffic › Pipe to shell │ Intercept off                                                      Enter accept · Esc cancel

@@ -17,6 +17,7 @@ use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, pane_block_marked, RenderCx, ToolView};
+use crate::ui::roles::message;
 use crate::ui::{ellipsize, width};
 
 /// The `✕` in an output's title (removes the transform that made it).
@@ -401,6 +402,20 @@ pub fn render(
             width: inner.width - 1,
             height: inner.height - 1,
         };
+        let id = super::tree::Ids::panel(i);
+        let ed_area = if p.barred() {
+            let look = message::find::Look {
+                meta: p.meta(),
+                editable: p.editable(),
+                side: message::find::Side::Panel(u8::try_from(i).unwrap_or(u8::MAX)),
+                focused,
+                past_view: p.find().past_view(p.editor()),
+            };
+            message::find::draw(p.find(), id, &look, ed_area, frame, hits, theme)
+        } else {
+            ed_area
+        };
+        let focused = focused && !p.typing();
         let view = p
             .editor()
             .render(ed_area, frame.buffer_mut(), theme, focused);

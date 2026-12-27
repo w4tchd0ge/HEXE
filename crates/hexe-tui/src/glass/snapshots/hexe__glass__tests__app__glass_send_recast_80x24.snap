@@ -1,12 +1,13 @@
 ---
 source: crates/hexe-tui/src/glass/tests.rs
+assertion_line: 664
 expression: app.screen()
 ---
  intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00 
  Recast ▾ 1 GET /cart  shop.example                                             
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list 
  From the browser · page #12 · GET https://shop.e…?item=7 · wire bytes, not sent
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────
   1 GET /cart?item=7 HTTP/1.1           │                                       
   2 Host: shop.example                  │                                       
   3 User-Agent: Chromium                │                                       

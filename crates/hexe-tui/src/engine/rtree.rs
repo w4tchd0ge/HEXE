@@ -54,7 +54,12 @@ pub enum Want {
     /// List one folder (segments from the share's top; empty: the top).
     List(Vec<String>),
     /// Download one file into the project's evidence folder.
-    Get(Vec<String>),
+    Get {
+        /// The file.
+        path: Vec<String>,
+        /// Its size as the listing said, if it did.
+        size: Option<u64>,
+    },
 }
 
 /// One browse request ([`RtreeApi::prepare`]).
@@ -253,8 +258,16 @@ impl<'a> RtreeApi<'a> {
     pub fn submit(&self, prepared: Prepared, confirmed: bool) -> RequestId {
         let request = self.handle.next_request();
         let handle = self.handle.clone();
+        // Copied now, not when the task first runs: a `leave` between the
+        // two must count as after the confirm (TOOLS-1).
+        let grants = handle
+            .inner
+            .browse_grants
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
         tokio::spawn(async move {
-            let result = submit(&handle, prepared, confirmed).await;
+            let result = submit(&handle, prepared, confirmed, grants).await;
             handle
                 .inner
                 .ui
@@ -300,22 +313,16 @@ impl<'a> RtreeApi<'a> {
         hexe_core::rtree::source::SourceRegistry::default().logins(kind)
     }
 
-    /// The account a share of `host` is being browsed as in this session
-    /// (its grant), if any.
+    /// The login `place` is being browsed with in this session (its
+    /// grant), if any.
     #[allow(dead_code)] // the tests read the grants
-    pub fn granted(
-        &self,
-        host: HostId,
-        kind: hexe_core::rtree::RootKind,
-        share: &str,
-    ) -> Option<String> {
+    pub fn granted(&self, place: &browse::Place) -> Option<browse::Login> {
         self.handle
             .inner
             .browse_grants
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .account(host, kind, share)
-            .map(str::to_owned)
+            .login(place)
     }
 }
 
@@ -330,21 +337,20 @@ fn evidence_root(handle: &EngineHandle) -> Option<PathBuf> {
 }
 
 async fn prepare(handle: &EngineHandle, ask: Ask) -> Result<Box<Prepared>, String> {
-    // No external tool runs in the example project (Q7).
-    handle.refuse_in_example("External tools are")?;
-    let slot = &handle.inner.actions;
-    let info = slot.tool_info(NXC);
-    let program = match slot.availability(vec![info]).await.remove(NXC) {
-        Some(Availability::Present { path, .. }) => path,
-        Some(Availability::Missing { hint }) => {
-            return Err(format!("nxc is not installed · {hint}"));
-        }
-        _ => return Err("nxc could not be checked".to_owned()),
+    // No external tool runs in the example project (Q7): the full one
+    // answers from its made-up trees, after the same gate.
+    let made_up = handle.example_full();
+    let program = if made_up {
+        PathBuf::from(NXC)
+    } else {
+        handle.refuse_in_example("External tools are")?;
+        nxc_program(handle).await?
     };
     let what = match ask.want {
         Want::List(dir) => What::List { dir },
-        Want::Get(path) => What::Get {
+        Want::Get { path, size } => What::Get {
             path,
+            size,
             evidence_root: evidence_root(handle)
                 .ok_or("A download needs an open project to keep the file in")?,
             max_bytes: DEFAULT_MAX_DOWNLOAD,
@@ -394,16 +400,43 @@ async fn prepare(handle: &EngineHandle, ask: Ask) -> Result<Box<Prepared>, Strin
             sources: &sources,
         },
     )
-    .map(Box::new)
+    .map(|p| {
+        Box::new(if made_up {
+            p.with_notice(EXAMPLE_NOTICE)
+        } else {
+            p
+        })
+    })
     .map_err(|e| e.to_string())
+}
+
+/// What the confirm of a browse says in the full example project.
+const EXAMPLE_NOTICE: &str = "Example project: nxc is not started, made-up data answers.";
+
+/// Where nxc is installed.
+async fn nxc_program(handle: &EngineHandle) -> Result<PathBuf, String> {
+    let slot = &handle.inner.actions;
+    let info = slot.tool_info(NXC);
+    match slot.availability(vec![info]).await.remove(NXC) {
+        Some(Availability::Present { path, .. }) => Ok(path),
+        Some(Availability::Missing { hint }) => Err(format!("nxc is not installed · {hint}")),
+        _ => Err("nxc could not be checked".to_owned()),
+    }
 }
 
 async fn submit(
     handle: &EngineHandle,
     prepared: Prepared,
     confirmed: bool,
+    // A copy of the grants as they were at the confirm: it counts only once
+    // the run is queued (a run the scope refuses below grants nothing), and
+    // not at all when the Map was left meanwhile (RT6).
+    mut after: Grants,
 ) -> Result<RtreeReply, String> {
-    handle.refuse_in_example("External tools are")?;
+    let made_up = handle.example_full();
+    if !made_up {
+        handle.refuse_in_example("External tools are")?;
+    }
     let confirmed = if confirmed {
         Confirmed::Yes
     } else {
@@ -414,32 +447,39 @@ async fn submit(
     if prepared.needs() != browse::Needs::Nothing && confirmed != Confirmed::Yes {
         return Err(browse::Refusal::NotConfirmed(prepared.needs()).to_string());
     }
+    let held = |f: &mut dyn FnMut(&mut Grants)| {
+        f(&mut handle
+            .inner
+            .browse_grants
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner));
+    };
     // The secret leaves the keychain only here, into the job's file.
     let secret = match prepared.credential() {
         Some(id) => Some(handle.inner.creds.secret(id).await?),
         None => None,
     };
     let listing = prepared.is_listing();
-    let job = {
-        let mut grants = handle
-            .inner
-            .browse_grants
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        // On a copy first: a run the scope refuses below grants nothing.
-        let mut next: Grants = grants.clone();
-        let job = prepared
-            .job_request(confirmed, secret, &mut next)
-            .map_err(|e| e.to_string())?;
-        *grants = next;
-        job
-    };
+    if prepared.needs() == browse::Needs::Nothing {
+        // The grant that made the question unnecessary must be there now,
+        // not when the keychain was asked.
+        held(&mut |g| after = g.clone());
+    }
+    let job = prepared
+        .job_request(confirmed, secret, &mut after)
+        .map_err(|e| e.to_string())?;
+    if made_up {
+        let job = super::engagement::browse(handle, job).await?;
+        held(&mut |g| g.adopt(std::mem::take(&mut after)));
+        return Ok(RtreeReply::Submitted { job, listing });
+    }
     let scope = handle.inner.scope.clone();
-    handle
+    let job = handle
         .inner
         .jobs
         .submit_vetted(job, &scope)
         .await
-        .map(|job| RtreeReply::Submitted { job, listing })
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    held(&mut |g| g.adopt(std::mem::take(&mut after)));
+    Ok(RtreeReply::Submitted { job, listing })
 }

@@ -1,5 +1,9 @@
 # Findings spec (V2 tab, V3 create-from actions)
 
+**§3–§6 were rewritten on 2026-12-22 for layout "B, Page"** (the user's
+pick; design `docs/design/findings-layouts.md`). The reviews in §13–§19 speak
+of the three-pane layout before it.
+
 Owner: ux-engineer. Status: **built** (V2 `3f13fac`, V3 `46f3419`);
 **UX review 2026-11-02: changes requested (§13)**; fix round
 `958ffcf` re-checked in §14: requests 1–7 done, one new request (§7
@@ -35,76 +39,117 @@ attachment), *highlight* (a marked byte range in an exchange), *asset*,
 ## 3. Layout
 
 ```
-┏ ▸ Findings · 3 of 12 ━━━━━━━━━━━━━━━━━━━━┓┌ Detail · F-3 · v4 ─────────────────────────────┐
-┃ / filter  crit high med low info none    ┃│ Title     SQL injection in /login              │
-┃ draft conf fp fixed retest               ┃│ Status    [Draft] Confirmed  False positive …  │
-┃    #▼ Sev      Status    Title      CVSS ┃│ Severity  follows CVSS (High)                  │
-┃ ▸ F-3 High     Draft     SQL inje…   8.7 ┃│ CVSS 4.0  8.7 High  CVSS:4.0/AV:N/AC:L/…       │
-┃   F-2 Medium   Confirmed Reflecte…   5.3 ┃│ Asset     shop.test:443 https://shop.test/login│
-┃   F-1 Info     Draft     Verbose …       ┃│ + add asset                                    │
-┃                                          ┃└────────────────────────────────────────────────┘
-┃                                          ┃┌ Evidence 1 · Request │ Response ──────────────┐
-┃                                          ┃│ POST /login HTTP/1.1                           │
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└────────────────────────────────────────────────┘
+ ← Places              / filter │ SQL error when code holds a quote      Copy as Markdown
+                                │ F-11 · High ▾ · 14:02                   Looks like F-3
+ High              1 new ·   3  │
+▸  SQL error when code…    new  │  ✓ Confirmed    Not real    Retest    Fixed     Details…
+   Orders of other acc… 2×  ✓   │
+                                │ The value of code is put into the statement as it was sent.
+ Medium                      2  │
+   Reflected input in q     ✓   │─ Note ───────────────────────────────────────────────────
+                                │ One quote is enough.
+                                │
+ 2 not real  show               │─ Places · 2 ─────────────────────────────────────────────
+                                │▸ POST shop.localhost/coupon   500  → Recast  Traffic  Map
+                                │     12 code=x'              │  8 unrecognized token: "'"
 ```
 
-- Three panes in reading order: **Findings** (list, left, full height),
-  **Detail** (right top, 55 %), **Viewer** (right bottom, 45 %). The left
-  column is 50 % wide. **[review]** Below 80 columns the list goes on
-  top (50 %) and Detail and Viewer **share one deck slot** below it
-  (50 %, `shell.md` §1 Decks; the slot shows the focused one of the two,
-  both titles in its top border). Three stacked panes at 60×16 would
-  leave the viewer one content row, which breaks the shell rule that a
-  stacked pane keeps 5 content rows. Opening a text or evidence row from
-  Detail (Enter) focuses Viewer, so the deck flips to it, and `Esc` or
-  `Shift+Tab` returns to Detail.
-- The viewer's pane title names what it shows: `Description`, `Risk`,
-  `Remediation`, `Evidence 2 · Request │ Response` (the shown side in the
-  title style, the other `text_muted`, both clickable, like a deck),
-  `Evidence 3 · Attachment`, `Evidence 4 · Note`. The status bar's
-  `Tool › Pane` uses the same word (`Findings › Description`).
+- **The list is the left bar's page** (bar slots, `shell.md`): the entries
+  `findings-back` (top: `← Places` and the filter), `findings-list`
+  (middle) and `findings-rest` (bottom: `2 not real  show`). `← Places`
+  (`findings.places`) puts the bar's places back; `findings.list` returns
+  to the list. The page asks for 46 cells; the shell caps it at a third.
+- **The body shows the open finding** in one of three ways: the **page**
+  (§5), its **details** (§5.2: the rare fields over the Viewer) or the
+  **whole message** of a place (the Viewer alone). `Esc` goes one step
+  back: message or details → page → list.
+- **Without the left bar** (under 100 columns, or hidden) the list and the
+  content share the body, one at a time: `Enter` opens, `Esc` returns.
+- **Details** stand over the Viewer (55 %, the divider drags). Under 44
+  columns or 18 rows the two share one deck slot.
+- `Tab` goes list → places → note → list; in Details list → Detail →
+  Viewer.
+- The width of the list was a divider of this view; it is the bar's now.
+  A saved `[layout.findings]` keeps its two numbers.
 
-## 4. List pane
+## 4. The list
 
-- **Filter bar** (first rows): the text filter, then chips. Severity chips
-  `crit high med low info none`, status chips `draft conf fp fixed retest`.
-  **[review] A chip group never breaks across rows.** When everything
-  fits it is one row, `/ filter…  crit high med low info none │ draft
-  conf fp fixed retest`, with a `border`-coloured `│` between the groups
-  and no blank second row (200×60 has one as built). Otherwise there are
-  three rows: the filter, the severity group, then the status group (at
-  80×24 `none` ends up next to `draft`, where it reads as a status). If a
-  group does not fit on its own row, it is dropped from the end and
-  stays in the palette. When the list has fewer than 6 content rows
-  (below 24 rows), the chip rows are hidden. An active chip filter is
-  then still shown in the title (`Findings · 3 of 12 · filtered`), and
-  `x`, the list menu and the palette clear it. While there are no
-  findings at all (not filtered to none), the chip rows are hidden too:
-  there is nothing to filter. Chips are toggles: on = `active_subtab` style,
-  off = `text_muted`. Chips of one group are OR-ed; groups are AND-ed. A
-  `clear` chip shows while any filter is on.
-- The text filter is opened with `/` and reads `host:<part>` and
-  `tag:<tag>` terms out of the text; the rest is a case-insensitive
-  substring over title, description and tags (core FTS trigram). Enter
-  applies, Esc restores the previous text; typing re-queries after a short
-  pause (debounced like history).
-- **Columns** `#` (F-n), `Sev`, `Status`, `Title`, `Host`, `CVSS`,
-  `Updated`. `#`, `Sev` and `Title` are never dropped; as the pane
-  narrows `Updated`, then `Host`, then `CVSS`, then `Status` go. The sort
-  column carries `▲`/`▼`. A header click sorts by it (again: reverses);
-  a right click on a header opens the sort menu. Default sort: `#`
-  descending (newest first).
-- Severity is drawn with the `severity.*` tokens (`theme.md` §3.3):
-  Critical and High `severity.high` (Critical also underlined), Medium
-  `severity.medium`, Low `severity.low`, Info and None `severity.info`.
-  The word is always written, so colour is never the only signal.
-- **Virtualised.** The list holds a window of at most 256 rows around the
-  viewport, fetched through `EngineHandle::findings().list()`; scrolling
-  near the window's edge fetches the next window. Rendering costs what is
-  on screen. The title shows the count (`Findings · 12`, filtered
-  `Findings · 3 of 12`).
+- **By severity**, most severe first, each with a heading: its count and,
+  while there are some, how many are new (`1 new · 3`). Inside a severity
+  the sort applies (newest first by default). The engine counts
+  (`FindingsReply::Page::tally`), so a heading is right for rows that are
+  not loaded. From 30 rows the severities are set apart by a blank row.
+- **A row** is the title, bold while the finding is new; `2×` when it was
+  seen at more than one place; and its state: `new`, `✓` (confirmed),
+  `✗` (not real), `fixed`, `retest`.
+- **What is not real is not listed**; the last line counts it and lists it
+  again (`findings.show_rejected`). A status filter, a jump to a finding
+  that is hidden, and a search for that status show it as well.
+- **Words.** Draft reads `New` and False positive reads `Not real` in
+  this view. The stored values, the exports and the ids keep their names.
+- **From the waiting line** (`no-dashboard.md` §2) the list opens with the
+  newest undecided finding selected, wherever it stands in the list. A
+  note being typed is saved first. The filter is not cleared: a toast
+  says how many new findings it hides.
+- **Filter and sort** have no chips and no headers: `/` types a filter
+  (`host:` and `tag:` terms as before; the note is searched too), the
+  list's menu has `Filter`, `Sort` and `Clear finding filters`, and the
+  palette has every one. A filter that is on says `3 of 12  clear` over
+  the rows.
+- **Virtualised**: a window of at most 256 rows around the viewport.
+- **The finding shown stays** when its row leaves the list (`Not real`, a
+  filter it no longer matches): no row is selected until the user goes to
+  one, and `↓` goes to the row that took its place. A new finding, or a
+  jump to one, whose row is not in the first window opens without its row.
+- **After `← Places`** the list comes back with `findings.list`, with
+  Findings picked again among the places, and with a change of view.
 
-## 5. Detail pane
+## 5. The finding's page
+
+Top to bottom, at most 122 cells wide:
+
+1. **Title**, and `Copy as Markdown` (`findings.copy_markdown`): the
+   finding, its note and its places as Markdown, credentials masked as in
+   an export. It waits until the last edit is stored, Markdown text in the
+   Viewer too; when that failed it copies nothing and says so.
+2. **Facts**: number, severity (a menu; no arrow while it follows CVSS),
+   CVSS score, author, time (the day when it is not today). A possible
+   duplicate stands at the right (`Looks like F-3`: lists them).
+3. **The decision**: `Confirm`, `Not real`, `Retest`, `Fixed`, each at a
+   fixed place. The one that is set has a `✓`; pressing it again opens the
+   status menu, so a double click never undoes it. `Details…` at the right
+   opens §5.2.
+4. **The description**, 6 rows at most (2 under 34 rows, none under 24):
+   a look at it, all of it stands in Details.
+5. **The note** (§6.1).
+6. **The places**: every exchange the finding holds, oldest first.
+
+### 5.1 A place
+
+Method, address, status, then `→ Recast` (`recast.send_to`, never sent),
+`Traffic` (`findings.show_in_traffic`), `Map` (`findings.show_on_map`) and
+`whole message` (`findings.whole_message`). The host gives way in its
+middle before the path does. Under it the lines around the proof, cut out by
+the engine (`hexe_core::findings::cutout`, 8 KiB a side at most) with
+their line numbers and the mark:
+
+- from 100 cells and 34 rows both sides, request left, five lines each;
+- smaller, the side with the proof alone, three lines;
+- a single place gets the room the others would have;
+- a long line is moved left until its mark is in sight;
+- `No response was recorded`, or `The recorded bytes cannot be read any
+  more` where that is so.
+
+`↑`/`↓` and the wheel choose a place (it stays in view), `Enter` opens the
+whole message at the mark, `Del` removes the place after a question.
+Notes, files and jobs are evidence but no place; the rule counts them
+(`2 other items in Details`).
+
+All of it is a target's text: controls and bidi characters are drawn as
+escapes, and every length is capped.
+
+### 5.2 Details
+
 
 Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
 `Home`/`End` move; the wheel scrolls):
@@ -167,7 +212,34 @@ Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
   while one is in flight is sent when the reply arrives (`saving…` in the
   title).
 
-## 6. Viewer pane
+## 6. The note and the Viewer
+
+### 6.1 The note
+
+The user's own text on a finding (`FindingDraft::note`, store v4).
+
+- **Saved without a thought**: 0.8 s after the last key, when the keys
+  leave it, when another finding is opened, and on quit.
+- **A failed save is shown** in the note's rule: `not saved · <reason>`
+  with `Try again` (`findings.note_keep`). The text stays in the editor,
+  and comes back with its finding when that was left meanwhile (a toast
+  says `F-3: note not saved · open it again`).
+- **Changed elsewhere**: when only this side wrote, it is saved on the new
+  version; until the finding could be read again it counts as not saved,
+  also when it is left or the reading fails. Two different texts wait: `Keep mine` or `Take theirs`
+  (`findings.note_take`, only then).
+- **On quit** every note and edit without an answer goes to the engine in
+  one call its shutdown waits for (`engine/findings_keep.rs`). Two
+  different texts are joined, theirs first. What the store does not take
+  (locked, finding deleted) goes to `unsaved-findings-….md` in the
+  project's folder, and the terminal says where once HEXE has closed; if
+  that fails too, or the project is a temporary one, it prints the text.
+- **Private**: the tree, the graph, the Apprentice and plugins do not get
+  it, nor what is selected in it (`EditorOptions::private`). The Markdown
+  copy and the exports contain it.
+- `Enter` is a new line, `Esc` leaves it, `Ctrl+E` opens `$EDITOR`.
+
+### 6.2 The Viewer
 
 - **Markdown text** (Description, Risk, Remediation) opens in the built-in
   editor in Text mode (no HTTP parsing; Markdown is shown as source, never
@@ -301,6 +373,13 @@ Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
 | `findings.view_next` / `findings.view_prev` | Show evidence response / request | `Alt+→` / `Alt+←` (`[findings]`) | |
 | `findings.dismiss_hint` | Dismiss notice or duplicate hint (§16 req. 5) | `Del` on the row, palette | on a possible-duplicate row: that pair, for good; on `+ n more`: all of them; elsewhere: the version notice only (V4, §16) |
 | `findings.merge_duplicate` | Merge evidence into duplicate… | `m` (`[finding_detail]`) | V4, §15 |
+| `findings.places` / `findings.list` | the left bar's places / the findings list | (button, palette) | 2026-12-22 |
+| `findings.show_rejected` | List what is not real too | (button, menu, palette) | 2026-12-22 |
+| `findings.note` / `findings.note_keep` / `findings.note_take` | Write the note / keep this text / take the other | (click, `Tab`, palette) | §6.1 |
+| `findings.copy_markdown` | Copy as Markdown | (button, menus, palette) | §5 |
+| `findings.details` / `findings.whole_message` | Details / the place's whole message, again: back | (buttons, menu, palette; `Enter` on a place) | §5 |
+| `findings.show_on_map` | The place's host on the Map | (button, menus, palette) | §5.1 |
+| `findings.set_severity` | Set finding severity… | (click, palette) | §5 |
 | `findings.export` / `findings.import` | Export findings… / Import findings… | (palette, menus) | V5, §15 |
 | `findings.step_next` / `findings.step_prev` | Next / Previous value of the detail row | `→` / `←` (`[finding_detail]`) | bound so the hints can name them (§9) |
 
@@ -371,6 +450,8 @@ Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
 | Tool › pane | Hints, highest priority first |
 |---|---|
 | Findings › Findings | `/ filter` · `n new` · `s status` |
+| Findings › Finding (the page) | `Esc back` · `s status` · `^R recast` · `note` |
+| Findings › Note | `Esc done` · `^E $EDITOR` |
 | Findings › Findings, field open | `Enter apply` · `Esc cancel` |
 | Findings › Detail | **[review] by the selected row** (rule 6: no hint for a key that does nothing there), always followed by `s status`: |
 | … Title, Asset, Reference, Tags | `Enter edit` · `Del remove` (Asset, Reference, Tags with a value) |
@@ -393,7 +474,9 @@ Rows, top to bottom (each is one selectable row; `↑`/`↓`, `j`/`k`,
 
 | Pane | Headline | Teaching lines |
 |---|---|---|
-| Findings | No findings yet | **[review]** Right-click a request in any tool / › Create finding from this ({findings.create_from}) / {findings.new} starts a blank one. This teaches the mouse path and the key in one line; at 80×24 the longest line is 34 of 36 cells. The chip rows are hidden (§4). |
+| Findings (the page beside an empty list, or the list without the bar) | No findings yet | Right-click a request › Create finding / or press {findings.new} for a blank one |
+| Findings, all not real | Nothing open: every finding is not real | the line `2 not real  show` |
+| Places, none | No request yet | right-click one › Add as evidence |
 | Findings, no match | No matching findings | {findings.filter.clear} clears the filters |
 | Detail | No finding selected | Select one in Findings |
 | Viewer | Nothing open | Select text or evidence in Detail |
@@ -409,10 +492,11 @@ the viewer marked `•` so it can be saved on top deliberately.
 
 ## 12. Snapshots
 
-`findings_list_80x24`, `findings_list_200x60`, `findings_empty_80x24`,
-`findings_cvss_80x24` (metric pickers open), `findings_evidence_200x60`
-(an exchange with a highlight overlay), plus the history row menu that
-gained rows.
+`findings_page_{80x24,100x30,120x40,200x60}`, `findings_details_80x24`,
+`findings_details_200x60`, `findings_list_60x16`, `findings_detail_60x16`,
+`findings_empty_80x24`, `findings_cvss_80x24` (metric pickers open),
+`findings_evidence_200x60` (an exchange with a highlight overlay), plus
+the history row menu that gained rows. Tree: `tree__findings__page`.
 
 ## 13. UX review 2026-11-02 (V2 `3f13fac`, V3 `46f3419`)
 
@@ -1077,20 +1161,27 @@ pane hides are layout, never nodes taken away.
 ```text
 Window "HEXE"                                                       #root
 └─ Lens(findings) "Findings" ctx=findings {findings.new, findings.export, findings.import}   #findings
-   ├─ Region "List" ctx=finding_list                                #list
-   │  ├─ Toolbar "Filters"                                          #filters
-   │  │  ├─ Group "Severity" → CheckBox "crit" … "none" [selected while on] {findings.filter.<sev> (agent=read)}   #severity/<chip>
-   │  │  ├─ Group "Status" → CheckBox "draft" … "retest" [selected while on] {findings.filter.<status> (agent=read)}   #status/<chip>
-   │  │  └─ Button "Clear filters" {findings.filter.clear (agent=read)}   #clear   (while a filter is on)
-   │  └─ Table "Findings" ctx=list count={total, first on screen} [focusable, focused?]   #rows
-   │     ├─ Row "Columns" → ColumnHeader "#" | "Sev" | "Status" | "Title" | "Host" | "CVSS" | "Updated"
-   │     │    = "ascending" | "descending" [selected: the sort column; hidden: shed by the width] {findings.sort.<col> (agent=read)}   #header/<col>
-   │     ├─ Button "Filter" = «text» {nav.search (agent=read)}       #filter
-   │     │    (TextInput "Filter" [focused] ctx=text_input while typed)
-   │     ├─ Row "F-3" = «title» — «severity · status · host · CVSS 7.1» [selected?]
-   │     │    {mouse.findings_open (agent=read)}                    #finding:<id>   (from the first row on screen to the end of the loaded window; `Row "Loading"` #ordinal:i above it)
-   │     │    └─ Cell per column: "#" = "F-3", "Sev", "Status", "Title" = «title», "Host" = «host», "CVSS", "Updated"   #seq, #severity, …
-   │     └─ Paragraph "Empty" = "No findings yet" | "No matching findings" | "Loading findings…"   #empty
+   ├─ Region "List" ctx=finding_list                                #list   (body without the left bar; else the bar's entry `findings-list`)
+   │  ├─ Status "Filtered" = "3 of 12" · Button "Clear filters" {findings.filter.clear (agent=read)}   #filtered, #clear   (while a filter is on)
+   │  ├─ Heading "High" = "1 new · 3" per severity                  #<sev>
+   │  ├─ List "Findings" ctx=list count={total, first on screen} [focusable, focused?] {mouse.findings_scroll}   #rows
+   │  │  ├─ Button "Filter" = «text» {nav.search (agent=read)}       #filter   (TextInput [focused] ctx=text_input while typed)
+   │  │  ├─ ListItem "F-3" = «title» — «severity · status · 2 places · host · CVSS 7.1» [selected?]
+   │  │  │    {mouse.findings_open (agent=read)}                    #finding:<id>   (`ListItem "Loading"` #ordinal:i above the window)
+   │  │  └─ Paragraph "Empty" = why there are none                  #empty
+   │  └─ Button "Show not real" | "Hide not real" = n {findings.show_rejected (agent=read)}   #rest   (left bar: `findings-rest`)
+   ├─ Region "Finding"                                              #page   (one of #page · #detail + #viewer · #viewer)
+   │  ├─ Heading "Title" = «title» · Paragraph "Facts" = «F-3 · author»   #title, #facts
+   │  ├─ Button "Copy as Markdown" {findings.copy_markdown} · Button "Severity" = "High" {findings.set_severity}   #copy, #severity
+   │  ├─ Toolbar "Decision" → Button per decision [selected: current] {findings.status.<s>; the current one findings.set_status}   #decision/confirmed, /not-real, /retest, /fixed
+   │  ├─ Button "Details…" {findings.details (agent=read)} · Button "Possible duplicate" = "F-3" {mouse.findings_duplicates (agent=read)}   #details, #duplicates
+   │  ├─ Paragraph "Description" = «first line» count=lines         #description
+   │  ├─ MultilineTextInput "Note" — "saved" | "not saved" | "not saved · changed elsewhere" ctx=editor count=lines [focusable, focused?] {findings.note}   #note   (**never its text**)
+   │  ├─ Button "Try again" | "Keep mine" {findings.note_keep} · Button "Take theirs" {findings.note_take}   #note-keep, #note-take   (while not saved)
+   │  └─ Region "Places" ctx=finding_detail                         #places
+   │     └─ List "Places" ctx=list count=n [focusable, focused?]    #rows
+   │        └─ ListItem "Place" = «POST host/path» — "500" [selected?] {mouse.findings_place (agent=read)}   #ordinal:i   (256 at most)
+   │             └─ Button "→ Recast" · "Traffic" · "Map" {mouse.findings_place…} · "whole message" (agent=read)   #recast, #traffic, #map, #whole
    ├─ Region "Detail" = "F-3 · v2 · saving…" ctx=finding_detail     #detail
    │  └─ List "Rows" ctx=list count=n [focusable, focused?]         #rows
    │     ├─ ListItem "Notice" = version-conflict text               #notice
@@ -1125,7 +1216,8 @@ Window "HEXE"                                                       #root
       └─ Toolbar "Buttons" → Button "Export" | "Import" {nav.confirm (primary)} · Button "Cancel" {nav.cancel}   #buttons/submit, #buttons/cancel
 ```
 
-The focused pane's node (`Table "Findings"`, Detail's `List "Rows"`, the
+The focused pane's node (`List "Findings"`, the page's `List "Places"` or
+its note, Detail's `List "Rows"`, the
 Viewer's `Region`), a typed field under it, or the open dialog is the
 focus, so the dispatcher's chain is the lens's as before: `text_input`
 (typing) · `list` · `finding_list` | `finding_detail` · `findings`, the
@@ -1140,8 +1232,8 @@ scrolls or refetches. Detail rows are named slots; a CVSS metric is
 tree vocabulary and are `Ordinal`s inside their group (an `Evidence`
 key is a request to the D13 lane).
 
-**Agent exposure** (`Read`): the sort headers, the filter chips and Clear,
-the filter field's focus, opening a finding (a row, a duplicate's link,
+**Agent exposure** (`Read`): Clear filters, the filter field's focus, the
+places and Details, what is not real, opening a finding (a row, a duplicate's link,
 the duplicates list), an exchange's Request | Response. **Never**: New,
 Export, Import, Save, every status / severity / CVSS change, Merge,
 Dismiss, every dialog control and its buttons (they write a finding or a
@@ -1151,14 +1243,9 @@ file).
 (`HitMap::place_node`, rule 10): the chips, the filter field, the detail
 chips and links, the viewer's side labels and the dialog's controls press
 their node's action as the tree resolves it; the panes keep the press
-they had (focus, the editor's gestures). **The list is drawn by the
-`Table` role** (`ui/roles/table.rs`, lane A): its headings are nodes whose
-gesture sorts (drawn label plus a cell each side, UX-03-04), its rows keep
-`HitTarget::Row` (select, double click opens) beside their node; the
-severity cell keeps its colour (bold now, the table's status tone), Host
-and Updated are muted. Detail rows, the filter bar and the Viewer are
-still drawn by the lens (no description-list role yet; the evidence
-viewer keeps its caret, which the read-only `Document` role drops).
+they had (focus, the editor's gestures). **The list** is drawn by `side.rs` on the bar and
+in the body alike; a loaded row keeps `HitTarget::Row` (select, double
+click opens) beside its node.
 
 ### Tutorial checklist: the Findings tree (ST5, 2026-12-19)
 - Main tutorial:  none (no new behaviour; the lens is the same on screen and under the keys)
@@ -1167,3 +1254,11 @@ viewer keeps its caret, which the read-only `Document` role drops).
 - Practice:       none
 - Last card/help: none (help and the palette now group the Findings keys by node: `Findings`, `Findings · List`, `Findings · Detail`, from the same bindings)
 - Data and test:  not needed; tests `tools/findings/tree_tests.rs` (tree snapshots per scenario, chain and key parity, every click region a node, a header click sorts through its node)
+
+### Tutorial checklist: the finding's page (2026-12-22)
+- Main tutorial:  none new; the scan chapter still makes a finding and goes to the view (`finding count is +1 and view is findings`), which now shows the page
+- First visit:    the `findings` tour's words, rewritten for the page, the note and `Copy as Markdown`
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (help and the palette list the new actions by node)
+- Data and test:  not needed; the tutorial's headless test covers the chapter

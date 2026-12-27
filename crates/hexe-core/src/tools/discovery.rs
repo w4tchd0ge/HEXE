@@ -112,7 +112,22 @@ impl DropReason {
     }
 }
 
+/// Most results kept from one run of a tool that prints one per line
+/// (subfinder, `[tools.<id>]`), the same as ffuf's cap. The job keeps its
+/// raw output, so what is left out can still be read there.
+pub const MAX_LINE_RESULTS: usize = 10_000;
+
 impl Discovery {
+    /// How many output lines were left out over [`MAX_LINE_RESULTS`];
+    /// `None` when there were none.
+    pub(crate) fn lines_over_cap(count: usize) -> Option<Self> {
+        (count > 0).then(|| Self::Dropped {
+            what: "lines".to_owned(),
+            count: count as u64,
+            reason: DropReason::Capped,
+        })
+    }
+
     /// Whether this is a result rather than a [`Self::Dropped`] count.
     pub fn is_result(&self) -> bool {
         !matches!(self, Self::Dropped { .. })

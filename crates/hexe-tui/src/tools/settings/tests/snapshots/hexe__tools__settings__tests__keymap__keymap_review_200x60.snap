@@ -8,30 +8,30 @@ expression: app.screen()
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 39 more ━
   Traffic      – │   Proxy                  │   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                               █
-  Held         0 │   Scope                  │   Search                           / an action's title, id or key                                                                                        █
-  Map          0 │   Browser                │   keymap.toml · 1 override · 0 warnings                                                                                                                  █
-  Findings     – │   Display                │                                                                                                                                                          █
-  Signals      0 │   Mouse                  │   Bound here ────────────────────────────────────────                                                                                                    █
-  Jobs         0 │   Clipboard              │   Cast request                   •  F9  + add                                                    recast.cast                                             █
-                 │   Render                 │   Next request in history           Ctrl+Shift+. (kitty)  Alt+Shift+.  Alt+→  + add              recast.history_next                                     █
-  Bench          │   Oracle                 │ ▸ Previous request in history      [Ctrl+Shift+, (kitty)] Alt+Shift+,  Alt+←  + add              recast.history_prev                                     █
-  Recast       0 │   Apprentice             │   Next Recast tab                   Ctrl+. (kitty)  Alt+.  + add                                 recast.tab_next                                         █
-  Ritual       0 │   Scanner                │   Previous Recast tab               Ctrl+, (kitty)  Alt+,  + add                                 recast.tab_prev                                         █
-  Scanner      0 │   Jobs                   │   New Recast tab                    Ctrl+N  + add                                                recast.tab_new                                          █
-                 │   Findings               │   Close Recast tab                  Ctrl+W  Alt+W  + add                                         recast.tab_close                                        █
-                 │   Target                 │   Reopen closed tab                 Ctrl+Shift+T (kitty)  Alt+Shift+T  + add                     recast.tab_reopen                                       █
-                 │   Wordlists              │   Tab menu…                         Shift+F4  + add                                              recast.tab_menu                                         █
-                 │   Startup                │   Rename Recast tab                 F2  + add                                                    recast.tab_rename                                       █
-                 │     Tutorial             │   Duplicate Recast tab              unbound here  + add                                          recast.tab_duplicate                                    █
-                 │   Logging                │   Restore automatic title           unbound here  + add                                          recast.title_restore                                    █
-                 │ ▸ Keymap              •1 │   Edit target                       Ctrl+L  + add                                                recast.edit_target                                      █
-                 │ ── read-only ──          │   Cancel sending                    unbound here  + add                                          recast.cancel                                           █
-                 │   Editors                │   Paste as new Recast tab           unbound here  + add                                          recast.paste_as_tab                                     █
-                 │     Tools                │   Auto length: fix Content-Leng…    unbound here  + add                                          recast.auto_content_length                              █
-                 │     Actions              │   Change method…                    unbound here  + add                                          recast.method_menu                                      █
-                 │     Project              │   Change request template           Alt+T  + add                                                 recast.template_change                                  █
-                 │   Files                  │   Follow redirect                   unbound here  + add                                          recast.follow_redirect                                  █
-                 │                          │   Cast group                        Shift+F5  F17  + add                                         recast.cast_group                                       █
+  Held         0 │   Upstream proxy         │   Search                           / an action's title, id or key                                                                                        █
+  Map          0 │   Scope                  │   keymap.toml · 1 override · 0 warnings                                                                                                                  █
+  Findings     – │   Browser                │                                                                                                                                                          █
+  Signals      0 │   Display                │   Bound here ────────────────────────────────────────                                                                                                    █
+  Jobs         0 │   Mouse                  │   Cast request                   •  F9  + add                                                    recast.cast                                             █
+                 │   Clipboard              │   Next request in history           Ctrl+Shift+. (kitty)  Alt+Shift+.  Alt+→  + add              recast.history_next                                     █
+  Bench          │   Render                 │ ▸ Previous request in history      [Ctrl+Shift+, (kitty)] Alt+Shift+,  Alt+←  + add              recast.history_prev                                     █
+  Recast       0 │   Oracle                 │   Next Recast tab                   Ctrl+. (kitty)  Alt+.  + add                                 recast.tab_next                                         █
+  Ritual       0 │   Apprentice             │   Previous Recast tab               Ctrl+, (kitty)  Alt+,  + add                                 recast.tab_prev                                         █
+  Scanner      0 │   Scanner                │   New Recast tab                    Ctrl+N  + add                                                recast.tab_new                                          █
+                 │   Jobs                   │   Close Recast tab                  Ctrl+W  Alt+W  + add                                         recast.tab_close                                        █
+                 │   Findings               │   Reopen closed tab                 Ctrl+Shift+T (kitty)  Alt+Shift+T  + add                     recast.tab_reopen                                       █
+                 │   Target                 │   Tab menu…                         Shift+F4  + add                                              recast.tab_menu                                         █
+                 │   Wordlists              │   Rename Recast tab                 F2  + add                                                    recast.tab_rename                                       █
+                 │   Startup                │   Duplicate Recast tab              unbound here  + add                                          recast.tab_duplicate                                    █
+                 │     Tutorial             │   Restore automatic title           unbound here  + add                                          recast.title_restore                                    █
+                 │   Logging                │   Edit target                       Ctrl+L  + add                                                recast.edit_target                                      █
+                 │ ▸ Keymap              •1 │   Cancel sending                    unbound here  + add                                          recast.cancel                                           █
+                 │ ── read-only ──          │   Paste as new Recast tab           unbound here  + add                                          recast.paste_as_tab                                     █
+                 │   Editors                │   Auto length: fix Content-Leng…    unbound here  + add                                          recast.auto_content_length                              █
+                 │     Tools                │   Change method…                    unbound here  + add                                          recast.method_menu                                      █
+                 │     Actions              │   Change request template           Alt+T  + add                                                 recast.template_change                                  █
+                 │     Project              │   Follow redirect                   unbound here  + add                                          recast.follow_redirect                                  █
+                 │   Files                  │   Cast group                        Shift+F5  F17  + add                                         recast.cast_group                                       █
                  │                          │   Group…                            Ctrl+F5  + add                                               recast.group_dialog                                     █
                  │                          │   Group send mode…                  unbound here  + add                                          recast.group_mode_menu                                  │
                  │                          │   Rename group…                     unbound here  + add                                          recast.group_rename                                     │

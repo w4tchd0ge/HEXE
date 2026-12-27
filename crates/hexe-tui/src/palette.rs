@@ -96,6 +96,13 @@ fn keywords(action: &Action) -> &'static [&'static str] {
         Action::RecastAutoContentLength => &["fix content-length on send"],
         // K1: the words people look for.
         Action::RecastMethodMenu => &["get post put patch delete head options verb"],
+        // P-DE-9: what people call taking a request to another tool.
+        Action::CopyAsCurl | Action::CopyAsHttp => &["export request"],
+        Action::Save(c) if *c == crate::menu::SAVE_REQUEST => {
+            &["export request", "sqlmap -r request file"]
+        }
+        Action::Save(c) if c.response => &["export response"],
+        Action::Save(_) => &["export request part"],
         _ => &[],
     }
 }
@@ -228,6 +235,12 @@ fn empty_query_group(action: &Action, home: Option<Category>) -> u8 {
             HistoryAction::Filter(_)
                 | HistoryAction::ToggleColumn(_)
                 | HistoryAction::CrumbMenu
+                | HistoryAction::AllHosts
+                | HistoryAction::HostMenu
+                | HistoryAction::Page
+                | HistoryAction::Places
+                | HistoryAction::SizeBar
+                | HistoryAction::Derived
                 | HistoryAction::Unfold(_)
                 | HistoryAction::CopyFolded(_)
                 | HistoryAction::SortBy(_)
@@ -792,6 +805,22 @@ mod tests {
         let mut p = Palette::new().with_unbound_here([Action::Quit.id()].into());
         typed(&mut p, "quit");
         assert_eq!(p.selected_action(), Some(Action::Quit));
+    }
+
+    /// P-DE-9: the words people type for it find it.
+    #[test]
+    fn export_and_sqlmap_find_the_ways_out() {
+        let found = |q: &str| -> Vec<Action> {
+            let mut p = Palette::default();
+            p.query.insert_str(q);
+            p.entries().into_iter().map(|e| e.action).collect()
+        };
+        let save = Action::Save(crate::menu::SAVE_REQUEST);
+        let export = found("export");
+        for a in [Action::CopyAsCurl, Action::CopyAsHttp, save.clone()] {
+            assert!(export.contains(&a), "{a:?} in {export:?}");
+        }
+        assert_eq!(found("sqlmap").first(), Some(&save));
     }
 
     #[test]

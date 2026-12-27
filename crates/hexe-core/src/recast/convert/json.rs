@@ -21,7 +21,12 @@ fn malformed(reason: &'static str) -> ConvertError {
 struct Parser<'a> {
     b: &'a [u8],
     i: usize,
+    /// Bytes of array names copied so far, one copy per element.
+    copied: usize,
 }
+
+/// Most bytes the repeated names of array elements may take together.
+const MAX_REPEATED_NAMES: usize = 8 * 1024 * 1024;
 
 impl Parser<'_> {
     fn peek(&self) -> Option<u8> {
@@ -205,7 +210,11 @@ pub(super) fn parse(body: &[u8], notes: &mut Notes) -> Result<Vec<Field>, Conver
     if std::str::from_utf8(body).is_err() {
         return Err(ConvertError::NotUtf8("the JSON body".into()));
     }
-    let mut p = Parser { b: body, i: 0 };
+    let mut p = Parser {
+        b: body,
+        i: 0,
+        copied: 0,
+    };
     p.skip_ws();
     if !p.eat(b'{') {
         return Err(malformed("not an object"));
@@ -257,6 +266,10 @@ fn array(
         let value = p
             .scalar(notes)?
             .ok_or_else(|| ConvertError::Nested(shown(&name)))?;
+        p.copied = p.copied.saturating_add(name.len());
+        if p.copied > MAX_REPEATED_NAMES {
+            return Err(malformed("its arrays repeat a long name too often"));
+        }
         fields.push(Field::text(name.clone(), value));
         p.skip_ws();
         if p.eat(b']') {

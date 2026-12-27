@@ -8,17 +8,18 @@
 //! read as `ToolId::desc().category`.)
 
 use crate::action::{
-    Action, CanaryCmd, Category, FindingsCmd, InterceptCmd, JobsCmd, OastCmd, ScannerCmd,
-    SettingsCmd, TargetCmd,
+    Action, Category, FindingsCmd, InterceptCmd, JobsCmd, OastCmd, ScannerCmd, SettingsCmd,
+    TargetCmd,
 };
 use crate::apprentice::{ApprenticeCmd, LensTab};
 use crate::config::schema::SectionId;
 use crate::keymap::Context;
+use crate::messages::MessagesCmd;
 use crate::shell::lens::{places, Lens, LensView, Placement, LENSES, VIEWS};
 use crate::shell::quick_menu::ShellCmd;
 use crate::shell::quick_menu::{go_page_rows, go_tool_rows, space_app_rows, QuickKind};
 use crate::testkit::App;
-use crate::tools::{all_tools, ToolId};
+use crate::tools::{all_tools, ToolId, FIRST_BUILTIN_SLOT};
 
 /// A tab's pinned metadata: tool, title, layout key, category, context.
 type TabRow = (
@@ -47,8 +48,7 @@ fn tab(t: ToolId) -> Action {
 #[test]
 fn tab_metadata_is_pinned() {
     use ToolId as T;
-    let want: [TabRow; 16] = [
-        (T::Dashboard, "Dashboard", "dashboard", None, None),
+    let want: [TabRow; 14] = [
         (
             T::Proxy,
             "Proxy",
@@ -121,17 +121,10 @@ fn tab_metadata_is_pinned() {
         ),
         (
             T::Oast,
-            "Oracle",
+            "Signals",
             "oast",
             Some(Category::Oracle),
             Some(Context::Oracle),
-        ),
-        (
-            T::Canary,
-            "Canary",
-            "canary",
-            Some(Category::Canary),
-            Some(Context::Canary),
         ),
         (
             T::Extensions,
@@ -159,7 +152,7 @@ fn tab_metadata_is_pinned() {
     assert_eq!(ToolId::ALL.len(), want.len());
     for (i, (tool, title, config_id, category, context)) in want.into_iter().enumerate() {
         assert_eq!(ToolId::ALL.get(i), Some(&tool), "tab order");
-        assert_eq!(tool.index(), i, "{tool:?}");
+        assert_eq!(tool.index(), i + FIRST_BUILTIN_SLOT, "{tool:?}");
         assert_eq!(tool.title(), title, "{tool:?}");
         assert_eq!(tool.config_id(), config_id, "{tool:?}");
         assert_eq!(tool.desc().category, category, "{tool:?}");
@@ -217,7 +210,7 @@ fn the_lens_table_is_pinned() {
             "signals",
             "Signals",
             T::Oast,
-            &[V::Oracle, V::Canary],
+            &[],
             Top,
             Action::Oast(OastCmd::Show),
         ),
@@ -260,7 +253,7 @@ fn the_view_table_is_pinned() {
     use LensView as V;
     use ToolId as T;
     let apprentice = |t: LensTab| Action::Apprentice(ApprenticeCmd::View(t));
-    let want: [(V, &str, T, Action); 15] = [
+    let want: [(V, &str, T, Action); 13] = [
         (V::All, "all", T::Logger, tab(T::Logger)),
         (
             V::Proxy,
@@ -291,13 +284,6 @@ fn the_view_table_is_pinned() {
             "creds",
             T::Target,
             Action::Target(TargetCmd::ShowCredentials),
-        ),
-        (V::Oracle, "oracle", T::Oast, Action::Oast(OastCmd::Show)),
-        (
-            V::Canary,
-            "canary",
-            T::Canary,
-            Action::Canary(CanaryCmd::Show),
         ),
         (V::Tools, "tools", T::Tools, Action::Jobs(JobsCmd::Show)),
         (
@@ -351,11 +337,6 @@ fn the_places_are_pinned() {
         ),
         (T::Scry, tab(T::Scry), "Go to Scry".to_owned()),
         (
-            T::Dashboard,
-            tab(T::Dashboard),
-            "Go to Dashboard".to_owned(),
-        ),
-        (
             T::Extensions,
             tab(T::Extensions),
             "Go to Extensions".to_owned(),
@@ -375,14 +356,12 @@ fn the_menu_rows_are_pinned() {
     assert_eq!(
         go_tool_rows(),
         vec![
-            (tab(T::Dashboard), "Dashboard"),
             (tab(T::Proxy), "Proxy"),
             (tab(T::Logger), "Logger"),
             (tab(T::Target), "Target"),
             (Action::Scanner(ScannerCmd::Show), "Scanner"),
             (Action::Findings(FindingsCmd::Show), "Findings"),
-            (Action::Oast(OastCmd::Show), "Oracle"),
-            (Action::Canary(CanaryCmd::Show), "Canary"),
+            (Action::Oast(OastCmd::Show), "Signals"),
             (Action::Jobs(JobsCmd::Show), "Tools"),
         ]
     );
@@ -393,8 +372,6 @@ fn the_menu_rows_are_pinned() {
             (tab(T::Ritual), "Ritual"),
             (tab(T::Transmuter), "Transmuter"),
             (tab(T::Scry), "Scry"),
-            // QA-2767: the Dashboard leads the app's own pages.
-            (tab(T::Dashboard), "Dashboard"),
             (Action::Settings(SettingsCmd::Show), "Settings"),
             (Action::Shell(ShellCmd::Extensions), "Extensions"),
         ]
@@ -409,7 +386,7 @@ fn the_menu_rows_are_pinned() {
     ];
     let mut lens = vec![
         (Action::Shell(ShellCmd::BenchShow), "bench"),
-        (tab(T::Dashboard), "dashboard"),
+        (Action::Messages(MessagesCmd::Show), "messages"),
     ];
     lens.extend(common);
     // UX-03-08 #8: the lens shell's `projects…`, before `keys`.
@@ -508,8 +485,8 @@ fn the_quick_menu_counts_are_pinned() {
         row("tab.select.7", "Transmuter", PLAIN),
         row("tab.select.8", "Scry", PLAIN),
         row("browser.launch", "HEXE's browser", PLAIN),
-        // QA-2767: the Dashboard leads the app's own pages.
-        row("tab.select.1", "Dashboard", PLAIN),
+        // The session's messages lead the app's own pages.
+        row("messages.show", "Messages", PLAIN),
         row("settings.show", "Settings", PLAIN),
         row("extensions.show", "Extensions", PLAIN),
     ];
@@ -609,8 +586,7 @@ fn the_toast_slot_placeholders_are_pinned() {
 fn the_registered_entries_are_pinned() {
     use Category as C;
     use Context as X;
-    let want: [(&str, &str, Option<Context>, Option<Category>); 16] = [
-        ("Dashboard", "dashboard", None, None),
+    let want: [(&str, &str, Option<Context>, Option<Category>); 14] = [
         ("Proxy", "proxy", Some(X::Proxy), Some(C::Proxy)),
         ("Recast", "recast", Some(X::Recast), Some(C::Recast)),
         ("Ritual", "ritual", Some(X::Ritual), Some(C::Ritual)),
@@ -626,8 +602,7 @@ fn the_registered_entries_are_pinned() {
         ("Logger", "logger", Some(X::Logger), Some(C::Logger)),
         ("Findings", "findings", Some(X::Findings), Some(C::Findings)),
         ("Tools", "tools", Some(X::Jobs), Some(C::Tools)),
-        ("Oracle", "oast", Some(X::Oracle), Some(C::Oracle)),
-        ("Canary", "canary", Some(X::Canary), Some(C::Canary)),
+        ("Signals", "oast", Some(X::Oracle), Some(C::Oracle)),
         ("Extensions", "extensions", Some(X::Extensions), None),
         ("Settings", "settings", Some(X::Settings), Some(C::Settings)),
         (
@@ -638,18 +613,21 @@ fn the_registered_entries_are_pinned() {
         ),
     ];
     let tabs = all_tools();
-    for (slot, (title, key, context, category)) in want.into_iter().enumerate() {
+    let last = want.len() + FIRST_BUILTIN_SLOT;
+    for (i, (title, key, context, category)) in want.into_iter().enumerate() {
+        let slot = i + FIRST_BUILTIN_SLOT;
         let desc = tabs.desc(slot);
         assert_eq!(desc.map(|d| d.title.as_ref()), Some(title), "{slot}");
         assert_eq!(desc.map(|d| d.layout_key.as_ref()), Some(key), "{slot}");
         assert_eq!(desc.and_then(|d| d.keymap_context), context, "{slot}");
         assert_eq!(desc.and_then(|d| d.category), category, "{slot}");
     }
-    assert!(tabs.desc(want.len()).is_none());
+    assert!(tabs.desc(0usize).is_none(), "slot 0 was the Dashboard's");
+    assert!(tabs.desc(last).is_none());
 }
 
 /// TV2 review: the command palette opened over each tab ranks that tab's
-/// category first; Dashboard, Scanner and Extensions have none.
+/// category first; Scanner and Extensions have none.
 #[test]
 fn the_palette_home_of_each_tab_is_pinned() {
     use Category as C;
@@ -659,7 +637,6 @@ fn the_palette_home_of_each_tab_is_pinned() {
         T::Recast => Some(C::Recast),
         T::Ritual => Some(C::Ritual),
         T::Oast => Some(C::Oracle),
-        T::Canary => Some(C::Canary),
         T::Target => Some(C::Target),
         T::Transmuter => Some(C::Transmuter),
         T::Scry => Some(C::Scry),

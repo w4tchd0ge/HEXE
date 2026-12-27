@@ -1216,7 +1216,7 @@ mod tests {
         let req = HttpMessage::request(REQ.to_vec());
         let resp = HttpMessage::response(RESP.to_vec());
         dispatcher.offer(&req, Some(&resp));
-        let notice = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+        let notice = tokio::time::timeout(crate::testkit::engine::WAIT, rx.recv())
             .await
             .expect("activity notice")
             .expect("channel open");
@@ -1246,7 +1246,7 @@ mod tests {
         let resp = HttpMessage::response(RESP.to_vec());
         let target = Target::new(hexe_core::net::Scheme::Http, "shop.test", 80);
         dispatcher.offer_to(&target, &req, Some(&resp));
-        let notice = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+        let notice = tokio::time::timeout(crate::testkit::engine::WAIT, rx.recv())
             .await
             .expect("activity notice")
             .expect("channel open");
@@ -1290,7 +1290,7 @@ mod tests {
         // Drain notices until the fault-driven refresh arrives.
         let mut faulted = None;
         for _ in 0..4 {
-            match tokio::time::timeout(Duration::from_secs(2), rx.recv()).await {
+            match tokio::time::timeout(crate::testkit::engine::WAIT, rx.recv()).await {
                 Ok(Some(EngineNotice::PluginsChanged(rows))) => {
                     faulted = Some(rows);
                     break;
@@ -1406,9 +1406,9 @@ mod tests {
             ]),
         )
         .unwrap();
-        let started = std::time::Instant::now();
+        let started = crate::testkit::cpu::Work::start();
         let request = handle.plugins().install_zip(archive.clone(), false);
-        assert!(started.elapsed() < Duration::from_secs(2), "install waited");
+        assert!(started.cpu() < Duration::from_secs(2), "install waited");
         let rows = answer(&mut rig, request).await.unwrap();
         assert_eq!(state_of(&rows, "acme.handle"), Some("UNLOADED"));
         assert!(plugins.join("acme.handle").join("main.rhai").is_file());
@@ -1446,7 +1446,12 @@ mod tests {
         // from) and is answered while `register` has not returned.
         let started = std::time::Instant::now();
         let disable = handle.plugins().disable("hexe.demo".to_owned());
-        assert!(started.elapsed() < Duration::from_secs(2), "disable waited");
+        // `register` stays stuck until the gate opens: a call that waited for
+        // it would not return at all.
+        assert!(
+            started.elapsed() < Duration::from_secs(20),
+            "disable waited"
+        );
         let rows = answer(&mut rig, disable).await.unwrap();
         assert_eq!(state_of(&rows, "hexe.demo"), Some("DISABLED"));
         // The stuck one is listed, and says what it is doing.

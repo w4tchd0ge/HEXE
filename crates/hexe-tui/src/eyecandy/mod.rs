@@ -290,6 +290,31 @@ impl EyeCandy {
         self.settle();
     }
 
+    /// Turns the effects on or off, keeping what holds them off ("Your
+    /// setup" previews its box with it).
+    pub fn set_on(&mut self, on: bool) {
+        self.on = on;
+        self.settle();
+    }
+
+    /// `[ui] reduced_motion` is set.
+    pub fn reduced(&self) -> bool {
+        self.reduced
+    }
+
+    /// The reduced-motion variable that is set, if one holds the effects
+    /// off ([`REDUCED_MOTION_VARS`]).
+    pub fn env_reduced_by(&self) -> Option<&'static str> {
+        if !self.env_reduced {
+            return None;
+        }
+        REDUCED_MOTION_VARS
+            .iter()
+            .copied()
+            .find(|v| std::env::var_os(v).is_some_and(|s| !s.is_empty()))
+            .or(Some("NO_MOTION"))
+    }
+
     /// `[ui] eyecandy` as configured (the Settings row and the toggle).
     pub fn configured(&self) -> bool {
         self.on

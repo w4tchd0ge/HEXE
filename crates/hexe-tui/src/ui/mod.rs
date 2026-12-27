@@ -18,20 +18,24 @@ pub mod cast_form;
 pub mod consent;
 pub mod entity_edit;
 pub mod escape;
+pub mod field_editor;
 pub mod findings_menu;
 pub mod help;
 pub mod kit;
 pub mod live;
 pub mod menu;
+pub mod messages;
 pub mod onboarding;
 pub(crate) mod overlay;
 pub mod port_prompt;
 pub mod quick_menu;
 pub mod roles;
 pub mod scan_params;
+pub mod setup;
 mod start;
 pub(crate) mod status_bar;
 mod strip;
+pub(crate) mod target_text;
 pub mod tutorial;
 
 pub use start::{render_startup, start_geom};
@@ -155,6 +159,27 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             y: area.y.saturating_add(bar_rows),
             height: area.height - bar_rows,
             ..area
+        };
+        // What waits in a project opened again: a row of its own above
+        // the rail and the context line, so it covers nothing.
+        let area = match state.waiting_line() {
+            Some(line) => {
+                let row = Rect { height: 1, ..area };
+                crate::shell::waiting::render(
+                    &line,
+                    row,
+                    frame.buffer_mut(),
+                    &mut hits,
+                    &state.theme,
+                );
+                hits.name(row, crate::tutorial::anchor::Region::Waiting);
+                Rect {
+                    y: area.y.saturating_add(1),
+                    height: area.height.saturating_sub(1),
+                    ..area
+                }
+            }
+            None => area,
         };
         let [tabs, body, tip_strip, status] = Layout::vertical([
             Constraint::Length(1),
@@ -349,6 +374,11 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                     if list_col.is_none() && tool.lens_data().is_some_and(|l| l.drilled_in()) {
                         ex.back = Some(Action::Shell(crate::shell::quick_menu::ShellCmd::Back));
                     }
+                    // §19: the words name their live keys.
+                    let chain = tool.pane_chain(0);
+                    for w in &mut ex.words {
+                        w.key = cx.labels.primary_compact(&w.action, &chain);
+                    }
                     crate::shell::exchange_line::render(
                         &ex,
                         rect,
@@ -368,6 +398,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             STATUS_SLOT,
             crate::hit::LayoutNote::Area(status),
         );
+        let status = status_bar::row(state, status);
         status_bar::render(
             state,
             status,
@@ -425,6 +456,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
     state
         .eyecandy
         .post_pass(&state.theme, &hits, frame.buffer_mut());
+    status_bar::draw_control(state, frame.area(), frame.buffer_mut());
     hits
 }
 

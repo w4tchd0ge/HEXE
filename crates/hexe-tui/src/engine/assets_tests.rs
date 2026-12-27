@@ -4,7 +4,6 @@
 
 use std::net::SocketAddr;
 use std::path::Path;
-use std::time::Duration;
 
 use hexe_core::assets::{BatchOutcome, FileOutcome, ImportOutcome};
 use tokio::sync::mpsc;
@@ -15,7 +14,7 @@ use super::{DataPaths, Engine, EngineOptions, SHUTDOWN_BOUND};
 
 type R = Result<(), Box<dyn std::error::Error>>;
 
-const WAIT: Duration = Duration::from_secs(10);
+use crate::testkit::engine::WAIT;
 
 const SCAN: &str = r#"<nmaprun scanner="nmap" args="nmap -sV 192.0.2.10" start="1793527200" version="7.94">
 <host><status state="up"/><address addr="192.0.2.10" addrtype="ipv4"/>
@@ -41,6 +40,7 @@ fn options(dir: &Path) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }

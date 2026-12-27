@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, PoisonError};
 
 use hexe_core::net::Target;
-use hexe_core::project::fsutil::{create_private_dir_all, write_atomic};
+use hexe_core::project::fsutil::{create_private_dir_all, io_reason, write_bounded};
 use hexe_core::vars::{SharedVars, VarError, VarFile, VarStore, MAX_FILE};
 
 use super::{EngineHandle, EngineNotice, Inner, NoticeTx};
@@ -191,7 +191,9 @@ fn write_file(path: &Path, file: &VarFile) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         create_private_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    write_atomic(path, file.to_toml().as_bytes()).map_err(|e| e.to_string())
+    // The load at engine start can add the file's variables to ones set
+    // meanwhile, so the whole is checked here too.
+    write_bounded(path, file.to_toml().as_bytes(), MAX_FILE as u64).map_err(|e| io_reason(&e))
 }
 
 /// `edit` applied to `home`'s file of the shared store (the store is
@@ -264,9 +266,10 @@ fn change(
                 .unwrap_or_else(|e| Err(e.to_string()));
             if let Err(e) = result {
                 tracing::warn!(error = %e, "variables.toml not saved");
-                ui.deliver(EngineNotice::Error(
-                    "variables.toml not saved · see log".to_owned(),
-                ))
+                ui.deliver(EngineNotice::Error(format!(
+                    "{} variables.toml not saved · {e}",
+                    home.label()
+                )))
                 .await;
             }
         }
@@ -570,7 +573,7 @@ mod tests {
         // Fixed and reloaded: edits are taken again and keep the file's own.
         std::fs::write(&path, "[vars]\nkeep = \"me\"\n").expect("fix");
         handle.vars_reload();
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             if !handle.vars().project.is_empty() {
                 break;
             }
@@ -580,7 +583,7 @@ mod tests {
             .var_set(VarHome::Project, None, "new", "x")
             .expect("set");
         let mut text = String::new();
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             text = std::fs::read_to_string(&path).unwrap_or_default();
             if text.contains("new = ") {
                 break;
@@ -618,7 +621,7 @@ mod tests {
             .expect("set");
         drop(held);
         let mut text = String::new();
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             text = std::fs::read_to_string(&path).unwrap_or_default();
             if text.contains("edit = ") && handle.vars_reloads() > 0 {
                 break;

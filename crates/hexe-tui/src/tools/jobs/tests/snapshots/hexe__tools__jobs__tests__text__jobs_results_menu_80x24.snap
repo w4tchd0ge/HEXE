@@ -1,27 +1,26 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests/text.rs
-assertion_line: 514
 expression: app.screen()
 ---
  intercept off │ held ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  Jobs ▾ tools  scans  ┃  ↦   Send to Recast                             Ctrl+R █
-─ Jobs ───────────────┃  ↦   Send to Ritual                              Alt+I █
-   Status        #▼  A┃      Create finding from this      no request selected █
- ▸ ✓ done        #9  f┃      Add as evidence to…           no request selected █
-                      ┃  ↻   Run again from here…                              █
+─ Results · ffuf ─────┃  ↦   Send to Ritual                              Alt+I █
+  Output   Results   #┃      Create finding from this      no request selected █
+ $ ffuf -u https://app┃      Add as evidence to…           no request selected █
+ 4 results            ┃  ↻   Run again from here…                              █
+ url    200   1234 B  ┃────────────────────────────────────────────────────────█
+ url    302      0 B  ┃  □   Copy row                                   Ctrl+C █
+ note   calibrated    ┃  □   Copy URL                                          █
+ url    401     77 B  ┃      Select all                                 Ctrl+A █
                       ┃────────────────────────────────────────────────────────█
-                      ┃  □   Copy row                                   Ctrl+C █
-                      ┃  □   Copy URL                                          █
-                      ┃      Select all                                 Ctrl+A █
+                      ┃  ≡   Find…                                           / █
                       ┃────────────────────────────────────────────────────────█
-─ Results ────────────┃  ≡   Find…                                           / █
-  Output   Results   #┃────────────────────────────────────────────────────────█
- $ ffuf -u https://app┃      Run a tool…                                     n █
- 4 results            ┃────────────────────────────────────────────────────────█
- url    200   1234 B  ┃      Cancel job                              job ended █
- url    302      0 B  ┃  ↻   Run job again…                                  r █
- note   calibrated    ┃────────────────────────────────────────────────────────█
- url    401     77 B  ┃    ✓ Show job results                                  █
+                      ┃      Run a tool…                                     n █
+                      ┃────────────────────────────────────────────────────────█
+                      ┃      Cancel job                              job ended █
+                      ┃  ↻   Run job again…                                  r █
+                      ┃────────────────────────────────────────────────────────█
+                      ┃    ✓ Show job results                                  █
                       ┃      Show job output                                   █
                       ┃  □   Copy job command                                c █
                       ┃  ↗   Show job's results in the Map  nothing in the Map │

@@ -1494,7 +1494,7 @@ mod tests {
     use crate::engine::plugins::spawn_dispatch;
 
     const REQ: &[u8] = b"GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n";
-    const WAIT: Duration = Duration::from_secs(5);
+    use crate::testkit::engine::WAIT;
 
     /// A test plugin with one view whose model is `rev` rows; it can be
     /// told to panic or to block.
@@ -1630,7 +1630,7 @@ mod tests {
 
     /// Waits until a provider call is running.
     async fn in_a_call(views: &ViewsSlot) {
-        for _ in 0..2500 {
+        for _ in 0..crate::testkit::engine::polls(2) {
             if views.shared.lock().busy() {
                 return;
             }
@@ -1641,7 +1641,7 @@ mod tests {
 
     /// Waits until no worker thread is alive.
     async fn no_worker_threads(threads: &AtomicUsize) {
-        for _ in 0..500 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             if threads.load(Ordering::SeqCst) == 0 {
                 return;
             }
@@ -1769,7 +1769,7 @@ mod tests {
             }
         }
         // Wait until the thread has caught up with the last one.
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             let caught_up = {
                 let st = views.shared.lock();
                 st.queued() == 0
@@ -1827,7 +1827,7 @@ mod tests {
         let started = Instant::now();
         let mut models = 0u32;
         let mut newest = 0u64;
-        while started.elapsed() < Duration::from_secs(3) && newest < 400 {
+        while started.elapsed() < WAIT && newest < 400 {
             match tokio::time::timeout(Duration::from_millis(50), rx.recv()).await {
                 Ok(Some(EngineNotice::PluginView {
                     model: ViewUpdate::Model(m),
@@ -2277,7 +2277,7 @@ mod tests {
         // The thread count is also zero before the coordinator has started
         // the first worker, so wait until every worker entry is gone too.
         let mut ended = false;
-        for _ in 0..500 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             let no_entries = views.shared.lock().workers.is_empty();
             if no_entries && views.shared.threads.load(Ordering::SeqCst) == 0 {
                 ended = true;
@@ -2315,7 +2315,7 @@ mod tests {
                 let shared = Arc::downgrade(&views.shared);
                 let threads = Arc::clone(&views.shared.threads);
                 drop(views);
-                for _ in 0..500 {
+                for _ in 0..crate::testkit::engine::polls(10) {
                     if shared.strong_count() == 0 {
                         break;
                     }
@@ -2346,7 +2346,7 @@ mod tests {
         let views = spawn(&slot, ui);
         let shared = Arc::downgrade(&views.shared);
         drop(views);
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(10) {
             if shared.strong_count() == 0 {
                 return;
             }
@@ -2375,7 +2375,7 @@ mod tests {
 
     /// Waits until the probe was handed `n` events.
     async fn handed(probe: &Probe, n: usize) {
-        for _ in 0..5000 {
+        for _ in 0..crate::testkit::engine::polls(2) {
             if probe.events.lock().unwrap().len() >= n {
                 return;
             }
@@ -2387,7 +2387,7 @@ mod tests {
     /// Waits until the plugin's worker has nothing running and nothing
     /// queued.
     async fn settled(views: &ViewsSlot) {
-        for _ in 0..5000 {
+        for _ in 0..crate::testkit::engine::polls(2) {
             let idle = {
                 let st = views.shared.lock();
                 !st.busy() && st.queued() == 0

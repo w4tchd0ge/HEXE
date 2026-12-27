@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/shelf_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                     │ Transmuter ▾ │ panels  recipe         payload-safe  open save share 
+                              │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Operations · 146            │ ≡ 1 [x] ✗ Base64 decode                                     error   
+ › search                     │           ✗ invalid base64: Invalid symbol 37, offset 42.           
+                              │▸≡ 2 [x] · Hex decode                                      not run ✕ 
+ Favourites                12 │                                                                     
+▸ URL decode                ★ │                                                                     
+  Base64 decode             ★ │                                                                     
+  Hex decode                ★ │                                                                     
+  HTML decode               ★ │                                                                     
+  JWT decode                ★ │                                                                     
+  JSON beautify             ★ │                                                                     
+  Gzip decompress           ★ │                                                                     
+  URL encode                ★ │                                                                     
+  Base64 encode             ★ │─ Input · 48 B ──────────────────────────────────────────────────────
+  Hex encode                ★ │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3D                    
+  Find & replace            ★ │                                                                     
+  SHA-256                   ★ │                                                                     
+ Text                      15 │  48 B │ / find                                                      
+  Find & replace            ★ │─ Output · stopped at step 1 · 48 B in ──────────── copy  text  hex ─
+ ──────────────────────────── │ ✗ Step 1 · Base64 decode: invalid base64: Invalid symbol 37, offset…
+ URL decode                   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3D                    
+ Decode percent-encoding      │                                                                     
+                              │                                                                     
+                              │                                                                     
+  Apprentice                0 │                                                                     
+  ○ off                       │  48 B │ / find                                                      
+ Transmuter › Recipe │ Intercept off      Enter edit · F8 mode · ^G go to · ^P palette · Space menu

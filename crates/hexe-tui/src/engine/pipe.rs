@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex as StdMutex, PoisonError};
 
 use hexe_core::actions::replay::CancellationToken;
+use hexe_core::net::SendObserver as _;
 use hexe_core::pipe::PipeRequest;
 
 use super::{EngineHandle, EngineNotice, RequestId};
@@ -46,6 +47,16 @@ impl Pipes {
     }
 }
 
+/// All the command gets to read, for the search for payloads.
+fn given(request: &PipeRequest) -> Vec<u8> {
+    // A first line no request has.
+    let mut out = b"pipe\n".to_vec();
+    out.extend_from_slice(request.command.as_bytes());
+    out.push(b'\n');
+    out.extend_from_slice(&request.stdin);
+    out
+}
+
 impl EngineHandle {
     /// Runs `request` (the user's command line fed the given bytes) and
     /// answers with [`EngineNotice::Piped`] tagged with the returned id.
@@ -56,6 +67,8 @@ impl EngineHandle {
         let cancel = CancellationToken::new();
         inner.pipes.insert(id, cancel.clone());
         tokio::spawn(async move {
+            // The command may send what it was given; HEXE would not see it.
+            let _given = inner.planted.sending(&given(&request));
             let result = hexe_core::pipe::run(request, cancel)
                 .await
                 .map(Box::new)

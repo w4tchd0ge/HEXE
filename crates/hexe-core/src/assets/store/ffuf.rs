@@ -18,7 +18,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{params, OptionalExtension, Transaction};
 use sha2::{Digest, Sha256};
 
-use super::results::{names_of, upsert_url, UrlHit};
+use super::results::{names_of, upsert_url, UrlCounts, UrlHit};
 use super::{
     corrupt, find_host, find_import, lock, now_trunc, to_json, to_micros, AssetsError,
     AssetsResult, ImportSource, Inner, Single,
@@ -217,6 +217,7 @@ pub(super) fn import(
     };
     let mut services: HashSet<i64> = HashSet::new();
     let mut kept: HashSet<(i64, String)> = HashSet::new();
+    let mut url_counts = UrlCounts::new();
     let mut skipped: HashMap<String, u64> = HashMap::new();
     for hit in &report.results {
         let Ok(u) = validate::http_url(&hit.url) else {
@@ -256,7 +257,14 @@ pub(super) fn import(
             content_type: hit.content_type.as_deref(),
             redirect: hit.redirect.as_deref(),
         };
-        if upsert_url(&tx, service, &row, (None, Some(import)), now_us)? {
+        if upsert_url(
+            &tx,
+            service,
+            &row,
+            (None, Some(import)),
+            now_us,
+            &mut url_counts,
+        )? {
             // Distinct URLs: a report listing one twice files it once.
             if kept.insert((service, url)) {
                 counts.urls_kept = counts.urls_kept.saturating_add(1);

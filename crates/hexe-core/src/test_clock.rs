@@ -29,6 +29,14 @@ pub(crate) fn thread_cpu() -> Duration {
     }
 }
 
+/// How often a loop that looks every `every_ms` may look before it gives up:
+/// for 60 s. That ends a hang and measures nothing, a passing loop leaves as
+/// soon as it sees what it waits for; budgets of a few seconds failed on a
+/// machine shared with other builds.
+pub(crate) const fn polls(every_ms: u64) -> u64 {
+    60_000 / every_ms
+}
+
 /// Measures one stretch of work on the calling thread.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Work {

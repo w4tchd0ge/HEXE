@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/ui/scroll_bar_tests.rs
+assertion_line: 256
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                                       
-                                    │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New 
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────
+                                    │        ▶ Cast         GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New 
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ───────────────────────────────────────
  1 tab · a.test                     │  1 GET /a HTTP/1.1                                █│                                                  
 ▸ 1 GET    /a                       │  2 Host: a.test                                   █│                                                  
                                     │  3 X-Row-0: value 0                               ││                                                  

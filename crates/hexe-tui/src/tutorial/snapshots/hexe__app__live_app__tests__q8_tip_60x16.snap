@@ -7,10 +7,10 @@ expression: app.screen()
                                                             
                                                             
                        No traffic yet                       
-            Point your browser at 127.0.0.1:8080            
-    Get the CA certificate at http://127.0.0.1:8080/cert    
-                  Ctrl+T toggles intercept                  
-        Select a row · . pivots to every next action        
+                   [ Open HEXE's browser ]                  
+             or point your own at 127.0.0.1:8080            
+           certificate: http://127.0.0.1:8080/cert          
+                  CA file: not created yet                  
                                                             
                                                             
                                                             

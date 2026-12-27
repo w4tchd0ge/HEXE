@@ -300,7 +300,7 @@ fn the_picker_and_the_custom_field_at_80x24() {
 #[test]
 fn the_method_button_outlasts_the_rare_controls() {
     let r = tab_with(FORM);
-    let buttons = super::bar::buttons(&r, true, None, None, true);
+    let buttons = super::bar::buttons(&r, true, true);
     let kept = |w: u16| -> Vec<String> {
         super::bar::layout(w, &buttons)
             .into_iter()

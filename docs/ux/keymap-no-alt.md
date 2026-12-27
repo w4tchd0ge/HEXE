@@ -42,6 +42,10 @@ protocol** (hexe enables it when the terminal offers it):
 - `Ctrl+Shift+letter` arrives as `Ctrl+letter` in legacy terminals
   (`Ctrl+Shift+R` is `Ctrl+R`, Send to Recast).
 
+Konsole delivers all of these from 26.08 (kitty keyboard protocol), and
+before that in HEXE's own profile, whose key table sends them
+(`docs/site/guides/workspace/konsole.md`).
+
 hexe marks such keys `(kitty)` in help and the palette and lists them
 after the keys the terminal can send; an action whose **only** keys in a
 context need kitty gets a startup warning (docs/KEYBINDINGS.md "Chords

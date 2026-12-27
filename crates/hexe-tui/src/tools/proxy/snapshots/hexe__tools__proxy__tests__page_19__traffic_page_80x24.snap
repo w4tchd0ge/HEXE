@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/proxy/page_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Traffic ▾ proxy ▾ · 2 hosts ▾  /        2xx  3xx  4xx  5xx   static  scope  20 
+   #▲ Method│Host            │Path                            Status│ Size│Type│
+    1 POST   shop.test        /login?next=/account               302  1037 html 
+    2 GET    shop.test        /api/v1/users/42                   200  1074 html 
+ ●  3 GET    shop.test        /static/app.js                     200  1111 js   
+▸   4 GET    shop.test        /search?q=hexe                     404  1148 html 
+ *  5 POST   shop.test        /                                  302  1185 html 
+    6 GET    shop.test        /login?next=/account               200  1222 html 
+    7 GET    shop.test        /api/v1/users/42                   200  1259 html 
+    8 GET    shop.test        /static/app.js                     404  1296 js   
+    9 POST   shop.test        /search?q=hexe                     302  1333 html 
+   10 GET    shop.test        /                                  200  1370 html 
+   11 GET    shop.test        /login?next=/account               200  1407 html 
+   12 GET    shop.test        /api/v1/users/42                   404  1444 html 
+   13 POST   a·pi.test        /static/app.js                     302  1481 js   
+   14 GET    a·pi.test        /search?q=hexe                     200  1518 html 
+   15 GET    a·pi.test        /                                  200  1555 html 
+   16 GET    a·pi.test        /login?next=/account               404  1592 html 
+   17 POST   a·pi.test        /api/v1/users/42                   302  1629 html 
+   18 GET    a·pi.test        /static/app.js                     200  1666 js   
+   19 GET    a·pi.test        /search?q=hexe                     200  1703 html 
+   20 GET    a·pi.test        /                                  404  1740 html 
+ 4/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu

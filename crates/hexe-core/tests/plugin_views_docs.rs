@@ -4,6 +4,7 @@
 //! `docs/examples/plugins/` loads and registers.
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use hexe_core::plugin::rhai_bridge::{load_rhai, Budget};
 use hexe_core::plugin::view::{ActionId, PaneModel, ViewEffect, ViewEvent, ViewId};
@@ -153,6 +154,12 @@ fn every_shipped_example_script_loads_and_registers() {
     assert!(scripts.len() >= 5, "{scripts:?}");
     let registry = PluginRegistry::new();
     let mut host = PluginHost::new(registry.clone());
+    // The limits of a user's scripts, the operations budget among them, but
+    // time to spare: wall time is the one limit a busy machine can trip.
+    let budget = Budget {
+        max_time: Duration::from_secs(60),
+        ..Budget::default()
+    };
     for path in &scripts {
         let stem = path.file_stem().unwrap().to_str().unwrap();
         let source = std::fs::read_to_string(path).unwrap();
@@ -163,8 +170,8 @@ fn every_shipped_example_script_loads_and_registers() {
             api_version: API_VERSION,
             description: String::new(),
         };
-        let plugin = load_rhai(meta, &source, Budget::default())
-            .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let plugin =
+            load_rhai(meta, &source, budget).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         host.load(plugin)
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert_eq!(

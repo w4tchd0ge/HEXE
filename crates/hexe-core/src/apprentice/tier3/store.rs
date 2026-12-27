@@ -41,6 +41,7 @@ use std::time::Duration;
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+use crate::findings::Severity;
 use crate::matcher::TransactionId;
 
 use super::now_ms;
@@ -137,6 +138,10 @@ const MIGRATIONS: &[&str] = &[
         first_seen_unix_ms INTEGER NOT NULL,
         hits               INTEGER NOT NULL
     );",
+    // v2 (QA-3094): the severity a worker gave a reported finding
+    "ALTER TABLE exploration_facts ADD COLUMN severity TEXT;",
+    // v3 (QA-3078): who set a goal. Goals from before count as a model's.
+    "ALTER TABLE exploration_goals ADD COLUMN set_by TEXT NOT NULL DEFAULT 'model';",
 ];
 
 /// Why an exploration-store operation failed. Only [`ExplorationStore::open`]
@@ -161,8 +166,13 @@ pub enum ExplorationStoreError {
         /// Why.
         source: io::Error,
     },
-    /// The file is not a hexe engagement DB (wrong `application_id`), or carries
-    /// a newer exploration schema than this build understands.
+    /// A newer HEXE wrote the exploration tables; this build cannot read them.
+    #[error("{} was written by a newer HEXE; this version cannot read its Tier 3 data", path.display())]
+    Newer {
+        /// The file.
+        path: PathBuf,
+    },
+    /// The file is not a hexe engagement DB (wrong `application_id`).
     #[error("{} is not a hexe engagement database for the exploration store", path.display())]
     Foreign {
         /// The file.
@@ -346,6 +356,35 @@ impl GoalStatus {
     }
 }
 
+/// Who set a [`Goal`]. Only the operator's goals instruct a run (QA-3078).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GoalAuthor {
+    /// The operator typed it, or confirmed a proposed one.
+    Operator,
+    /// A model proposed it; also the reading of a record that does not say.
+    #[default]
+    Model,
+}
+
+impl GoalAuthor {
+    /// The stable tag.
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::Operator => "operator",
+            Self::Model => "model",
+        }
+    }
+
+    /// Reads a stored tag; anything unknown is a model's.
+    fn from_tag(tag: &str) -> Self {
+        match tag {
+            "operator" => Self::Operator,
+            _ => Self::Model,
+        }
+    }
+}
+
 /// A verifiable objective for the run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Goal {
@@ -362,6 +401,9 @@ pub struct Goal {
     pub target_count: u32,
     /// Current status.
     pub status: GoalStatus,
+    /// Who set it.
+    #[serde(default)]
+    pub set_by: GoalAuthor,
 }
 
 /// The lifecycle of an [`Intent`] (roadmap §1 items 1–2: the planner emits them,
@@ -421,6 +463,21 @@ pub struct Intent {
     pub result: Option<String>,
 }
 
+/// How the result of a step starts when none of its actions left HEXE.
+pub const NOTHING_SENT: &str = "nothing sent";
+
+impl Intent {
+    /// The worker finished, but everything it tried to send or run was dropped
+    /// or denied: the step observed nothing on the target (QA-3082).
+    pub fn nothing_sent(&self) -> bool {
+        self.status == IntentStatus::Observed
+            && self
+                .result
+                .as_deref()
+                .is_some_and(|r| r.starts_with(NOTHING_SENT))
+    }
+}
+
 /// An observed, provenance-checked result. Evidence references
 /// the transaction store by id; a `finding_ref` links to a `hxfi` finding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -444,6 +501,10 @@ pub struct Fact {
     pub provenance: Provenance,
     /// The `hxfi` finding this fact is the evidence for, if it became a finding.
     pub finding_ref: Option<i64>,
+    /// How severe the worker judged it, for a reported finding that said so.
+    /// The model's opinion, not HEXE's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<Severity>,
 }
 
 /// What kind of activity an [`Activity`] row records.
@@ -672,9 +733,38 @@ impl ExplorationStore {
 
     // ---- goals ----------------------------------------------------------
 
-    /// Seeds a goal, returning it with its assigned id. The oldest goal drops
-    /// at the cap.
-    pub fn add_goal(&self, text: &str, kind: GoalKind, target_count: u32) -> Goal {
+    /// Adds a goal in the operator's own words, returning it with its id. At
+    /// the cap the oldest goal drops, a proposed one first. Never for text a
+    /// model wrote: that is [`Self::propose_goal`].
+    pub fn add_operator_goal(&self, text: &str, kind: GoalKind, target_count: u32) -> Goal {
+        self.insert_goal(text, kind, target_count, GoalAuthor::Operator)
+    }
+
+    /// Adds a goal a model worded. The planner is shown it as data, and it
+    /// decides nothing, until [`Self::confirm_goal`].
+    pub fn propose_goal(&self, text: &str, kind: GoalKind, target_count: u32) -> Goal {
+        self.insert_goal(text, kind, target_count, GoalAuthor::Model)
+    }
+
+    /// The operator accepts a proposed goal as their own. Returns whether the
+    /// goal exists.
+    pub fn confirm_goal(&self, id: u64) -> bool {
+        self.lock()
+            .execute(
+                "UPDATE exploration_goals SET set_by = ?1 WHERE id = ?2",
+                params![GoalAuthor::Operator.tag(), id as i64],
+            )
+            .map(|n| n > 0)
+            .unwrap_or(false)
+    }
+
+    fn insert_goal(
+        &self,
+        text: &str,
+        kind: GoalKind,
+        target_count: u32,
+        set_by: GoalAuthor,
+    ) -> Goal {
         let conn = self.lock();
         let id = Self::next_id(&conn);
         let goal = Goal {
@@ -684,11 +774,12 @@ impl ExplorationStore {
             kind,
             target_count: target_count.max(1),
             status: GoalStatus::Open,
+            set_by,
         };
         let _ = conn.execute(
             "INSERT INTO exploration_goals
-                (id, created_unix_ms, text, kind, target_count, status)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                (id, created_unix_ms, text, kind, target_count, status, set_by)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 id as i64,
                 goal.created_unix_ms as i64,
@@ -696,9 +787,10 @@ impl ExplorationStore {
                 goal.kind.tag(),
                 goal.target_count as i64,
                 goal.status.tag(),
+                goal.set_by.tag(),
             ],
         );
-        evict_oldest(&conn, "exploration_goals", "id", MAX_GOALS);
+        evict_goals(&conn, MAX_GOALS);
         goal
     }
 
@@ -918,6 +1010,7 @@ impl ExplorationStore {
             evidence: ev,
             provenance: Provenance::Unverified,
             finding_ref: None,
+            severity: None,
         };
         let _ = conn.execute(
             "INSERT INTO exploration_facts
@@ -952,6 +1045,18 @@ impl ExplorationStore {
         conn.execute(
             "UPDATE exploration_facts SET provenance = ?1 WHERE id = ?2",
             params![provenance.tag(), id as i64],
+        )
+        .map(|n| n > 0)
+        .unwrap_or(false)
+    }
+
+    /// Keeps the severity a worker reported with a finding. Returns whether the
+    /// fact existed.
+    pub fn set_fact_severity(&self, id: u64, severity: Severity) -> bool {
+        let conn = self.lock();
+        conn.execute(
+            "UPDATE exploration_facts SET severity = ?1 WHERE id = ?2",
+            params![severity.tag(), id as i64],
         )
         .map(|n| n > 0)
         .unwrap_or(false)
@@ -1148,8 +1253,8 @@ impl ExplorationStore {
             for g in &inner.goals {
                 let _ = conn.execute(
                     "INSERT OR REPLACE INTO exploration_goals
-                        (id, created_unix_ms, text, kind, target_count, status)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                        (id, created_unix_ms, text, kind, target_count, status, set_by)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                     params![
                         g.id as i64,
                         g.created_unix_ms as i64,
@@ -1157,6 +1262,7 @@ impl ExplorationStore {
                         g.kind.tag(),
                         g.target_count as i64,
                         g.status.tag(),
+                        g.set_by.tag(),
                     ],
                 );
             }
@@ -1182,8 +1288,8 @@ impl ExplorationStore {
                 let _ = conn.execute(
                     "INSERT OR REPLACE INTO exploration_facts
                         (id, created_unix_ms, intent_id, text, source,
-                         confidence, provenance, finding_ref)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                         confidence, provenance, finding_ref, severity)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
                     params![
                         f.id as i64,
                         f.created_unix_ms as i64,
@@ -1193,6 +1299,7 @@ impl ExplorationStore {
                         f.confidence.tag(),
                         f.provenance.tag(),
                         f.finding_ref,
+                        f.severity.map(Severity::tag),
                     ],
                 );
                 for (pos, txn) in f.evidence.iter().take(MAX_EVIDENCE).enumerate() {
@@ -1261,12 +1368,12 @@ impl ExplorationStore {
 
 // ---- SQL column lists and row mappers ----------------------------------
 
-const GOAL_SELECT: &str =
-    "SELECT id, created_unix_ms, text, kind, target_count, status FROM exploration_goals";
+const GOAL_SELECT: &str = "SELECT id, created_unix_ms, text, kind, target_count, status, set_by \
+     FROM exploration_goals";
 const INTENT_SELECT: &str = "SELECT id, created_unix_ms, goal_id, text, status, \
      claimed_by, claim_heartbeat_ms, result FROM exploration_intents";
 const FACT_SELECT: &str = "SELECT id, created_unix_ms, intent_id, text, source, \
-     confidence, provenance, finding_ref FROM exploration_facts";
+     confidence, provenance, finding_ref, severity FROM exploration_facts";
 const ACTIVITY_SELECT: &str = "SELECT id, created_unix_ms, kind, summary FROM exploration_activity";
 
 fn row_to_goal(r: &rusqlite::Row<'_>) -> Option<Goal> {
@@ -1277,6 +1384,7 @@ fn row_to_goal(r: &rusqlite::Row<'_>) -> Option<Goal> {
         kind: GoalKind::from_tag(&r.get::<_, String>(3).ok()?)?,
         target_count: r.get::<_, i64>(4).ok()?.clamp(0, u32::MAX as i64) as u32,
         status: GoalStatus::from_tag(&r.get::<_, String>(5).ok()?)?,
+        set_by: GoalAuthor::from_tag(&r.get::<_, String>(6).unwrap_or_default()),
     })
 }
 
@@ -1308,6 +1416,12 @@ fn row_to_fact(
         evidence: evidence.get(&id).cloned().unwrap_or_default(),
         provenance: Provenance::from_tag(&r.get::<_, String>(6).ok()?)?,
         finding_ref: r.get::<_, Option<i64>>(7).ok()?,
+        // An unknown word (a hand-edited file) costs the word, not the fact.
+        severity: r
+            .get::<_, Option<String>>(8)
+            .ok()
+            .flatten()
+            .and_then(|s| Severity::from_tag(&s)),
     })
 }
 
@@ -1417,6 +1531,17 @@ fn evict_oldest(conn: &Connection, table: &str, order_col: &str, cap: usize) {
     }
 }
 
+/// Goal eviction: proposed goals drop before the operator's, oldest first, so
+/// no model can push the operator's goals out.
+fn evict_goals(conn: &Connection, cap: usize) {
+    let _ = conn.execute(
+        "DELETE FROM exploration_goals WHERE id IN
+            (SELECT id FROM exploration_goals
+             ORDER BY set_by = 'operator' DESC, id DESC LIMIT -1 OFFSET ?1)",
+        params![cap as i64],
+    );
+}
+
 /// Intent eviction: the oldest **terminal** (observed/failed) intent drops
 /// first, never a pending or claimed one; only if none is terminal does the
 /// absolute oldest drop (matching the in-memory fallback).
@@ -1512,7 +1637,9 @@ fn migrate(conn: &mut Connection, path: &Path) -> ExplorationResult<()> {
         .optional()?
         .unwrap_or(0);
     if version > known {
-        return Err(foreign());
+        return Err(ExplorationStoreError::Newer {
+            path: path.to_path_buf(),
+        });
     }
     let start = usize::try_from(version).unwrap_or(0);
     for (step, sql) in MIGRATIONS.iter().enumerate().skip(start) {
@@ -1531,14 +1658,12 @@ fn migrate(conn: &mut Connection, path: &Path) -> ExplorationResult<()> {
 /// Creates `path` empty with mode 0600 if missing and tightens an existing file
 /// to 0600 (it holds captured traffic references). A symlink is refused.
 fn ensure_private_file(path: &Path) -> io::Result<()> {
-    match fs::symlink_metadata(path) {
-        Ok(m) if !m.file_type().is_file() => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "not a regular file",
-            ));
-        }
-        Ok(_) | Err(_) => {}
+    // Its `-wal` and `-shm` too: SQLite writes through a link there.
+    if crate::project::fsutil::irregular_database_file(path).is_some() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
     }
     let mut opts = fs::OpenOptions::new();
     opts.write(true).create(true).truncate(false);
@@ -1567,7 +1692,7 @@ mod tests {
     #[test]
     fn goals_seed_and_change_status() {
         let s = ExplorationStore::new();
-        let g = s.add_goal("find an IDOR on /api/users", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("find an IDOR on /api/users", GoalKind::Qualitative, 0);
         assert_eq!(g.status, GoalStatus::Open);
         assert_eq!(g.target_count, 1, "target_count floors at 1");
         assert!(s.set_goal_status(g.id, GoalStatus::Proven));
@@ -1655,7 +1780,7 @@ mod tests {
     #[test]
     fn json_round_trips_and_keeps_ids_monotonic() {
         let s = ExplorationStore::new();
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         let i = s.add_intent(Some(g.id), "i");
         s.add_fact(
             Some(i.id),
@@ -1674,7 +1799,7 @@ mod tests {
         assert_eq!(back.activity(), s.activity());
         assert_eq!(back.coverage(), s.coverage());
         // A new record on the restored store does not reuse an id.
-        let n = back.add_goal("h", GoalKind::Qualitative, 0);
+        let n = back.add_operator_goal("h", GoalKind::Qualitative, 0);
         assert!(n.id > g.id);
     }
 
@@ -1683,14 +1808,14 @@ mod tests {
         let s = ExplorationStore::from_json("}{ not json");
         assert!(s.goals().is_empty());
         // Still usable.
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         assert_eq!(g.id, 1);
     }
 
     #[test]
     fn text_is_clamped_to_the_cap() {
         let s = ExplorationStore::new();
-        let g = s.add_goal(&"x".repeat(MAX_TEXT * 2), GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal(&"x".repeat(MAX_TEXT * 2), GoalKind::Qualitative, 0);
         assert_eq!(g.text.len(), MAX_TEXT);
     }
 
@@ -1698,7 +1823,7 @@ mod tests {
     fn goal_cap_evicts_oldest() {
         let s = ExplorationStore::new();
         for n in 0..(MAX_GOALS + 5) {
-            s.add_goal(&format!("g{n}"), GoalKind::Qualitative, 0);
+            s.add_operator_goal(&format!("g{n}"), GoalKind::Qualitative, 0);
         }
         let goals = s.goals();
         assert_eq!(goals.len(), MAX_GOALS);
@@ -1773,7 +1898,7 @@ mod tests {
         let _guard = TmpFile(path.clone());
         let (gid, iid, fid) = {
             let s = ExplorationStore::open(&path).expect("open fresh");
-            let g = s.add_goal("find idor", GoalKind::Quantitative, 3);
+            let g = s.add_operator_goal("find idor", GoalKind::Quantitative, 3);
             let i = s.add_intent(Some(g.id), "probe ids");
             s.claim_intent(i.id, 11);
             let f = s.add_fact(
@@ -1797,7 +1922,7 @@ mod tests {
         assert!(s.is_covered("GET /api/users?id"));
         assert!(s.recorded_txns().contains(&TransactionId(7)));
         // A new record does not reuse a restored id.
-        let n = s.add_goal("second", GoalKind::Qualitative, 0);
+        let n = s.add_operator_goal("second", GoalKind::Qualitative, 0);
         assert!(n.id > fid);
         // A claim that outlived the process is reclaimed by the ordinary sweep.
         let reclaimed = s.sweep_stale_claims(0);
@@ -1824,6 +1949,78 @@ mod tests {
         // Reopening runs migrate again against the already-stamped file.
         let b = ExplorationStore::open(&path).expect("second open no-ops cleanly");
         assert!(b.goals().is_empty());
+    }
+
+    /// QA-3094: a project written before severities gains the column and keeps
+    /// its facts; a stored severity survives a reopen and the JSON round trip.
+    #[test]
+    fn a_v1_file_gains_the_severity_column() {
+        let path = tmp_db("severity");
+        let _guard = TmpFile(path.clone());
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.pragma_update(None, "application_id", APPLICATION_ID)
+                .unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE subsystem_schema (name TEXT PRIMARY KEY, version INTEGER NOT NULL);
+                 INSERT INTO subsystem_schema VALUES ('exploration', 1);
+                 INSERT INTO exploration_goals VALUES (3, 0, 'g', 'qualitative', 1, 'open');
+                 INSERT INTO exploration_facts VALUES
+                    (1, 0, NULL, 'old', 'observation', 'high', 'unverified', NULL);
+                 UPDATE exploration_seq SET value = 4;",
+            )
+            .unwrap();
+        }
+        let s = ExplorationStore::open(&path).expect("migrates");
+        assert_eq!(s.fact(1).unwrap().severity, None);
+        assert_eq!(s.goal(3).unwrap().set_by, GoalAuthor::Model);
+        let new = s.add_fact(None, "new", FactSource::Observation, Confidence::High, &[]);
+        assert!(s.set_fact_severity(new.id, Severity::Critical));
+        drop(s);
+        let s = ExplorationStore::open(&path).expect("reopens");
+        assert_eq!(s.fact(1).unwrap().text, "old");
+        assert_eq!(s.fact(new.id).unwrap().severity, Some(Severity::Critical));
+        let copy = ExplorationStore::from_json(&s.to_json());
+        assert_eq!(copy.facts(), s.facts());
+    }
+
+    /// A newer schema is not a foreign file, and the message says so.
+    #[test]
+    fn a_file_of_a_newer_hexe_is_named_as_that() {
+        let path = tmp_db("newer");
+        let _guard = TmpFile(path.clone());
+        drop(ExplorationStore::open(&path).unwrap());
+        Connection::open(&path)
+            .unwrap()
+            .execute("UPDATE subsystem_schema SET version = 99", [])
+            .unwrap();
+        let err = ExplorationStore::open(&path).unwrap_err().to_string();
+        assert!(err.contains("written by a newer HEXE"), "{err}");
+    }
+
+    /// QA-3078: a proposed goal stays the model's through a round trip until
+    /// it is confirmed, and proposals never push out the operator's goals.
+    #[test]
+    fn a_proposed_goal_stays_proposed_and_never_evicts_the_operators() {
+        let s = ExplorationStore::new();
+        let mine = s.add_operator_goal("mine", GoalKind::Qualitative, 0);
+        let last = (0..MAX_GOALS + 5)
+            .map(|n| s.propose_goal(&format!("p{n}"), GoalKind::Qualitative, 0))
+            .last()
+            .unwrap();
+        assert_eq!(s.goals().len(), MAX_GOALS);
+        assert_eq!(s.goal(mine.id).unwrap().set_by, GoalAuthor::Operator);
+        let copy = ExplorationStore::from_json(&s.to_json());
+        assert_eq!(copy.goals(), s.goals());
+        assert_eq!(copy.goal(last.id).unwrap().set_by, GoalAuthor::Model);
+        assert!(copy.confirm_goal(last.id));
+        assert_eq!(copy.goal(last.id).unwrap().set_by, GoalAuthor::Operator);
+        assert!(!copy.confirm_goal(9999));
+        // A record that does not name its author is not the operator's.
+        let old = s.to_json().replace(r#","set_by":"operator""#, "");
+        let old = ExplorationStore::from_json(&old);
+        assert_eq!(old.goal(mine.id).unwrap().set_by, GoalAuthor::Model);
     }
 
     #[test]
@@ -1855,7 +2052,7 @@ mod tests {
             conn.pragma_update(None, "user_version", 7_i64).unwrap();
         }
         let s = ExplorationStore::open(&path).expect("open alongside history");
-        let g = s.add_goal("g", GoalKind::Qualitative, 0);
+        let g = s.add_operator_goal("g", GoalKind::Qualitative, 0);
         assert_eq!(s.goal(g.id).unwrap().text, "g");
         // History's own schema was left untouched.
         let conn = Connection::open(&path).unwrap();
@@ -1870,7 +2067,7 @@ mod tests {
         // Write a goal with an invalid status tag straight into the table and
         // ensure the accessors drop the bad row instead of panicking.
         let s = ExplorationStore::new();
-        let good = s.add_goal("good", GoalKind::Qualitative, 0);
+        let good = s.add_operator_goal("good", GoalKind::Qualitative, 0);
         {
             let conn = s.lock();
             conn.execute(

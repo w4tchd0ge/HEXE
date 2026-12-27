@@ -7,7 +7,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use hexe_core::http::{HttpMessage, MessageKind};
 use hexe_core::intercept::{
     forward_length_update, InterceptAction, InterceptError, InterceptId, InterceptKind,
-    InterceptSummary, LengthUpdate,
+    InterceptSummary, LengthUpdate, Pass, PassId, PassRule, RequestKind, SeenKind,
 };
 use hexe_core::net::{parse_authority, Scheme, Target};
 use hexe_core::proxy::ExchangeId;
@@ -15,7 +15,9 @@ use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 
 use super::actions::InterceptCmd;
-use super::intercept::{framing_warning, target_of, InterceptApi, MESSAGE, QUEUE};
+use super::intercept::{
+    framing_warning, target_of, InterceptApi, KeptWhy, CHANGED, MAX_KEPT, MESSAGE, QUEUE,
+};
 use super::*;
 use crate::action::MouseAt;
 use crate::app::AppState;
@@ -43,6 +45,17 @@ struct Fake {
     calls: RefCell<Vec<Call>>,
     /// `[proxy] intercept_update_content_length = false`.
     length_off: Cell<bool>,
+    /// Pass rules, with their numbers.
+    rules: RefCell<Vec<Pass>>,
+    next_rule: Cell<u64>,
+    /// Kinds seen (the most recent first).
+    seen: RefCell<Vec<SeenKind>>,
+    /// Kinds nobody chose pass.
+    new_pass: Cell<bool>,
+    /// Requests whose response is to stop.
+    stopped: RefCell<Vec<InterceptId>>,
+    /// The request every held response answers.
+    request: RefCell<Option<HttpMessage>>,
 }
 
 impl Fake {
@@ -128,6 +141,63 @@ impl InterceptApi for Fake {
         self.calls.borrow_mut().push(Call::Drop(id));
         Ok(())
     }
+    fn forward_with(
+        &self,
+        id: InterceptId,
+        edited: Option<HttpMessage>,
+        stop_response: bool,
+    ) -> Result<Option<LengthUpdate>, InterceptError> {
+        let done = self.forward(id, edited);
+        if done.is_ok() && stop_response {
+            self.stopped.borrow_mut().push(id);
+        }
+        done
+    }
+    fn request_of(&self, id: InterceptId) -> Option<HttpMessage> {
+        let q = self.queue.borrow();
+        let (s, _) = q.iter().find(|(s, _)| s.id == id)?;
+        (s.kind == InterceptKind::Response)
+            .then(|| self.request.borrow().clone())
+            .flatten()
+    }
+    fn add_pass(&self, rule: PassRule) -> Result<PassId, InterceptError> {
+        let id = PassId(self.next_rule.replace(self.next_rule.get() + 1));
+        for s in self.seen.borrow_mut().iter_mut() {
+            s.stops &= !rule.matches(&s.kind);
+        }
+        self.rules.borrow_mut().push(Pass {
+            id,
+            rule,
+            passed: 0,
+        });
+        Ok(id)
+    }
+    fn remove_pass(&self, id: PassId) -> bool {
+        let mut rules = self.rules.borrow_mut();
+        let before = rules.len();
+        rules.retain(|p| p.id != id);
+        rules.len() != before
+    }
+    fn passes(&self) -> Vec<Pass> {
+        self.rules.borrow().clone()
+    }
+    fn seen_kinds(&self) -> Vec<SeenKind> {
+        self.seen.borrow().clone()
+    }
+    fn stop_kind(&self, kind: RequestKind) {
+        let rules = self.rules.borrow();
+        for s in self.seen.borrow_mut().iter_mut() {
+            if s.kind == kind && !rules.iter().any(|p| p.rule.matches(&kind)) {
+                s.stops = true;
+            }
+        }
+    }
+    fn stops_new(&self) -> bool {
+        !self.new_pass.get()
+    }
+    fn set_stops_new(&self, on: bool) {
+        self.new_pass.set(!on);
+    }
 }
 
 // ---- helpers --------------------------------------------------------------
@@ -154,6 +224,19 @@ fn url_target(url: &str) -> Target {
     parsed.unwrap_or_else(|| Target::new(Scheme::Http, "example.com", 80))
 }
 
+/// A request to read `url`'s kind from (a response and a WebSocket message
+/// have none of their own here).
+fn kind_request(kind: InterceptKind, msg: &HttpMessage, url: &str) -> HttpMessage {
+    if kind == InterceptKind::Request {
+        return msg.clone();
+    }
+    let path = url
+        .split_once("://")
+        .and_then(|(_, rest)| rest.find('/').and_then(|i| rest.get(i..)))
+        .unwrap_or("/");
+    get(path)
+}
+
 fn summary(id: u64, kind: InterceptKind, msg: &HttpMessage, url: &str) -> InterceptSummary {
     let method = match kind {
         InterceptKind::Request => msg
@@ -175,6 +258,8 @@ fn summary(id: u64, kind: InterceptKind, msg: &HttpMessage, url: &str) -> Interc
         status: msg.status_code(),
         length: msg.len(),
         queued_at: UNIX_EPOCH + Duration::from_secs(1_700_000_000 + id),
+        since: crate::tools::wall_now() - Duration::from_secs(90 / id.max(1)),
+        request_kind: RequestKind::of(&url_target(url), &kind_request(kind, msg, url)),
         rewritten_by: Vec::new(),
     }
 }
@@ -184,19 +269,22 @@ fn cx() -> ToolCx {
 }
 
 /// Parks `msg` in the fake and tells the view, as the engine would.
-fn park(p: &mut Proxy, fake: &Fake, s: InterceptSummary, msg: HttpMessage) -> Vec<AppRequest> {
+fn park(p: &mut Proxy, fake: &Fake, s: InterceptSummary, msg: HttpMessage) {
+    park_in(p, fake, s, msg, &mut cx());
+}
+
+/// [`park`] at the time of `cx`.
+fn park_in(p: &mut Proxy, fake: &Fake, s: InterceptSummary, msg: HttpMessage, cx: &mut ToolCx) {
     fake.queue.borrow_mut().push((s.clone(), msg));
     let pending = fake.queue.borrow().len();
-    let mut cx = cx();
     p.intercept.on_notice(
         &EngineNotice::InterceptQueued {
             summary: Box::new(s),
             pending,
         },
         Some(fake),
-        &mut cx,
+        cx,
     );
-    cx.take_requests()
 }
 
 fn park_get(p: &mut Proxy, fake: &Fake, id: u64, path: &str) {
@@ -208,6 +296,23 @@ fn park_get(p: &mut Proxy, fake: &Fake, id: u64, path: &str) {
         &format!("http://example.com{path}"),
     );
     park(p, fake, s, msg);
+}
+
+/// [`park_get`] at an explicit time.
+fn park_get_at(p: &mut Proxy, fake: &Fake, id: u64, path: &str, now: std::time::Instant) {
+    let msg = get(path);
+    let url = format!("http://example.com{path}");
+    let s = summary(id, InterceptKind::Request, &msg, &url);
+    park_in(p, fake, s, msg, &mut ToolCx::at(None, now));
+}
+
+/// The notice that message `id` left because its client did.
+fn resolved(id: u64) -> EngineNotice {
+    EngineNotice::InterceptResolved {
+        id: InterceptId(id),
+        action: InterceptAction::ClientGone,
+        pending: 0,
+    }
 }
 
 /// The proxy showing the intercept view, intercept on.
@@ -224,8 +329,25 @@ fn shown(fake: &Fake) -> Proxy {
     p
 }
 
+/// Runs `action` as a user who takes their time: each call is five seconds
+/// after the one before, so nothing is held back ([`act_at`] for the rest).
 fn act(p: &mut Proxy, fake: &Fake, action: Action) -> (Handled, Vec<AppRequest>) {
-    let mut cx = cx();
+    thread_local! {
+        static CALLS: Cell<u64> = const { Cell::new(0) };
+    }
+    let n = CALLS.replace(CALLS.get() + 1) + 1;
+    let now = std::time::Instant::now() + Duration::from_secs(5 * n);
+    act_at(p, fake, action, now)
+}
+
+/// [`act`] at an explicit time.
+fn act_at(
+    p: &mut Proxy,
+    fake: &Fake,
+    action: Action,
+    now: std::time::Instant,
+) -> (Handled, Vec<AppRequest>) {
+    let mut cx = ToolCx::at(None, now);
     let h = p.handle_apis(&action, None, Some(fake), &mut cx);
     (h, cx.take_requests())
 }
@@ -466,29 +588,311 @@ fn a_late_queued_notice_for_a_released_item_adds_no_row() {
     assert!(p.intercept.queue().is_empty());
 }
 
+/// The button says how many it was drawn for: what arrived since stays.
 #[test]
-fn the_forward_all_button_does_nothing_once_the_queue_changed() {
+fn the_forward_all_button_leaves_what_arrived_since_it_was_drawn() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    for (id, path) in [(1, "/a"), (2, "/b"), (3, "/c")] {
+        park_get(&mut p, &fake, id, path);
+    }
+    let cmd = InterceptCmd::ForwardAllUpto(InterceptId(2));
+    act(&mut p, &fake, Action::Intercept(cmd));
+    assert_eq!(
+        fake.take(),
+        [1, 2].map(|i| Call::Forward(InterceptId(i), None))
+    );
+    assert_eq!(p.intercept.current(), Some(InterceptId(3)));
+}
+
+// ---- kinds ------------------------------------------------------------------
+
+/// Three polls, a cart request between them, one more poll.
+fn polls(p: &mut Proxy, fake: &Fake) {
+    for (id, path) in [
+        (1, "/api/poll?t=1"),
+        (2, "/api/cart"),
+        (3, "/api/poll?t=3"),
+        (4, "/api/poll?t=4"),
+    ] {
+        park_get(p, fake, id, path);
+    }
+}
+
+#[test]
+fn a_kind_is_forwarded_or_dropped_only_as_far_as_the_button_said() {
+    for forward in [true, false] {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        polls(&mut p, &fake);
+        let Some((group, upto)) = p.intercept.kind_now() else {
+            panic!("no kind shown");
+        };
+        assert_eq!(upto, InterceptId(4));
+        // One more of the kind after the button was drawn.
+        park_get(&mut p, &fake, 5, "/api/poll?t=5");
+        let cmd = if forward {
+            InterceptCmd::ForwardKindUpto { group, upto }
+        } else {
+            InterceptCmd::DropKindUpto { group, upto }
+        };
+        let later = std::time::Instant::now() + Duration::from_secs(5);
+        let (_, reqs) = act_at(&mut p, &fake, Action::Intercept(cmd), later);
+        let want = [1, 3, 4].map(|i| match forward {
+            true => Call::Forward(InterceptId(i), None),
+            false => Call::Drop(InterceptId(i)),
+        });
+        assert_eq!(fake.take(), want);
+        let left: Vec<u64> = p.intercept.queue().iter().map(|s| s.id.0).collect();
+        assert_eq!(left, [2, 5]);
+        let verb = if forward { "Forwarded" } else { "Dropped" };
+        assert_eq!(toasts(&reqs), [format!("{verb} 3 · GET /api/poll")]);
+    }
+}
+
+/// QA-3124 for a whole kind: a click already under way does not send the
+/// kind that took the screen.
+#[test]
+fn a_kind_that_just_took_the_screen_ignores_a_click() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    let Some((group, upto)) = p.intercept.kind_now() else {
+        panic!("no kind shown");
+    };
+    let cmd = Action::Intercept(InterceptCmd::ForwardKindUpto { group, upto });
+    act_at(&mut p, &fake, cmd, std::time::Instant::now());
+    assert!(fake.take().is_empty());
+}
+
+#[test]
+fn a_kind_forwards_its_edits_and_leaves_a_kept_one() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    type_text(&mut p, &fake, "X");
+    act(
+        &mut p,
+        &fake,
+        Action::Intercept(InterceptCmd::SelectItem(InterceptId(3))),
+    );
+    p.intercept.panes_mut().set_focus(MESSAGE);
+    type_text(&mut p, &fake, "Y");
+    // The browser gives up on 3: its edit is kept, and nobody waits.
+    fake.remove(InterceptId(3));
+    let mut c = cx();
+    p.intercept.on_notice(
+        &EngineNotice::InterceptResolved {
+            id: InterceptId(3),
+            action: InterceptAction::ClientGone,
+            pending: 3,
+        },
+        Some(&fake),
+        &mut c,
+    );
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::ForwardKind));
+    let calls = fake.take();
+    assert!(
+        matches!(
+            calls.as_slice(),
+            [Call::Forward(InterceptId(1), Some(b)), Call::Forward(InterceptId(4), None)]
+                if b.starts_with(b"XGET")
+        ),
+        "{calls:?}"
+    );
+    assert!(p.intercept.kept(InterceptId(3)).is_some());
+}
+
+#[test]
+fn after_a_forward_the_next_of_the_same_kind_is_shown() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    for want in [3, 4, 2] {
+        act(&mut p, &fake, Action::Forward);
+        assert_eq!(p.intercept.current(), Some(InterceptId(want)));
+    }
+}
+
+/// Letting a kind pass sends nothing, says so, and the same action takes
+/// it back; a wider rule covers the narrow one.
+#[test]
+fn a_kind_passes_and_is_stopped_again() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    let pass = Action::Intercept(InterceptCmd::LetPass);
+    let (_, reqs) = act(&mut p, &fake, pass.clone());
+    assert_eq!(toasts(&reqs), ["Passes now · GET /api/poll"]);
+    assert!(fake.take().is_empty(), "nothing is sent");
+    assert_eq!(p.intercept.queue().len(), 4);
+    assert_eq!(fake.passes().len(), 1);
+    let (_, reqs) = act(&mut p, &fake, pass);
+    assert_eq!(toasts(&reqs), ["Stops again · GET /api/poll"]);
+    assert!(fake.passes().is_empty());
+    // The menu's widths; each says how many of it wait.
+    let Some((kind, widths)) = p.intercept.widths() else {
+        panic!("no widths");
+    };
+    let counts: Vec<usize> = widths.iter().map(|(_, n)| *n).collect();
+    assert_eq!(counts, [3, 4, 4, 4]);
+    let wider = InterceptCmd::LetPassWidth { kind, width: 1 };
+    act(&mut p, &fake, Action::Intercept(wider));
+    let passing = p.intercept.passing();
+    assert!(p
+        .intercept
+        .groups()
+        .list()
+        .iter()
+        .all(|g| passing.rule_for(&g.kind).is_some()));
+    // Its row on the page takes it back.
+    let Some(id) = fake.passes().first().map(|r| r.id) else {
+        panic!("no rule");
+    };
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::TakeBack(id)));
+    assert!(fake.passes().is_empty());
+}
+
+#[test]
+fn a_ticked_request_has_its_response_stopped() {
     let fake = Fake::on();
     let mut p = shown(&fake);
     park_get(&mut p, &fake, 1, "/a");
-    let drawn = p.intercept.generation();
-    // A new message arrives between press and release.
     park_get(&mut p, &fake, 2, "/b");
-    act(
-        &mut p,
-        &fake,
-        Action::Intercept(InterceptCmd::ForwardAllAt(drawn)),
+    let tick = Action::Intercept(InterceptCmd::StopResponse);
+    act(&mut p, &fake, tick);
+    assert!(p.intercept.stops_response(InterceptId(1)));
+    act(&mut p, &fake, Action::Forward);
+    assert_eq!(*fake.stopped.borrow(), [InterceptId(1)]);
+    // The tick was for that one request.
+    act(&mut p, &fake, Action::Forward);
+    assert_eq!(*fake.stopped.borrow(), [InterceptId(1)]);
+}
+
+/// A held response shows the request it answers; only its own editor takes
+/// typing.
+#[test]
+fn a_response_shows_its_request_read_only() {
+    let fake = Fake::on();
+    *fake.request.borrow_mut() = Some(get("/login"));
+    let mut p = shown(&fake);
+    let resp = HttpMessage::response(b"HTTP/1.1 302 Found\r\nContent-Length: 0\r\n\r\n".to_vec());
+    let s = summary(
+        1,
+        InterceptKind::Response,
+        &resp,
+        "http://example.com/login",
     );
-    assert!(fake.take().is_empty());
-    assert_eq!(p.intercept.queue().len(), 2);
-    // Drawn at the current generation, it fires.
-    let now = p.intercept.generation();
-    act(
-        &mut p,
-        &fake,
-        Action::Intercept(InterceptCmd::ForwardAllAt(now)),
-    );
-    assert_eq!(fake.take().len(), 2);
+    park(&mut p, &fake, s, resp);
+    p.intercept.panes_mut().set_focus(super::intercept::ANSWERS);
+    type_text(&mut p, &fake, "X");
+    act(&mut p, &fake, Action::Forward);
+    assert_eq!(fake.take(), [Call::Forward(InterceptId(1), None)]);
+}
+
+#[test]
+fn an_edit_shows_what_it_changed_and_is_undone_in_one_step() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    let change = |p: &Proxy| {
+        p.intercept
+            .current_loaded()
+            .and_then(|l| l.change.as_ref().map(|c| (c.places, c.line)))
+    };
+    assert_eq!(change(&p), None);
+    type_text(&mut p, &fake, "X");
+    assert_eq!(change(&p), Some((Some(1), 1)));
+    // The message before the edit is only read.
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::ShowBefore));
+    type_text(&mut p, &fake, "Z");
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::ShowBefore));
+    assert!(p.intercept.is_edited(InterceptId(1)));
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::UndoEdit));
+    assert_eq!(change(&p), None);
+    assert!(!p.intercept.is_edited(InterceptId(1)));
+    act(&mut p, &fake, Action::Forward);
+    assert_eq!(fake.take(), [Call::Forward(InterceptId(1), None)]);
+}
+
+// ---- nothing held: the chooser ----------------------------------------------
+
+/// Two kinds seen, intercept off.
+fn seen_two(fake: &Fake) -> Proxy {
+    let target = Target::new(Scheme::Http, "example.com", 80);
+    let seen = |path: &str, count| SeenKind {
+        kind: RequestKind::of(&target, &get(path)),
+        count,
+        stops: true,
+    };
+    *fake.seen.borrow_mut() = vec![seen("/api/cart", 2), seen("/api/poll", 31)];
+    shown(fake)
+}
+
+#[test]
+fn the_chooser_ticks_what_stops() {
+    let fake = Fake::default();
+    let mut p = seen_two(&fake);
+    let stops = |p: &Proxy| -> Vec<bool> {
+        let seen = &p.intercept.passing().seen;
+        seen.iter().map(|(_, k)| k.stops).collect()
+    };
+    assert_eq!(p.focus_chain(), [Context::List, Context::Proxy]);
+    // The first seen is on top; Enter unticks the row under the marker.
+    act(&mut p, &fake, Action::ScrollDown);
+    act(&mut p, &fake, Action::Confirm);
+    assert_eq!(stops(&p), [true, false]);
+    act(&mut p, &fake, Action::Confirm);
+    assert_eq!(stops(&p), [true, true]);
+    assert!(fake.passes().is_empty());
+}
+
+/// Enter meant for a tick does not edit the message that arrived just then.
+#[test]
+fn a_message_landing_in_the_chooser_takes_no_keys_at_once() {
+    let fake = Fake::on();
+    let mut p = seen_two(&fake);
+    act(&mut p, &fake, Action::ScrollDown);
+    park_get(&mut p, &fake, 1, "/a");
+    let now = std::time::Instant::now();
+    act_at(&mut p, &fake, Action::Confirm, now);
+    for a in typed("X") {
+        act_at(&mut p, &fake, a, now);
+    }
+    assert!(!p.intercept.is_edited(InterceptId(1)));
+    let later = now + Duration::from_secs(1);
+    for a in typed("X") {
+        act_at(&mut p, &fake, a, later);
+    }
+    assert!(p.intercept.is_edited(InterceptId(1)));
+}
+
+/// `Forward these 3` pressed, a fourth arrives, released: the three go.
+#[test]
+fn a_release_on_the_grown_kind_button_sends_what_was_pressed() {
+    use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    let button = |upto| {
+        let upto = InterceptId(upto);
+        let cmd = InterceptCmd::ForwardKindUpto { group: 1, upto };
+        HitTarget::ReleaseButton(Box::new(Action::Intercept(cmd)))
+    };
+    let r = ratatui::layout::Rect::new(0, 0, 10, 1);
+    let (mut before, mut after) = (HitMap::new(), HitMap::new());
+    before.push(r, button(3));
+    after.push(r, button(4));
+    let ev = |kind| MouseEvent {
+        kind,
+        column: 2,
+        row: 0,
+        modifiers: KeyModifiers::NONE,
+    };
+    let mut clicks = crate::hit::ClickTracker::default();
+    clicks.translate(&ev(MouseEventKind::Down(MouseButton::Left)), &before);
+    let up = clicks.translate(&ev(MouseEventKind::Up(MouseButton::Left)), &after);
+    let HitTarget::ReleaseButton(want) = button(3) else {
+        panic!("a release button");
+    };
+    assert_eq!(up, Some(*want));
 }
 
 #[test]
@@ -526,7 +930,7 @@ fn the_intercept_button_sets_the_state_it_was_drawn_for() {
 }
 
 #[test]
-fn a_head_that_vanishes_advances_and_says_the_edit_was_discarded() {
+fn a_head_that_vanishes_advances_and_an_edit_is_kept_until_discarded() {
     let fake = Fake::on();
     let mut p = shown(&fake);
     park_get(&mut p, &fake, 1, "/a");
@@ -546,8 +950,21 @@ fn a_head_that_vanishes_advances_and_says_the_edit_was_discarded() {
     );
     assert_eq!(
         toasts(&c.take_requests()),
-        ["Edits discarded · the client disconnected"]
+        ["Edit kept · the browser gave up waiting"]
     );
+    assert_eq!(p.intercept.kept(InterceptId(1)), Some(KeptWhy::GaveUp));
+    // Nobody waits for it: forwarding and dropping do nothing to it.
+    for a in [Action::Forward, Action::Drop] {
+        let (_, reqs) = act(&mut p, &fake, a);
+        assert_eq!(
+            toasts(&reqs),
+            ["Nobody waits for it now · Recast can send it"]
+        );
+    }
+    assert!(fake.take().is_empty());
+    assert_eq!(p.intercept.current(), Some(InterceptId(1)));
+    let (_, reqs) = act(&mut p, &fake, Action::Intercept(InterceptCmd::DiscardEdit));
+    assert_eq!(toasts(&reqs), ["Edit discarded"]);
     assert_eq!(p.intercept.current(), Some(InterceptId(2)));
     assert!(p.intercept.current_loaded().is_some(), "next one loaded");
 
@@ -564,6 +981,40 @@ fn a_head_that_vanishes_advances_and_says_the_edit_was_discarded() {
     );
     assert!(c.take_requests().is_empty());
     assert_eq!(p.intercept.current(), None);
+}
+
+/// The first `Send to Recast` request among `reqs`.
+fn to_recast(reqs: &[AppRequest]) -> Option<Vec<u8>> {
+    reqs.iter().find_map(|r| match r {
+        AppRequest::SendToRecast { request, .. } => Some(request.as_bytes().to_vec()),
+        _ => None,
+    })
+}
+
+/// QA-3125: the user was still typing when the browser stopped waiting. The
+/// edit stays on screen and can go to Recast.
+#[test]
+fn an_edit_survives_the_browser_giving_up() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    park_get(&mut p, &fake, 2, "/b");
+    type_text(&mut p, &fake, "X");
+    fake.remove(InterceptId(1));
+    p.intercept.on_notice(
+        &EngineNotice::InterceptResolved {
+            id: InterceptId(1),
+            action: InterceptAction::ClientGone,
+            pending: 1,
+        },
+        Some(&fake),
+        &mut cx(),
+    );
+    assert_eq!(p.intercept.current(), Some(InterceptId(1)), "still shown");
+    let (_, reqs) = act(&mut p, &fake, Action::SendToRecast);
+    let sent = to_recast(&reqs).unwrap_or_default();
+    assert!(sent.starts_with(b"XGET /a HTTP/1.1\r\n"), "{reqs:?}");
+    assert!(fake.take().is_empty(), "nothing was sent anywhere");
 }
 
 #[test]
@@ -585,7 +1036,7 @@ fn a_timed_out_edit_says_it_went_unmodified() {
     );
     assert_eq!(
         toasts(&c.take_requests()),
-        ["Edits discarded · timed out, sent unmodified"]
+        ["Edit kept · timed out, sent unmodified"]
     );
 }
 
@@ -614,11 +1065,12 @@ fn a_resync_reconciles_with_the_engine() {
     );
     assert_eq!(
         toasts(&c.take_requests()),
-        ["Edits discarded · the message left the queue"]
+        ["Edit kept · the message left the queue"]
     );
     let ids: Vec<u64> = p.intercept.queue().iter().map(|s| s.id.0).collect();
-    assert_eq!(ids, [2, 3]);
-    assert_eq!(p.intercept.current(), Some(InterceptId(2)));
+    assert_eq!(ids, [1, 2, 3]);
+    assert_eq!(p.intercept.kept(InterceptId(1)), Some(KeptWhy::Unknown));
+    assert_eq!(p.intercept.current(), Some(InterceptId(1)));
 }
 
 #[test]
@@ -672,14 +1124,555 @@ fn a_button_drawn_for_a_gone_item_forwards_nothing_else() {
     park_get(&mut p, &fake, 1, "/a");
     park_get(&mut p, &fake, 2, "/b");
     fake.remove(InterceptId(1));
-    let (_, reqs) = act(
+    let (_, reqs) = act_at(
         &mut p,
         &fake,
         Action::Intercept(InterceptCmd::ForwardItem(InterceptId(1))),
+        std::time::Instant::now() + Duration::from_secs(5),
     );
     assert_eq!(toasts(&reqs), ["That message already left the queue"]);
     assert!(fake.take().is_empty(), "item 2 is untouched");
     assert_eq!(p.intercept.current(), Some(InterceptId(2)));
+}
+
+/// QA-3124: the button under the pointer is the next message's as soon as
+/// the first one left, so the second half of a double click used to send a
+/// message nobody has read.
+#[test]
+fn a_double_click_on_forward_or_drop_acts_on_one_message() {
+    type Cmd = fn(InterceptId) -> InterceptCmd;
+    type Want = fn(InterceptId) -> Call;
+    let cases: [(Cmd, Want); 2] = [
+        (InterceptCmd::ForwardItem, |id| Call::Forward(id, None)),
+        (InterceptCmd::DropItem, Call::Drop),
+    ];
+    for (cmd, want) in cases {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        for (id, path) in [(1, "/a"), (2, "/b"), (3, "/c")] {
+            park_get(&mut p, &fake, id, path);
+        }
+        // Well after the messages arrived: the first is on screen.
+        let t0 = std::time::Instant::now() + Duration::from_secs(5);
+        // Each press fires what the button under the pointer was drawn for.
+        let click = |p: &mut Proxy, ms: u64| {
+            let Some(id) = p.intercept.current() else {
+                panic!("nothing shown");
+            };
+            let now = t0 + Duration::from_millis(ms);
+            act_at(p, &fake, Action::Intercept(cmd(id)), now);
+        };
+        click(&mut p, 0);
+        click(&mut p, 120);
+        assert_eq!(fake.take(), [want(InterceptId(1))], "one message");
+        assert_eq!(p.intercept.current(), Some(InterceptId(2)));
+        // A click after the user had time to see the next one counts.
+        click(&mut p, 600);
+        assert_eq!(fake.take(), [want(InterceptId(2))]);
+    }
+}
+
+/// QA-3124: a message that lands under the pointer in an empty view is as
+/// unread as the next one of a queue.
+#[test]
+fn a_message_that_just_arrived_is_not_forwarded_by_a_click_already_under_way() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    let now = std::time::Instant::now();
+    let cmd = Action::Intercept(InterceptCmd::ForwardItem(InterceptId(1)));
+    act_at(&mut p, &fake, cmd, now);
+    assert!(fake.take().is_empty());
+    assert_eq!(p.intercept.current(), Some(InterceptId(1)));
+}
+
+/// QA-3124 for `Forward all`: the second half of a double click does not send
+/// what arrived after the first, although the button is about it by then.
+#[test]
+fn a_double_click_on_forward_all_sends_what_was_there_at_the_first() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    for (id, path) in [(1, "/a"), (2, "/b"), (3, "/c")] {
+        park_get(&mut p, &fake, id, path);
+    }
+    let t0 = std::time::Instant::now() + Duration::from_secs(5);
+    let all = |id| Action::Intercept(InterceptCmd::ForwardAllUpto(InterceptId(id)));
+    act_at(&mut p, &fake, all(3), t0);
+    let first = [1, 2, 3].map(|i| Call::Forward(InterceptId(i), None));
+    assert_eq!(fake.take(), first);
+    let soon = |ms| t0 + Duration::from_millis(ms);
+    park_get_at(&mut p, &fake, 4, "/d", soon(60));
+    park_get_at(&mut p, &fake, 5, "/e", soon(70));
+    act_at(&mut p, &fake, all(5), soon(120));
+    assert!(fake.take().is_empty(), "4 and 5 are still held");
+    act_at(&mut p, &fake, all(5), soon(600));
+    assert_eq!(fake.take().len(), 2, "after a while it is a new click");
+
+    // Where the shown message stays (a kept edit), the guard starts too.
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    type_text(&mut p, &fake, "X");
+    fake.remove(InterceptId(1));
+    let mut c = cx();
+    p.intercept.on_notice(&resolved(1), Some(&fake), &mut c);
+    assert!(p.intercept.kept(InterceptId(1)).is_some());
+    park_get(&mut p, &fake, 2, "/b");
+    let t0 = std::time::Instant::now() + Duration::from_secs(100);
+    let soon = |ms| t0 + Duration::from_millis(ms);
+    act_at(&mut p, &fake, all(2), t0);
+    assert_eq!(fake.take(), [Call::Forward(InterceptId(2), None)]);
+    assert_eq!(p.intercept.current(), Some(InterceptId(1)));
+    park_get(&mut p, &fake, 3, "/c");
+    for a in [all(3), Action::Intercept(InterceptCmd::ForwardAll)] {
+        let (_, reqs) = act_at(&mut p, &fake, a, soon(120));
+        assert_eq!(toasts(&reqs), [CHANGED]);
+    }
+    assert!(fake.take().is_empty(), "3 is still held");
+    act_at(&mut p, &fake, all(3), soon(500));
+    assert_eq!(fake.take(), [Call::Forward(InterceptId(3), None)]);
+}
+
+/// The message on screen left by itself: neither a click nor a key that was
+/// meant for it touches the one that took its place.
+#[test]
+fn nothing_meant_for_a_message_that_left_reaches_the_next_one() {
+    let two = InterceptId(2);
+    let click = [
+        InterceptCmd::ForwardItem(two),
+        InterceptCmd::DropItem(two),
+        InterceptCmd::ForwardAllUpto(two),
+        InterceptCmd::ForwardKindUpto {
+            group: 1,
+            upto: two,
+        },
+        InterceptCmd::DropKindUpto {
+            group: 1,
+            upto: two,
+        },
+        InterceptCmd::LetPassOf {
+            kind: 1,
+            pass: true,
+        },
+        InterceptCmd::StopResponseOf { id: two, on: true },
+    ];
+    let key = [
+        InterceptCmd::ForwardAll,
+        InterceptCmd::ForwardKind,
+        InterceptCmd::DropKind,
+        InterceptCmd::LetPass,
+        InterceptCmd::StopResponse,
+        InterceptCmd::UndoEdit,
+    ];
+    let cmds = click.into_iter().chain(key).map(Action::Intercept);
+    for a in cmds.chain([Action::Forward, Action::Drop]) {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        park_get(&mut p, &fake, 1, "/a");
+        park_get(&mut p, &fake, 2, "/b");
+        // Message 2 has an edit to lose.
+        act(&mut p, &fake, row_click(1, true));
+        type_text(&mut p, &fake, "X");
+        act(&mut p, &fake, row_click(0, true));
+        assert_eq!(p.intercept.kind_now().map(|k| k.0), Some(0));
+        fake.remove(InterceptId(1));
+        let t0 = std::time::Instant::now() + Duration::from_secs(1000);
+        let mut c = ToolCx::at(None, t0);
+        p.intercept.on_notice(&resolved(1), Some(&fake), &mut c);
+        assert_eq!(p.intercept.kind_now(), Some((1, two)));
+        let soon = t0 + Duration::from_millis(100);
+        let (_, reqs) = act_at(&mut p, &fake, a.clone(), soon);
+        assert_eq!(toasts(&reqs), [CHANGED], "{a:?}");
+        assert!(fake.take().is_empty(), "{a:?}");
+        assert!(fake.passes().is_empty(), "{a:?}");
+        assert!(!p.intercept.stops_response(two), "{a:?}");
+        assert!(p.intercept.is_edited(two), "{a:?}");
+        // A moment later it is about message 2.
+        let later = t0 + Duration::from_millis(500);
+        let (_, reqs) = act_at(&mut p, &fake, a.clone(), later);
+        assert!(!toasts(&reqs).contains(&CHANGED.to_owned()), "{a:?}");
+    }
+}
+
+/// The row menu is about the message it was opened on.
+#[test]
+fn a_menu_opened_on_a_message_never_acts_on_the_next() {
+    use crate::menu::MenuTarget;
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    park_get(&mut p, &fake, 2, "/b");
+    let menu = |p: &Proxy| {
+        p.context_menu(&MenuTarget::Keyboard)
+            .unwrap_or_else(|| panic!("menu"))
+    };
+    let mut open = menu(&p);
+    fake.remove(InterceptId(1));
+    p.intercept.on_notice(&resolved(1), Some(&fake), &mut cx());
+    // The open menu does not turn into the next message's, and what would
+    // act on the one shown now is off.
+    let paste = open.item(&Action::PasteClipboard).map(|i| i.disabled);
+    assert_eq!(paste, Some(None), "it was on");
+    assert!(open.refresh(menu(&p)));
+    for a in [
+        Action::PasteClipboard,
+        Action::Intercept(InterceptCmd::LetPassWider),
+    ] {
+        let why = open.item(&a).and_then(|i| i.disabled);
+        assert_eq!(why, Some(crate::menu::SUBJECT_LEFT), "{a:?}");
+    }
+    assert!(!open.refresh(menu(&p)), "once");
+    let about = |a: &Action| {
+        matches!(
+            a,
+            Action::Intercept(
+                InterceptCmd::ForwardItem(_)
+                    | InterceptCmd::DropItem(_)
+                    | InterceptCmd::ForwardAllUpto(_)
+                    | InterceptCmd::ForwardKindUpto { .. }
+                    | InterceptCmd::DropKindUpto { .. }
+                    | InterceptCmd::LetPassOf { .. }
+                    | InterceptCmd::StopResponseOf { .. }
+            )
+        )
+    };
+    let rows: Vec<Action> = open.actions().into_iter().filter(about).collect();
+    // `Forward all` was offered while both were held: it goes up to 2.
+    assert_eq!(rows.len(), 7, "{rows:?}");
+    for a in rows {
+        if matches!(a, Action::Intercept(InterceptCmd::ForwardAllUpto(_))) {
+            continue;
+        }
+        act(&mut p, &fake, a.clone());
+        assert!(fake.take().is_empty(), "{a:?}");
+        assert!(fake.passes().is_empty(), "{a:?}");
+        assert!(!p.intercept.stops_response(InterceptId(2)), "{a:?}");
+    }
+    assert_eq!(p.intercept.current(), Some(InterceptId(2)));
+}
+
+/// A row whose number grew is still that row, by keyboard and by mouse.
+#[test]
+fn forward_all_in_the_menu_stays_selected_while_messages_arrive() {
+    use crate::menu::{MenuTarget, Outcome};
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    for (id, path) in [(1, "/a"), (2, "/b"), (3, "/c")] {
+        park_get(&mut p, &fake, id, path);
+    }
+    let menu = |p: &Proxy| {
+        p.context_menu(&MenuTarget::Keyboard)
+            .unwrap_or_else(|| panic!("menu"))
+    };
+    let all = |id| Action::Intercept(InterceptCmd::ForwardAllUpto(InterceptId(id)));
+    let mut open = menu(&p);
+    assert!(open.select_action(&all(3)));
+    let row = open.actions().iter().position(|a| *a == all(3));
+    let row = row.unwrap_or_else(|| panic!("no row"));
+    let drawn = [(0, 4, row)];
+    open.note_drawn(&drawn);
+    park_get(&mut p, &fake, 4, "/d");
+    assert!(open.refresh(menu(&p)));
+    open.note_drawn(&drawn);
+    assert_eq!(open.selected_action(), Some(all(4)));
+    assert_eq!(
+        open.handle(&Action::ActivateMenuRow { level: 0, row }),
+        Outcome::Run(all(4))
+    );
+}
+
+/// Enter meant for the message that just left ticks nothing in the chooser.
+#[test]
+fn enter_right_after_the_last_message_left_lets_nothing_pass() {
+    let fake = Fake::on();
+    let mut p = seen_two(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    fake.remove(InterceptId(1));
+    let t0 = std::time::Instant::now() + Duration::from_secs(1000);
+    let mut c = ToolCx::at(None, t0);
+    p.intercept.on_notice(&resolved(1), Some(&fake), &mut c);
+    assert_eq!(p.intercept.current(), None);
+    let soon = t0 + Duration::from_millis(100);
+    let (_, reqs) = act_at(&mut p, &fake, Action::Confirm, soon);
+    assert_eq!(toasts(&reqs), [CHANGED]);
+    assert!(fake.passes().is_empty());
+    // A moment later Enter is about the list.
+    let later = t0 + Duration::from_millis(500);
+    act_at(&mut p, &fake, Action::Confirm, later);
+    assert_eq!(fake.passes().len(), 1);
+}
+
+/// The status bar's `forward` names the message it was drawn for, so the
+/// second half of a slow double click does not send the next one.
+#[test]
+fn the_status_bars_forward_is_about_the_message_shown() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    park_get(&mut p, &fake, 2, "/b");
+    let t0 = std::time::Instant::now() + Duration::from_secs(5);
+    for ms in [0, 250] {
+        let Some(a) = p.aimed(&Action::Forward) else {
+            panic!("not aimed");
+        };
+        act_at(&mut p, &fake, a, t0 + Duration::from_millis(ms));
+    }
+    assert_eq!(fake.take(), [Call::Forward(InterceptId(1), None)]);
+    let mut s = state_with(p, true);
+    let (_, hits) = draw(&mut s, 160, 45);
+    for cmd in [InterceptCmd::ForwardItem, InterceptCmd::DropItem] {
+        let want = Action::Intercept(cmd(InterceptId(2)));
+        let button = HitTarget::Button(Box::new(want));
+        assert!(find(&hits, 160, 45, &button).is_some(), "{button:?}");
+    }
+}
+
+/// Two kept edits: a double click on `Discard the edit`, through the mouse
+/// and the redrawn screen, discards one. Quitting names what is left.
+#[test]
+fn a_double_click_on_discard_leaves_the_second_edit() {
+    use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    park_get(&mut p, &fake, 2, "/b");
+    for i in [0, 1] {
+        act(&mut p, &fake, row_click(i, true));
+        type_text(&mut p, &fake, "X");
+    }
+    for id in [1, 2] {
+        fake.remove(InterceptId(id));
+        p.intercept.on_notice(&resolved(id), Some(&fake), &mut cx());
+    }
+    p.intercept.show(InterceptId(1), Some(&fake));
+    let mut s = state_with(p, true);
+    s.proxy.pending = 0;
+    let lost = |s: &AppState| -> Vec<String> {
+        let held = s.held().into_iter();
+        held.filter(|l| l.contains("kept edit")).collect()
+    };
+    assert_eq!(lost(&s), ["2 kept edits will be lost"]);
+    let button = |id| {
+        let cmd = InterceptCmd::DiscardItem(InterceptId(id));
+        HitTarget::ReleaseButton(Box::new(Action::Intercept(cmd)))
+    };
+    let (_, hits) = draw(&mut s, 120, 40);
+    let Some((column, row)) = find(&hits, 120, 40, &button(1)) else {
+        panic!("no Discard button");
+    };
+    let mut clicks = crate::hit::ClickTracker::default();
+    for want in [1, 2] {
+        let (_, hits) = draw(&mut s, 120, 40);
+        assert_eq!(hits.hit(column, row), Some(&button(want)));
+        for kind in [
+            MouseEventKind::Down(MouseButton::Left),
+            MouseEventKind::Up(MouseButton::Left),
+        ] {
+            let ev = MouseEvent {
+                kind,
+                column,
+                row,
+                modifiers: KeyModifiers::NONE,
+            };
+            if let Some(a) = clicks.translate(&ev, &hits) {
+                s.apply(a);
+            }
+        }
+    }
+    assert_eq!(lost(&s), ["1 kept edit will be lost"]);
+}
+
+/// Kinds come and go; the switches of the checklist stay under the pointer.
+#[test]
+fn the_checklist_keeps_its_rows_while_kinds_come_and_go() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::LetPass));
+    let Some(rule) = fake.passes().first().map(|r| r.id) else {
+        panic!("no rule");
+    };
+    let mut s = state_with(p, true);
+    let rows = |s: &mut AppState| {
+        let (_, hits) = draw(s, 120, 40);
+        [
+            InterceptCmd::TakeBack(rule),
+            InterceptCmd::StopStatic,
+            InterceptCmd::ToggleResponses,
+            InterceptCmd::ToggleWs,
+            InterceptCmd::StopNew,
+        ]
+        .map(|c| {
+            let button = HitTarget::Button(Box::new(Action::Intercept(c)));
+            find(&hits, 120, 40, &button).unwrap_or_else(|| panic!("no {c:?}"))
+        })
+    };
+    let before = rows(&mut s);
+    for (id, path) in [(5, "/new"), (6, "/other"), (7, "/third")] {
+        let msg = get(path);
+        let url = format!("http://example.com{path}");
+        s.handle_notice(EngineNotice::InterceptQueued {
+            summary: Box::new(summary(id, InterceptKind::Request, &msg, &url)),
+            pending: 5,
+        });
+        assert_eq!(rows(&mut s), before, "{path}");
+    }
+    // Down to one message, and `Forward all` still has its row.
+    for id in 1..=6 {
+        s.handle_notice(resolved(id));
+    }
+    assert_eq!(rows(&mut s), before);
+}
+
+/// Taking a rule back while another still lets the kind pass says so.
+#[test]
+fn a_wider_rule_is_named_when_a_kind_does_not_stop_again() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    let pass = Action::Intercept(InterceptCmd::LetPass);
+    let Some((kind, _)) = p.intercept.kind_now() else {
+        panic!("no kind shown");
+    };
+    // The host's rule first, then the kind's own.
+    for width in [2, 0] {
+        let wide = InterceptCmd::LetPassWidth { kind, width };
+        act(&mut p, &fake, Action::Intercept(wide));
+    }
+    assert_eq!(fake.passes().len(), 2);
+    let (_, reqs) = act(&mut p, &fake, pass.clone());
+    assert_eq!(
+        toasts(&reqs),
+        ["A wider rule lets it pass · take that back"]
+    );
+    let left = fake.passes();
+    assert!(matches!(
+        left.as_slice(),
+        [Pass {
+            rule: PassRule::Origin(_),
+            ..
+        }]
+    ));
+    let (_, reqs) = act(&mut p, &fake, pass);
+    assert_eq!(toasts(&reqs), ["Stops again · everything to example.com"]);
+    assert!(fake.passes().is_empty());
+}
+
+/// The label flips under the pointer: a double click on `Let this kind pass`
+/// lets it pass, one on `Stop these` leaves intercept on.
+#[test]
+fn a_double_click_on_a_button_that_flips_is_one_click() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    polls(&mut p, &fake);
+    let Some((kind, _)) = p.intercept.kind_now() else {
+        panic!("no kind shown");
+    };
+    let t0 = std::time::Instant::now() + Duration::from_secs(5);
+    let soon = t0 + Duration::from_millis(120);
+    for (pass, now) in [(true, t0), (false, soon)] {
+        let cmd = InterceptCmd::LetPassOf { kind, pass };
+        act_at(&mut p, &fake, Action::Intercept(cmd), now);
+    }
+    assert_eq!(fake.passes().len(), 1);
+
+    let fake = Fake::default();
+    let mut p = seen_two(&fake);
+    for (on, now) in [(true, t0), (false, soon)] {
+        let cmd = InterceptCmd::SetEnabled(on);
+        act_at(&mut p, &fake, Action::Intercept(cmd), now);
+    }
+    assert!(fake.enabled.get());
+}
+
+/// The last message goes and the chooser takes its place: the second click
+/// does not land on one of its switches.
+#[test]
+fn a_double_click_on_the_last_message_changes_no_switch() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    let t0 = std::time::Instant::now() + Duration::from_secs(5);
+    let one = InterceptCmd::ForwardItem(InterceptId(1));
+    act_at(&mut p, &fake, Action::Intercept(one), t0);
+    let soon = t0 + Duration::from_millis(120);
+    for cmd in [
+        InterceptCmd::StopNew,
+        InterceptCmd::ToggleResponses,
+        InterceptCmd::SetEnabled(false),
+    ] {
+        let (_, reqs) = act_at(&mut p, &fake, Action::Intercept(cmd), soon);
+        assert_eq!(toasts(&reqs), [CHANGED], "{cmd:?}");
+    }
+    assert!(fake.stops_new() && fake.enabled.get() && !fake.responses.get());
+}
+
+/// Find works on the edit, so the edit is what it shows.
+#[test]
+fn opening_find_leaves_the_message_before_the_edit() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    type_text(&mut p, &fake, "X");
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::ShowBefore));
+    let before = |p: &Proxy| p.intercept.current_loaded().map(|l| l.before.is_some());
+    assert_eq!(before(&p), Some(true));
+    act(&mut p, &fake, Action::Find(crate::action::FindCmd::Open));
+    assert_eq!(before(&p), Some(false));
+}
+
+/// While the message before the edit is on screen, the button says what goes.
+#[test]
+fn forward_names_the_edit_while_the_message_before_it_is_shown() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    park_get(&mut p, &fake, 1, "/a");
+    type_text(&mut p, &fake, "X");
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::ShowBefore));
+    let mut s = state_with(p, true);
+    let (screen, _) = draw(&mut s, 120, 40);
+    assert!(screen.contains("▶ Send edit"), "{screen}");
+}
+
+/// Rule 10: the dispatcher's tree says what the screen says while the proxy
+/// is stopped.
+#[test]
+fn the_dispatchers_tree_knows_that_the_proxy_is_stopped() {
+    use crate::engine::ListenerState;
+    let mut p = shown(&Fake::on());
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 8080));
+    let mut say = |state| {
+        let n = EngineNotice::Listener(state);
+        p.intercept.on_notice(&n, None, &mut cx());
+        let tree = super::intercept_render::lens_tree(&p.intercept);
+        tree.resolve
+            .iter()
+            .any(|(_, _, a)| *a == Action::RestartProxy)
+    };
+    assert!(!say(ListenerState::Starting(addr)));
+    let reason = "port in use".to_owned();
+    assert!(say(ListenerState::Stopped { addr, reason }));
+    assert!(say(ListenerState::Starting(addr)), "starting again");
+    assert!(!say(ListenerState::Running(addr)));
+}
+
+/// The keyboard has no button that moves under the hand: three presses
+/// forward three.
+#[test]
+fn the_forward_key_repeats_without_a_pause() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    for (id, path) in [(1, "/a"), (2, "/b"), (3, "/c")] {
+        park_get(&mut p, &fake, id, path);
+    }
+    let now = std::time::Instant::now() + Duration::from_secs(5);
+    for _ in 0..3 {
+        act_at(&mut p, &fake, Action::Forward, now);
+    }
+    assert_eq!(
+        fake.take(),
+        [1, 2, 3].map(|i| Call::Forward(InterceptId(i), None))
+    );
 }
 
 #[test]
@@ -1065,8 +2058,8 @@ fn the_message_pane_is_text_entry_only_with_a_message() {
     assert_eq!(p.focus_chain(), [Context::Editor, Context::Proxy]);
     act(&mut p, &fake, Action::FocusNext);
     assert_eq!(p.focus_chain(), [Context::List, Context::Proxy]);
-    assert_eq!(p.focused_title(), "Pending");
-    for pane in 0..2 {
+    assert_eq!(p.focused_title(), "Kinds");
+    for pane in 0..4 {
         assert!(
             crate::keymap::KNOWN_CHAINS.contains(&p.pane_chain(pane).as_slice()),
             "{pane}"
@@ -1079,15 +2072,15 @@ fn the_wheel_over_pending_never_changes_the_current_item() {
     let fake = Fake::on();
     let mut p = shown(&fake);
     for i in 1..=12 {
-        park_get(&mut p, &fake, i, &format!("/{i}"));
+        park_get(&mut p, &fake, i, &format!("/a{i}"));
     }
     p.intercept.set_queue_rows(3);
-    p.intercept.scroll_queue(6);
+    p.intercept.scroll_list(QUEUE, 6);
     assert_eq!(p.intercept.queue_top(), 6);
     assert_eq!(p.intercept.current(), Some(InterceptId(1)));
-    p.intercept.scroll_queue(100);
+    p.intercept.scroll_list(QUEUE, 100);
     assert_eq!(p.intercept.queue_top(), 9, "clamped to the last page");
-    p.intercept.scroll_queue(-100);
+    p.intercept.scroll_list(QUEUE, -100);
     assert_eq!(p.intercept.queue_top(), 0);
     // Moving the current item scrolls it into view.
     act(&mut p, &fake, row_click(0, false));
@@ -1142,7 +2135,8 @@ fn a_queued_message_never_switches_tools_and_says_where_to_look() {
     s.active = ToolId::Transmuter.tab();
     s.apply(Action::Intercept(InterceptCmd::ShowIntercept));
     assert_eq!(s.active, ToolId::Proxy.tab());
-    assert_eq!(s.tools[ToolId::Proxy.index()].focused_title(), "Intercept");
+    // The queue is the engine's, so nothing is listed here.
+    assert_eq!(s.tools[ToolId::Proxy.index()].focused_title(), "Held");
 }
 
 #[test]
@@ -1326,7 +2320,7 @@ fn intercept_toasts_fit_in_44_cells_with_the_longest_labels() {
     s.apply(Action::ContextMenu);
     assert!(matches!(s.overlay, Some(crate::app::Overlay::Menu(_))));
     s.overlay = None;
-    s.apply(Action::SelectTab(ToolId::Dashboard.tab()));
+    s.apply(Action::SelectTab(ToolId::Apprentice.tab()));
     s.apply(Action::ContextMenu);
     let t = s.toast.as_ref().map(|t| t.text.clone()).unwrap_or_default();
     assert_eq!(t, "No menu here · Ctrl+Shift+P lists actions");
@@ -1395,7 +2389,7 @@ fn snapshot_intercept_off_and_waiting() {
     let mut s = state_with(p, false);
     let (screen, _) = draw(&mut s, 80, 24);
     assert!(screen.contains("Intercept is off"), "{screen}");
-    assert!(screen.contains("Ctrl+T turns it on"), "{screen}");
+    assert!(screen.contains("Turn on"), "{screen}");
     insta::assert_snapshot!("intercept_off_80x24", screen);
 
     let fake = Fake::on();
@@ -1426,6 +2420,80 @@ pub(crate) fn held_response_state(body: &str) -> AppState {
     state_with(p, true)
 }
 
+/// The Held states of the captures, by scenario name.
+pub(crate) fn held_capture_state(name: &str) -> AppState {
+    let fake = Fake::on();
+    if name == "chooser" {
+        fake.enabled.set(false);
+        let p = seen_two(&fake);
+        return state_with(p, false);
+    }
+    let mut p = shown(&fake);
+    match name {
+        "kinds" => polls(&mut p, &fake),
+        "let-pass" => {
+            polls(&mut p, &fake);
+            act(&mut p, &fake, Action::Intercept(InterceptCmd::LetPass));
+        }
+        "edited" | "gave-up" => {
+            polls(&mut p, &fake);
+            type_text(&mut p, &fake, "X");
+        }
+        "answers" => {
+            *fake.request.borrow_mut() = Some(HttpMessage::request(LOGIN.to_vec()));
+            let resp = HttpMessage::response(
+                b"HTTP/1.1 302 Found\r\nLocation: /home\r\nContent-Length: 0\r\n\r\n".to_vec(),
+            );
+            let url = "http://example.com/login";
+            let s = summary(1, InterceptKind::Response, &resp, url);
+            park(&mut p, &fake, s, resp);
+        }
+        // What a hostile page can put in a row: escapes, a long path, a
+        // long host, wide characters, more kinds than rows.
+        _ => {
+            let host = format!("http://{}.example", "h".repeat(200));
+            for (id, path) in [
+                (1, format!("/{}", "A".repeat(3000))),
+                (2, "/\u{1b}[2J\u{202e}evil".to_owned()),
+                (
+                    3,
+                    "/\u{6f22}\u{5b57}\u{6f22}\u{5b57}?q=\u{1f642}".to_owned(),
+                ),
+            ] {
+                let msg = get(&path);
+                let s = summary(id, InterceptKind::Request, &msg, &format!("{host}{path}"));
+                park(&mut p, &fake, s, msg);
+            }
+            for id in 4..60 {
+                park_get(
+                    &mut p,
+                    &fake,
+                    id,
+                    &format!("/kind-{}x", "a".repeat(id as usize)),
+                );
+            }
+        }
+    }
+    if name == "gave-up" {
+        fake.remove(InterceptId(1));
+        let mut c = cx();
+        p.intercept.on_notice(
+            &EngineNotice::InterceptResolved {
+                id: InterceptId(1),
+                action: InterceptAction::ClientGone,
+                pending: 3,
+            },
+            Some(&fake),
+            &mut c,
+        );
+    }
+    // Looked at for a while: the verbs are not held back.
+    if let Some(id) = p.intercept.current() {
+        p.intercept.show(id, Some(&fake));
+    }
+    state_with(p, true)
+}
+
 fn one_pending() -> (Fake, Proxy) {
     let fake = Fake::on();
     let mut p = shown(&fake);
@@ -1441,7 +2509,7 @@ fn snapshot_one_pending_request() {
         let (_, p) = one_pending();
         let mut s = state_with(p, true);
         let (screen, hits) = draw(&mut s, w, h);
-        assert!(screen.contains("Intercept · request 1 of 1"), "{screen}");
+        assert!(screen.contains("▶ Forward"), "{screen}");
         assert!(screen.contains("POST /login HTTP/1.1"), "{screen}");
         assert!(screen.contains("^Space forward"), "{screen}");
         // The buttons fire on release and carry the item id.
@@ -1452,9 +2520,6 @@ fn snapshot_one_pending_request() {
             find(&hits, w, h, &fwd).is_some(),
             "Forward button at {w}x{h}"
         );
-        let toggle =
-            HitTarget::ReleaseButton(Box::new(Action::Intercept(InterceptCmd::SetEnabled(false))));
-        assert!(find(&hits, w, h, &toggle).is_some(), "toggle at {w}x{h}");
         insta::assert_snapshot!(format!("intercept_request_{w}x{h}"), screen);
     }
 }
@@ -1480,12 +2545,12 @@ fn snapshot_a_websocket_binary_item() {
         park_get(&mut p, &fake, 2, "/next");
         let mut st = state_with(p, true);
         let (screen, _) = draw(&mut st, w, h);
-        assert!(screen.contains("→ ws:binary message to"), "{screen}");
-        assert!(screen.contains("→ ws:binary "), "{screen}");
+        assert!(screen.contains("Socket message to the server"), "{screen}");
+        assert!(screen.contains("ws:binary /socket"), "{screen}");
         assert!(screen.contains("\\x00\\x01ping\\xff"), "{screen}");
         // Regression: `wss://` over an `https` target is the same place,
         // so no `· to …` note (every WebSocket item showed one).
-        assert!(!screen.contains(" · to "), "{screen}");
+        assert!(!screen.contains("goes to"), "{screen}");
         insta::assert_snapshot!(format!("intercept_ws_binary_{w}x{h}"), screen);
     }
 }
@@ -1509,8 +2574,8 @@ fn snapshot_a_response_and_a_queue() {
     act(&mut p, &fake, row_click(1, true));
     let mut st = state_with(p, true);
     let (screen, _) = draw(&mut st, 80, 24);
-    assert!(screen.contains("Intercept · response 2 of 3"), "{screen}");
-    assert!(screen.contains("← 302 for GET"), "{screen}");
+    assert!(screen.contains("Response · 302"), "{screen}");
+    assert!(screen.contains("← GET  /login"), "{screen}");
     insta::assert_snapshot!("intercept_response_80x24", screen);
 }
 
@@ -1534,11 +2599,17 @@ fn snapshot_framing_warning() {
     type_text(&mut p, &fake, "&y=1");
     let mut s = state_with(p, true);
     // The warning names the fix key before the consequence (C5). Under the
-    // lens it is on the Held rule (QA-2749), whole at 120 columns.
-    let (wide, _) = draw(&mut s, 120, 24);
+    // lens it is on the Held rule (QA-2749), whole at 140 columns; beside
+    // the kinds at 120 it loses its last part, never half a word.
+    let (wide, _) = draw(&mut s, 140, 24);
     assert!(
         wide.contains("! Content-Length 12 ≠ body 16 · M-K fixes · connection will close"),
         "{wide}"
+    );
+    let (mid, _) = draw(&mut s, 120, 24);
+    assert!(
+        mid.contains("! Content-Length 12 ≠ body 16 · M-K fixes ━"),
+        "{mid}"
     );
     let (screen, _) = draw(&mut s, 80, 24);
     let rule = screen
@@ -1642,7 +2713,7 @@ fn held_editor_status_is_in_the_status_line() {
     let (screen, _) = draw(&mut s, 120, 40);
     let last = screen.lines().last().unwrap_or_default();
     // (Cut at 120 cells beside the longer forward chord.)
-    assert!(last.contains("! Content-Len"), "{last}");
+    assert!(last.contains("! Content-L"), "{last}");
     assert!(
         !screen.lines().take(39).any(|l| l.contains("Ln ")),
         "{screen}"
@@ -1692,7 +2763,8 @@ fn hints_follow_state() {
     let resp = HttpMessage::response(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".to_vec());
     let s = summary(2, InterceptKind::Response, &resp, "http://example.com/a");
     park(&mut p, &fake, s, resp);
-    act(&mut p, &fake, row_click(1, true));
+    // Both are of one kind: its line, then the two messages.
+    act(&mut p, &fake, row_click(2, true));
     assert_eq!(hint_actions(&p), [Forward, Action::Drop, ToggleIntercept]);
 }
 
@@ -1733,11 +2805,11 @@ fn snapshot_60x16_shows_forward_in_the_status_bar() {
     let last = screen.lines().last().unwrap_or_default().to_owned();
     assert!(!last.contains("› Intercept"), "{last}");
     assert!(last.contains("^Space forward · ^D drop"), "{last}");
-    // The lens left segment names the lens (`Held`), not `Proxy ›
+    // The left segment names the pane with the keys, not `Proxy ›
     // Intercept`; with room the held request's keys still lead.
     let (screen, _) = draw(&mut s, 200, 24);
     let last = screen.lines().last().unwrap_or_default().to_owned();
-    assert!(last.starts_with(" Held"), "{last}");
+    assert!(last.starts_with(" Message │"), "{last}");
     assert!(
         last.contains("^Space forward") && last.contains("^D drop"),
         "{last}"
@@ -1768,7 +2840,7 @@ fn clicking_pending_in_the_status_bar_opens_the_queue() {
     };
     s.apply(action);
     assert_eq!(s.active, ToolId::Proxy.tab());
-    assert_eq!(s.tools[ToolId::Proxy.index()].focused_title(), "Intercept");
+    assert_eq!(s.tools[ToolId::Proxy.index()].focused_title(), "Message");
 }
 
 #[test]
@@ -1786,10 +2858,7 @@ fn the_info_line_names_the_real_target_when_it_differs() {
     );
     let mut st = state_with(p, true);
     let (screen, _) = draw(&mut st, 120, 30);
-    assert!(
-        screen.contains("→ GET http://example.com/a · to https://10.0.0.5:8443 · from"),
-        "{screen}"
-    );
+    assert!(screen.contains("goes to https://10.0.0.5:8443"), "{screen}");
     // Same place: no note (host case and default port do not count).
     let same = summary(2, InterceptKind::Request, &msg, "http://EXAMPLE.com:80/a");
     assert_eq!(super::intercept::target_note(&same), None);
@@ -2020,11 +3089,12 @@ fn a_button_released_after_the_queue_moved_fires_nothing() {
     let (_, hits) = draw(&mut s, 80, 24);
     assert_eq!(hits.hit(at.0, at.1), Some(&fwd(2)), "moved on to item 2");
     let up = clicks.translate(&ev(MouseEventKind::Up(MouseButton::Left), at), &hits);
-    assert_eq!(
-        up, None,
-        "a release over another item's button fires nothing"
-    );
-    assert!(fake.take().is_empty());
+    // What was pressed, not what is drawn there now: message 1 is gone, so
+    // that says so and sends nothing.
+    let HitTarget::ReleaseButton(pressed) = fwd(1) else {
+        panic!("a release button");
+    };
+    assert_eq!(up, Some(*pressed));
 }
 
 #[test]
@@ -2052,10 +3122,15 @@ fn forward_all_resolves_every_item_exactly_once_while_the_engine_races() {
         ),
         "{calls:?}"
     );
-    assert_eq!(toasts(&reqs), ["Forwarded 2 messages"]);
+    assert_eq!(
+        toasts(&reqs),
+        [
+            "Edit kept · the message left the queue",
+            "Forwarded 2 messages"
+        ]
+    );
     // The late notices find nothing left to resolve: no second forward, no
-    // resurrected rows. The edited item that timed out still says its
-    // edits were lost (a short-lived record outlives the mirror row).
+    // resurrected rows. The kept edit learns why it stayed behind.
     let mut c = cx();
     for (id, action) in [
         (1, InterceptAction::ForwardedEdited),
@@ -2073,13 +3148,12 @@ fn forward_all_resolves_every_item_exactly_once_while_the_engine_races() {
             &mut c,
         );
     }
-    assert_eq!(
-        toasts(&c.take_requests()),
-        ["Edits discarded · timed out, sent unmodified"]
-    );
+    assert!(c.take_requests().is_empty(), "said once");
     assert!(fake.take().is_empty());
-    assert!(p.intercept.queue().is_empty());
-    assert_eq!(p.intercept.loaded_count(), 0);
+    let ids: Vec<u64> = p.intercept.queue().iter().map(|s| s.id.0).collect();
+    assert_eq!(ids, [2], "only the kept edit");
+    assert_eq!(p.intercept.kept(InterceptId(2)), Some(KeptWhy::TimedOut));
+    assert_eq!(p.intercept.loaded_count(), 1);
 }
 
 #[test]
@@ -2100,47 +3174,55 @@ fn intercept_off_with_an_edited_item_already_gone_sends_the_rest() {
     );
     assert_eq!(
         toasts(&reqs),
-        ["Intercept off · 1 held forwarded, 1 edited · {lens.traffic} shows it"]
+        [
+            "Edit kept · the message left the queue",
+            "Intercept off · 1 held forwarded, 1 edited · {lens.traffic} shows it"
+        ]
     );
-    // Item 1's notice comes after the mirror was cleared: the lost edits
-    // are still named.
-    let resolved = |id| EngineNotice::InterceptResolved {
-        id: InterceptId(id),
-        action: InterceptAction::ClientGone,
-        pending: 0,
-    };
+    // Item 1's notice comes after the rest was cleared: its edit is there
+    // and learns why.
     let mut c = cx();
     p.intercept.on_notice(&resolved(1), Some(&fake), &mut c);
-    assert_eq!(
-        toasts(&c.take_requests()),
-        ["Edits discarded · the client disconnected"]
-    );
-    // Once only.
-    p.intercept.on_notice(&resolved(1), Some(&fake), &mut c);
-    assert!(c.take_requests().is_empty());
+    assert!(c.take_requests().is_empty(), "said once");
+    assert_eq!(p.intercept.kept(InterceptId(1)), Some(KeptWhy::GaveUp));
+    assert!(p.intercept.is_edited(InterceptId(1)));
 }
 
+/// QA-3125: kept edits are bounded; the one on screen never goes.
 #[test]
-fn the_record_of_departed_edits_is_short_lived() {
+fn kept_edits_are_bounded_and_the_oldest_hidden_one_goes() {
     let fake = Fake::on();
     let mut p = shown(&fake);
-    park_get(&mut p, &fake, 1, "/a");
-    type_text(&mut p, &fake, "X");
-    fake.remove(InterceptId(1));
-    act(&mut p, &fake, Action::Intercept(InterceptCmd::ForwardAll));
-    // The notice arrives much later (a minute): too late to matter.
-    let later = std::time::Instant::now() + Duration::from_secs(60);
-    let mut c = ToolCx::at(None, later);
-    p.intercept.on_notice(
-        &EngineNotice::InterceptResolved {
-            id: InterceptId(1),
-            action: InterceptAction::ClientGone,
-            pending: 0,
-        },
-        Some(&fake),
-        &mut c,
+    let n = MAX_KEPT as u64 + 1;
+    for id in 1..=n {
+        park_get(&mut p, &fake, id, &format!("/a{id}"));
+    }
+    for i in 0..n {
+        act(&mut p, &fake, row_click(i, true));
+        type_text(&mut p, &fake, "X");
+    }
+    act(&mut p, &fake, row_click(0, true));
+    let mut c = cx();
+    for id in 1..=n {
+        fake.remove(InterceptId(id));
+        p.intercept.on_notice(
+            &EngineNotice::InterceptResolved {
+                id: InterceptId(id),
+                action: InterceptAction::ClientGone,
+                pending: 0,
+            },
+            Some(&fake),
+            &mut c,
+        );
+    }
+    assert_eq!(p.intercept.queue().len(), MAX_KEPT);
+    assert_eq!(p.intercept.current(), Some(InterceptId(1)), "on screen");
+    assert_eq!(p.intercept.kept(InterceptId(2)), None, "the oldest hidden");
+    let said = toasts(&c.take_requests());
+    assert_eq!(
+        said.last().map(String::as_str),
+        Some("The oldest kept edit was discarded")
     );
-    assert!(c.take_requests().is_empty());
 }
 
 #[test]
@@ -2206,7 +3288,7 @@ fn paging_through_the_queue_keeps_editors_only_for_current_and_edited() {
     let fake = Fake::on();
     let mut p = shown(&fake);
     for id in 1..=40 {
-        park_get(&mut p, &fake, id, &format!("/{id}"));
+        park_get(&mut p, &fake, id, &format!("/a{id}"));
     }
     type_text(&mut p, &fake, "X");
     act(&mut p, &fake, Action::FocusNext);
@@ -2412,9 +3494,11 @@ fn a_large_intercepted_body_is_highlighted_without_a_keystroke() {
         assert!(std::time::Instant::now() < deadline, "never highlighted");
         std::thread::sleep(Duration::from_millis(5));
         now = now.max(p.intercept.deadline().unwrap_or(now));
-        p.intercept.on_tick(now);
+        p.intercept.on_tick(now, Some(&fake));
     }
-    assert_eq!(p.intercept.deadline(), None);
+    // Only the waits on screen tick on.
+    let next = p.intercept.deadline();
+    assert!(next.is_some_and(|at| at > now), "{next:?}");
 }
 
 // ---- context menu (E3) ------------------------------------------------------
@@ -2428,7 +3512,10 @@ fn the_intercept_menu_leads_with_forward_and_drop() {
         p.context_menu(&MenuTarget::Keyboard)
             .unwrap_or_else(|| panic!("intercept menu"))
     };
-    let disabled = |m: &crate::menu::Menu, a: &Action| m.item(a).and_then(|i| i.disabled);
+    let disabled = |m: &crate::menu::Menu, a: &Action| {
+        let i = m.item(a).unwrap_or_else(|| panic!("no {a:?}"));
+        i.disabled
+    };
     let m = menu(&p);
     crate::menu::tests::assert_in_palette(&m);
     let forward_all = Action::Intercept(InterceptCmd::ForwardAll);
@@ -2436,27 +3523,34 @@ fn the_intercept_menu_leads_with_forward_and_drop() {
         assert_eq!(disabled(&m, &a), Some("nothing intercepted"), "{a:?}");
     }
     park_get(&mut p, &fake, 1, "/a");
+    // The rows carry what they are about, and show the keys of the verbs.
     let m = menu(&p);
-    assert_eq!(
-        m.actions().first().cloned(),
-        Some(Action::Forward),
-        "Forward first"
-    );
-    for a in [
-        Action::Forward,
-        Action::Drop,
-        forward_all,
-        Action::SendToRecast,
+    let one = InterceptId(1);
+    let forward = Action::Intercept(InterceptCmd::ForwardItem(one));
+    assert_eq!(m.actions().first(), Some(&forward), "Forward first");
+    for (a, key) in [
+        (forward.clone(), Some(Action::Forward)),
+        (
+            Action::Intercept(InterceptCmd::DropItem(one)),
+            Some(Action::Drop),
+        ),
+        (
+            Action::Intercept(InterceptCmd::ForwardAllUpto(one)),
+            Some(Action::Intercept(InterceptCmd::ForwardAll)),
+        ),
+        (Action::SendToRecast, None),
     ] {
         assert_eq!(disabled(&m, &a), None, "{a:?}");
+        let chord = m.item(&a).and_then(|i| i.chord.as_deref().cloned());
+        assert_eq!(chord, key, "{a:?}");
     }
     // The longest menu still fits an 80x24 screen without scrolling.
     assert!(m.entries().len() + 2 <= 24, "{} rows", m.entries().len());
     // The message editor's items follow (editable: Paste is on).
     assert_eq!(disabled(&m, &Action::PasteClipboard), None);
     assert_eq!(disabled(&m, &Action::Cut), Some(NO_SELECTION));
-    // Running Forward (what the menu row runs) forwards the item.
-    act(&mut p, &fake, Action::Forward);
+    // Running the row forwards the item.
+    act(&mut p, &fake, forward);
     assert!(p.intercept.queue().is_empty());
 }
 
@@ -2525,6 +3619,7 @@ fn an_intercepted_response_cannot_be_sent_as_a_request() {
             Action::SendToRitual,
             Action::CopyAsCurl,
             Action::CopyAsHttp,
+            Action::Save(crate::menu::SAVE_REQUEST),
         ] {
             assert_eq!(m.item(&a).and_then(|i| i.disabled), Some("a response"));
         }
@@ -2541,6 +3636,187 @@ fn an_intercepted_response_cannot_be_sent_as_a_request() {
             (pane == QUEUE).then_some(None),
         );
         assert!(m.entries().len() + 2 <= 24, "{} rows", m.entries().len());
+    }
+}
+
+/// P-DE-9: a held request is saved as it stands in the editor, from the
+/// same menu row as in Traffic and Recast.
+#[test]
+fn a_held_request_is_saved_as_edited() {
+    use crate::menu::MenuTarget;
+    use crate::tools::Sources;
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    assert!(p.save_source().is_none(), "nothing held");
+    park_get(&mut p, &fake, 1, "/a");
+    p.intercept.panes_mut().set_focus(MESSAGE);
+    type_text(&mut p, &fake, "X");
+    let m = p
+        .context_menu(&MenuTarget::Keyboard)
+        .unwrap_or_else(|| panic!("menu"));
+    let row = m.item(&Action::Save(crate::menu::SAVE_REQUEST));
+    assert_eq!(row.map(|i| i.disabled), Some(None));
+    let s = p.save_source().unwrap_or_else(|| panic!("a source"));
+    let raw = s.request.map(|r| r.as_bytes().to_vec()).unwrap_or_default();
+    assert!(raw.starts_with(b"XGET /a "), "{raw:?}");
+    assert!(s.response.is_none());
+}
+
+/// P-DE-8: a held request is shown pretty without touching it, and typing
+/// goes back to raw first.
+#[test]
+fn a_held_request_is_shown_pretty_and_typing_returns_to_raw() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    let req = HttpMessage::request(
+        b"POST /a HTTP/1.1\r\nHost: example.com\r\nContent-Length: 13\r\n\r\n{\"a\":[1,2,3]}"
+            .to_vec(),
+    );
+    let s = summary(1, InterceptKind::Request, &req, "http://example.com/a");
+    park(&mut p, &fake, s, req.clone());
+    p.intercept.panes_mut().set_focus(MESSAGE);
+    let shown = |p: &Proxy| {
+        let l = p.intercept.current_loaded();
+        l.is_some_and(|l| l.editor.pretty_shown())
+    };
+    act(&mut p, &fake, Action::View(crate::action::ViewCmd::Pretty));
+    assert!(shown(&p));
+    type_text(&mut p, &fake, "X");
+    assert!(!shown(&p), "raw again");
+    let l = p.intercept.current_loaded().unwrap();
+    assert_eq!(l.editor.message().as_bytes(), req.as_bytes());
+}
+
+/// P-DE-8 with Show before and Undo: the message before the edit has no
+/// view switch, a view goes to the edit, and Undo works in the pretty view.
+#[test]
+fn the_pretty_view_is_the_edits_and_undo_works_in_it() {
+    use crate::action::ViewCmd;
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    let req = HttpMessage::request(
+        b"POST /a HTTP/1.1\r\nHost: example.com\r\nContent-Length: 13\r\n\r\n{\"a\":[1,2,3]}"
+            .to_vec(),
+    );
+    let s = summary(1, InterceptKind::Request, &req, "http://example.com/a");
+    park(&mut p, &fake, s, req.clone());
+    p.intercept.panes_mut().set_focus(MESSAGE);
+    type_text(&mut p, &fake, "X");
+    assert_eq!(p.intercept.switch().len(), 2);
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::ShowBefore));
+    assert!(p.intercept.switch().is_empty(), "before the edit: raw only");
+    act(&mut p, &fake, Action::View(ViewCmd::Pretty));
+    let l = p.intercept.current_loaded().unwrap();
+    assert!(l.before.is_none() && l.editor.pretty_shown() && l.is_edited());
+    act(&mut p, &fake, Action::Intercept(InterceptCmd::UndoEdit));
+    let l = p.intercept.current_loaded().unwrap();
+    assert!(!l.is_edited() && l.editor.pretty_shown());
+    assert_eq!(l.editor.message().as_bytes(), req.as_bytes());
+}
+
+/// A held JSON request with one change typed at its start.
+fn edited_json(fake: &Fake) -> (Proxy, HttpMessage) {
+    let mut p = shown(fake);
+    let req = HttpMessage::request(
+        b"POST /a HTTP/1.1\r\nHost: example.com\r\nContent-Length: 13\r\n\r\n{\"a\":[1,2,3]}"
+            .to_vec(),
+    );
+    let s = summary(1, InterceptKind::Request, &req, "http://example.com/a");
+    park(&mut p, fake, s, req.clone());
+    p.intercept.panes_mut().set_focus(MESSAGE);
+    type_text(&mut p, fake, "X");
+    (p, req)
+}
+
+/// On a narrow message `pretty` steps aside: before `raw` and before the
+/// title or the framing warning. While it is on it stays as long as the
+/// switch does, and the title says which view it is without the switch.
+#[test]
+fn pretty_steps_aside_on_a_narrow_message_unless_it_is_on() {
+    use crate::action::ViewCmd;
+    let tab = |view| {
+        let response = false;
+        HitTarget::Button(Box::new(Action::MessageView { response, view }))
+    };
+    // Up to 99 columns the message has the full width.
+    let look = |pretty: bool| -> Vec<(u16, bool, bool, String)> {
+        let at = |w| {
+            let fake = Fake::on();
+            let (mut p, _) = edited_json(&fake);
+            // A framing warning takes most of the rule.
+            p.intercept.set_auto_length(false);
+            let ctrl = Mods {
+                ctrl: true,
+                ..Mods::NONE
+            };
+            act(&mut p, &fake, Action::Key(KeyChord::new(ctrl, Key::End)));
+            // Still JSON, so it can be drawn pretty.
+            type_text(&mut p, &fake, " ");
+            if pretty {
+                act(&mut p, &fake, Action::View(ViewCmd::Pretty));
+            }
+            let (screen, hits) = draw(&mut state_with(p, true), w, 24);
+            let has = |view| find(&hits, w, 24, &tab(view)).is_some();
+            (w, has(ViewCmd::Raw), has(ViewCmd::Pretty), screen)
+        };
+        (60..100).map(at).collect()
+    };
+    let off = look(false);
+    for (w, raw, pretty, screen) in &off {
+        assert!(screen.contains("Request · edited"), "{w}\n{screen}");
+        let fact = "! Content-Length 13 ≠ body 14";
+        assert!(screen.contains(fact), "{w}: the warning stays\n{screen}");
+        assert!(*raw || !*pretty, "{w}: raw goes last\n{screen}");
+    }
+    let stepped = off.iter().filter(|(_, raw, pretty, _)| *raw && !*pretty);
+    assert!(stepped.count() > 0, "no width where only pretty is gone");
+    let on = look(true);
+    for (w, raw, pretty, screen) in &on {
+        assert_eq!(raw, pretty, "{w}: the lit view stays\n{screen}");
+        // The switch says it, or the title does.
+        assert!(*pretty || screen.contains("· pretty view"), "{w}\n{screen}");
+        assert!(*pretty || *w < 70, "{w}: no way back\n{screen}");
+    }
+}
+
+/// Whatever is pressed on the view switch and `Show before`, in any order,
+/// Forward sends the edit as typed, and after Undo the message as it came.
+#[test]
+fn the_view_switch_never_loses_or_changes_an_edit() {
+    use crate::action::ViewCmd;
+    let looks = [
+        Action::View(ViewCmd::Pretty),
+        Action::View(ViewCmd::Raw),
+        Action::Intercept(InterceptCmd::ShowBefore),
+    ];
+    let n = looks.len();
+    for way in 0..n.pow(4) {
+        for undo in [None, Some(0), Some(2), Some(4)] {
+            let fake = Fake::on();
+            let (mut p, req) = edited_json(&fake);
+            let edit = [b"X", req.as_bytes()].concat();
+            let mut undone = false;
+            for step in 0..=4 {
+                if undo == Some(step) {
+                    act(&mut p, &fake, Action::Intercept(InterceptCmd::UndoEdit));
+                    undone = true;
+                }
+                if step < 4 {
+                    let look = &looks[way / n.pow(step) % n];
+                    act(&mut p, &fake, look.clone());
+                }
+                let l = p.intercept.current_loaded().unwrap();
+                let want = if undone { req.as_bytes() } else { &edit[..] };
+                assert_eq!(l.editor.message().as_bytes(), want, "{way} {undo:?} {step}");
+            }
+            act(&mut p, &fake, Action::Forward);
+            let want = (!undone).then(|| edit.clone());
+            assert_eq!(
+                fake.take(),
+                [Call::Forward(InterceptId(1), want)],
+                "{way} {undo:?}"
+            );
+        }
     }
 }
 
@@ -2630,7 +3906,7 @@ fn a_held_request_names_the_rules_that_changed_it() {
     let mut st = state_with(p, true);
     let (screen, _) = draw(&mut st, 120, 40);
     assert!(
-        screen.contains("Intercept · request 1 of 1 · rule no-gzip applied"),
+        screen.contains("Request · rule no-gzip applied"),
         "{screen}"
     );
 }
@@ -2644,7 +3920,7 @@ fn a_held_request_names_the_rules_that_changed_it() {
 mod held_tree {
     use super::*;
     use crate::dispatch::View as TreeView;
-    use hexe_core::tree::{NodeKey, NodeState};
+    use hexe_core::tree::NodeKey;
 
     fn view_of(p: &Proxy) -> TreeView {
         TreeView::ported(p.tree())
@@ -2659,10 +3935,8 @@ mod held_tree {
         let check = |p: &Proxy, what: &str| {
             assert_eq!(view_of(p).chain(), p.focus_chain(), "{what}");
         };
-        for pane in [MESSAGE, QUEUE] {
-            p.intercept.panes_mut().set_focus(pane);
-            check(&p, &format!("empty, pane {pane}"));
-        }
+        check(&p, "empty");
+        check(&seen_two(&Fake::default()), "the chooser");
         park_get(&mut p, &fake, 1, "/a");
         park_get(&mut p, &fake, 2, "/b");
         for pane in [MESSAGE, QUEUE] {
@@ -2691,38 +3965,79 @@ mod held_tree {
                     "{:?}",
                     a.name
                 );
+                // The message role's view switch: a look at the bytes.
+                if matches!(a.name.as_str(), "view.raw" | "view.pretty") {
+                    assert_eq!(a.agent, hexe_core::tree::AgentExposure::Read);
+                    continue;
+                }
                 // The message role's bottom bar: find is `read`.
                 if crate::ui::roles::message::find::agent_readable(a.name.as_str()) {
                     continue;
                 }
                 assert_eq!(a.agent, hexe_core::tree::AgentExposure::Never);
                 // (The bar's replace and options: counted by its own tests.)
-                if a.name.as_str().starts_with("find.") {
+                // `field.expand` is the field role's.
+                if a.name.as_str().starts_with("find.")
+                    || a.name.as_str() == crate::ui::roles::field::EXPAND
+                {
                     continue;
                 }
                 n += 1;
             }
         }
-        assert_eq!(n, 5, "the bar's five buttons");
+        assert!(n >= 8, "the bars, the rows, the lists: {n}");
         let focus = v.focus();
         let last = focus.last().map(|n| n.key.clone());
-        assert_eq!(last, Some(NodeKey::Intercept(InterceptId(1))));
+        // The kind of one message is one row.
+        assert_eq!(last, Some(NodeKey::slot("kind-0")));
     }
 
-    /// Nothing held: Forward and Drop are disabled, so their keys and
-    /// presses offer nothing from the tree.
+    /// Nothing held: no Forward and no Drop, the switch instead.
     #[test]
-    fn nothing_held_disables_forward_and_drop() {
+    fn nothing_held_offers_the_switch_and_no_forward() {
         let fake = Fake::on();
-        let p = shown(&fake);
-        let v = view_of(&p);
-        for key in ["forward", "drop"] {
-            let n = v
-                .tree()
-                .preorder()
-                .find(|n| n.key == NodeKey::slot(key))
-                .unwrap_or_else(|| panic!("{key}"));
-            assert!(n.state.contains(NodeState::DISABLED), "{key}");
+        let v = view_of(&shown(&fake));
+        let has = |key| {
+            let mut all = v.tree().preorder();
+            all.any(|n| n.key == NodeKey::slot(key))
+        };
+        assert!(!has("forward") && !has("drop"));
+        assert!(has("switch") && has("responses") && has("sockets"));
+    }
+
+    /// The chooser's tree: a tick a kind, and the other switches.
+    #[test]
+    fn chooser_tree_snapshot() {
+        let v = view_of(&seen_two(&Fake::default()));
+        assert_eq!(v.tree().problems(), [], "build problems");
+        insta::assert_snapshot!("tree__held__chooser", crate::tree::snapshot(v.tree()));
+    }
+
+    /// A kind of one has no list of its own.
+    #[test]
+    fn a_kind_of_one_is_drawn_once() {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        park_get(&mut p, &fake, 1, "/only");
+        let mut s = state_with(p, true);
+        let (screen, _) = draw(&mut s, 200, 50);
+        let rows = screen.lines().filter(|l| l.contains("GET  /only"));
+        assert_eq!(rows.count(), 1, "{screen}");
+        assert!(!screen.contains("Forward these"), "{screen}");
+    }
+
+    /// The kinds on the left bar, a kind's messages beside the shown one.
+    #[test]
+    fn kinds_page_at_every_size() {
+        for (w, h) in [(80, 24), (100, 30), (120, 40), (200, 60)] {
+            let fake = Fake::on();
+            let mut p = shown(&fake);
+            polls(&mut p, &fake);
+            let mut s = state_with(p, true);
+            let (screen, _) = draw(&mut s, w, h);
+            assert!(screen.contains("Forward these 3"), "{screen}");
+            assert_eq!(screen.contains("Passes by itself"), w >= 100, "{screen}");
+            insta::assert_snapshot!(format!("held_kinds_{w}x{h}"), screen);
         }
     }
 
@@ -2749,19 +4064,63 @@ mod held_tree {
         let (screen, hits) = draw(&mut s, 100, 30);
         let placed = hits.layout().len();
         assert!(placed >= 5 + 1 + 2, "{placed} placed\n{screen}");
-        assert!(screen.contains("Pending · 2"), "{screen}");
+        assert!(screen.contains("Stopped"), "{screen}");
     }
+}
 
-    /// Regression (real-app run): with the Pending list focused on its
-    /// current row, its rule is the focused one (`━ ▸ Pending`).
-    #[test]
-    fn a_focused_pending_row_marks_the_pending_rule() {
-        let fake = Fake::on();
+/// PLAYTESTFIX-10: a held request is saved as Forward would relay it: an
+/// edit's length follows Auto length, https is named, and a message too
+/// large to edit is saved whole, not as the part the viewer holds.
+#[test]
+fn a_held_request_is_saved_as_it_would_be_forwarded() {
+    use crate::tools::Sources;
+    let fake = Fake::on();
+    let post = |body: &str| {
+        let head = format!(
+            "POST /a HTTP/1.1\r\nHost: example.com\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        );
+        HttpMessage::request([head.as_bytes(), body.as_bytes()].concat())
+    };
+    let saved = |p: &Proxy| {
+        let s = p.save_source().unwrap_or_else(|| panic!("a source"));
+        let raw = s.request.map(|r| r.as_bytes().to_vec()).unwrap_or_default();
+        (raw, s.https)
+    };
+    for (auto, length) in [(true, "Content-Length: 4"), (false, "Content-Length: 3")] {
         let mut p = shown(&fake);
-        park_get(&mut p, &fake, 1, "/a");
-        p.intercept.panes_mut().set_focus(QUEUE);
-        let mut s = state_with(p, true);
-        let (screen, _) = draw(&mut s, 100, 30);
-        assert!(screen.contains("━ ▸ Pending · 1"), "{screen}");
+        fake.queue.borrow_mut().clear();
+        let msg = post("a=1");
+        let s = summary(1, InterceptKind::Request, &msg, "http://example.com/a");
+        park(&mut p, &fake, s, msg.clone());
+        assert_eq!(saved(&p), (msg.as_bytes().to_vec(), false), "unedited");
+        p.intercept.set_auto_length(auto);
+        p.intercept.panes_mut().set_focus(MESSAGE);
+        act(
+            &mut p,
+            &fake,
+            Action::Key(KeyChord::new(
+                Mods {
+                    ctrl: true,
+                    ..Mods::NONE
+                },
+                Key::End,
+            )),
+        );
+        type_text(&mut p, &fake, "7");
+        let raw = String::from_utf8_lossy(&saved(&p).0).into_owned();
+        assert!(
+            raw.ends_with("\r\n\r\na=17") && raw.contains(length),
+            "{raw}"
+        );
     }
+    fake.queue.borrow_mut().clear();
+    let mut p = shown(&fake);
+    let big = post(&"a".repeat(intercept::EDIT_LIMIT + 1));
+    let mut s = summary(2, InterceptKind::Request, &big, "https://example.com/a");
+    s.target = Target::new(Scheme::Https, "example.com", 443);
+    park(&mut p, &fake, s, big.clone());
+    let (raw, https) = saved(&p);
+    assert!(https);
+    assert!(raw == big.as_bytes(), "{} B saved", raw.len());
 }

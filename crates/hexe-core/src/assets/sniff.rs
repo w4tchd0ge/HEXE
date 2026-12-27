@@ -371,4 +371,30 @@ mod tests {
         }
         assert_eq!(text_encoding(b"<\0"), Encoding::Utf16 { big_endian: false });
     }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_bytes_never_panic(
+            head in proptest::sample::select(vec![
+                &b""[..], b"\xFF\xFE", b"\xFE\xFF", b"<\0", b"\0<", b"\xEF\xBB\xBF", b"# Nmap ",
+                b"Host: ", b"{",
+            ]),
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+        ) {
+            let doc = [head, bytes.as_slice()].concat();
+            let _ = sniff(&doc).advice();
+            let _ = decode_utf16(&doc, true);
+            let _ = decode_utf16(&doc, false);
+        }
+
+        #[test]
+        fn utf16_text_round_trips(
+            text in "\\PC{0,64}",
+            big_endian in proptest::prelude::any::<bool>(),
+            bom in proptest::prelude::any::<bool>(),
+        ) {
+            let bytes = utf16(&text, big_endian, bom);
+            proptest::prop_assert_eq!(decode_utf16(&bytes, big_endian), Some(text));
+        }
+    }
 }

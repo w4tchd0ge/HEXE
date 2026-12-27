@@ -33,8 +33,14 @@ fn meta(id: &str) -> PluginMeta {
     }
 }
 
+/// A script under the usual limits but with time to spare: a busy machine
+/// must not stop a call that is about something else.
 fn script(id: &str, src: &str) -> Arc<dyn Plugin> {
-    load_rhai(meta(id), src, Budget::default()).expect("the script compiles")
+    let budget = Budget {
+        max_time: Duration::from_secs(20),
+        ..Budget::default()
+    };
+    load_rhai(meta(id), src, budget).expect("the script compiles")
 }
 
 fn vid(s: &str) -> ViewId {
@@ -49,10 +55,13 @@ fn invoke(id: &str) -> ViewEvent {
 
 /// A host over a fresh registry with `src` loaded as `script.t`.
 fn loaded(src: &str) -> (PluginRegistry, PluginHost) {
+    hosting(script("script.t", src))
+}
+
+fn hosting(plugin: Arc<dyn Plugin>) -> (PluginRegistry, PluginHost) {
     let registry = PluginRegistry::new();
     let mut host = PluginHost::new(registry.clone());
-    host.load(script("script.t", src))
-        .expect("the script loads");
+    host.load(plugin).expect("the script loads");
     (registry, host)
 }
 
@@ -68,7 +77,10 @@ fn view(id) {{ {body} }}
 
 /// The fault text `view(id)` of `src` ends in.
 fn model_fault(src: &str) -> String {
-    let (registry, mut host) = loaded(src);
+    model_fault_of(loaded(src))
+}
+
+fn model_fault_of((registry, mut host): (PluginRegistry, PluginHost)) -> String {
     let err = registry.view_model("script.t", &vid("v")).unwrap_err();
     let ViewCallError::Panicked(text) = err else {
         panic!("expected a contained fault, got {err:?}");
@@ -781,8 +793,13 @@ fn a_malformed_answer_is_a_contained_fault_too() {
 
 #[test]
 fn a_view_over_its_budget_is_a_fault_not_a_hang() {
+    // `script.t` under the default budget, its 250 ms included.
+    let usual = |src: &str| {
+        let plugin = load_rhai(meta("script.t"), src, Budget::default());
+        hosting(plugin.expect("the script compiles"))
+    };
     let started = std::time::Instant::now();
-    let text = model_fault(&with_model("loop {}"));
+    let text = model_fault_of(usual(&with_model("loop {}")));
     assert!(text.starts_with("rhai view:"), "{text}");
     // The default budget is 250 ms and 500k operations.
     assert!(started.elapsed() < Duration::from_secs(10));
@@ -790,7 +807,7 @@ fn a_view_over_its_budget_is_a_fault_not_a_hang() {
         "{}\nfn on_view_event(id, ev) {{ loop {{}} }}",
         with_model(r#"#{ panes: [] }"#)
     );
-    let (registry, _host) = loaded(&src);
+    let (registry, _host) = usual(&src);
     let err = registry
         .view_event("script.t", &vid("v"), invoke("a"))
         .unwrap_err();

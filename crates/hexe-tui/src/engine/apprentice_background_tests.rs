@@ -554,6 +554,7 @@ async fn the_observer_never_runs_in_the_example_project() {
             shop_port: 0,
             seed: false,
             probe: None,
+            full: false,
         });
     })
     .await;

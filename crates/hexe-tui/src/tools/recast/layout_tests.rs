@@ -8,6 +8,7 @@
 use super::layout::RecastLayout;
 use super::*;
 use crate::shell::quick_menu::ShellCmd;
+use crate::testkit::assert_screen;
 use crate::tree::{snapshot, TreeBuilder};
 
 const SEARCH: &str =
@@ -121,14 +122,14 @@ fn layouts_at_160x45() {
     assert_eq!(response_row(&app), Some(25), "{screen}");
 }
 
-/// Under 80 cells `auto` stacks (as before E3) and `side` keeps the
+/// Under 80 cells `auto` stacks where both fit (P14) and `side` keeps the
 /// request beside the response.
 #[test]
 fn side_holds_under_80_cells() {
-    let app = at(RecastLayout::Auto, 70, 24);
+    let app = at(RecastLayout::Auto, 70, 32);
     assert_eq!(bar_at(&app, 5, 0), None, "{}", app.screen());
-    assert_eq!(response_row(&app), Some(13), "{}", app.screen());
-    insta::assert_snapshot!("e3r_auto_70x24", app.screen());
+    assert!(response_row(&app).is_some(), "{}", app.screen());
+    insta::assert_snapshot!("e3r_auto_70x32", app.screen());
     let app = at(RecastLayout::Side, 70, 24);
     let screen = app.screen();
     assert_eq!(bar_at(&app, 5, 0), Some(35), "{screen}");
@@ -137,7 +138,7 @@ fn side_holds_under_80_cells() {
 
 // ---- choosing it --------------------------------------------------------------------
 
-/// The palette's `next` walks auto → side → stacked → auto, says so, and
+/// The palette's `next` walks auto → side → stacked → single → auto, says so, and
 /// with no config folder holds for the session.
 #[test]
 fn the_layout_actions_walk_and_say_so() {
@@ -146,6 +147,7 @@ fn the_layout_actions_walk_and_say_so() {
     for want in [
         RecastLayout::Side,
         RecastLayout::Stacked,
+        RecastLayout::Single,
         RecastLayout::Auto,
     ] {
         app.act(Action::Shell(ShellCmd::RecastLayout(None)))
@@ -321,9 +323,9 @@ fn tree_per_layout() {
         r.set_layout(l);
         let cx = tree::TreeCx {
             show_focus: true,
+            one: false,
             scope_enforced: true,
             points_key: None,
-            cast_keys: [None, None],
             page: false,
             rail: false,
         };
@@ -415,4 +417,98 @@ fn the_config_key_is_read_and_checked() {
     r.config_applied(&c, &mut cx());
     assert_eq!(r.layout, RecastLayout::Side);
     assert!(!r.panes().stacked_at(Rect::new(0, 2, 40, 20)));
+}
+
+// ---- one message at a time (PT042-A P14) ------------------------------------------
+
+fn shown(app: &App) -> (bool, bool) {
+    let on = |pane: usize| {
+        app.hits().regions().iter().any(
+            |(_, t)| matches!(app.hits().lower(t), HitTarget::Pane { pane: p, .. } if *p == pane),
+        )
+    };
+    (on(REQUEST), on(RESPONSE))
+}
+
+/// Under 80 columns and 24 rows `auto` shows one message; the switch in
+/// its rule, `Tab` and the actions change it. The explicit layouts keep
+/// both.
+#[test]
+fn a_small_area_shows_one_message_with_a_switch() {
+    let mut app = at(RecastLayout::Auto, 70, 24);
+    assert_eq!(shown(&app), (true, false), "{}", app.screen());
+    assert_screen!(app, "e3r_one_request");
+    let (x, y) = app.find_text("Response");
+    app.click(x, y).settle();
+    assert_eq!(shown(&app), (false, true), "{}", app.screen());
+    assert_eq!(rc(&app).panes().focus(), RESPONSE);
+    assert_screen!(app, "e3r_one_response");
+    app.keys("shift+tab").settle();
+    assert_eq!(shown(&app), (true, false));
+    app.act(Action::Message(crate::action::MessageCmd::Switch))
+        .settle();
+    assert_eq!(shown(&app), (false, true));
+    app.act(Action::Message(crate::action::MessageCmd::Request))
+        .settle();
+    assert_eq!(shown(&app), (true, false));
+    // Room for both, or a layout chosen by hand: both.
+    app.resize(70, 40).settle();
+    assert_eq!(shown(&app), (true, true), "{}", app.screen());
+    let app = at(RecastLayout::Stacked, 70, 24);
+    assert_eq!(shown(&app), (true, true), "{}", app.screen());
+    let app = at(RecastLayout::Single, 160, 45);
+    assert_eq!(shown(&app), (true, false), "{}", app.screen());
+}
+
+/// The other message, its divider and the switch in the tree.
+#[test]
+fn the_switch_is_a_node_and_the_other_message_is_hidden() {
+    let app = at(RecastLayout::Auto, 70, 24);
+    let view = app.state.ui_view().unwrap_or_else(|| panic!("a view"));
+    let text = snapshot(view.tree());
+    assert!(text.contains("TabList \"Message shown\""), "{text}");
+    let hidden: Vec<&str> = view
+        .tree()
+        .preorder()
+        .filter(|n| n.state.contains(hexe_core::tree::NodeState::HIDDEN))
+        .map(|n| n.label.text.as_str())
+        .collect();
+    assert!(
+        hidden.contains(&"Response") && hidden.contains(&"Divider"),
+        "{hidden:?}"
+    );
+}
+
+/// A cast shows the response; two panes keep the focus where it was.
+#[tokio::test]
+async fn a_cast_shows_the_response_where_one_fits() {
+    let rig = crate::testkit::RealEngine::start().await;
+    for (h, pane) in [(24, RESPONSE), (45, REQUEST)] {
+        let mut app = at(RecastLayout::Auto, 70, h);
+        app.attach(&rig);
+        // The rig's scope is empty: the cast needs no question.
+        app.act(Action::CastRequest).settle();
+        assert!(rc(&app).set().active().is_some_and(RecastTab::is_sending));
+        assert_eq!(rc(&app).panes().focus(), pane, "{h}\n{}", app.screen());
+    }
+}
+
+/// Cast Settings stands under the one message shown, whichever it is.
+#[test]
+fn cast_settings_stands_under_the_message_shown() {
+    let mut app = at(RecastLayout::Auto, 70, 24);
+    app.act(Action::CastSettings(crate::action::CastSettingsCmd::Toggle))
+        .settle();
+    for (cmd, want) in [
+        (crate::action::MessageCmd::Request, (true, false)),
+        (crate::action::MessageCmd::Response, (false, true)),
+    ] {
+        app.act(Action::Message(cmd)).settle();
+        assert_eq!(shown(&app), want, "{}", app.screen());
+        assert!(
+            app.screen().contains("Cast Settings ━") || app.screen().contains("─ Cast Settings"),
+            "{}",
+            app.screen()
+        );
+    }
 }

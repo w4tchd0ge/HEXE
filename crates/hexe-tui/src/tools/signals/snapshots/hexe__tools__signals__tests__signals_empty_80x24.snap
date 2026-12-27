@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/signals/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Signals ▾ oast.fun ✓ 22:23:32 UTC [ Poll now ]              + payload + canary 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                               Nothing planted yet                              
+           Alt+C copies an Oracle payload · it calls back from outside          
+         n makes a canary · it shows where a value comes back in traffic        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ List │ Intercept off          n canary · M-C payload · ^P palette · M-; menu

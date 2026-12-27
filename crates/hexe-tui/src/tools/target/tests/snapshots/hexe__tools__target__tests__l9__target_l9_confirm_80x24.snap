@@ -9,10 +9,10 @@ expression: app.screen()
 ▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
  ● ▼ 192.0.2.20                                                                 
        smtp 25  Postfix smtpd                                                   
-       domain 53/udp                                                            
-   ▶ No Ope┏ Run nmap: Scripts + versions? ━━━━━━━━━━━━━━━━━━━━━━━━━┓           
-           ┃                                                        ┃           
-           ┃  /usr/bin/nmap -sC -sV -oX - 192.0.2.0/24 app.test     ┃           
+       doma┏ Run nmap: Scripts + versions? ━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+   ▶ No Ope┃                                                        ┃           
+           ┃  /usr/bin/nmap -sC -sV --stats-every 2s -oX '{output_  ┃           
+           ┃  file}' 192.0.2.0/24 app.test                          ┃           
            ┃  Every target is in scope                              ┃           
            ┃               Enter runs it · Esc cancels              ┃           
            ┃                                                        ┃           

@@ -156,7 +156,7 @@ pub struct TabDescriptor {
 
 - Each built-in module exports `pub fn descriptor() -> TabDescriptor`.
 - One macro line per built-in generates the `ToolId` variant, its `ALL` entry and its registration:
-  `builtin_tabs! { Dashboard => dashboard, Proxy => proxy, … }`.
+  `builtin_tabs! { Proxy => proxy, … }`. Slot 0 was the Dashboard's and stays empty (2026-12-22), so a built-in's slot is its place in `ALL` plus `FIRST_BUILTIN_SLOT`.
 - Tab bar, `LENSES`/`VIEWS`, `places()`, rail counts, palette rows, the keymap chain and `[layout.*]` lookup read the registry.
 - Lens layout must not change: a test compares the derived tables with the current constants, row for row, before the constants are deleted.
 

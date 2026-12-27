@@ -21,6 +21,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 use crate::history::{EntryTimings, HistoryOutcome, HistoryStore, NewEntry, ToolSource};
@@ -34,6 +35,7 @@ use crate::matcher::{
     MatchCtx, Matcher, MatcherExpr, MatcherKind, OastSignal, Observation, PayloadView,
     TransactionId,
 };
+use crate::net::upstream::ProxyAddr;
 use crate::net::{Exchange, Target};
 use crate::oast::{Interaction, Payload, PayloadId};
 use crate::scope::{SharedScope, UrlParts};
@@ -80,6 +82,20 @@ const SIGNATURE_ID: &str = "builtin.signature";
 /// Why a cut-off response is not judged (SC1, T9).
 const TRUNCATED_REASON: &str =
     "a response was cut at the size limit · a partial body is not judged";
+
+/// How often a run held up by a refused proxy login looks whether it was
+/// corrected.
+const LOGIN_POLL: Duration = Duration::from_millis(200);
+
+/// A run that a refused proxy login holds up
+/// ([`ScanRunner::with_login_pause`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoginPause {
+    /// Nothing more is sent until the login is corrected; why.
+    Paused(String),
+    /// It was corrected: the run goes on.
+    Resumed,
+}
 
 /// What the payload lands in: a request template plus either an insertion point
 /// (where the payload is spliced, context-encoded) or nothing (template mode,
@@ -131,6 +147,9 @@ impl InsertionTarget {
 /// Runs compiled [`Check`]s against a target. Cheap to clone.
 #[derive(Clone)]
 pub struct ScanRunner {
+    /// Told when a refused proxy login holds a run up; `None`: such a run
+    /// ends instead.
+    login_pause: Option<mpsc::UnboundedSender<LoginPause>>,
     engine: SendEngine,
     history: Option<HistoryStore>,
     scope: Option<SharedScope>,
@@ -163,6 +182,10 @@ pub struct ScanRunner {
     /// time checks with scaled thresholds and scaled fixture delays; plan
     /// SC1, Q2). `1.0` by default.
     time_scale: f64,
+    /// Which classes of probe checks may run ([`ClassPolicy`], FIRSTRUN);
+    /// `None` runs every class (a runner built by a test or a tool that
+    /// has no such setting).
+    policy: Option<super::gate::ClassPolicy>,
 }
 
 impl std::fmt::Debug for ScanRunner {
@@ -184,6 +207,7 @@ impl ScanRunner {
     /// builder methods.
     pub fn new(engine: SendEngine) -> Self {
         Self {
+            login_pause: None,
             engine,
             history: None,
             scope: None,
@@ -195,7 +219,60 @@ impl ScanRunner {
             oast: None,
             tracer: None,
             time_scale: 1.0,
+            policy: None,
         }
+    }
+
+    /// Attaches the class switches (`[scanner] active_checks` /
+    /// `intrusive_checks`): a probe check of a class that is off is refused
+    /// before anything is sent ([`ScanError::ActiveOff`],
+    /// [`ScanError::IntrusiveOff`]).
+    #[must_use]
+    pub fn with_policy(mut self, policy: super::gate::ClassPolicy) -> Self {
+        self.policy = Some(policy);
+        self
+    }
+
+    /// True if the class switches are attached.
+    pub fn has_policy(&self) -> bool {
+        self.policy.is_some()
+    }
+
+    /// Makes a run wait when the upstream proxy refuses the login, until the
+    /// user corrects it or cancels, and says so on `tx`. Without this the
+    /// run ends with [`ScanError::ProxyLogin`]. Either way the login is not
+    /// tried again: each wrong one can lock the user's account.
+    #[must_use]
+    pub fn with_login_pause(mut self, tx: mpsc::UnboundedSender<LoginPause>) -> Self {
+        self.login_pause = Some(tx);
+        self
+    }
+
+    /// After `proxy` refused the login for `target`: waits until it is
+    /// corrected, or the user allows another try. False: cancelled.
+    async fn login_corrected(
+        &self,
+        target: &Target,
+        proxy: Option<&ProxyAddr>,
+        reason: String,
+        cancel: &CancellationToken,
+    ) -> Result<bool, ScanError> {
+        let Some(tx) = &self.login_pause else {
+            return Err(ScanError::ProxyLogin(reason));
+        };
+        let client = self.engine.client();
+        let corrected = || client.login_is_corrected(target, proxy);
+        if !corrected() {
+            let _ = tx.send(LoginPause::Paused(reason));
+            while !corrected() {
+                tokio::select! {
+                    _ = cancel.cancelled() => return Ok(false),
+                    _ = tokio::time::sleep(LOGIN_POLL) => {}
+                }
+            }
+            let _ = tx.send(LoginPause::Resumed);
+        }
+        Ok(!cancel.is_cancelled())
     }
 
     /// Lets checks that plant `{{canary}}` run (the stored-input tracer,
@@ -419,6 +496,12 @@ impl ScanRunner {
                 Vec::new(),
                 "a passive check reads observed traffic; it sends nothing".to_owned(),
             ));
+        }
+        // FIRSTRUN: the one gate for the class switches, before anything
+        // else is looked at and long before a send (and again before every
+        // request, in `run_variant`'s gate).
+        if let Some(policy) = &self.policy {
+            policy.permit(check)?;
         }
         let missing = check.missing_params(params);
         if !missing.is_empty() {
@@ -904,7 +987,7 @@ impl ScanRunner {
                 // The marker went out. Its own response is never judged (an
                 // echo there is an in-band reflection, not a stored one):
                 // the plant is kept for the watch, which judges later rows.
-                if let Some(reason) = test.inconclusive.or(test.cut) {
+                if let Some(reason) = test.inconclusive.or(test.cut).or(test.unread) {
                     inconclusive.get_or_insert(reason);
                 }
                 let txn = test
@@ -940,6 +1023,9 @@ impl ScanRunner {
                 inconclusive.get_or_insert(reason);
                 pair_a = None;
                 continue;
+            }
+            if let Some(reason) = test.unread {
+                inconclusive.get_or_insert(reason);
             }
             if test.detect_probes.is_empty() {
                 inconclusive
@@ -1818,34 +1904,80 @@ impl ScanRunner {
         }
 
         let is_calibration = matches!(variant, Variant::Baseline | Variant::Control(_));
-        // The remaining budget caps this pass's multiplier so the run's total
-        // send count never exceeds `max_requests` (QA-1111).
-        let budget = max.saturating_sub(*requests);
-        let plan = plan_for(check, steps.len(), is_calibration, budget);
-        if !is_calibration {
-            run.cut = race_cut(check, steps.len(), &plan);
-        }
         // The scope is checked again on each step's rendered bytes, right
         // before it goes out: a pre-send hook (P0.3) may have changed the
         // path, and the gate must see exactly what is sent (QA-1845).
+        // FIRSTRUN: so are the class switches, before every request, so
+        // switching active (or intrusive) checks off stops a running check
+        // at its next send and not only the checks started afterwards.
         let scope = self.scope.clone();
-        let gate =
-            move |_: usize, t: &crate::net::Target, r: &crate::http::HttpMessage| match &scope {
+        let policy = self.policy.clone();
+        let gate = move |_: usize, t: &crate::net::Target, r: &crate::http::HttpMessage| {
+            if let Some(Err(e)) = policy.as_ref().map(|p| p.permit(check)) {
+                return Err(e.to_string());
+            }
+            match &scope {
                 Some(s) if !s.get().request_in_scope(t, r) => Err(format!("{t} is not in scope")),
                 _ => Ok(()),
+            }
+        };
+        let report = loop {
+            // The remaining budget caps this pass's multiplier so the run's
+            // total send count never exceeds `max_requests` (QA-1111).
+            let budget = max.saturating_sub(*requests);
+            let plan = plan_for(check, steps.len(), is_calibration, budget);
+            if !is_calibration {
+                run.cut = race_cut(check, steps.len(), &plan);
+            }
+            let proxy = self.engine.client().proxy_for(&insertion.target);
+            let report = self
+                .engine
+                .execute_gated(
+                    &plan,
+                    &insertion.target,
+                    &steps,
+                    &self.params,
+                    cancel,
+                    &gate,
+                    &mut |_| {},
+                )
+                .await?;
+            let Some(reason) = report.login_refused() else {
+                break report;
             };
-        let report = self
-            .engine
-            .execute_gated(
-                &plan,
-                &insertion.target,
-                &steps,
-                &self.params,
-                cancel,
-                &gate,
-                &mut |_| {},
-            )
-            .await?;
+            // The proxy refused the login. This pass is recorded but not
+            // judged; it is sent again once the login is corrected.
+            for sr in report.iterations.iter().flat_map(|it| &it.runs) {
+                let step = &check.steps()[sr.index];
+                let origin_ref = format!("scan:{scan_id}/check:{}/step:{}", check.id(), step.id);
+                let session = self.tag_session.then(|| format!("scan:{scan_id}"));
+                let target = &insertion.target;
+                let txn = match &sr.result {
+                    Ok(exchange) => {
+                        self.record_send(requests);
+                        self.persist(target, exchange, &origin_ref, session, synthetic)
+                            .await
+                    }
+                    Err(err @ SendError::Net(_)) => {
+                        let request = &steps[sr.index].request;
+                        self.persist_failure(target, request, err, &origin_ref, session, synthetic)
+                            .await
+                    }
+                    Err(_) => continue,
+                };
+                run.txns.push(txn);
+            }
+            if !self
+                .login_corrected(&insertion.target, proxy.as_deref(), reason, cancel)
+                .await?
+            {
+                return Ok(run);
+            }
+            if *requests >= max {
+                run.inconclusive = Some(BUDGET_REASON.to_owned());
+                return Ok(run);
+            }
+        };
         let mut refused = false;
 
         let detect_on = check.detect_on_index();
@@ -1855,6 +1987,9 @@ impl ScanRunner {
                 let step = &check.steps()[sr.index];
                 let origin_ref = format!("scan:{scan_id}/check:{}/step:{}", check.id(), step.id);
                 let session = self.tag_session.then(|| format!("scan:{scan_id}"));
+                if run.unread.is_none() {
+                    run.unread = sr.unread.first().cloned();
+                }
                 match &sr.result {
                     Ok(exchange) => {
                         self.record_send(requests);
@@ -1892,6 +2027,13 @@ impl ScanRunner {
                             format!("required capture `{name}` was not found")
                         });
                     }
+                    // A required capture was too large to read, or a rewrite
+                    // had no safe address: nothing more was sent.
+                    Err(SendError::Step(
+                        e @ (StepError::CaptureTooLarge { .. } | StepError::UnsafePoint(_)),
+                    )) => {
+                        run.inconclusive.get_or_insert_with(|| e.to_string());
+                    }
                     // A value with a line break for the head: the step was
                     // not rendered, so nothing went out (QA-1840, SC5).
                     Err(SendError::Step(StepError::UnsafeValue(name))) => {
@@ -1921,6 +2063,11 @@ impl ScanRunner {
             }
         }
         if refused {
+            // The class switch went off under the run: say that, not
+            // "out of scope".
+            if let Some(policy) = &self.policy {
+                policy.permit(check)?;
+            }
             return Err(ScanError::OutOfScope {
                 origin: insertion.target.to_string(),
             });
@@ -2000,6 +2147,7 @@ impl ScanRunner {
             total: Some(exchange.timings.total),
         };
         entry.response_truncated = exchange.response_truncated;
+        entry.wire.via.clone_from(&exchange.via);
         entry.origin_ref = Some(origin_ref.to_owned());
         entry.listener_port = self.listener_port;
         entry.session_id = session;
@@ -2023,6 +2171,7 @@ impl ScanRunner {
         entry.completed = Some(SystemTime::now());
         entry.outcome = HistoryOutcome::Failed;
         entry.error = Some(error.to_string());
+        entry.wire = error.wire_facts();
         entry.origin_ref = Some(origin_ref.to_owned());
         entry.listener_port = self.listener_port;
         entry.session_id = session;
@@ -2561,6 +2710,9 @@ struct VariantRun {
     /// check declares (QA-2800): the pass is still judged (a narrower race
     /// that matched is still an issue), but a miss is not a clean one.
     cut: Option<String>,
+    /// An optional capture was too large to read, and the steps went on
+    /// without it: a match still counts, a miss is not a clean one.
+    unread: Option<String>,
 }
 
 /// Hands out monotonic negative transaction ids when no history store is

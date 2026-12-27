@@ -1,5 +1,6 @@
-//! The Payloads and Options views as forms: a list of rows built from the
-//! tab's [`AttackSetup`] each time, one selected, edited in place.
+//! The setup's forms: a point with its payloads, the attack, the checks
+//! and the options, each a list of rows built from the tab's
+//! [`AttackSetup`] each time, one selected, edited in place.
 //!
 //! A row is a [`Field`] plus its label and value. What a key does depends
 //! only on the field:
@@ -7,7 +8,7 @@
 //! | Input | Does |
 //! |---|---|
 //! | `Enter`, `Space`, double click | toggles a checkbox, cycles a choice, or opens the value for editing |
-//! | `←` / `→` | cycles a choice (attack set, type, base, rule kind, grep kind) |
+//! | `←` / `→` | cycles a choice (attack, encoding, type, base, rule kind, grep kind) |
 //! | `Del`, `Backspace` | removes a list item, rule or grep rule |
 //! | `Shift+↑` / `Shift+↓` | moves a processing rule |
 //! | paste on a list row | adds one item per line |
@@ -15,14 +16,13 @@
 //! Editing opens a one-line field in the row (`[text_input]`): `Enter`
 //! commits (a parse error keeps it open and says why), `Esc` cancels.
 
-use std::time::Duration;
-
 use hexe_core::insertion::InsertionPoints;
 use hexe_core::recast::RedirectPolicy;
 use hexe_core::ritual::{
-    Delay, ExtractRule, GrepExtract, GrepMatch, MatchKind, OracleData, DEFAULT_EXTRACT_LEN,
+    ExtractRule, GrepExtract, GrepMatch, MatchKind, OracleData, DEFAULT_EXTRACT_LEN,
     MAX_CONCURRENCY,
 };
+use hexe_core::send::Throttle;
 
 use crate::engine::OracleBlock;
 
@@ -40,9 +40,20 @@ const VALUE_CHARS: usize = 200;
 pub enum Field {
     /// Not selectable: a section header or a note.
     Note,
-    // ---- Payloads ----
-    /// Which payload set is shown.
-    Set,
+    // ---- The attack ----
+    /// How payloads are distributed over the points.
+    Attack,
+    /// The encoding of every point at once.
+    EncodeAll,
+    /// Mark every parameter.
+    Auto,
+    /// Mark every parameter and header value.
+    AutoHeaders,
+    /// Remove every point.
+    PointsClear,
+    // ---- A point and its payloads ----
+    /// The point's payload encoding.
+    Encode,
     /// The set's payload type.
     Type,
     /// A list item.
@@ -86,12 +97,10 @@ pub enum Field {
     // ---- Options ----
     /// Requests in flight.
     Concurrency,
-    /// None, fixed or random delay.
-    DelayKind,
-    /// Fixed delay, or the random minimum.
+    /// Base inter-request delay (RT1).
     Delay,
-    /// Random delay maximum.
-    DelayMax,
+    /// Random jitter added to the base delay (RT1); `0` is a fixed delay.
+    Jitter,
     /// Per-attempt timeout.
     Timeout,
     /// Retries after network failures.
@@ -102,6 +111,8 @@ pub enum Field {
     RetryUnsafe,
     /// Redirect policy.
     Redirects,
+    /// To the scope rules, which decide where `in scope` follows.
+    ScopeRules,
     /// Most redirects per request.
     MaxRedirects,
     /// Rewrite Content-Length.
@@ -151,6 +162,11 @@ pub struct Row {
     pub value: String,
     /// Style.
     pub look: Look,
+    /// The value is a `‹ … ›` stepper: `←`/`→`, a click on its `‹`/`›` and
+    /// `FormStep` cycle it. Set here, where the `‹ … ›` is written, never
+    /// inferred from the glyphs in the value — a payload or a grep pattern
+    /// a target reflected may itself contain `‹`/`›` (rule 12).
+    pub stepped: bool,
 }
 
 impl Row {
@@ -160,6 +176,17 @@ impl Row {
             label: label.into(),
             value: value.into(),
             look: Look::Normal,
+            stepped: false,
+        }
+    }
+
+    /// A row whose value is a `‹ … ›` stepper (see [`Row::stepped`]). Built
+    /// at the one place the value is wrapped, so the affordance and the
+    /// flag can never disagree.
+    fn stepper(field: Field, label: impl Into<String>, value: impl Into<String>) -> Self {
+        Self {
+            stepped: true,
+            ..Self::new(field, label, value)
         }
     }
 
@@ -169,6 +196,7 @@ impl Row {
             label: text.to_owned(),
             value: String::new(),
             look: Look::Header,
+            stepped: false,
         }
     }
 
@@ -178,6 +206,7 @@ impl Row {
             label: String::new(),
             value: text.into(),
             look,
+            stepped: false,
         }
     }
 
@@ -274,8 +303,16 @@ fn checkbox(on: bool) -> &'static str {
 pub struct Ctx<'a> {
     /// The tab's insertion points.
     pub points: &'a InsertionPoints,
-    /// The payload set shown.
+    /// The template's bytes (a point's line).
+    pub template: &'a [u8],
+    /// The point shown.
+    pub point: usize,
+    /// Its payload set.
     pub set: usize,
+    /// What its first payloads go in as, after the rules and the encoding.
+    pub preview: &'a str,
+    /// The last problem with a point.
+    pub error: Option<&'a str>,
     /// The kind `+ Add rule` adds.
     pub rule_kind: RuleKind,
     /// Why Oracle payloads cannot be used now (off, no consent,
@@ -293,44 +330,170 @@ fn oracle_data_label(d: OracleData) -> &'static str {
     }
 }
 
-/// The Payloads view's rows.
+/// A blank row between two blocks of a form.
+fn gap() -> Row {
+    Row::note("", Look::Muted)
+}
+
+/// A fact with a label, not selectable.
+fn fact(label: &str, value: impl Into<String>, look: Look) -> Row {
+    Row {
+        label: label.to_owned(),
+        ..Row::note(value, look)
+    }
+}
+
+/// The 1-based line of the template that `at` is on.
+fn line_of(template: &[u8], at: usize) -> usize {
+    let head = template.get(..at.min(template.len())).unwrap_or_default();
+    head.iter().filter(|b| **b == b'\n').count() + 1
+}
+
+/// The attack form's rows: how payloads are distributed, and what applies
+/// to every point.
+pub fn attack_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
+    use hexe_core::ritual::AttackType as A;
+    let n = cx.points.len();
+    let mut rows = Vec::new();
+    if let Some(e) = cx.error {
+        rows.push(Row::note(clean(e), Look::Danger));
+    }
+    rows.push(Row::stepper(
+        Field::Attack,
+        "Type",
+        format!("‹ {} ›", setup.attack_type.label()),
+    ));
+    rows.push(Row::note(
+        match setup.attack_type {
+            A::Single => "One list · each point in turn, the others unchanged",
+            A::Mirror => "One list · the same payload at every point",
+            A::Paired => "A list for each point · first with first, second with second",
+            A::Combinations => "A list for each point · every combination",
+        },
+        Look::Muted,
+    ));
+    rows.push(gap());
+    let all = super::encode_all(cx.points);
+    match all.fixed_why() {
+        None => rows.push(Row::stepper(
+            Field::EncodeAll,
+            "Encode all",
+            format!("‹ {} ›", all.label()),
+        )),
+        Some(why) => {
+            rows.push(Row::new(Field::EncodeAll, "Encode all", all.label()));
+            rows.push(Row::note(why, Look::Muted));
+        }
+    }
+    rows.push(gap());
+    rows.push(Row::new(
+        Field::Auto,
+        "Points",
+        "+ Auto points · every parameter",
+    ));
+    rows.push(Row::new(
+        Field::AutoHeaders,
+        "",
+        "+ Auto points · header values too",
+    ));
+    if n > 0 {
+        rows.push(Row::new(
+            Field::PointsClear,
+            "",
+            format!("✕ Clear {}", plural(n as u64, "point")),
+        ));
+    }
+    rows.push(gap());
+    requests(&mut rows, setup, cx);
+    rows
+}
+
+/// How many requests, and what keeps them from being sent.
+fn requests(rows: &mut Vec<Row>, setup: &AttackSetup, cx: Ctx) {
+    let n = cx.points.len();
+    rows.push(fact("Sends", setup.estimate(n).label(), Look::Normal));
+    for (i, s) in setup.used_sets(n).iter().enumerate() {
+        let problem = match (s.kind, cx.oracle_block) {
+            (SetKind::Oracle, Some(why)) => Some(why.reason()),
+            _ => s.problem(),
+        };
+        if let Some(p) = problem {
+            // By number, as the outline counts: the name is the target's text.
+            let whose = if setup.sets_needed(n) > 1 {
+                format!("Point {}", i + 1)
+            } else {
+                "Payloads".to_owned()
+            };
+            rows.push(Row::note(format!("{whose}: {}", clean(&p)), Look::Danger));
+        }
+    }
+}
+
+/// The rows of a point: where it is, how payloads are encoded there, the
+/// payloads, the rules, and what goes in.
 pub fn payload_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
     let mut rows = Vec::new();
     let n_points = cx.points.len();
     let need = setup.sets_needed(n_points);
     let empty = SetSetup::default();
     let set = setup.sets.get(cx.set).unwrap_or(&empty);
-    rows.push(Row::header("Payload set"));
-    let point = if need > 1 {
-        cx.points.get(cx.set).map_or_else(String::new, |p| {
-            format!(
-                " · ¤ {}",
-                clean(&p.name.chars().take(40).collect::<String>())
-            )
-        })
-    } else if n_points > 1 {
-        " · every position".to_owned()
+    if let Some(e) = cx.error {
+        rows.push(Row::note(clean(e), Look::Danger));
+    }
+    if let Some(p) = cx.points.get(cx.point) {
+        use crate::tools::insertion::inside;
+        let line = line_of(cx.template, p.span.start);
+        if inside::is_layered(p) {
+            // SC7 §5: a layered point's chain is fixed. The context stays on
+            // `Place` and the chain gets its own `Encode` row (no step marks),
+            // so the narrow form cuts neither
+            // (adding_a_layered_point_replaces_the_carrier_in_one_undo_step).
+            rows.push(fact(
+                "Place",
+                format!("{} · line {line}", p.context.taxonomy()),
+                Look::Normal,
+            ));
+            rows.push(fact(
+                "Encode",
+                format!("{} (fixed)", inside::layer_words(p).join("›")),
+                Look::Muted,
+            ));
+        } else {
+            let (_, place, encoding) = super::point_parts(p);
+            rows.push(fact(
+                "Place",
+                format!("{place} · line {line}"),
+                Look::Normal,
+            ));
+            if let Some(e) = encoding {
+                rows.push(Row::stepper(Field::Encode, "Encode", format!("‹ {e} ›")));
+            }
+        }
+        rows.push(gap());
     } else {
-        String::new()
-    };
-    rows.push(Row::new(
-        Field::Set,
-        "Set",
-        format!("‹ {} of {need} ›{point}", cx.set + 1),
-    ));
-    rows.push(Row::new(
+        rows.push(Row::note("No point yet", Look::Normal));
+        rows.push(Row::note("Select text · {ritual.add_point}", Look::Keys));
+        rows.push(Row::note("{ritual.auto_points} finds them", Look::Keys));
+        rows.push(gap());
+    }
+    rows.push(Row::stepper(
         Field::Type,
-        "Type",
+        "Payloads",
         format!("‹ {} ›", set.kind.label()),
     ));
+    if need == 1 && n_points > 1 {
+        rows.push(Row::note(
+            format!(
+                "Shared by all {n_points} points ({})",
+                setup.attack_type.label()
+            ),
+            Look::Muted,
+        ));
+    }
     match set.kind {
         SetKind::SimpleList | SetKind::CaseModification => {
             for (i, item) in set.items.iter().enumerate() {
-                rows.push(Row::new(
-                    Field::Item(i),
-                    format!("  {}", i + 1),
-                    shown(item),
-                ));
+                rows.push(Row::new(Field::Item(i), "", shown(item)));
             }
             rows.push(Row::new(
                 Field::ItemAdd,
@@ -379,7 +542,7 @@ pub fn payload_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
             rows.push(Row::new(Field::From, "From", r.from.to_string()));
             rows.push(Row::new(Field::To, "To", r.to.to_string()));
             rows.push(Row::new(Field::Step, "Step", r.step.to_string()));
-            rows.push(Row::new(
+            rows.push(Row::stepper(
                 Field::Base,
                 "Base",
                 format!("‹ {} ›", base_label(r.base)),
@@ -420,7 +583,7 @@ pub fn payload_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
                 "Count",
                 set.oracle_count.to_string(),
             ));
-            rows.push(Row::new(
+            rows.push(Row::stepper(
                 Field::OracleData,
                 "Custom data",
                 format!("‹ {} ›", oracle_data_label(set.oracle_data)),
@@ -441,7 +604,7 @@ pub fn payload_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
             }
         }
     }
-    rows.push(Row::header("Processing, in order"));
+    rows.push(gap());
     for (i, rule) in set.rules.iter().enumerate() {
         let text = rule_label(rule)
             .chars()
@@ -449,45 +612,29 @@ pub fn payload_rows(setup: &AttackSetup, cx: Ctx) -> Vec<Row> {
             .collect::<String>();
         rows.push(Row::new(
             Field::Rule(i),
-            format!("  {}", i + 1),
+            if i == 0 { "Then" } else { "" },
             clean(&text),
         ));
     }
-    rows.push(Row::new(
+    rows.push(Row::stepper(
         Field::RuleAdd,
-        "",
+        if set.rules.is_empty() { "Then" } else { "" },
         format!("+ ‹ {} ›", cx.rule_kind.label()),
     ));
-    rows.push(Row::header("Requests"));
-    rows.push(Row::note(setup.estimate(n_points).label(), Look::Normal));
-    for (i, s) in setup.used_sets(n_points).iter().enumerate() {
-        let problem = match (s.kind, cx.oracle_block) {
-            (SetKind::Oracle, Some(why)) => Some(why.reason()),
-            _ => s.problem(),
-        };
-        if let Some(p) = problem {
-            rows.push(Row::note(
-                format!("Set {}: {}", i + 1, clean(&p)),
-                Look::Danger,
-            ));
-        }
+    if !cx.preview.is_empty() {
+        rows.push(gap());
+        rows.push(fact("Goes in as", cx.preview, Look::Muted));
     }
+    rows.push(gap());
+    requests(&mut rows, setup, cx);
     rows
-}
-
-fn delay_kind(d: Delay) -> &'static str {
-    match d {
-        Delay::None => "none",
-        Delay::Fixed(_) => "fixed",
-        Delay::Random { .. } => "random",
-    }
 }
 
 fn redirect_label(r: RedirectPolicy) -> &'static str {
     match r {
         RedirectPolicy::Never => "never",
         RedirectPolicy::SameOrigin => "same origin",
-        RedirectPolicy::Always => "always (allowed hosts)",
+        RedirectPolicy::Always => "in scope",
     }
 }
 
@@ -520,27 +667,29 @@ fn extract_label(e: &GrepExtract) -> String {
     }
 }
 
-/// The Options view's rows.
+/// The options form's rows.
 pub fn option_rows(setup: &AttackSetup) -> Vec<Row> {
     let o = &setup.options;
-    let mut rows = vec![Row::header("Requests")];
+    let mut rows = Vec::new();
     rows.push(Row::new(
         Field::Concurrency,
         "Concurrency",
         format!("{} at once", o.concurrency),
     ));
+    rows.push(Row::new(Field::Delay, "Delay", ms_label(o.throttle.base())));
     rows.push(Row::new(
-        Field::DelayKind,
-        "Delay",
-        format!("‹ {} ›", delay_kind(o.delay)),
+        Field::Jitter,
+        "  jitter",
+        ms_label(o.throttle.jitter()),
     ));
-    match o.delay {
-        Delay::None => {}
-        Delay::Fixed(d) => rows.push(Row::new(Field::Delay, "  interval", ms_label(d))),
-        Delay::Random { min, max } => {
-            rows.push(Row::new(Field::Delay, "  min", ms_label(min)));
-            rows.push(Row::new(Field::DelayMax, "  max", ms_label(max)));
-        }
+    if o.throttle.jitter_ms() == 0 {
+        rows.push(Row::note("A fixed delay between requests", Look::Muted));
+    } else {
+        let (lo, hi) = o.throttle.bounds_ms();
+        rows.push(Row::note(
+            format!("Random · each wait {lo}–{hi} ms"),
+            Look::Muted,
+        ));
     }
     rows.push(Row::new(
         Field::Timeout,
@@ -572,16 +721,24 @@ pub fn option_rows(setup: &AttackSetup) -> Vec<Row> {
             Look::Muted,
         ));
     }
-    rows.push(Row::new(
+    rows.push(Row::stepper(
         Field::Redirects,
         "Redirects",
         format!("‹ {} ›", redirect_label(o.redirects)),
     ));
-    if o.redirects == RedirectPolicy::Always {
-        rows.push(Row::note(
-            "⚠ Follows other ports and schemes on allowed hosts",
-            Look::Warn,
-        ));
+    match o.redirects {
+        RedirectPolicy::Never => {}
+        RedirectPolicy::SameOrigin => rows.push(Row::note(
+            "Follows only the target's scheme, host and port",
+            Look::Muted,
+        )),
+        RedirectPolicy::Always => {
+            rows.push(Row::note(
+                "Follows what the project scope allows · every hop checked",
+                Look::Muted,
+            ));
+            rows.push(Row::new(Field::ScopeRules, "", "Show scope rules"));
+        }
     }
     if o.redirects != RedirectPolicy::Never {
         rows.push(Row::new(
@@ -611,6 +768,12 @@ pub fn option_rows(setup: &AttackSetup) -> Vec<Row> {
             checkbox(o.baseline)
         ),
     ));
+    rows
+}
+
+/// The checks form's rows: what each response is searched for.
+pub fn check_rows(setup: &AttackSetup) -> Vec<Row> {
+    let mut rows = Vec::new();
     rows.push(Row::header("Grep · match"));
     for (i, m) in setup.grep_match.iter().enumerate() {
         rows.push(Row::new(
@@ -694,13 +857,17 @@ impl Form<'_> {
         let o = &mut self.setup.options;
         let edit = |s: String| Activation::Edit(s);
         match field {
-            Field::Note => Activation::Nothing,
-            Field::Set
-            | Field::Type
-            | Field::Base
-            | Field::OracleData
-            | Field::DelayKind
-            | Field::Redirects => {
+            // The attack's and the point's own rows are the tool's
+            // (`Ritual::own_field`): they change points, not the setup.
+            Field::Note
+            | Field::Attack
+            | Field::EncodeAll
+            | Field::Auto
+            | Field::AutoHeaders
+            | Field::PointsClear
+            | Field::ScopeRules
+            | Field::Encode => Activation::Nothing,
+            Field::Type | Field::Base | Field::OracleData | Field::Redirects => {
                 self.cycle(field, 1);
                 Activation::Done
             }
@@ -779,14 +946,8 @@ impl Form<'_> {
             Field::Nulls => edit(self.set_mut().nulls.to_string()),
             Field::OracleCount => edit(self.set_mut().oracle_count.to_string()),
             Field::Concurrency => edit(o.concurrency.to_string()),
-            Field::Delay => edit(match o.delay {
-                Delay::Fixed(d) | Delay::Random { min: d, .. } => d.as_millis().to_string(),
-                Delay::None => "0".to_owned(),
-            }),
-            Field::DelayMax => edit(match o.delay {
-                Delay::Random { max, .. } => max.as_millis().to_string(),
-                _ => "0".to_owned(),
-            }),
+            Field::Delay => edit(o.throttle.base_ms().to_string()),
+            Field::Jitter => edit(o.throttle.jitter_ms().to_string()),
             Field::Timeout => edit(o.timeout.map_or(0, |d| d.as_millis()).to_string()),
             Field::Retries => edit(o.retries.to_string()),
             Field::RetryDelay => edit(o.retry_delay.as_millis().to_string()),
@@ -797,13 +958,6 @@ impl Form<'_> {
     /// ← / → on `field`; false if it is not a choice.
     pub fn cycle(&mut self, field: Field, delta: i32) -> bool {
         match field {
-            Field::Set => {
-                let need = self.setup.sets_needed(self.points);
-                self.setup.ensure_sets(self.points);
-                let n = i64::try_from(need).unwrap_or(1).max(1);
-                let cur = i64::try_from(*self.set).unwrap_or(0);
-                *self.set = usize::try_from((cur + i64::from(delta)).rem_euclid(n)).unwrap_or(0);
-            }
             Field::Type => {
                 let set = self.set_mut();
                 set.kind = set.kind.step(delta);
@@ -821,24 +975,6 @@ impl Form<'_> {
                 );
             }
             Field::RuleAdd => *self.rule_kind = self.rule_kind.step(delta),
-            Field::DelayKind => {
-                let o = &mut self.setup.options;
-                let ms = Duration::from_millis(100);
-                let kinds = ["none", "fixed", "random"];
-                let next = cycle(&kinds, delay_kind(o.delay), delta);
-                let base = match o.delay {
-                    Delay::Fixed(d) | Delay::Random { min: d, .. } => d,
-                    Delay::None => ms,
-                };
-                o.delay = match next {
-                    "fixed" => Delay::Fixed(base),
-                    "random" => Delay::Random {
-                        min: base,
-                        max: base.saturating_mul(5),
-                    },
-                    _ => Delay::None,
-                };
-            }
             Field::Redirects => {
                 let o = &mut self.setup.options;
                 o.redirects = cycle(&REDIRECTS, o.redirects, delta);
@@ -1035,22 +1171,15 @@ impl Form<'_> {
                 }
                 self.setup.options.concurrency = v;
             }
-            Field::Delay | Field::DelayMax => {
-                let d = parse_ms(text)?;
+            Field::Delay => {
+                let ms = u64::try_from(parse_ms(text)?.as_millis()).unwrap_or(u64::MAX);
                 let o = &mut self.setup.options;
-                o.delay = match (o.delay, field) {
-                    (Delay::Random { max, .. }, Field::Delay) => Delay::Random {
-                        min: d,
-                        max: max.max(d),
-                    },
-                    (Delay::Random { min, .. }, _) => {
-                        if d < min {
-                            return Err("The maximum is below the minimum".to_owned());
-                        }
-                        Delay::Random { min, max: d }
-                    }
-                    _ => Delay::Fixed(d),
-                };
+                o.throttle = Throttle::new(ms, o.throttle.jitter_ms());
+            }
+            Field::Jitter => {
+                let ms = u64::try_from(parse_ms(text)?.as_millis()).unwrap_or(u64::MAX);
+                let o = &mut self.setup.options;
+                o.throttle = Throttle::new(o.throttle.base_ms(), ms);
             }
             Field::Timeout => {
                 let d = parse_ms(text)?;
@@ -1267,20 +1396,99 @@ mod tests {
     }
 
     #[test]
-    fn sets_follow_the_attack_type() {
+    fn the_type_steps_on_the_shown_set() {
         let mut s = AttackSetup {
             attack_type: AttackType::Combinations,
             ..AttackSetup::default()
         };
-        let (mut set, mut kind) = (0, RuleKind::Prefix);
+        s.ensure_sets(2);
+        let (mut set, mut kind) = (1, RuleKind::Prefix);
         let mut f = form(&mut s, &mut set, &mut kind);
-        assert!(f.cycle(Field::Set, 1));
-        assert_eq!(*f.set, 1);
-        assert!(f.cycle(Field::Set, 1));
-        assert_eq!(*f.set, 0, "two points: wraps");
         assert!(f.cycle(Field::Type, 1));
-        assert_eq!(s.sets[0].kind, SetKind::Wordlist);
-        assert_eq!(s.sets.len(), 2);
+        assert_eq!(s.sets[0].kind, SetKind::SimpleList);
+        assert_eq!(s.sets[1].kind, SetKind::Wordlist);
+    }
+
+    fn cx<'a>(points: &'a InsertionPoints, raw: &'a [u8]) -> Ctx<'a> {
+        Ctx {
+            points,
+            template: raw,
+            point: 0,
+            set: 0,
+            preview: "",
+            error: None,
+            rule_kind: RuleKind::Prefix,
+            oracle_block: None,
+            oracle_warn: None,
+        }
+    }
+
+    /// The attack form says what the type does, sets every point's
+    /// encoding and holds the ways to find and clear points.
+    #[test]
+    fn the_attack_form_has_type_encoding_and_points() {
+        let points = InsertionPoints::default();
+        let rows = attack_rows(&AttackSetup::default(), cx(&points, b""));
+        for f in [
+            Field::Attack,
+            Field::EncodeAll,
+            Field::Auto,
+            Field::AutoHeaders,
+        ] {
+            assert!(rows.iter().any(|r| r.field == f), "{f:?}");
+        }
+        assert!(
+            rows.iter().all(|r| r.field != Field::PointsClear),
+            "nothing to clear"
+        );
+        // Without a point the payloads can be written, and the form says
+        // how to get one.
+        let rows = payload_rows(&AttackSetup::default(), cx(&points, b""));
+        assert!(rows.iter().any(|r| r.value.contains("{ritual.add_point}")));
+        assert!(rows.iter().any(|r| r.field == Field::Type));
+        assert!(rows.iter().all(|r| r.field != Field::Encode));
+    }
+
+    /// Rule 12 regression: a payload item whose text happens to carry
+    /// `‹`/`›` is not a stepper, while a genuine `‹ … ›` choice is. The
+    /// `stepped` flag is set where the value is wrapped, so reflected
+    /// content can neither fake the affordance nor steal it.
+    #[test]
+    fn glyphs_in_content_do_not_make_a_stepper() {
+        let points = InsertionPoints::default();
+        let mut s = AttackSetup::default();
+        s.ensure_sets(1);
+        s.sets[0].kind = SetKind::SimpleList;
+        s.sets[0].items = vec!["payload ‹x› here".as_bytes().to_vec()];
+        let rows = payload_rows(&s, cx(&points, b""));
+        let item = rows
+            .iter()
+            .find(|r| matches!(r.field, Field::Item(_)))
+            .unwrap_or_else(|| panic!("no item row: {rows:?}"));
+        assert!(
+            item.value.contains('‹') && item.value.contains('›'),
+            "the item keeps its glyphs: {:?}",
+            item.value
+        );
+        assert!(!item.stepped, "a content item is not a stepper");
+        let ty = rows
+            .iter()
+            .find(|r| r.field == Field::Type)
+            .unwrap_or_else(|| panic!("no type row"));
+        assert!(
+            ty.stepped && ty.value.contains('‹'),
+            "the type row is a stepper"
+        );
+    }
+
+    #[test]
+    fn a_byte_is_on_its_line() {
+        let raw = b"GET / HTTP/1.1\r\nHost: a\r\n\r\nbody";
+        assert_eq!(line_of(raw, 0), 1);
+        assert_eq!(line_of(raw, 16), 2);
+        assert_eq!(line_of(raw, raw.len()), 4);
+        assert_eq!(line_of(raw, 10_000), 4, "past the end");
+        assert_eq!(line_of(b"", 5), 1);
     }
 
     #[test]
@@ -1290,13 +1498,10 @@ mod tests {
         assert!(f.commit(Field::Concurrency, "0").is_err());
         assert!(f.commit(Field::Concurrency, "abc").is_err());
         assert_eq!(f.commit(Field::Concurrency, "2"), Ok(()));
-        assert!(f.cycle(Field::DelayKind, 1));
+        // RT1: Delay is the base, Jitter is the ±; each a plain ms field.
         assert_eq!(f.commit(Field::Delay, "250"), Ok(()));
-        assert!(f.cycle(Field::DelayKind, 1));
-        assert!(
-            f.commit(Field::DelayMax, "10").is_err(),
-            "below the minimum"
-        );
+        assert_eq!(f.commit(Field::Jitter, "40"), Ok(()));
+        assert!(f.commit(Field::Delay, "nope").is_err());
         assert_eq!(f.commit(Field::Timeout, "0"), Ok(()));
         assert_eq!(f.activate(Field::RetryUnsafe), Activation::Done);
         assert_eq!(f.commit(Field::MatchAdd, "/err(or)?/"), Ok(()));
@@ -1305,6 +1510,7 @@ mod tests {
         assert_eq!(f.commit(Field::ExtractAdd, "token=|&"), Ok(()));
         assert_eq!(f.commit(Field::ExtractAdd, "/id=(\\d+)/"), Ok(()));
         assert_eq!(s.options.concurrency, 2);
+        assert_eq!(s.options.throttle, Throttle::new(250, 40));
         assert_eq!(s.options.timeout, None);
         assert!(s.options.retry_non_idempotent);
         assert_eq!(s.grep_match[0].kind, MatchKind::Regex);
@@ -1317,22 +1523,30 @@ mod tests {
         assert!(rows
             .iter()
             .any(|r| r.look == Look::Danger && r.value.contains("twice")));
+        assert!(rows.iter().all(|r| r.field != Field::MatchAdd));
+        let rows = check_rows(&s);
+        for f in [Field::MatchAdd, Field::ExtractAdd] {
+            assert!(rows.iter().any(|r| r.field == f), "{f:?}");
+        }
     }
 
     #[test]
-    fn always_redirects_carry_the_cross_port_note() {
+    fn redirects_say_what_is_followed_and_lead_to_the_scope() {
         let mut s = AttackSetup::default();
+        let has =
+            |s: &AttackSetup, text: &str| option_rows(s).iter().any(|r| r.value.contains(text));
+        let way = |s: &AttackSetup| option_rows(s).iter().any(|r| r.field == Field::ScopeRules);
+        assert!(has(&s, "‹ never ›") && !has(&s, "Follows") && !way(&s));
+        s.options.redirects = RedirectPolicy::SameOrigin;
+        assert!(has(&s, "‹ same origin ›") && has(&s, "scheme, host and port") && !way(&s));
         s.options.redirects = RedirectPolicy::Always;
-        let rows = option_rows(&s);
-        assert!(rows
-            .iter()
-            .any(|r| r.value.contains("other ports and schemes")));
+        assert!(has(&s, "‹ in scope ›") && has(&s, "project scope allows · every hop") && way(&s));
     }
 
     #[test]
     fn selection_skips_notes() {
         let s = AttackSetup::default();
-        let rows = option_rows(&s);
+        let rows = check_rows(&s);
         let mut st = FormState::default();
         st.clamp(&rows, 5);
         assert!(rows[st.selected].selectable());

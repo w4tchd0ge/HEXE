@@ -1097,4 +1097,53 @@ mod tests {
             }
         }
     }
+
+    /// The last RFC 3339 second, west of UTC: the year 10000 in UTC, which
+    /// `time` cannot hold.
+    const PAST_9999: &str = "9999-12-31T23:59:59-01:00";
+
+    /// CRASHFILES-2: a received document with such a time is refused or
+    /// imported; the import used to panic while writing the evidence row.
+    #[tokio::test]
+    async fn an_import_with_a_time_past_9999_does_not_panic() {
+        use crate::findings::{FindingsError, FindingsStore, StoreOptions};
+        let read = tamper(|v| {
+            v["findings"][0]["evidence"][0]["created_at"] = PAST_9999.into();
+        });
+        let Ok(bundle) = read else {
+            return; // refused while reading: fine
+        };
+        let store = FindingsStore::open_in_memory(StoreOptions::default())
+            .await
+            .unwrap();
+        let got = store.import(bundle).await;
+        assert!(!matches!(got, Err(FindingsError::Worker(_))), "{got:?}");
+    }
+
+    /// CRASHFILES-2: a finding with such a time can be exported (or was
+    /// refused when it was read).
+    #[test]
+    fn exporting_a_time_past_9999_does_not_panic() {
+        for key in ["created_at", "updated_at"] {
+            let read = tamper(|v| v["findings"][0]["finding"][key] = PAST_9999.into());
+            if let Ok(bundle) = read {
+                let _ = to_json(&bundle);
+                let _ = crate::findings::export::markdown(&bundle, None);
+            }
+        }
+    }
+
+    proptest::proptest! {
+        /// Any time a database column can hold is written or refused.
+        #[test]
+        fn any_stored_time_is_written_without_a_panic(us in proptest::prelude::any::<i64>()) {
+            let d = Duration::from_micros(us.unsigned_abs());
+            let at = if us < 0 { UNIX_EPOCH - d } else { UNIX_EPOCH + d };
+            let mut bundle = sample();
+            bundle.findings[0].finding.created_at = at;
+            if let Ok(json) = to_json(&bundle) {
+                proptest::prop_assert!(from_json(&json).is_ok());
+            }
+        }
+    }
 }

@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 2461
 expression: app.screen()
 ---
  ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
@@ -11,7 +10,7 @@ expression: app.screen()
  ┃  /home/u/.local/share/hexe/projects/acme/browser/prof  █ 
  ┃  ile · kept with the project                           █ 
  ┃  Trust the project's CA (HEXE CA 1a2b3c4d), in this    █ 
-─┃  profile only (key pin) · Chromium shows a flag        │─
+ ┃  profile only (key pin) · Chromium shows a flag        │ 
  ┃  warning bar                                           │ 
  ┃  Outside scope refused (3 include rules)               │ 
  ┃  ! /usr/bin/chromium is a launcher script that adds    │ 

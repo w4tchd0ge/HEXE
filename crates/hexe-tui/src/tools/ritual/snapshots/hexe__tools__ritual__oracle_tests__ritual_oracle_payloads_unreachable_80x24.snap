@@ -3,25 +3,25 @@ source: crates/hexe-tui/src/tools/ritual/oracle_tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Ritual ▾ 1 GET /?q=abc  +                                                      
- Positions  Payloads  Options  Results                   5 requests  ▶ Start F4 
-━ ▸ Payloads · 5 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Payload set                                                                    
-  Set           ‹ 1 of 1 ›                                                      
-  Type          ‹ Oracle payloads ›                                             
+ Ritual ▾ 1 GET /  +  a.test                                                    
+─ Attack ───────────────────────────────────────────────────────────────────────
+ ▸ 1 q                                                               5 payloads 
+   + Add point   Auto points                                                    
+   Single   no checks   8 at once                                               
+   ▶ Start                                                           5 requests 
+━ ▸ Point 1 · q ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Place         URL param · line 1                                              
+  Encode        ‹ URL (form) ›                                                  
+                                                                                
+  Payloads      ‹ Oracle payloads ›                                             
   Count         5                                                               
   Custom data   ‹ request number ›                                              
                 A fresh payload for every request                               
                 ⚠ Server unreachable · hits arrive once it is back              
- Processing, in order                                                           
-                + ‹ Add prefix ›                                                
- Requests                                                                       
-                5 requests                                                      
                                                                                 
+  Then          + ‹ Add prefix ›                                                
                                                                                 
-                                                                                
-                                                                                
-                                                                                
+  Sends         5 requests                                                      
                                                                                 
                                                                                 
                                                                                 

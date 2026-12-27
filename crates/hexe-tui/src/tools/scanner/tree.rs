@@ -25,7 +25,8 @@
 //! only a hash of it is the node key), an occurrence
 //! `issue-<hash>-<occurrence id>`.
 //!
-//! **Origins (§12).** Where an issue was seen (host, path) is the
+//! **Origins (§12).** Where an issue was seen (host, path) and a passive
+//! issue's title (it may hold a parameter's name or a host) are the
 //! target's (`Origin::Target`); check names, payloads and states are
 //! HEXE's or the user's checks'. Nothing here is offered to agents: every
 //! action is `Never` (scans send traffic; the rest changes what runs).
@@ -159,6 +160,8 @@ fn field_key(f: Field) -> NodeKey {
         Field::Point => "point",
         Field::Recipe => "recipe",
         Field::MaxRequests => "max-requests",
+        Field::Delay => "delay",
+        Field::Jitter => "jitter",
         Field::Calibrate => "calibrate",
         Field::SharedCookies => "shared-cookies",
         Field::Target => "target",
@@ -278,7 +281,7 @@ pub(super) fn build(tool: &Scanner, w: &Windows, show_focus: bool) -> Built {
             NodeState::FOCUSABLE
         }
     };
-    let region = |pane: usize, label: &'static str, title: String| {
+    let region = |pane: usize, label: &'static str, title: TreeText| {
         let mut r = NodeSpec::new(
             slot(match pane {
                 TASKS => "tasks",
@@ -289,14 +292,18 @@ pub(super) fn build(tool: &Scanner, w: &Windows, show_focus: bool) -> Built {
             TreeText::hexe(label),
         )
         .context(ctx(Context::Scanner));
-        if title != label {
-            r = r.value(TreeText::hexe(title));
+        if title.text != label {
+            r = r.value(title);
         }
         r
     };
 
     // The tasks pane.
-    let mut tasks = region(TASKS, "Scan tasks", render::tasks_title(tool));
+    let mut tasks = region(
+        TASKS,
+        "Scan tasks",
+        TreeText::hexe(render::tasks_title(tool)),
+    );
     {
         let mut header = NodeSpec::new(
             crate::ui::roles::table::header_key(),
@@ -473,7 +480,11 @@ pub(super) fn build(tool: &Scanner, w: &Windows, show_focus: bool) -> Built {
 
     // The detail pane.
     let card = render::detail_card(tool);
-    let mut detail = region(DETAIL, "Issue detail", render::detail_title(tool, &card));
+    let mut detail = region(
+        DETAIL,
+        "Issue detail",
+        TreeText::hexe(render::detail_title(tool, &card)),
+    );
     let (key, label, value) = match &card {
         DetailCard::Evidence => ("viewer", "Exchange", None),
         DetailCard::Ran(_) => ("ran", "Ran", None),
@@ -498,7 +509,7 @@ pub(super) fn build(tool: &Scanner, w: &Windows, show_focus: bool) -> Built {
             label,
             Ids::viewer(),
             on(DETAIL),
-            &tool.evidence().exchange(),
+            &tool.shown_exchange(),
             &mut resolve,
         );
     }
@@ -569,14 +580,16 @@ fn issue_item(tool: &Scanner, rows: &[Row], line: Line, key: NodeKey) -> NodeSpe
             };
             let conf = ((row.confidence * 100.0).round() as i64).clamp(0, 100);
             let source = if row.passive { "passive" } else { "active" };
-            let mut item =
-                NodeSpec::new(key, Role::ListItem, TreeText::hexe(best.view.name.clone())).value(
-                    TreeText::hexe(format!(
-                        "{} · {conf} · {source} · ×{}",
-                        super::sev_upper(row.severity),
-                        row.count()
-                    )),
-                );
+            let mut item = NodeSpec::new(
+                key,
+                Role::ListItem,
+                render::issue_name(row, &best.view.name),
+            )
+            .value(TreeText::hexe(format!(
+                "{} · {conf} · {source} · ×{}",
+                super::sev_upper(row.severity),
+                row.count()
+            )));
             let at = render::issue_target(tool, row);
             if !at.is_empty() {
                 item = item.description(TreeText::target(at));
@@ -651,6 +664,8 @@ fn form(
                 Field::Point => (Role::ComboBox, RerunForm::point_label(&f.point)),
                 Field::Recipe => (Role::ComboBox, f.recipe_text()),
                 Field::MaxRequests => (Role::TextInput, f.max.clone()),
+                Field::Delay => (Role::TextInput, format!("{} ms", f.delay)),
+                Field::Jitter => (Role::TextInput, format!("± {} ms", f.jitter)),
                 Field::Calibrate => (Role::ComboBox, calibrate_text(f.calibrate, f.samples)),
                 Field::SharedCookies => (Role::CheckBox, on_off(f.shared).to_owned()),
                 Field::Target => (Role::TextInput, f.target.text().to_owned()),

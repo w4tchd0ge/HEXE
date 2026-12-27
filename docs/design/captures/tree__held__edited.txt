@@ -1,0 +1,31 @@
+Lens(held) "Held" = "on" ctx=proxy #held
+  List "Stopped" [focusable] {proxy.kinds_down "Scroll the kinds down" navigation, proxy.kinds_up "Scroll the kinds up" navigation} ctx=list count=5@0 #kinds
+    ListItem «GET /api/poll» = "3 waiting, 1m 30s" — «edited» {proxy.select_kind "Show this kind" primary} #kind-0
+    ListItem «GET /api/poll?t=1» = "1m 30s" — «edited» [selected] {proxy.select_item "Show this message" primary} #intercept:1
+    ListItem «GET /api/poll?t=3» = "30s" {proxy.select_item "Show this message" primary} #intercept:3
+    ListItem «GET /api/poll?t=4» = "22s" {proxy.select_item "Show this message" primary} #intercept:4
+    ListItem «GET /api/cart» = "45s" {proxy.select_kind "Show this kind" primary} #kind-1
+  Toolbar "Kind actions" #kinds-bar
+    Button "Forward these 3" {proxy.forward_kind "Forward every held message of this kind" secondary} #forward-kind
+    Button "Let this kind pass" {proxy.let_pass "Let this kind pass, or stop it again" secondary} #let-pass
+    Button "wider" {proxy.let_pass_wider "Let more than this kind pass" secondary} #wider
+    Button "Drop 3" {proxy.drop_kind "Drop every held message of this kind" secondary} #drop-kind
+    Button "Passes" {proxy.passes "What passes without stopping" secondary} #passes
+    Button "Forward all 4" {proxy.forward_all "Forward all intercepted messages" secondary} #forward-all
+  Toolbar "Held actions" #bar
+    Button "Forward" {proxy.forward "Forward intercepted message" primary} #forward
+    CheckBox "stop its response" = "off" {proxy.stop_response "Stop the response to this request" secondary} #stop-response
+    Button "Drop" {proxy.drop "Drop intercepted message" secondary} #drop
+    Button "Recast" {recast.send_to "Send to Recast" secondary} #recast
+  Label "Held message" = «→ GET http://example.com/api/poll?t=1 · from 127.0.0.1:50001 at 22:13:21» #info
+  RequestView(editable) "Request · edited" = «XGET /api/poll?t=1 HTTP/1.1 · 73» [focusable, focused] ctx=editor #message
+    TabList "View" #view
+      Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+      Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
+    SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+    Status "Size" = "73 B" #size
+  Toolbar "What the edit changed" #change
+    Label "Changes" = "1 change · line 1" #places
+    Label "Change" = «(nothing) → X» #change
+    Button "Show before" {proxy.show_before "Show the held message before the edit" secondary} #before
+    Button "Undo" {proxy.undo_edit "Put the held message back as it came" secondary} #undo

@@ -237,7 +237,12 @@ async fn a_real_taken_port_is_replaced_and_saved() {
     app.lens();
     app.state.config = Some(Arc::new(config));
     app.attach(&rig);
-    app.pump(&mut rig, Duration::from_millis(500)).await;
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if matches!(app.state.overlay, Some(Overlay::PortInUse(_))) {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+    }
     app.settle();
     let free = match prompt(&app).port() {
         Some(p) => p,
@@ -256,7 +261,7 @@ async fn a_real_taken_port_is_replaced_and_saved() {
         app.screen()
     );
     app.keys("enter");
-    for _ in 0..20 {
+    for _ in 0..crate::testkit::engine::polls(200) {
         app.pump(&mut rig, Duration::from_millis(200)).await;
         let saved = std::fs::read_to_string(&file).unwrap_or_default();
         if app.state.overlay.is_none() && saved != original {

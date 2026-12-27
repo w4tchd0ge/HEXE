@@ -82,7 +82,7 @@ impl ApprenticeApi<'_> {
         let facades = tier3_worker_facades(inner, policy)
             .ok_or_else(|| "the Familiar needs an upstream client".to_string())?;
         let cancel = CancellationToken::new();
-        let tools = facades.make_for(&cancel);
+        let tools = facades.make_for(&cancel, None);
         debug_assert_eq!(
             hexe_core::apprentice::ApprenticeTools::role(&tools),
             Role::Worker

@@ -35,8 +35,12 @@ use crate::oast::PayloadId;
 /// File name in the project directory.
 pub const CANARY_FILE: &str = "canary.toml";
 
-/// Largest `canary.toml` accepted (definitions are tiny).
+/// Largest `canary.toml` written (definitions are tiny).
 pub const MAX_FILE_BYTES: u64 = 256 * 1024;
+
+/// Largest `canary.toml` read: earlier builds wrote one over
+/// [`MAX_FILE_BYTES`], and it must still load (CRASHFILES-7).
+pub const MAX_FILE_BYTES_READ: u64 = 1024 * 1024;
 
 /// The `defaults` preset keyword.
 pub const DEFAULTS: &str = "defaults";
@@ -78,7 +82,7 @@ pub struct CanaryFile {
 /// Errors reading or writing `canary.toml`.
 #[derive(Debug, Error)]
 pub enum FileError {
-    /// The file is larger than [`MAX_FILE_BYTES`].
+    /// The file is larger than [`MAX_FILE_BYTES_READ`].
     #[error("canary.toml is too large ({0} bytes)")]
     TooLarge(u64),
     /// The file is not valid TOML / has the wrong shape.
@@ -218,7 +222,7 @@ pub fn encode(file: &CanaryFile) -> Result<String, FileError> {
 
 /// Loads canaries from `path`; a missing file yields none.
 pub fn load(path: &Path) -> Result<Vec<Canary>, FileError> {
-    let bytes = match fsutil::read_bounded(path, MAX_FILE_BYTES) {
+    let bytes = match fsutil::read_bounded(path, MAX_FILE_BYTES_READ) {
         Ok(b) => b,
         Err(ReadError::NotFound) => return Ok(Vec::new()),
         Err(ReadError::TooLarge(n)) => return Err(FileError::TooLarge(n)),
@@ -235,7 +239,9 @@ pub fn load(path: &Path) -> Result<Vec<Canary>, FileError> {
 
 /// Writes `canaries` to `path` atomically (0600). A scan-owned canary (the
 /// stored-input tracer's, SC8.c) is never written: it belongs to its scan
-/// task, which keeps its plants in the task book.
+/// task, which keeps its plants in the task book. A file over
+/// [`MAX_FILE_BYTES`] is refused with the old one untouched, unless it is no
+/// larger than that one.
 pub fn save(path: &Path, canaries: &[Canary]) -> Result<(), FileError> {
     let file = CanaryFile {
         canaries: canaries
@@ -245,5 +251,6 @@ pub fn save(path: &Path, canaries: &[Canary]) -> Result<(), FileError> {
             .collect(),
     };
     let text = encode(&file)?;
-    fsutil::write_atomic(path, text.as_bytes()).map_err(|e| FileError::Io(e.to_string()))
+    fsutil::write_shrinking(path, text.as_bytes(), MAX_FILE_BYTES)
+        .map_err(|e| FileError::Io(e.to_string()))
 }

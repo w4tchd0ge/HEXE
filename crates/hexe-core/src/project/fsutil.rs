@@ -287,6 +287,56 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     })
 }
 
+/// [`write_atomic`] for a file whose reader refuses more than `max` bytes:
+/// more than that is refused before anything is touched, so a save never
+/// leaves a file the next start cannot read (CRASHFILES-7).
+pub fn write_bounded(path: &Path, bytes: &[u8], max: u64) -> io::Result<()> {
+    if bytes.len() as u64 > max {
+        return Err(io::Error::other(over_limit(bytes.len() as u64, max)));
+    }
+    write_atomic(path, bytes)
+}
+
+/// [`write_bounded`] for a file that is read up to a higher limit than it
+/// is written: one that is over `max` already (an earlier build wrote it)
+/// may be replaced by one that is no larger, so it can be made smaller.
+pub fn write_shrinking(path: &Path, bytes: &[u8], max: u64) -> io::Result<()> {
+    let len = bytes.len() as u64;
+    let no_larger = || fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && len <= m.len());
+    if len > max && !no_larger() {
+        return Err(io::Error::other(over_limit(len, max)));
+    }
+    write_atomic(path, bytes)
+}
+
+/// Why [`write_bounded`] refuses `len` bytes: `it would be 65 KiB, over its
+/// limit of 64 KiB`.
+fn over_limit(len: u64, max: u64) -> String {
+    format!(
+        "it would be {} KiB, over its limit of {} KiB",
+        len.div_ceil(1024),
+        max / 1024
+    )
+}
+
+/// The first of the SQLite database `path` and the files SQLite keeps
+/// beside it (`-wal`, `-shm`, `-journal`) that is a link or anything else
+/// than a regular file; `None` when there is none (missing files are fine).
+/// SQLite follows a link in any of these places, so a received project
+/// could have captured traffic written elsewhere (CRASHFILES-4). Only the
+/// files themselves are looked at: a project folder reached through a link
+/// is fine.
+pub fn irregular_database_file(path: &Path) -> Option<PathBuf> {
+    ["", "-wal", "-shm", "-journal"]
+        .into_iter()
+        .map(|suffix| {
+            let mut name = path.as_os_str().to_owned();
+            name.push(suffix);
+            PathBuf::from(name)
+        })
+        .find(|p| fs::symlink_metadata(p).is_ok_and(|m| !m.file_type().is_file()))
+}
+
 /// Writes `bytes` to `path` as a **new** file, atomically and owner-only,
 /// never replacing anything: a fresh temporary file next to it (0600,
 /// `create_new`, a per-call name), fsync, then `hard_link` to `path` — which
@@ -344,7 +394,7 @@ fn write_new_direct(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// Makes a rename in `path`'s directory durable (best effort; unix only).
-fn sync_dir(path: &Path) {
+pub(crate) fn sync_dir(path: &Path) {
     #[cfg(unix)]
     if let Some(dir) = path.parent() {
         let dir = if dir.as_os_str().is_empty() {
@@ -358,6 +408,25 @@ fn sync_dir(path: &Path) {
     }
     #[cfg(not(unix))]
     let _ = path;
+}
+
+/// Holds the advisory lock file `name` in `dir` (both created owner-only)
+/// until the returned file is dropped, so that two hexe processes changing
+/// the same machine-local file never lose an update. Blocks while another
+/// holds it. `None` where it cannot be had: the caller goes on unlocked.
+pub(crate) fn lock_exclusive(dir: &Path, name: &str) -> Option<fs::File> {
+    create_private_dir_all(dir).ok()?;
+    let mut o = fs::OpenOptions::new();
+    o.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let file = o.open(dir.join(name)).ok()?;
+    #[cfg(unix)]
+    rustix::fs::flock(&file, rustix::fs::FlockOperation::LockExclusive).ok()?;
+    Some(file)
 }
 
 /// Moves an unusable file aside to `<name>.bad` (or the next free

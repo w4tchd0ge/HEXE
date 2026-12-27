@@ -30,7 +30,7 @@ pub const SWITCH: &str = "decoded";
 /// The toast for `view.decoded` while only the peek is open.
 pub const PEEK_TOAST: &str = "The peek shows brief or raw · Enter for decoded";
 /// The toast for `view.decoded` with no message view open.
-pub const NO_VIEW_TOAST: &str = "Open an exchange first · the response has the view";
+pub const NO_VIEW_TOAST: &str = "Open an exchange · its response has the view";
 /// The toast when the view is on and the shown response has no coding.
 pub const NOTHING_TOAST: &str = "Decoded view · this body has no coding to undo";
 /// The toast when the view goes on.
@@ -78,6 +78,8 @@ struct Shown {
     view: Option<HttpMessage>,
     /// `decoded view (gzip)`.
     label: Option<String>,
+    /// The bytes the viewer was given at most.
+    limit: usize,
 }
 
 /// One response viewer's decoded view.
@@ -144,12 +146,15 @@ impl DecodedPane {
             self.pending = None;
             self.shown = None;
             if ed.message().body_is_decoded() {
-                set_keeping_view(ed, cut(wire, limit));
+                set_keeping_view(ed, wire.first_bytes(limit));
             }
             return;
         }
         let key = key_of(wire);
-        if let Some(s) = self.shown.as_ref().filter(|s| s.key == key) {
+        if let Some(s) = self.shown.as_ref().filter(|s| {
+            // A view cut for a smaller viewer is decoded again.
+            s.key == key && (s.limit == limit || s.view.is_none())
+        }) {
             if let Some(view) = s.view.as_ref().filter(|_| !ed.message().body_is_decoded()) {
                 set_keeping_view(ed, view.clone());
             }
@@ -162,7 +167,7 @@ impl DecodedPane {
         self.shown = None;
         self.pending = None;
         if ed.message().body_is_decoded() {
-            set_keeping_view(ed, cut(wire, limit));
+            set_keeping_view(ed, wire.first_bytes(limit));
         }
         let d = wire.body_detection();
         if wire.body().is_empty() || (!d.is_encoded() && !d.chunked) {
@@ -170,6 +175,7 @@ impl DecodedPane {
                 key,
                 view: None,
                 label: None,
+                limit,
             });
             return;
         }
@@ -209,6 +215,7 @@ impl DecodedPane {
                 key,
                 view: None,
                 label: None,
+                limit,
             });
             return;
         }
@@ -222,33 +229,20 @@ impl DecodedPane {
         if view.message.len() > limit {
             notes.push(format!("first {} shown", size(limit as u64)));
         }
-        let msg = cut(&view.message, limit);
+        let msg = view.message.first_bytes(limit);
         set_keeping_view(ed, msg.clone());
         self.shown = Some(Shown {
             key,
             view: Some(msg),
             label: Some(format!("decoded view ({})", notes.join(", "))),
+            limit,
         });
-    }
-}
-
-/// `msg` cut to `limit` bytes for a viewer, still marked a decoded view
-/// if it was one.
-fn cut(msg: &HttpMessage, limit: usize) -> HttpMessage {
-    if msg.len() <= limit {
-        return msg.clone();
-    }
-    let out = HttpMessage::new(msg.kind(), msg.raw().slice(..limit));
-    if msg.body_is_decoded() {
-        out.with_decoded_body()
-    } else {
-        out
     }
 }
 
 /// Gives `ed` another message; its options (view mode, line numbers,
 /// wrap) are the viewer's own and stay.
-fn set_keeping_view(ed: &mut Editor, msg: HttpMessage) {
+pub(crate) fn set_keeping_view(ed: &mut Editor, msg: HttpMessage) {
     let opts = ed.options();
     ed.set_message(msg);
     ed.set_options(opts);
@@ -273,10 +267,30 @@ pub fn names(name: &str, label: Option<&str>, plain: bool) -> Vec<String> {
     }
 }
 
-/// The response pane menu's row for the view (ticked while it is on): the
-/// mouse's way to it where the rule has no room for the switch item.
-pub fn menu_entries(on: bool) -> [crate::menu::Entry; 2] {
+/// Puts the request's `Pretty view` row among the editor's view toggles,
+/// before `Line wrap`: the tool's own commands and Send to stay first.
+pub fn add_pretty(entries: &mut Vec<crate::menu::Entry>, on: bool) {
+    let at = entries
+        .iter()
+        .position(|e| matches!(e, crate::menu::Entry::Item(i) if i.action == Action::ToggleWrap))
+        .unwrap_or(entries.len());
+    entries.insert(at, pretty_entry(on));
+}
+
+/// The message pane menu's row for the pretty view (ticked while it is
+/// on).
+fn pretty_entry(on: bool) -> crate::menu::Entry {
+    crate::menu::Item::new(Action::View(crate::action::ViewCmd::Pretty))
+        .label("Pretty view")
+        .checked(on)
+        .into()
+}
+
+/// The response pane menu's rows for the views (ticked while on): the
+/// mouse's way to them where the rule has no room for the switch items.
+pub fn menu_entries(on: bool, pretty: bool) -> [crate::menu::Entry; 3] {
     [
+        pretty_entry(pretty),
         crate::menu::Item::new(Action::View(crate::action::ViewCmd::Decoded))
             .label("Decoded view")
             .checked(on)
@@ -287,10 +301,11 @@ pub fn menu_entries(on: bool) -> [crate::menu::Entry; 2] {
 
 /// A rule's view switch with its `decoded` item given the room it can
 /// have. `room` is the title's cells beside a switch. With the view off
-/// the item is drawn only where it costs the title nothing (the palette
-/// and the pane's menu still reach it); with the view on the label comes
+/// the item (and `pretty`, which goes first) is drawn only where it costs
+/// the title nothing (the palette and the pane's menu still reach it);
+/// with a marked view on (`on`: decoded or pretty) the label comes
 /// first: the full switch if one of `titles` still fits, else `raw` and
-/// `decoded` alone.
+/// the lit item alone.
 pub fn fit_switch<'a>(
     switch: Vec<(&'a str, Action, bool)>,
     titles: &[String],
@@ -307,7 +322,7 @@ pub fn fit_switch<'a>(
         // the rest). Ties keep the fuller switch.
         let short: Vec<_> = switch
             .iter()
-            .filter(|(l, _, _)| *l == SWITCH || *l == "raw")
+            .filter(|(l, _, lit)| *lit || *l == "raw")
             .cloned()
             .collect();
         let back: Vec<_> = switch
@@ -325,16 +340,19 @@ pub fn fit_switch<'a>(
             back
         };
     }
-    let without: Vec<_> = switch
-        .iter()
-        .filter(|(l, _, _)| *l != SWITCH)
-        .cloned()
-        .collect();
-    if best(&switch) == best(&without) {
+    let pretty = crate::tools::peek::PRETTY;
+    let without = |gone: &[&str]| -> Vec<_> {
         switch
-    } else {
-        without
-    }
+            .iter()
+            .filter(|(l, _, _)| !gone.contains(l))
+            .cloned()
+            .collect()
+    };
+    let least = without(&[SWITCH, pretty]);
+    [switch.clone(), without(&[pretty]), without(&[SWITCH])]
+        .into_iter()
+        .find(|sw| best(sw) == best(&least))
+        .unwrap_or(least)
 }
 
 #[cfg(test)]

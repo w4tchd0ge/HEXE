@@ -4,7 +4,9 @@
 //! High, CVSS 4.0 …"): title, [`Status`], [`Severity`] (derived from the
 //! [`Cvss4`] score when a vector is set, hand-chosen otherwise), affected
 //! [`Asset`]s, Markdown description / risk / remediation, [`Reference`]s,
-//! tags and ordered [`Evidence`]. Ids are UUIDv7 ([`FindingId`]); each
+//! tags, the user's own note and ordered [`Evidence`]. Each exchange among
+//! the evidence is a *place* the finding was seen at
+//! ([`FindingsStore::places`]). Ids are UUIDv7 ([`FindingId`]); each
 //! project also numbers its findings `F-1`, `F-2`, … (never reused).
 //!
 //! Scanner issues (H1) stay separate automated output and convert into
@@ -38,6 +40,7 @@
 //! [`export`] writes Markdown or JSON files (redacted on request, atomic,
 //! 0600); its module docs give the Markdown escaping rules.
 
+pub mod cutout;
 pub mod cvss;
 mod evidence;
 pub mod export;
@@ -46,6 +49,7 @@ pub mod json;
 mod model;
 mod store;
 
+pub use cutout::{CutSide, Cutout, PlaceCut, SideCut};
 pub use cvss::{Cvss4, CvssError, Nomenclature};
 pub use evidence::{
     sniff_media_type, validate_highlights, BlobRef, Evidence, EvidenceKind, Exchange, Highlight,
@@ -58,9 +62,9 @@ pub use model::{
 };
 pub use store::{
     evidence_from_history, DuplicateHint, DuplicateProbe, DuplicateReason, FindingOrigin,
-    FindingPlace, FindingSort, FindingSummary, FindingsError, FindingsQuery, FindingsResult,
-    FindingsStore, ImportOutcome, LegacyAbsorb, MergeOutcome, Selection, SortDir, StoreOptions,
-    DB_FILE, DEFAULT_TITLE_SIMILARITY, MAX_PLACE_EVIDENCE,
+    FindingPlace, FindingSort, FindingSummary, FindingTally, FindingsError, FindingsQuery,
+    FindingsResult, FindingsStore, ImportOutcome, LegacyAbsorb, MergeOutcome, Selection, SortDir,
+    StoreOptions, DB_FILE, DEFAULT_TITLE_SIMILARITY, MAX_PLACE_EVIDENCE,
 };
 
 /// Largest request or response blob (32 MiB).

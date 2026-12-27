@@ -144,9 +144,7 @@ fn all_reads(app: &mut App) -> Vec<String> {
 #[tokio::test]
 async fn every_tab_answers_the_source_reads_as_before() {
     let got = all_reads(&mut app());
-    let want: [&str; 41] = [
-        r#"Dashboard[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
-        r#"Dashboard[1] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
+    let want: [&str; 37] = [
         r#"Proxy[0] host=false target=Some(Target { scheme: Http, host: "www.example.com", port: 80, sni_override: None }) base_row=Some(HistoryId(19)) compare_req=Some(("Proxy #19 · request", 101, Some(CompareOrigin { id: HistoryId(19), source: Some(Proxy) }), false)) compare_resp=Some(("Proxy #19 · response", 101, Some(CompareOrigin { id: HistoryId(19), source: Some(Proxy) }), false)) render=None finding=Ok(("GET /search", Some("http://www.example.com/search?q=hexe"), false, false)) no_response="No response here · select a row with one" node=Some(Node(Request(HistoryId(19)))) selection=None note=None quick=Err("focus a request first") scry=Some(("Traffic #19 · 200", Some(101), Some(101), Some("history:19"))) scry_marks=None"#,
         r#"Proxy[1] host=true target=Some(Target { scheme: Http, host: "www.example.com", port: 80, sni_override: None }) base_row=Some(HistoryId(19)) compare_req=Some(("Proxy #19 › Request", 101, Some(CompareOrigin { id: HistoryId(19), source: Some(Proxy) }), false)) compare_resp=None render=None finding=Ok(("GET /search", Some("http://www.example.com/search?q=hexe"), false, false)) no_response="No response here · select a row with one" node=Some(Node(Request(HistoryId(19)))) selection=None note=None quick=Ok((101, Span { start: 0, end: 0 }, Target { scheme: Http, host: "www.example.com", port: 80, sni_override: None }, false, None)) scry=Some(("Traffic #19 · 200", Some(101), Some(101), Some("history:19"))) scry_marks=None"#,
         r#"Proxy[2] host=false target=Some(Target { scheme: Http, host: "www.example.com", port: 80, sni_override: None }) base_row=Some(HistoryId(19)) compare_req=Some(("Proxy #19 › Response", 101, Some(CompareOrigin { id: HistoryId(19), source: Some(Proxy) }), false)) compare_resp=None render=None finding=Ok(("GET /search", Some("http://www.example.com/search?q=hexe"), false, false)) no_response="No response here · select a row with one" node=Some(Node(Request(HistoryId(19)))) selection=None note=None quick=Err("focus a request first") scry=Some(("Traffic #19 · 200", Some(101), Some(101), Some("history:19"))) scry_marks=None"#,
@@ -173,13 +171,12 @@ async fn every_tab_answers_the_source_reads_as_before() {
         r#"Findings[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("already evidence here") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Findings[1] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("already evidence here") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Findings[2] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("already evidence here") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
+        // The page a finding opens as (`docs/ux/findings.md` §3).
+        r#"Findings[3] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("already evidence here") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Tools[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Tools[1] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
-        r#"Oracle[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no interaction selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
-        r#"Canary[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
-        r#"Canary[1] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
-        r#"Canary[2] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
-        r#"Canary[3] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
+        r#"Signals[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
+        r#"Signals[1] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Extensions[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Extensions[1] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
         r#"Settings[0] host=false target=None base_row=None compare_req=None compare_resp=None render=None finding=Err("no request selected") no_response="No response here · select a row with one" node=None selection=None note=None quick=Err("focus a request first") scry=None scry_marks=None"#,
@@ -244,8 +241,7 @@ async fn only_recast_badges_the_scry_anchor() {
             )
         })
         .collect();
-    let want: [&str; 17] = [
-        r#"Dashboard set=- cleared=-"#,
+    let want: [&str; 15] = [
         r#"Proxy set=- cleared=-"#,
         r#"Recast set=D cleared=-"#,
         r#"Ritual set=- cleared=-"#,
@@ -256,8 +252,7 @@ async fn only_recast_badges_the_scry_anchor() {
         r#"Logger set=- cleared=-"#,
         r#"Findings set=- cleared=-"#,
         r#"Tools set=- cleared=-"#,
-        r#"Oracle set=- cleared=-"#,
-        r#"Canary set=- cleared=-"#,
+        r#"Signals set=- cleared=-"#,
         r#"Extensions set=- cleared=-"#,
         r#"Settings set=- cleared=-"#,
         r#"Apprentice set=- cleared=-"#,
@@ -286,7 +281,7 @@ async fn both_accessors_name_the_same_object() {
         with,
         [
             "Proxy", "Recast", "Ritual", "Target", "Scanner", "Scry", "Logger", "Findings",
-            "Oracle", "Canary"
+            "Signals"
         ]
     );
 }

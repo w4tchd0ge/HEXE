@@ -5,40 +5,40 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                      No request selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                 Ctrl+R Recast · Alt+I Ritual                 
-                                                         │                                                              
-                                                         │                                                              
-                     ┏ shop.example is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
-                     ┃                                                                            ┃                     
+ ← Places     Traffic │ / filter…                                                                                       
+ all  proxy  sockets  │                                                                                                 
+                      │                                                                                                 
+ Hosts                │                                                                                                 
+▸all                  │                                                                                                 
+                      │                                                                                                 
+ Status               │                                                                                                 
+ [ ] 2xx              │                                         No traffic yet                                          
+ [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
+                      │                                    CA file: not created yet                                     
+ Marks                │                                                                                                 
+ [ ] ● marked        ┏ shop.example is out of scope ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
+ [ ] with a note     ┃                                                                            ┃                     
                      ┃                     Nothing is sent unless you choose.                     ┃                     
-                     ┃           Send once casts this request; the next cast asks again.          ┃                     
-          Point your ┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃                     
-  Get the CA certific┃                      Y sends once · Esc sends nothing                      ┃─────────────────────
-                Ctrl+┃                                                                            ┃                     
-      Select a row · ┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃                     
+ Hide                ┃           Send once casts this request; the next cast asks again.          ┃                     
+ [ ] static          ┃  Turn enforcement off sends this too and stops asking (Settings › Scope).  ┃                     
+ [ ] out of scope    ┃                      Y sends once · Esc sends nothing                      ┃                     
+                     ┃                                                                            ┃─────────────────────
+                     ┃           [ Send once ]   [ Turn enforcement off ]   [ Cancel ]            ┃                     
                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                     No response selected                     
-                                                         │                     Select one in Traffic                    
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │               No request selected              │                                                
+                      │              Select one in Traffic             │              No response selected              
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic             
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+                      │                                                │                                                
+  Apprentice        0 │                                                │                                                
+  ○ off               │                                                │                                                
  Traffic › shop.example is out of scope │ Intercept off

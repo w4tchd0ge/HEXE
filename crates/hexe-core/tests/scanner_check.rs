@@ -409,6 +409,52 @@ async fn required_capture_missing_is_inconclusive() {
     );
 }
 
+/// CRASHDECODE-4: a capture of a whole list from a response over the limit.
+/// Optional: the check goes on, a match counts, and a miss names the reason.
+/// Required: the sequence stops before the next step.
+#[tokio::test]
+async fn a_capture_too_large_to_read_stops_only_a_required_one() {
+    use hexe_core::send::MAX_JSON_CAPTURE_BODY;
+    for (required, vulnerable) in [(false, true), (false, false), (true, true)] {
+        let submits = Arc::new(AtomicUsize::new(0));
+        let seen = submits.clone();
+        let (addr, _n) = start_server(Arc::new(move |req: &[u8]| {
+            if contains(req, b"GET /form") {
+                let pad = "x".repeat(MAX_JSON_CAPTURE_BODY);
+                return Reply::ok(format!("{{\"list\":[1],\"pad\":\"{pad}\"}}"));
+            }
+            seen.fetch_add(1, Ordering::SeqCst);
+            Reply::ok(if vulnerable { "CSRF-ACCEPTED" } else { "no" })
+        }))
+        .await;
+        let check = CSRF_SEQUENCE
+            .replace("via = \"regex\"", "via = \"json\"")
+            .replace(r#""name=\"csrf\" value=\"([^\"]+)\"""#, "\"list\"")
+            .replace("required = true", &format!("required = {required}"));
+        let report = ScanRunner::new(engine())
+            .run(
+                &load(&check),
+                &submit_target(addr),
+                "scan-large",
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        let case = format!("required {required}, vulnerable {vulnerable}");
+        let sent = submits.load(Ordering::SeqCst);
+        assert_eq!(sent == 0, required, "{case}: {sent} submits");
+        if vulnerable && !required {
+            assert!(report.verdict.matched(), "{case}: {:?}", report.verdict);
+        } else {
+            assert!(
+                matches!(&report.verdict, Verdict::Inconclusive { reason } if reason.contains("not read")),
+                "{case}: {:?}",
+                report.verdict
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn single_and_one_step_sequence_run_identically() {
     let handler: Handler = Arc::new(|req: &[u8]| {

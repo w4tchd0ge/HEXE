@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/signals/tests.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                           │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary 
+                                    │─ Planted ────────────────────────────────────────────────────────────────────────│─ Came back ────────────────────────────────────────────────────────────────────
+ / filter                           │                                                                                  │                                                                                
+ 3 waiting                          │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+ Waiting                            │                                                                                  │                                                                                
+▸ c58b…004     copied · in no … 39m │                                                                                  │                                                                                
+  ssrf1        POST /api/import 38m │                                                                                  │                                                                                
+  admin-id     copied · in no req…  │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                    c58bduhe008dovpvhvugmz6kfa5g00004.oast.fun                    │                              Nothing came back yet                             
+                                    │                            copied · in no request seen                           │                 HEXE keeps listening while the project is open                 
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+  Apprentice                      0 │                                                                                  │                                                                                
+  ○ off                             │                                                                                                                              Edit Oracle's Response    Copy again 
+ List │ Intercept off                                                             n canary · M-C payload · / filter · y copy again · ^R recast · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

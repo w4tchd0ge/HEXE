@@ -20,6 +20,10 @@ use std::ops::Range;
 
 use bytes::Bytes;
 
+mod text;
+
+pub use text::redact_text;
+
 /// What replaces a redacted value.
 pub const REDACTED: &str = "«redacted»";
 

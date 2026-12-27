@@ -137,8 +137,12 @@ pub fn parse_ffuf_json(output: &[u8]) -> Result<FfufReport, ToolError> {
     if output.iter().all(u8::is_ascii_whitespace) {
         return Ok(FfufReport::default());
     }
-    let raw: RawReport =
-        serde_json::from_slice(output).map_err(|e| ToolError::parse("ffuf", e.to_string()))?;
+    // serde quotes the offending value whole: escape and cap it.
+    let raw: RawReport = serde_json::from_slice(output).map_err(|e| {
+        let e = e.to_string();
+        let preview = crate::assets::validate::preview(&e, 300).to_string();
+        ToolError::parse("ffuf", preview)
+    })?;
     let mut report = FfufReport {
         commandline: raw.commandline.map(|c| cut(c, MAX_COMMANDLINE)),
         truncated: raw.results.truncated,
@@ -769,5 +773,14 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// CRASHTOOLS-4: serde quotes the offending value in full, so a report
+    /// with a long string where the list belongs is its own error message.
+    #[test]
+    fn a_parse_error_does_not_repeat_the_report() {
+        let doc = format!("{{\"results\":\"{}\"}}", "a".repeat(1 << 20));
+        let err = parse_ffuf_json(doc.as_bytes()).unwrap_err().to_string();
+        assert!(err.len() < 1000, "{} bytes", err.len());
     }
 }

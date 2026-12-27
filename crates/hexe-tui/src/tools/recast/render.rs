@@ -24,6 +24,7 @@ use crate::theme::Theme;
 use crate::tools::tab::TabId;
 use crate::tools::{border, pane_block_marked, RenderCx};
 use crate::tree::Node;
+use crate::ui::roles::message::pair;
 use crate::ui::roles::{dialog, form, message, notice, rule, Actions, PaintItem, Part};
 use crate::ui::{ellipsize, width};
 use hexe_core::tree::{ActionKind, NodeKey, NodeState};
@@ -196,9 +197,13 @@ fn draw_panes(
         if let Some(view) = view {
             hits.note(index, i, LayoutNote::Editor(view));
         }
+        if let Some(list) = lay.one {
+            let actions = Actions(&m.resolve);
+            pair::draw(tree, list, &actions, focused, rect, frame, hits, cx.theme);
+        }
         // The in-flight status in the response title sits on top.
         if let (true, Some((status, chips))) = (i == RESPONSE, &m.look.sending) {
-            let w = width(status).min(status_room(rect, focused, *chips));
+            let w = width(status).min(status_room(rect, focused, *chips, lay.one.is_some()));
             let x = rect.right().saturating_sub(1).saturating_sub(w);
             hits.push(
                 Rect::new(x, rect.y, w, 1),
@@ -294,7 +299,8 @@ pub(crate) fn settings_rows(h: u16, pct: Option<u16>, want: u16) -> u16 {
 /// third each); else under the response, split by a gutter on the pane's
 /// rule ([`settings_rows`]); when the response slot is too short for both,
 /// a deck: the pane takes the slot while it has focus. `rects` becomes the
-/// message panes' rects.
+/// message panes' rects. The "response" is the one message shown where
+/// one is at a time (P14; the caller swaps them).
 pub(crate) fn settings_layout(
     rects: &mut [Rect],
     area: Rect,
@@ -436,9 +442,13 @@ fn note_withheld_hit(
     }
 }
 
+/// Title cells the request's rule keeps for `Request · INSERTION · 6 + 13
+/// points` before it offers `pretty`.
+const POINTS_ROOM: u16 = 44;
+
 /// Lens shell (U4): the request pane (a `RequestView`) with the
 /// header-corrected rule (`Request · 276 B`, shell.md L5) and its view
-/// `TabList` (`brief  raw  hex`) as the switch; the brief view is
+/// `TabList` (`brief  raw  pretty  hex`) as the switch; the brief view is
 /// read-only (the host switches to raw before an edit).
 #[allow(clippy::too_many_arguments)] // one call site, all of it pane state
 fn request_pane(
@@ -459,7 +469,58 @@ fn request_pane(
     let caveats = &look.caveats;
     let caveat = !brief && border::has_caveat(&status, caveats);
     let switch = rule::switch(&m.tree, node, &Actions(&m.resolve));
-    let mut titles = look.titles.clone();
+    // P14: where one message is shown, both names lead the title.
+    let named = |t: &str| match m.layout.one {
+        Some(_) => pair::title(t),
+        None => t.to_owned(),
+    };
+    let pretty = editor.pretty_shown();
+    let mut titles: Vec<String> = look
+        .titles
+        .iter()
+        .map(|t| crate::tools::peek::pretty_name(&named(t), Some(editor)))
+        .collect();
+    // P-DE-8: `pretty` gives way to the title, and to what a cast changed.
+    let switch: Vec<_> = switch
+        .into_iter()
+        .filter(|(l, _, lit)| *lit || look.sent.is_none() || *l != crate::tools::peek::PRETTY)
+        .collect();
+    // It gives way to the `INSERTION` cue the mode puts on this rule too.
+    let points = editor
+        .overlays()
+        .iter()
+        .any(|o| matches!(o.kind, crate::editor::OverlayKind::Candidate { .. }));
+    let tight = crate::tools::peek::title_room(&switch, focused, caveat, rect, theme) < POINTS_ROOM;
+    let switch: Vec<_> = switch
+        .into_iter()
+        .filter(|(l, _, lit)| *lit || !(points && tight) || *l != crate::tools::peek::PRETTY)
+        .collect();
+    let switch = crate::tools::decoded::fit_switch(switch, &titles, pretty, |sw| {
+        crate::tools::peek::title_room(sw, focused, caveat, rect, theme)
+    });
+    // The length cue beside a title: the widest form that fits.
+    let cue = |sw: &[_]| {
+        let room = crate::tools::peek::title_room(sw, focused, caveat, rect, theme);
+        caveats.iter().enumerate().find_map(|(i, f)| {
+            titles
+                .iter()
+                .find(|t| width(t).saturating_add(4).saturating_add(width(f)) <= room)
+                .map(|t| (i, t.clone(), f.clone()))
+        })
+    };
+    let fewer: Vec<_> = switch
+        .iter()
+        .filter(|(l, _, lit)| *lit || *l != crate::tools::peek::PRETTY)
+        .cloned()
+        .collect();
+    let length = look.sent.is_none() && look.length_note && !caveats.is_empty();
+    let rank = |sw: &[_]| cue(sw).map_or(usize::MAX, |(i, ..)| i);
+    let switch = if length && rank(&fewer) < rank(&switch) {
+        fewer
+    } else {
+        switch
+    };
+    let length_cue = length.then(|| cue(&switch)).flatten();
     // QA-2452: the attempt went out as other bytes than the pane shows (a
     // hook, `{{variables}}`, a downgrade): said on the request's own rule,
     // focused or not (the status line still carries it for the focused
@@ -486,28 +547,19 @@ fn request_pane(
             // keeps `vars` while that fits.
             None if tag == super::model::WITHHELD_TAG => {
                 titles = vec![
-                    format!("Request · vars {tag}"),
-                    format!("vars {tag}"),
-                    tag.to_owned(),
+                    named(&format!("Request · vars {tag}")),
+                    named(&format!("vars {tag}")),
+                    named(tag),
                 ];
             }
-            None => titles = vec![format!("Request · {tag}"), tag.to_owned()],
+            None => titles = vec![named(&format!("Request · {tag}")), named(tag)],
         }
-    } else if look.length_note && !caveats.is_empty() {
-        // The cue outranks the title's size: the widest cue form that fits
-        // beside any title, with the widest title that then fits (a `! `
-        // warning says the length is cast as written).
-        let room = crate::tools::peek::title_room(&switch, focused, caveat, rect, theme);
-        let pair = caveats.iter().find_map(|f| {
-            titles
-                .iter()
-                .find(|t| width(t).saturating_add(4).saturating_add(width(f)) <= room)
-                .map(|t| (t.clone(), f.clone()))
-        });
-        if let Some((t, f)) = pair {
-            titles = vec![t];
-            note = Some(f);
-        }
+    } else if let Some((_, t, f)) = length_cue {
+        // The cue outranks the title's size and `pretty`: the widest cue
+        // form that fits beside any title, with the widest title that then
+        // fits (a `! ` warning says the length is cast as written).
+        titles = vec![t];
+        note = Some(f);
     }
     let inner = rule::draw(node, &titles, &switch, caveat, rect, frame, hits, theme);
     if let Some(note) = note {
@@ -589,7 +641,7 @@ fn bottom_bar(
     let look = message::find::Look {
         meta: m.look.bars[usize::from(response)],
         editable: !response,
-        response,
+        side: response.into(),
         focused: message::bar_focused(&m.tree, node),
         past_view: find.past_view(editor),
     };
@@ -708,6 +760,13 @@ fn response_lens(
     let caveat = border::has_caveat(&editor.status(), &[]);
     let switch = rule::switch(&m.tree, node, &Actions(&m.resolve));
     // E6: `decoded` where the rule has the room, the label first.
+    let named: Vec<String>;
+    let titles = if m.layout.one.is_some() {
+        named = titles.iter().map(|t| pair::title(t)).collect();
+        named.as_slice()
+    } else {
+        titles
+    };
     let switch = crate::tools::decoded::fit_switch(switch, titles, decoded, |sw| {
         crate::tools::peek::title_room(sw, focused, caveat, rect, theme)
     });
@@ -757,22 +816,25 @@ fn response_lens(
     Some(view)
 }
 
-/// The response title as drawn (`pane_block`).
-fn response_title(focused: bool) -> &'static str {
-    if focused {
+/// Cells of the response title as drawn (`pane_block`); `one`: with the
+/// request's name before it (P14).
+fn response_title(focused: bool, one: bool) -> u16 {
+    let name = if focused {
         " ▸ Response "
     } else {
         " Response "
-    }
+    };
+    let both = if one { width("Request  ") } else { 0 };
+    width(name).saturating_add(both)
 }
 
 /// Cells the response title's status may use in a pane at `rect`: the
 /// border corners, the ` ▸ Response ` title, the chips when `chips` and
 /// one cell of gap stay free.
-fn status_room(rect: Rect, focused: bool, chips: bool) -> u16 {
+fn status_room(rect: Rect, focused: bool, chips: bool, one: bool) -> u16 {
     let chips = if chips { CHIPS_WIDTH + 1 } else { 0 };
     rect.width
-        .saturating_sub(width(response_title(focused)) + 3)
+        .saturating_sub(response_title(focused, one) + 3)
         .saturating_sub(chips)
 }
 
@@ -894,8 +956,14 @@ fn response_pane(
     let caveat = response_status
         .as_ref()
         .is_some_and(|s| border::has_caveat(s, &[]));
-    let mut block = pane_block_marked("Response", focused, caveat, theme);
-    let room = status_room(rect, focused, chips)
+    let one = m.layout.one.is_some();
+    let name = if one {
+        pair::title("Response")
+    } else {
+        "Response".to_owned()
+    };
+    let mut block = pane_block_marked(&name, focused, caveat, theme);
+    let room = status_room(rect, focused, chips, one)
         .saturating_sub(crate::tools::caveat_mark_width(caveat, focused, theme))
         .saturating_sub(if anchored { 4 } else { 0 });
     let mut line = if *not_sent {
@@ -928,7 +996,7 @@ fn response_pane(
             // Right after the title: ` Response  Raw  Render ──── 200 OK ┐`.
             let x = rect.x
                 + 1
-                + width(response_title(focused))
+                + response_title(focused, one)
                 + crate::tools::caveat_mark_width(caveat, focused, theme)
                 + 1;
             let max_x = rect.right().saturating_sub(1);

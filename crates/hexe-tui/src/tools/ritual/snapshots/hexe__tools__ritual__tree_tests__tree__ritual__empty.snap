@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tree_tests.rs
-assertion_line: 156
 expression: checked(&app)
 ---
 Window "HEXE" #root
@@ -9,5 +8,5 @@ Window "HEXE" #root
       Button "New attack" {ritual.tab_new "New Ritual tab" primary} #new
     Region "Template" = "No attack" #template
       Document "Template" [focusable, focused] ctx=editor #editor
-    Region "Positions" = "No attack" #positions
-      List "Positions" [focusable] ctx=list #list
+    Region "Settings" = "No attack" #payloads
+      List "Settings" [focusable] ctx=list #list

@@ -1,28 +1,26 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │
-                                                         │
-                                                         │
+ ← Places     Traffic │ / filter…
+ all  proxy  sockets  │
+                      │
+ Hosts                │
+▸all                  │
                   ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                  ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
-                  ┃                                                                                  ┃
-                  ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃
-                  ┃ itself.                                                                          ┃
-                  ┃                                                                                  ┃l
+ Status           ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ [ ] 2xx          ┃                                                                                  ┃
+ [ ] 3xx          ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃
+ [ ] 4xx          ┃ itself.                                                                          ┃
+ [ ] 5xx          ┃                                                                                  ┃
                   ┃ … Proxy     starting on 127.0.0.1:8080                                           ┃
-                  ┃ … Browser   Waiting for your browser…                                            ┃
-                  ┃ … HTTPS     Waiting for an https:// page                                         ┃
-                  ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃
+ Marks            ┃ … Browser   Waiting for your browser…                                            ┃
+ [ ] ● marked     ┃ … HTTPS     Waiting for an https:// page                                         ┃
+ [ ] with a note  ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃
                   ┃                                                                                  ┃
-                  ┃ Requests show up in Traffic. Set the scope in Map › scope before you test. The   ┃
-          Point yo┃ palette reopens this walkthrough.                                                ┃
-  Get the CA certi┃                                                                                  ┃──────────────────
-                Ct┃                                                                                  ┃
-      Select a row┃                                                                                  ┃
-                  ┃                                                                                  ┃
+ Hide             ┃ Requests show up in Traffic. Set the scope in Map › scope before you test. The   ┃
+ [ ] static       ┃ palette reopens this walkthrough.                                                ┃
+ [ ] out of scope ┃                                                                                  ┃
+                  ┃                                                                                  ┃──────────────────
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
@@ -30,11 +28,13 @@
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
+                  ┃                                                                                  ┃cted
+                  ┃                                                                                  ┃affic
                   ┃ [ ◂ Back ]                                                              [ Done ] ┃
                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter done · Esc close ┛
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │                                                │
  Traffic › First-run walkthrough │ Intercept off

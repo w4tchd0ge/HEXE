@@ -58,3 +58,34 @@ fn switch_exposure_keeps_render_from_agents() {
         AgentExposure::Read
     );
 }
+
+/// NODASHBOARD-1: the empty list's button is clickable exactly where it is
+/// drawn, on even and odd widths.
+#[test]
+fn the_start_button_is_clickable_where_it_is_drawn() {
+    use crate::tools::proxy::{render::empty_state, START_BUTTON};
+    let theme = Theme::default();
+    for w in [30, 60, 80, 81, 100, 120, 173] {
+        for left in [0, 3] {
+            let backend = ratatui::backend::TestBackend::new(w + left, 12);
+            let mut term = ratatui::Terminal::new(backend).unwrap();
+            let mut hits = HitMap::new();
+            term.draw(|f| {
+                let rect = Rect::new(left, 0, w, 12);
+                empty_state(&["No traffic yet", START_BUTTON], rect, f, &theme);
+                draw_start(rect, f, &mut hits, &theme);
+            })
+            .unwrap();
+            let want = HitTarget::Button(Box::new(start_action()));
+            let at = hits.regions().iter().find(|(_, t)| *t == want);
+            let Some((at, _)) = at else {
+                panic!("width {w}: no button")
+            };
+            let buf = term.backend().buffer();
+            let drawn: String = (at.x..at.right())
+                .map(|x| buf[(x, at.y)].symbol())
+                .collect();
+            assert_eq!(drawn, START_BUTTON, "width {w}");
+        }
+    }
+}

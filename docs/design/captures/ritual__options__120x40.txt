@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Ritual ▾ 1 POST /api/v1/cart  +
- Positions  Payloads  Options  Results                                                           0 requests  ▶ Start F4
-━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Requests
-  Concurrency   8 at once
-  Delay         ‹ none ›
-  Timeout       30 s
-  Retries       3
-  Retry delay   1 s
-                [ ] Also retry POST, PATCH, …
-                Only GET, HEAD, PUT, DELETE… are resent after a send
-  Redirects     ‹ never ›
-                [x] Fix Content-Length per payload
-                [x] Keep connections alive
-                [x] Send the unmodified request first (baseline)
- Grep · match
-                + Add match · /regex/ or text
-                [ ] Body only
- Grep · extract
-                + Add extract · start|end or /regex/
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+ ← Places                         │ Ritual ▾ http 127.0.0.1:9000
+                                  │─ Template · 2 ¤ ──────────────────────────│━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ POST /api/v1/cart                │  1 POST /api/v1/cart HTTP/1.1             │ ▸Concurrency  8 at once
+                                  │  2 Host: 127.0.0.1:9000                   │  Delay        0 ms
+ Points                           │  3 User-Agent: Mozilla/5.0 (X11; Linux x86│    jitter     0 ms
+  1 sku               no payloads │    _64) Firefox/131.0                     │ A fixed delay between requests
+  2 coupon            no payloads │  4 Accept: */*                            │  Timeout      30 s
+  + Add point   Auto points       │  5 Cookie: sid=c0ffee1234                 │  Retries      3
+                                  │  6 Content-Type: application/json         │  Retry delay  1 s
+ Run                              │  7 Content-Length: 45                     │  [ ] Also retry POST, PATCH, …
+  Attack                   Single │  8                                        │ Only GET, HEAD, PUT, DELETE… are resent…
+  Checks                     none │  9 {"sku":"A-1001","qty":3,"coupon":"WELCO│  Redirects    ‹ never ›
+▸ Options               8 at once │    ME10"}                                 │  [x] Fix Content-Length per payload
+                                  │                                           │               [x] Keep connections alive
+  ▶ Start              0 requests │                                           │  [x] Send the unmodified request first …
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+                                  │                                           │
+  Apprentice                    0 │                                           │
+  ○ off                           │ 245 B │ / find                            │
  Ritual › Options │ Intercept off   F4 start · M-Right view · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

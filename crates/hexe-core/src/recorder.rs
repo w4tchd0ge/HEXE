@@ -155,17 +155,23 @@ pub struct Recorder {
 impl Recorder {
     /// Starts a recorder on a free `127.0.0.1` port for `origin`, scope-
     /// checked against `policy`, writing kept hits into `history` tagged
-    /// [`RECORDER_SOURCE`]. `job_id` is used only in logs.
+    /// [`RECORDER_SOURCE`]. `job_id` is used only in logs; `upstream` is the
+    /// engine's upstream proxy setting.
     pub async fn start(
         ca: Arc<CertAuthority>,
         history: HistoryStore,
         policy: Arc<dyn TargetPolicy>,
         origin: RecorderOrigin,
         job_id: i64,
+        upstream: crate::net::Upstream,
     ) -> Result<Self, ProxyStartError> {
         let (tx, rx) = mpsc::unbounded_channel();
         let config = ProxyConfig {
             listen: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
+            client: crate::net::ClientConfig {
+                upstream,
+                ..crate::net::ClientConfig::default()
+            },
             ..ProxyConfig::default()
         };
         let hooks = Arc::new(RecorderHooks { origin, policy });

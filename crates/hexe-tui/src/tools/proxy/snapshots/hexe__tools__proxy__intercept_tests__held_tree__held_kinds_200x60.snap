@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+assertion_line: 4042
+expression: screen
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept on │ held 4                                                               0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                      Held │ http://example.com                                                                                                                                                
+                                    │─ GET /api/poll · 3 · example.com ───────────────────────────────│   ▶ Forward    [ ] stop its response  [ Drop ]                                         → Recast 
+ Stopped                     oldest │ [ Forward these 3 ]  Let this kind pass  wider ▾  [ Drop 3 ]    │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+▸ GET  /api/poll          3  1m 30s │                                                                 │  1 GET /api/poll?t=1 HTTP/1.1                                                                   
+  GET  /api/cart                45s │▸ GET  /api/poll?t=1                                      1m 30s │  2 Host: example.com                                                                            
+                                    │  GET  /api/poll?t=3                                         30s │  3 User-Agent: hexe-test                                                                        
+                                    │  GET  /api/poll?t=4                                         22s │  4                                                                                              
+                                    │                                                                 │  5                                                                                              
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+ Passes by itself            so far │                                                                 │                                                                                                 
+ [x] static files                   │                                                                 │                                                                                                 
+ [x] responses                      │                                                                 │                                                                                                 
+ [x] sockets                        │                                                                 │                                                                                                 
+ [ ] anything new                   │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+ [ Forward all 4 ]                  │                                                                 │                                                                                                 
+                                    │                                                                 │                                                                                                 
+  Apprentice                      0 │                                                                 │                                                                                                 
+  ○ off                             │                                                                 │ 72 B │ / find                                                                                   
+ Message │ Intercept on · 4 pending  Ln 1, Col 1 · offset 0   No body · CRLF   ^Space forward · ^D drop · ^R recast · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

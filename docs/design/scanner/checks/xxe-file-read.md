@@ -16,6 +16,20 @@ engine_requirements: []
 implementation: null
 ---
 
+> **Coded 2026-12-26 (build-free session, user instruction; worktree `/mnt/junk/scanner-next`)**:
+> implemented build-free — NOT COMPILED, UNTESTED; red-first procedure in the commit
+> message. Deviations vs this record: (1) detection ships mode "all" (signature AND diff)
+> where this record says "or" — a lone diff fires on WAF block pages (family error-dialect
+> configuration, as with the SR3 siblings); (2) the control document is realized as the
+> plain-document payload `<r>hexe</r>` inside the payload set (calibration canaries are not
+> XML-shaped); (3) signature patterns are error-phrase and content-marker only, never the
+> canary path itself, so echo apps (this record's false-positive case) stay quiet —
+> `trap_echo` pins it; (4) contexts are the three value points param/form/json — documents
+> ride as decoded values, so no engine change was needed for field-borne XML; raw-body XML
+> endpoints (the body IS the document) are NOT covered and need a raw-body send mode
+> (engine gap listed in REPORT.md); (5) no [check.hints] table (QA-2821 contract).
+> status/implementation left for the coordinator until green.
+
 ## Summary
 
 Detect that an XML body input makes the target's parser resolve an external entity

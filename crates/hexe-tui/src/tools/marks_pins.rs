@@ -72,8 +72,7 @@ fn all_answers(app: &App) -> Vec<String> {
 #[tokio::test]
 async fn every_tab_answers_the_marks_questions_as_before_under_the_lens() {
     let got = all_answers(&app());
-    let want: [&str; 17] = [
-        r#"Dashboard supported=false count=0 advances=false row0=false menu=None bench=0"#,
+    let want: [&str; 15] = [
         r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=0"#,
         r#"Recast supported=true count=0 advances=true row0=false menu=None bench=1"#,
         r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=0"#,
@@ -84,8 +83,7 @@ async fn every_tab_answers_the_marks_questions_as_before_under_the_lens() {
         r#"Logger supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Findings supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Tools supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Oracle supported=false count=0 advances=false row0=false menu=None bench=0"#,
-        r#"Canary supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Signals supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Settings supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=0"#,

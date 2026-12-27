@@ -70,6 +70,9 @@ pub fn rows(t: &Settings, section: SectionId) -> Vec<Row> {
                     out.push(Row::Blank);
                     out.push(Row::Heading(h));
                 }
+                if super::upstream::is_rules(setting) {
+                    continue;
+                }
                 out.push(Row::Setting(setting));
                 // Q9 §6.4: the step itself, under its two rows (the mouse
                 // path to `terminal.choose`).
@@ -80,6 +83,11 @@ pub fn rows(t: &Settings, section: SectionId) -> Vec<Row> {
                 // live preview, under the Accent row.
                 if s == SectionId::Display && setting.key == "accent" {
                     out.push(Row::Button(ButtonId::ChooseColours, CHOOSE_COLOURS));
+                }
+                // FIRSTRUN: the card itself, under the row that says it was
+                // seen.
+                if s == SectionId::Startup && setting.key == "setup_seen" {
+                    out.push(Row::Button(ButtonId::OpenSetup, OPEN_SETUP));
                 }
                 // AP6 §7: the key itself lives in the keychain, under the
                 // row that says whether to send one.
@@ -116,6 +124,9 @@ pub fn rows(t: &Settings, section: SectionId) -> Vec<Row> {
             // MR: the proxy's match-and-replace rules, under its settings.
             if s == SectionId::Proxy {
                 super::rules_ui::rows(t, &mut out);
+            }
+            if s == SectionId::UpstreamProxy {
+                super::upstream::rows(t, &mut out);
             }
             // BX-E: the user's extensions, under the browser's settings.
             if s == SectionId::Browser {
@@ -197,6 +208,9 @@ fn editors_rows(t: &Settings, out: &mut Vec<Row>) {
 
 /// Display's button to the "Your terminal" step (Q9).
 pub const CHOOSE_TERMINAL: &str = "[ Choose your terminal… ]";
+
+/// Startup's button to the "Your setup" card (FIRSTRUN).
+pub const OPEN_SETUP: &str = "[ Your setup… ]";
 
 /// Display's button to the "Your colours" card.
 pub const CHOOSE_COLOURS: &str = "[ Choose your colours… ]";
@@ -372,6 +386,16 @@ pub fn lines(t: &Settings, section: SectionId) -> Vec<LineSpec> {
                 }
                 continue;
             }
+            Row::UpstreamRule(_) | Row::Button(ButtonId::AddUpstreamRule, _) => {
+                let n = match &row {
+                    Row::UpstreamRule(n) => *n,
+                    _ => t.rule_views().len(),
+                };
+                if let Some(e) = t.rule_problem(n) {
+                    out.push(sub(format!("     {e}"), true));
+                }
+                continue;
+            }
             Row::Extension(name) => {
                 if let Some((_, error)) = t.input_line(&format!("browser.extensions.{name}")) {
                     if let Some(note) = t.path_candidates() {
@@ -467,9 +491,10 @@ fn shown_raw(s: &Setting) -> impl Fn(&str) -> String + '_ {
         if s.kind == Kind::Secret {
             return "another token".to_owned();
         }
-        match Val::parse(raw) {
+        let raw = super::upstream::shown_text(s, raw);
+        match Val::parse(&raw) {
             Val::Str(v) => model::escape(&v),
-            _ => model::escape(raw),
+            _ => model::escape(&raw),
         }
     }
 }
@@ -1262,6 +1287,39 @@ fn draw_row(
                 None => spans.push(Span::styled((*text).to_owned(), base.fg(theme.accent))),
             }
         }
+        Row::Button(b @ ButtonId::AddUpstreamRule, text) => {
+            let next = t.rule_views().len();
+            if t.rule_input(next).is_some() {
+                super::upstream::rule_spans(t, next, base, r, theme, &mut spans);
+            } else {
+                let w = width(text).min(r.width.saturating_sub(3));
+                hits.control(
+                    Rect::new(r.x + 3, r.y, w, 1),
+                    HitTarget::Button(Box::new(Action::Settings(SettingsCmd::Button(*b)))),
+                );
+                spans.push(Span::styled((*text).to_owned(), base.fg(theme.accent)));
+            }
+        }
+        Row::UpstreamRule(i) => {
+            super::upstream::rule_spans(t, *i, base, r, theme, &mut spans);
+        }
+        Row::UpstreamPassword(i) => {
+            let Some((who, value, set)) = t.upstream_password(*i) else {
+                return;
+            };
+            let who = ellipsize(&who, r.width / 2);
+            let room = r.width.saturating_sub(width(&who) + 3 + 3 + 1);
+            spans.push(Span::styled(format!("{who}   "), base.fg(theme.text)));
+            match t.upstream_password_input(*i) {
+                Some(line) => push_masked(&mut spans, line, room.min(48), base, theme),
+                None => {
+                    let fg = if set { theme.text } else { theme.warn };
+                    let room = room.saturating_sub(10);
+                    spans.push(Span::styled(ellipsize(&value, room), base.fg(fg)));
+                    push_right(&mut spans, r.width, "keychain", base.patch(theme.muted()));
+                }
+            }
+        }
         Row::Button(ButtonId::AllTips, text) => {
             // Q8: a box like the tips' (all ticked: on).
             let on = t.tutorial_rows.tips.iter().all(|r| r.on);
@@ -1317,6 +1375,7 @@ fn draw_row(
                 b,
                 ButtonId::ChooseTerminal
                     | ButtonId::ChooseColours
+                    | ButtonId::OpenSetup
                     | ButtonId::StartTutorial
                     | ButtonId::OpenExample
                     | ButtonId::Practice
@@ -1330,6 +1389,7 @@ fn draw_row(
                     | ButtonId::PauseRules
                     | ButtonId::AllowRules
                     | ButtonId::AllowExtensions
+                    | ButtonId::TestUpstream
             ) {
                 // A click runs it (the mouse path to `terminal.choose`).
                 let w = width(text).min(r.width.saturating_sub(3));
@@ -1385,30 +1445,7 @@ fn draw_row(
                 // The key is never drawn: one dot per character typed.
                 Some(line) => {
                     let room = r.width.saturating_sub(label_w + 6 + 1).min(48);
-                    let cells = room.saturating_sub(3).max(4);
-                    let v = line.view(cells);
-                    let n = v.shown.chars().count();
-                    let caret = usize::from(v.caret).min(n);
-                    let fill = usize::from(cells).saturating_sub(n + 1);
-                    // Dots `a..b`, the selected ones (Ctrl+A, E8) in the
-                    // selection tokens: the mask shows what a key will
-                    // replace, never what was typed.
-                    let (sel_s, sel_e) = v.selected.unwrap_or((0, 0));
-                    let marked = theme.on_selection(base.fg(theme.selection_fg));
-                    let dots = |a: usize, b: usize| -> [Span<'static>; 3] {
-                        let (s, e) = (sel_s.clamp(a, b), sel_e.clamp(a, b));
-                        [
-                            Span::styled("•".repeat(s - a), base.fg(theme.text)),
-                            Span::styled("•".repeat(e - s), marked),
-                            Span::styled("•".repeat(b - e), base.fg(theme.text)),
-                        ]
-                    };
-                    spans.push(Span::styled("[", base.fg(theme.accent)));
-                    spans.extend(dots(0, caret));
-                    spans.push(Span::styled("▏", base.fg(theme.accent)));
-                    spans.extend(dots(caret, n));
-                    spans.push(Span::styled(" ".repeat(fill), base.fg(theme.text)));
-                    spans.push(Span::styled("]", base.fg(theme.accent)));
+                    push_masked(&mut spans, line, room, base, theme);
                 }
                 None => {
                     let room = r.width.saturating_sub(label_w + 6 + 10);
@@ -1469,6 +1506,7 @@ fn draw_row(
             spans.push(Span::styled(" ", base));
             let dotted = s.dotted();
             let (val, set) = t.value(s);
+            let val = val.map(|v| super::upstream::shown_value(s, v));
             let broken = t.broken_key().as_deref() == Some(dotted.as_str());
             let not_listed = matches!((s.kind, t.canonical(s)), (Kind::Enum(cs), Some(v)) if !cs.iter().any(|c| c.value == v) && !registered_provider(t, s, &v));
             let (m, mfg) = if t.pending(s) {
@@ -1514,7 +1552,7 @@ fn draw_row(
                 let fill = usize::from(cells).saturating_sub(shown.chars().count() + 1);
                 value_spans.push(("[".to_owned(), base.fg(theme.accent), None));
                 value_spans.push((before, base.fg(theme.text), None));
-                value_spans.push(("▏".to_owned(), base.fg(theme.accent), None));
+                value_spans.push((CARET.to_owned(), base.fg(theme.accent), None));
                 value_spans.push((
                     format!("{after}{}", " ".repeat(fill)),
                     base.fg(theme.text),
@@ -1524,7 +1562,10 @@ fn draw_row(
             } else if broken {
                 let raw = t.file.raw(s).unwrap_or_default();
                 value_spans.push((
-                    ellipsize(&model::escape(raw), value_room),
+                    ellipsize(
+                        &model::escape(&super::upstream::shown_text(s, raw)),
+                        value_room,
+                    ),
                     base.fg(theme.danger),
                     None,
                 ));
@@ -1592,6 +1633,10 @@ fn draw_row(
                 ));
             }
         }
+    }
+    // An open field is the row's one span that is a caret.
+    if spans.iter().any(|s| s.content == CARET) {
+        hits.text_field(r);
     }
     let used: u16 = spans.iter().map(|s| width(&s.content)).sum();
     if selected && focused {
@@ -1872,6 +1917,9 @@ fn draw_footer(
     };
     let (path, doc, info) = match (&row, setting) {
         (_, Some(s)) => footer_setting(t, s),
+        (Some(r), _) if super::upstream::footer(t, r).is_some() => {
+            super::upstream::footer(t, r).unwrap_or_default()
+        }
         (Some(Row::Wordlist(name)), _) => {
             let users = t.wordlist_users(name);
             let path = t
@@ -2025,7 +2073,10 @@ fn draw_footer(
     let button = setting
         .filter(|s| t.current_raw(s).is_some())
         .map(|s| match schema::default_of(s) {
-            Some(_) => format!("[ Reset to {} ]", default_text(s)),
+            // A long list does not fit: the button says what it does.
+            Some(_) => Some(format!("[ Reset to {} ]", default_text(s)))
+                .filter(|b| width(b) + 2 <= f.width)
+                .unwrap_or_else(|| "[ Reset to default ]".to_owned()),
             None => "[ Reset ]".to_owned(),
         })
         .or_else(|| matches!(row, Some(Row::Unknown(_))).then(|| "[ Remove ]".to_owned()));
@@ -2273,6 +2324,9 @@ fn footer_setting(t: &Settings, s: &Setting) -> (String, String, Vec<String>) {
     (s.display_path(), s.doc.to_owned(), info)
 }
 
+/// The caret of an open input.
+pub(super) const CARET: &str = "▏";
+
 /// An open input as `[before▏after   ]` in `cells` cells (§4.9).
 pub(super) fn push_input(
     spans: &mut Vec<Span<'static>>,
@@ -2289,11 +2343,46 @@ pub(super) fn push_input(
     let fill = usize::from(cells).saturating_sub(v.shown.chars().count() + 1);
     spans.push(Span::styled("[", base.fg(theme.accent)));
     spans.push(Span::styled(before, base.fg(theme.text)));
-    spans.push(Span::styled("▏", base.fg(theme.accent)));
+    spans.push(Span::styled(CARET, base.fg(theme.accent)));
     spans.push(Span::styled(
         format!("{after}{}", " ".repeat(fill)),
         base.fg(theme.text),
     ));
+    spans.push(Span::styled("]", base.fg(theme.accent)));
+}
+
+/// A masked field in `room` cells: one dot per character typed, never the
+/// text.
+fn push_masked(
+    spans: &mut Vec<Span<'static>>,
+    line: &crate::tools::recast::input::LineInput,
+    room: u16,
+    base: Style,
+    theme: &Theme,
+) {
+    let cells = room.saturating_sub(3).max(4);
+    let v = line.view(cells);
+    let n = v.shown.chars().count();
+    let caret = usize::from(v.caret).min(n);
+    let fill = usize::from(cells).saturating_sub(n + 1);
+    // Dots `a..b`, the selected ones (Ctrl+A, E8) in the
+    // selection tokens: the mask shows what a key will
+    // replace, never what was typed.
+    let (sel_s, sel_e) = v.selected.unwrap_or((0, 0));
+    let marked = theme.on_selection(base.fg(theme.selection_fg));
+    let dots = |a: usize, b: usize| -> [Span<'static>; 3] {
+        let (s, e) = (sel_s.clamp(a, b), sel_e.clamp(a, b));
+        [
+            Span::styled("•".repeat(s - a), base.fg(theme.text)),
+            Span::styled("•".repeat(e - s), marked),
+            Span::styled("•".repeat(b - e), base.fg(theme.text)),
+        ]
+    };
+    spans.push(Span::styled("[", base.fg(theme.accent)));
+    spans.extend(dots(0, caret));
+    spans.push(Span::styled(CARET, base.fg(theme.accent)));
+    spans.extend(dots(caret, n));
+    spans.push(Span::styled(" ".repeat(fill), base.fg(theme.text)));
     spans.push(Span::styled("]", base.fg(theme.accent)));
 }
 

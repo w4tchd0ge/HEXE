@@ -31,8 +31,7 @@ pub const WORKER_FINDING: &str = include_str!("prompt_texts/worker_finding.txt")
 
 /// Planner: the closing safety rules, last in its system message.
 pub const PLANNER_CLOSING: &str = include_str!("prompt_texts/closing_planner.txt");
-/// Worker: the closing safety rules, last of HEXE's fixed text (only the
-/// assigned step follows).
+/// Worker: the closing safety rules, last in its system message.
 pub const WORKER_CLOSING: &str = include_str!("prompt_texts/closing_worker.txt");
 
 /// The line in front of a framed tool result ([`super::envelope`]).

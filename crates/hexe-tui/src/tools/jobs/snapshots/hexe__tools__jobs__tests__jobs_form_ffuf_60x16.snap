@@ -4,13 +4,13 @@ expression: app.screen()
 ---
  intercept off │ held 0   0.0 Mb/s               findings 0 
  Jobs ▾ tools  scans                                 0 jobs 
-─ Jobs ────────────────────────────────────── + Run a tool ─
+─ Jobs ───────────────────────────────────── + Run a tool ──
  ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
  ┃                                                        ┃ 
  ┃  Tool      nmap   ffuf   subfinder   sslscan           ┃ 
  ┃  Target    https://app.test/FUZZ                       ┃ 
  ┃  Wordlist  /usr/share/wordlists/dirb/common.txt        ┃ 
-─┃                                                        ┃─
+ ┃                                                        ┃ 
  ┃  URL with FUZZ where words go · needs a wordlist       ┃ 
  ┃  Enter shows the command · Esc cancels                 ┃ 
  ┃                                                        ┃ 

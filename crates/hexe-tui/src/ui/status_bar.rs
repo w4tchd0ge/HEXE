@@ -33,6 +33,7 @@
 //! While a modal overlay is open, hints are drawn muted and are not
 //! clickable: the overlay's backdrop covers the bar.
 
+use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -79,6 +80,22 @@ const TERMINAL_REOPEN_HINTS: &[Hint] = &[
 const COLOURS_HINTS: &[Hint] = &[
     Hint::new(Action::Confirm, "use"),
     Hint::new(Action::Cancel, "skip"),
+];
+/// Hints while "Your setup" (FIRSTRUN) is open at the first start: `Esc`
+/// keeps the safe defaults.
+const SETUP_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "use these"),
+    Hint::new(Action::Cancel, "keep defaults"),
+];
+/// Hints while `setup.open` reopened "Your setup".
+const SETUP_REOPEN_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "use these"),
+    Hint::new(Action::Cancel, "close"),
+];
+/// Hints while the Messages panel is open.
+const MESSAGES_HINTS: &[Hint] = &[
+    Hint::new(Action::Copy, "copy"),
+    Hint::new(Action::Cancel, "close"),
 ];
 /// Hints while `theme.choose` reopened "Your colours".
 const COLOURS_REOPEN_HINTS: &[Hint] = &[
@@ -179,6 +196,11 @@ const PORT_PROMPT_HINTS: &[Hint] = &[
     Hint::typed(Action::Confirm, "use", "enter"),
     Hint::new(Action::FocusNext, "next"),
     Hint::new(Action::Cancel, "keep stopped"),
+];
+
+const FIELD_HINTS: &[Hint] = &[
+    Hint::typed(Action::Confirm, "accept", "enter"),
+    Hint::new(Action::Cancel, "cancel"),
 ];
 
 const SCAN_PARAMS_HINTS: &[Hint] = &[
@@ -304,6 +326,8 @@ pub fn pane_title(state: &AppState) -> String {
         Some(Overlay::Terminal(_)) => "Terminal".to_owned(),
         Some(Overlay::Colours(c)) if c.first_start => "Colours │ first start".to_owned(),
         Some(Overlay::Colours(_)) => "Colours".to_owned(),
+        Some(Overlay::Setup(c)) if c.first_start => "Setup │ first start".to_owned(),
+        Some(Overlay::Setup(_)) => "Setup".to_owned(),
         Some(Overlay::Apprentice(w)) if w.tier3.is_some() => "Apprentice › Tier 3 run".to_owned(),
         Some(Overlay::Apprentice(_)) => "Apprentice".to_owned(),
         Some(Overlay::CastForm(f)) => match f.mode {
@@ -320,7 +344,9 @@ pub fn pane_title(state: &AppState) -> String {
             crate::entity_edit::EditKind::Note => "Note".to_owned(),
         },
         Some(Overlay::Findings(_)) => "Findings".to_owned(),
+        Some(Overlay::Messages(_)) => "Messages".to_owned(),
         Some(Overlay::Consent(d)) => crate::ui::consent::title(d),
+        Some(Overlay::Field(ed)) => ed.label.clone(),
         None => state
             .active_tool()
             .map_or("", |t| t.focused_title())
@@ -423,6 +449,10 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
         Some(Overlay::Quick(_)) => Vec::new(),
         // A tutorial card draws its own status line (Q6).
         Some(Overlay::Tutorial(_)) => Vec::new(),
+        Some(Overlay::Messages(_)) => MESSAGES_HINTS
+            .iter()
+            .map(|h| (h, h.action == Action::Cancel))
+            .collect(),
         // The findings menu names its keys on its own bottom edge.
         Some(Overlay::Findings(_)) => Vec::new(),
         // EG5b: the way out kept at every width.
@@ -435,6 +465,8 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
             .iter()
             .map(|h| (h, h.action == Action::Cancel))
             .collect(),
+        // The enlarged text field: both ways out at every width.
+        Some(Overlay::Field(_)) => FIELD_HINTS.iter().map(|h| (h, true)).collect(),
         // C1: the port dialog; both answers kept at every width (UX
         // review: at 80x24 only the way out was left).
         Some(Overlay::PortInUse(_)) => PORT_PROMPT_HINTS
@@ -501,6 +533,14 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
             COLOURS_HINTS
         } else {
             COLOURS_REOPEN_HINTS
+        }
+        .iter()
+        .map(|h| (h, h.action == Action::Cancel))
+        .collect(),
+        Some(Overlay::Setup(c)) => if c.first_start {
+            SETUP_HINTS
+        } else {
+            SETUP_REOPEN_HINTS
         }
         .iter()
         .map(|h| (h, h.action == Action::Cancel))
@@ -811,6 +851,12 @@ fn middle(state: &AppState, form: Form) -> (Vec<Span<'static>>, Option<(u16, u16
     let p = &state.proxy;
     let muted = Style::default().fg(theme.text_muted);
     let mut spans = vec![Span::styled("│ ", muted)];
+    // This session's errors and warnings, until they are read: first, and
+    // at every width.
+    if let Some((text, style)) = messages_segment(state, form) {
+        spans.push(Span::styled(text, style));
+        spans.push(Span::styled(SEP, muted));
+    }
     match &p.run {
         ProxyRun::Stopped(why) => {
             let text = if wide {
@@ -857,7 +903,8 @@ fn middle(state: &AppState, form: Form) -> (Vec<Span<'static>>, Option<(u16, u16
     }
     // The tree watch (`[ui] tree_watch`): a local session can read the
     // screen, so it says so at every width while the socket is open.
-    if state.watch.active() {
+    // Agent control has cells of its own at the row's end ([`control_chip`]).
+    if state.watch.active() && !state.watch.controlled() {
         spans.push(Span::styled(SEP, muted));
         let text = if wide { "Tree watch on" } else { "Watched" };
         spans.push(Span::styled(text, Style::default().fg(theme.warn)));
@@ -903,6 +950,29 @@ fn middle(state: &AppState, form: Form) -> (Vec<Span<'static>>, Option<(u16, u16
     }
     spans.push(Span::raw(" "));
     (spans, pending)
+}
+
+/// `✗ 3 messages` (`✗ 3` when the row is short): how many errors and
+/// warnings were not read yet, in the gravest one's colour. A toast that
+/// shows now says its own, so the count waits for it.
+fn messages_segment(state: &AppState, form: Form) -> Option<(String, Style)> {
+    let (n, level) = state
+        .messages
+        .unread()
+        .filter(|_| state.toast.is_none() && state.overlay.is_none())?;
+    let color = if level == ToastLevel::Error {
+        state.theme.danger
+    } else {
+        state.theme.warn
+    };
+    let glyph = level.glyph();
+    let text = match (form.oast, n) {
+        (true, 1) => format!("{glyph}1 message"),
+        (true, n) => format!("{glyph}{n} messages"),
+        (false, n) => format!("{glyph}{n}"),
+    };
+    let style = Style::default().fg(color).add_modifier(Modifier::BOLD);
+    Some((text, style))
 }
 
 /// Where SCOPE-MAN's `scope not enforced` sits in a middle segment's
@@ -1729,6 +1799,12 @@ fn render_mode_bar(state: &AppState, area: Rect, frame: &mut Frame, hits: &mut H
                 if a == Action::Shell(ShellCmd::ResizeNext) && state.boundaries().len() < 2 {
                     continue;
                 }
+                // A column's edge has nothing to turn.
+                if a == Action::Shell(ShellCmd::ResizeTurn)
+                    && boundary >= crate::tools::COLUMN_BOUNDARY
+                {
+                    continue;
+                }
                 if let Some(k) = key(&a) {
                     hints.push((k, verb, a));
                 }
@@ -2351,11 +2427,12 @@ pub fn lens_left(
 
 /// True when the project item is wanted in a status bar `room` cells wide
 /// (`projects.md` section 7): not under a toast or the project picker, not
-/// beside a rail (which names it).
+/// beside the places on the rail (which name it; a view's page there does
+/// not).
 fn wants_project(state: &AppState, room: u16) -> bool {
     state.toast.is_none()
         && !matches!(state.overlay, Some(Overlay::Projects(_)))
-        && !state.rail_shown_at(room)
+        && (!state.rail_shown_at(room) || state.side_page().is_some())
 }
 
 /// The status line's name for an active plugin tab in a bar `room` cells
@@ -2394,6 +2471,47 @@ fn plugin_tool_name(state: &AppState, room: u16) -> Option<String> {
         )
         .0;
     Some(if keeps_pane { full } else { short })
+}
+
+/// What the last row says while an agent has full control of this run
+/// (`--fully-controlled`) on a screen `width` cells wide; `None` otherwise.
+fn control_chip(state: &AppState, width: u16) -> Option<&'static str> {
+    (state.watch.active() && state.watch.controlled()).then_some(if width >= WIDE {
+        " Agent control on "
+    } else {
+        " Controlled "
+    })
+}
+
+/// The screen's last row without the cells of [`draw_control`]: whatever
+/// draws a status line of its own (the bar, a tutorial step, a card) draws it
+/// here. The whole row while no agent has control.
+pub(super) fn row(state: &AppState, screen: Rect) -> Rect {
+    let taken = control_chip(state, screen.width).map_or(0, width);
+    Rect::new(
+        screen.x,
+        screen.bottom().saturating_sub(1),
+        screen.width.saturating_sub(taken),
+        screen.height.min(1),
+    )
+}
+
+/// Says that an agent has control, at the end of the screen's last row. Drawn
+/// after everything else, so no state of the row, overlay or notice hides it
+/// (AGENT-1). Draws nothing while no agent has control.
+pub(super) fn draw_control(state: &AppState, screen: Rect, buf: &mut Buffer) {
+    let Some(text) = control_chip(state, screen.width) else {
+        return;
+    };
+    let left = row(state, screen);
+    let style = Style::reset()
+        .fg(state.theme.warn)
+        .bg(state.theme.surface)
+        .add_modifier(Modifier::BOLD);
+    let room = usize::from(screen.right().saturating_sub(left.right()));
+    if left.height > 0 {
+        buf.set_stringn(left.right(), left.y, text, room, style);
+    }
 }
 
 /// The lens shell's left segment as the frame found it ([`render`]).
@@ -2758,6 +2876,30 @@ fn is_pane_hint(h: &ShownHint) -> bool {
         && h.action != HALT_HINT.action
 }
 
+/// L12's second give-way step: the lens's name before the position
+/// (`Findings › 3/5`) goes where one of the pane's first three hints would
+/// drop beside it and its cells show more of them. `editor_w`: the editor
+/// segment's cells beside a left segment that wide.
+fn lens_name_yields(
+    state: &AppState,
+    room: u16,
+    (lens, at): (&str, &str),
+    all: &[ShownHint],
+    editor_w: impl Fn(u16) -> u16,
+) -> bool {
+    let middle = span_w(&build(state, Form::new(false, false, false)).0);
+    let shown = |left: u16| {
+        let used = left.saturating_add(middle).saturating_add(editor_w(left));
+        let fit = fit_hints(all.to_vec(), hint_room(room, used));
+        fit.iter().filter(|h| is_pane_hint(h)).count().min(3)
+    };
+    let bare = width(at).saturating_add(2);
+    let named = bare
+        .saturating_add(width(lens))
+        .saturating_add(width(PATH_SEP) + 1);
+    shown(bare) > shown(named)
+}
+
 fn is_anchor_space(a: &Action) -> bool {
     *a == Action::Shell(crate::shell::quick_menu::ShellCmd::SpaceMenu)
 }
@@ -2778,13 +2920,18 @@ fn row_width(hints: &[ShownHint]) -> u16 {
 }
 
 /// Under a modal the bar is informational only (muted, not clickable); the
-/// Apprentice window and the quick menus leave it live.
+/// Apprentice window, the quick menus and Messages leave it live.
 fn is_modal(state: &AppState) -> bool {
     state.scry.is_some()
         || state.overlay.is_some()
             && !matches!(
                 state.overlay,
-                Some(Overlay::Apprentice(_) | Overlay::Quick(_) | Overlay::GoToId(_))
+                Some(
+                    Overlay::Apprentice(_)
+                        | Overlay::Quick(_)
+                        | Overlay::GoToId(_)
+                        | Overlay::Messages(_)
+                )
             )
 }
 
@@ -2858,6 +3005,36 @@ fn render_body(
     // keys and click targets (AP2, §10).
     let modal = is_modal(state);
 
+    let all_hints = if toast.is_none() {
+        let mut all = hints(state);
+        held_short_forms(&mut all, cluster.unwrap_or(room));
+        if cluster.is_some() {
+            // The anchors are in the fixed cluster; `F8 mode` takes the
+            // room the pane's own hints leave (QA-2757).
+            all.retain(|h| !is_anchor(&h.action));
+            for h in &mut all {
+                // The pinned tail is the cluster now: another pinned hint
+                // (`Sh-F9 halt`) is kept, never above the primary action.
+                if h.pinned {
+                    h.pinned = false;
+                    h.kept = true;
+                }
+                // A send waiting for a decision keeps both its keys.
+                if matches!(
+                    h.action,
+                    Action::Apprentice(
+                        crate::apprentice::ApprenticeCmd::ApproveSend
+                            | crate::apprentice::ApprenticeCmd::DenySend
+                    )
+                ) {
+                    h.kept = true;
+                }
+            }
+        }
+        all
+    } else {
+        Vec::new()
+    };
     // Left: `Tool › Pane`, or just the tool while a toast needs the room
     // or before the first tool hint would be dropped (rule 5).
     let tool = tool_name(state);
@@ -2872,10 +3049,30 @@ fn render_body(
     let terminal = match &state.overlay {
         Some(Overlay::Terminal(t)) => Some(("Terminal", t.first_start)),
         Some(Overlay::Colours(c)) => Some(("Colours", c.first_start)),
+        Some(Overlay::Setup(c)) => Some(("Setup", c.first_start)),
         _ => None,
     };
-    // L12: with a rail, `Traffic › 11/20` (the lens in bold accent).
-    let lens_prefix = left_lens.filter(|_| lens_left.is_some());
+    // Lens shell (shell.md L9): the focused editor's status is a segment
+    // after the middle one; it takes its room before any tool hint drops.
+    let editor_beside = |tool_w: u16, pane_w: u16| {
+        if toast.is_some() || modal {
+            return None;
+        }
+        editor_segment(state, hits, room, (tool_w, pane_w), &all_hints)
+            .or_else(|| render_selection_segment(state, hits))
+    };
+    // A space on each side, like the middle segment's own padding, so the
+    // hints keep their gap.
+    let editor_cells = |l: &Option<Line>| l.as_ref().map_or(0, |l| span_w(&l.spans) + 2);
+    // L12: with a rail, `Traffic › 11/20` (the lens in bold accent), while
+    // the pane's first hints leave the name its cells.
+    let lens_prefix = left_lens.filter(|lens| {
+        lens_left.as_ref().is_some_and(|at| {
+            !lens_name_yields(state, room, (*lens, at.as_str()), &all_hints, |left| {
+                editor_cells(&editor_beside(left, left))
+            })
+        })
+    });
     // A quick menu names itself like the window does (`Go to │ …`, mock 1).
     // A tool's self-naming modal too (`Rerun scan │ …`, mock 4).
     let own = tool_window(state).map(|(title, _)| title);
@@ -2966,56 +3163,15 @@ fn render_body(
     } else {
         tool_w.saturating_add(width(&pane_part.0)).min(room)
     };
-    let all_hints = if toast.is_none() {
-        let mut all = hints(state);
-        held_short_forms(&mut all, cluster.unwrap_or(room));
-        if cluster.is_some() {
-            // The anchors are in the fixed cluster; `F8 mode` takes the
-            // room the pane's own hints leave (QA-2757).
-            all.retain(|h| !is_anchor(&h.action));
-            for h in &mut all {
-                // The pinned tail is the cluster now: another pinned hint
-                // (`Sh-F9 halt`) is kept, never above the primary action.
-                if h.pinned {
-                    h.pinned = false;
-                    h.kept = true;
-                }
-                // A send waiting for a decision keeps both its keys.
-                if matches!(
-                    h.action,
-                    Action::Apprentice(
-                        crate::apprentice::ApprenticeCmd::ApproveSend
-                            | crate::apprentice::ApprenticeCmd::DenySend
-                    )
-                ) {
-                    h.kept = true;
-                }
-            }
-        }
-        all
-    } else {
-        Vec::new()
-    };
-    // Lens shell (shell.md L9): the focused editor's status is a segment
-    // after the middle one; it takes its room before any tool hint drops.
-    let editor = if toast.is_none() && !modal {
-        editor_segment(state, hits, room, (tool_w, pane_w), &all_hints)
-            .or_else(|| render_selection_segment(state, hits))
-    } else {
-        None
-    };
-    // A space on each side, like the middle segment's own padding, so the
-    // hints keep their gap.
-    let editor_w = editor.as_ref().map_or(0, |l| span_w(&l.spans) + 2);
+    let editor = editor_beside(tool_w, pane_w);
+    let editor_w = editor_cells(&editor);
     let full_room = room;
     let room = room.saturating_sub(editor_w);
     // The project name (`projects.md` §7) goes in the status bar where the
     // tab bar has no room for it; not while the project picker is open,
     // whose border names it already (V0 review #18).
-    // With the rail shown the project is on its first row (U5, L10).
-    let want_project = toast.is_none()
-        && !matches!(state.overlay, Some(Overlay::Projects(_)))
-        && !state.rail_shown_at(area.width);
+    // With the places on the rail the project is on its first row (U5, L10).
+    let want_project = toast.is_none() && wants_project(state, area.width);
     let (with_pane, middle) = if toast.is_some() {
         // The chips drawn after the tool name take their room before the
         // middle segment chooses its form (QC4 review U6: the toast then
@@ -3143,6 +3299,20 @@ fn render_body(
             hits.push(
                 Rect::new(x, area.y, w, 1),
                 HitTarget::Button(Box::new(Action::Intercept(InterceptCmd::ShowIntercept))),
+            );
+        }
+        // The messages segment is the first one, after `│ `.
+        let unread = [true, false]
+            .into_iter()
+            .filter_map(|oast| messages_segment(state, Form::new(false, false, oast)))
+            .find(|(text, _)| m.get(1).is_some_and(|s| s.content == text.as_str()));
+        if let Some((text, _)) = unread.filter(|_| !modal) {
+            let x = area.x.saturating_add(used).saturating_add(2);
+            hits.push(
+                Rect::new(x, area.y, width(&text), 1),
+                HitTarget::Button(Box::new(Action::Messages(
+                    crate::messages::MessagesCmd::Show,
+                ))),
             );
         }
         if let Some((at, w)) = not_enforced_at(&m).filter(|_| !modal) {
@@ -3290,11 +3460,18 @@ fn render_body(
             if action == HALT_HINT.action {
                 continue;
             }
+            let aimed = state.active_tool().and_then(|t| t.aimed(&action));
+            let action = aimed.unwrap_or(action);
             hits.push(rect, HitTarget::Button(Box::new(action)));
         }
     } else if matches!(
         state.overlay,
-        Some(Overlay::EntityEdit(_) | Overlay::ScanParams(_) | Overlay::PortInUse(_))
+        Some(
+            Overlay::EntityEdit(_)
+                | Overlay::ScanParams(_)
+                | Overlay::PortInUse(_)
+                | Overlay::Field(_)
+        )
     ) {
         // UX-03-03 #3: a dialog's way out is clickable where it is named
         // (`Esc close`), over the dialog's backdrop.

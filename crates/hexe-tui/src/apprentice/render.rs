@@ -2110,6 +2110,23 @@ fn segs(theme: &Theme, s: &[Seg], muted: bool) -> Vec<(String, Style)> {
         .collect()
 }
 
+/// The URL a request goes to in `max` cells: cut as [`ellipsize_middle`]
+/// while its host and a path fit there; a longer host keeps its last labels
+/// and port.
+pub fn fit_url(url: &str, max: u16) -> String {
+    let start = url.find("://").map_or(0, |i| i + 3);
+    let host_end = url
+        .get(start..)
+        .and_then(|r| r.find(['/', '?', '#']))
+        .map_or(url.len(), |i| start + i);
+    let (place, rest) = url.split_at(host_end);
+    let long = usize::from(width(place)) > usize::from(max.saturating_sub(1)) * 2 / 3;
+    if long || !rest.starts_with('/') {
+        return crate::ui::target_text::fit_target(url, max);
+    }
+    ellipsize_middle(url, max)
+}
+
 /// `s` cut in the middle to `max` cells, keeping the head (scheme and host)
 /// and the tail (the end of the path).
 pub fn ellipsize_middle(s: &str, max: u16) -> String {
@@ -2173,7 +2190,7 @@ fn card_lines(
         // METHOD url: the URL is cut in the middle (host and path tail kept).
         if let Some(url) = title.get_mut(2) {
             let method_w = card.title.first().map_or(0, |s| width(&s.text)) + 1;
-            url.0 = ellipsize_middle(&url.0, room.saturating_sub(method_w));
+            url.0 = fit_url(&url.0, room.saturating_sub(method_w));
         }
     } else if matches!(
         card.kind,

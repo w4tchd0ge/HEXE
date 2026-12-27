@@ -204,7 +204,7 @@ fn literal_ip(host: &str) -> Option<IpAddr> {
 }
 
 /// True for `localhost` and every name under it (RFC 6761: always loopback).
-fn is_localhost_name(host: &str) -> bool {
+pub(crate) fn is_localhost_name(host: &str) -> bool {
     let h = host.trim_end_matches('.').to_ascii_lowercase();
     h == "localhost" || h.ends_with(".localhost")
 }
@@ -245,6 +245,14 @@ impl OwnListeners {
         if !v.contains(&addr) {
             v.push(addr);
         }
+    }
+
+    /// Takes one address out: nothing of HEXE listens there any more.
+    pub fn remove(&self, addr: SocketAddr) {
+        self.0
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|a| *a != addr);
     }
 
     /// The addresses now.
@@ -801,6 +809,15 @@ impl ProxyHooks for ManagedHooks {
         response: HttpMessage,
     ) -> BoxFuture<'a, ResponseDecision> {
         self.inner.on_response(ctx, request, response)
+    }
+
+    fn on_response_streamed(
+        &self,
+        ctx: &ExchangeContext,
+        request: &HttpMessage,
+        response: &HttpMessage,
+    ) {
+        self.inner.on_response_streamed(ctx, request, response);
     }
 
     fn on_connect(&self, ctx: &ConnectContext) -> ConnectDecision {

@@ -29,6 +29,10 @@ use super::Shared;
 pub const MAX_CLIENTS: usize = 8;
 /// The longest request line read.
 const MAX_REQUEST: u64 = 4096;
+/// The same with full control on (text to type).
+const MAX_CONTROL_REQUEST: u64 = 64 * 1024;
+/// How long a request that acts may wait for the UI thread.
+const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a client may take to send its request, or to take a write.
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 /// How often idle threads look at the stop flag and the client.
@@ -245,10 +249,22 @@ pub fn serve(stream: UnixStream, shared: &Shared) {
         return;
     };
     let mut line = String::new();
-    let read = BufReader::new(reader.take(MAX_REQUEST)).read_line(&mut line);
+    let max = match shared.control {
+        Some(_) => MAX_CONTROL_REQUEST,
+        None => MAX_REQUEST,
+    };
+    let read = BufReader::new(reader.take(max)).read_line(&mut line);
     let mut out = stream;
     if read.is_err() || !line.ends_with('\n') {
-        let _ = writeln!(out, "{}", error("one request line, at most 4 KiB"));
+        let _ = writeln!(
+            out,
+            "{}",
+            error(&format!("one request line, at most {} KiB", max / 1024))
+        );
+        return;
+    }
+    if let Some(answer) = control(line.trim(), shared) {
+        let _ = writeln!(out, "{answer}");
         return;
     }
     let answer = match serde_json::from_str::<Request>(line.trim()) {
@@ -256,14 +272,51 @@ pub fn serve(stream: UnixStream, shared: &Shared) {
         Ok(r) => match r.req.as_str() {
             "snapshot" => frame(shared, |f| f.snapshot_json(r.redact)),
             "focus" => frame(shared, |f| f.focus_json(r.redact)),
+            "nodes" => frame(shared, |f| f.nodes_json(r.redact)),
             "watch" => {
                 stream_events(&mut out, shared, r.since, r.redact);
                 return;
             }
-            _ => error("unknown request: snapshot, focus and watch only (the watch is read-only)"),
+            _ => error("unknown request: snapshot, nodes, focus and watch only"),
         },
     };
     let _ = writeln!(out, "{answer}");
+}
+
+/// The answer to a request that acts, or `None` when `line` is not one.
+/// Refused unless HEXE runs with `--fully-controlled`. Waits for the UI
+/// thread; the answer is the focus path of the frame drawn after it.
+fn control(line: &str, shared: &Shared) -> Option<Value> {
+    let v: Value = serde_json::from_str(line).ok()?;
+    if !super::control::NAMES.contains(&v["req"].as_str()?) {
+        return None;
+    }
+    let Some(tx) = &shared.control else {
+        return Some(error(
+            "this HEXE is read-only: start it with --fully-controlled",
+        ));
+    };
+    let input = match serde_json::from_value(v) {
+        Ok(i) => i,
+        Err(e) => return Some(error(&format!("bad request: {e}"))),
+    };
+    let (reply, answer) = std::sync::mpsc::sync_channel(1);
+    if tx
+        .try_send(super::control::Request { input, reply })
+        .is_err()
+    {
+        return Some(error("HEXE is busy; try again"));
+    }
+    Some(match answer.recv_timeout(CONTROL_TIMEOUT) {
+        Ok(Ok(Some(screen))) => json!({ "ok": true, "screen": screen }),
+        Ok(Ok(None)) => frame(shared, |f| f.focus_json(false)),
+        Ok(Err(why)) => error(&why),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            error("no answer yet; it may still run (an external editor may be open)")
+        }
+        // The loop ended with the request: it quit.
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => error("HEXE closed"),
+    })
 }
 
 fn frame(shared: &Shared, f: impl FnOnce(&super::Frame) -> Value) -> Value {

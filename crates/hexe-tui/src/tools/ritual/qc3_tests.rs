@@ -224,6 +224,55 @@ fn differs_and_reflected_filters_and_the_canary_index() {
     assert_eq!(shown(&r), ["base", "2", "7", "20"]);
 }
 
+/// A selected row that leaves the list without a key press (the Canary set
+/// is replaced while `payload came back` is picked) hands the selection on,
+/// and the viewers show the row that has it now.
+#[test]
+fn the_viewers_follow_a_selection_that_moved_by_itself() {
+    let token = CanaryId::parse("cnry_AAAAbbbb11").unwrap();
+    let engine = CanaryEngine::with_canaries(vec![Canary::new(token.clone(), "t")]);
+    engine.scan(
+        TransactionId(102),
+        &ToolSource::Ritual,
+        token.as_bytes(),
+        None,
+    );
+    let mut hit = row(1);
+    hit.history_id = Some(HistoryId(102));
+    let mut back = row(2);
+    back.history_id = None;
+    back.error = Some("two".into());
+    back.reflected = Reflection {
+        raw: true,
+        encoded: false,
+    };
+    let mut i = Ritual::default();
+    let send = AppRequest::SendToRitual {
+        request: HttpMessage::request(b"GET /?q=x HTTP/1.1\r\nHost: a.test\r\n\r\n".to_vec()),
+        target: Target::new(Scheme::Https, "a.test", 443),
+        positions: std::iter::once(8..9).collect(),
+    };
+    assert!(i.receive(&send, &mut ToolCx::new(None)));
+    let t = i.tab_mut().unwrap();
+    t.view = RitualView::Results;
+    t.results.push(hit);
+    t.results.push(back);
+    t.results.settle_rows();
+    t.results.poll_canary(Some(&engine));
+    t.results.set_pick(super::results::Pick::Reflected);
+    t.results.select(0, 10);
+    assert_eq!(t.results.selected_row().map(|r| r.index), Some(1));
+    i.load_selected(&mut ToolCx::new(None));
+    assert_eq!(i.tab().unwrap().viewer_note, None);
+
+    engine.remove_canary(&token);
+    let t = i.tab_mut().unwrap();
+    assert!(t.results.poll_canary(Some(&engine)));
+    assert_eq!(t.results.selected_row().map(|r| r.index), Some(2));
+    i.pump(&mut ToolCx::new(None));
+    assert_eq!(i.tab().unwrap().viewer_note.as_deref(), Some("✗ two"));
+}
+
 #[test]
 fn marks_follow_scry_rules_and_go_with_the_results() {
     let mut r = varied();
@@ -283,7 +332,13 @@ fn a_hundred_thousand_rows_stay_responsive() {
     assert_eq!(r.requests(), 100_000);
     assert!(r.outlier_count() > 90);
     r.toggle(ResultFilter::Outliers);
-    assert!(r.shown() > 90);
+    // As the engine's blocking pool does it: the filter holds once it lands.
+    let job = r.take_job().unwrap();
+    let (order, shapes) = job.run();
+    r.land(order, shapes);
+    assert!(!r.busy());
+    let shown = r.shown_requests();
+    assert!(shown > 90 && shown < 1_000, "{shown}");
     let rows = start.elapsed();
     assert!(rows < Duration::from_secs(30), "rows took {rows:?}");
     // One frame of a tab holding them draws only what is on screen.
@@ -305,7 +360,7 @@ fn a_hundred_thousand_rows_stay_responsive() {
     app.keys("down down down");
     let drawn = frame.elapsed();
     assert!(drawn < Duration::from_secs(5), "frames took {drawn:?}");
-    assert!(app.screen().contains("outliers"), "{}", app.screen());
+    assert!(app.screen().contains("filter: "), "{}", app.screen());
 }
 
 // ---- the real engine ---------------------------------------------------------
@@ -432,14 +487,25 @@ async fn run_shop_cast(rig: &mut RealEngine, w: u16, h: u16) -> (App, Shop) {
         .await;
     app.tick(1_100);
     app.keys("tab enter");
-    app.wait_for_screen(rig, "256/256 finished").await;
+    app.wait_for_screen(rig, "256 of 256").await;
     app.wait_for_screen(rig, "Browse our catalogue").await;
-    app.pump(rig, Duration::from_millis(200)).await;
+    viewers_filled(&mut app, rig).await;
     // The Canary poll after the end (history is written in batches).
     for _ in 0..4 {
         app.tick(600);
     }
     (app, shop)
+}
+
+/// Waits until no result's record is on its way to the viewers.
+async fn viewers_filled(app: &mut App, rig: &mut RealEngine) {
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if ritual(app).tab().is_some_and(|t| t.loading.is_none()) {
+            return;
+        }
+        app.pump(rig, Duration::from_millis(25)).await;
+    }
+    panic!("the selected result never loaded:\n{}", app.screen());
 }
 
 /// `assert_screen!` with the engine's random proxy port masked (the status
@@ -468,7 +534,7 @@ const TIME_TAIL: &str = " ms │ / find";
 /// 1 ms │ / find`) masked as `# ms`, however many digits it has. In a styled
 /// screen the runs listed under that row are moved to match, so a slow
 /// machine (`12 ms`) gives the same snapshot as a fast one.
-pub(super) fn mask_times(text: &str) -> String {
+pub(crate) fn mask_times(text: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     // The time of the row above: its first cell and its spare digits.
     let mut above: Option<(usize, usize)> = None;
@@ -584,14 +650,13 @@ async fn a_finished_byte_cast_shows_the_run_shape() {
     assert!(long.metrics.unwrap().lines > base.metrics.unwrap().lines);
     let (echo, _, _) = row_at(&mut app, "%43");
     assert!(echo.reflected.encoded, "{:?}", echo.reflected);
-    let (slow, odd, _) = row_at(&mut app, "%44");
+    let (slow, _, _) = row_at(&mut app, "%44");
     assert!(slow.time_ms.unwrap() >= 450);
-    assert_eq!(odd, OutlierFlags::TIME);
     let (_, _, canary) = row_at(&mut app, "%2D");
     assert!(canary, "the Canary token in its response");
-    let (plain, odd, canary) = row_at(&mut app, "%61");
+    let (plain, _, canary) = row_at(&mut app, "%61");
     assert_eq!(plain.diff.map(|d| d.class), Some(DiffClass::Same));
-    assert!(odd.is_empty() && !canary && !plain.reflected.any());
+    assert!(!canary && !plain.reflected.any());
     // Snapshots, with stable times and no toast.
     // The end led to the first outlier (U2): selected, in view.
     let first = (0..results(&mut app).shown())
@@ -599,34 +664,37 @@ async fn a_finished_byte_cast_shows_the_run_shape() {
         .unwrap();
     assert_eq!(results(&mut app).selected(), Some(first));
     // Stable times (a loaded machine adds time outliers), then the first
-    // outlier again, by keys, so the snapshot does not depend on timing.
+    // outlier again, by keys, so the snapshot does not depend on timing: its
+    // record is still on its way, the viewers hold the baseline's.
     retime(&mut app);
+    assert_eq!(row_at(&mut app, "%44").1, OutlierFlags::TIME);
+    assert!(row_at(&mut app, "%61").1.is_empty());
     app.act(Action::ScrollTop);
+    viewers_filled(&mut app, &mut rig).await;
     app.act(Action::Ritual(RitualCmd::OutlierNext));
-    app.wait_for_screen(&mut rig, "GET /?q=%2D HTTP/1.1").await;
-    app.pump(&mut rig, Duration::from_millis(150)).await;
     app.tick(30_000);
     let screen = app.screen();
     assert!(screen.contains("▸▌ 46 %2D"), "{screen}");
-    assert!(screen.contains("256/256 · finished"), "{screen}");
-    assert!(screen.contains("outliers"), "{screen}");
+    assert!(screen.contains("✓ 256 of 256"), "{screen}");
+    assert!(screen.contains("Odd"), "{screen}");
     snapshot(&app, "ritual_quick_cast_results");
     app.resize(80, 24);
     snapshot(&app, "ritual_quick_cast_results");
+    app.wait_for_screen(&mut rig, "GET /?q=%2D HTTP/1.1").await;
     // The outliers filter, then a jump, at 80×24.
     app.act(Action::Ritual(RitualCmd::Filter(ResultFilter::Outliers)));
     app.act(Action::Ritual(RitualCmd::OutlierNext));
     let screen = app.screen();
-    for want in ["%41", "%42", "%44", "▌", "Results · "] {
+    for want in ["%41", "%42", "%44", "▌", " of 256"] {
         assert!(screen.contains(want), "{want}: {screen}");
     }
     assert!(!screen.contains("%61"), "{screen}");
-    app.pump(&mut rig, Duration::from_millis(150)).await;
+    viewers_filled(&mut app, &mut rig).await;
     snapshot(&app, "ritual_quick_cast_outliers");
     // Plain glyphs (`[ui] glyphs = "plain"`): the marks stay one cell each.
     app.plain_glyphs();
     let screen = app.screen();
-    for want in ["! ", " # ", "*", " D"] {
+    for want in ["! ", " # ", "*", "+/- B"] {
         assert!(screen.contains(want), "{want:?}: {screen}");
     }
     assert!(!screen.contains('◆') && !screen.contains('≠'), "{screen}");
@@ -654,9 +722,9 @@ async fn sort_by_diff_puts_the_differing_rows_first() {
     let next = r.row(6).and_then(|x| x.diff).map(|d| d.class);
     assert_eq!(next, Some(DiffClass::Same), "{top:?}");
     app.tick(30_000);
-    app.pump(&mut rig, Duration::from_millis(150)).await;
+    viewers_filled(&mut app, &mut rig).await;
     let screen = app.screen();
-    assert!(screen.contains("Δ▼"), "{screen}");
+    assert!(screen.contains("± B▼"), "{screen}");
     snapshot(&app, "ritual_quick_cast_by_diff");
     // QA-2421: the Status header keeps its name beside the arrow.
     app.act(Action::Ritual(RitualCmd::SortBy(ResultColumn::Status)));
@@ -708,6 +776,36 @@ async fn send_to_recast_before_the_row_ever_loaded() {
     rig.shutdown(Duration::from_secs(3)).await;
 }
 
+/// QA-RIT-1: down and straight up again, before the lower row's record was
+/// read: its exchange came to stand beside the row selected again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_late_record_does_not_replace_the_selected_rows() {
+    let mut rig = RealEngine::start().await;
+    let (mut app, _shop) = run_shop_cast(&mut rig, 120, 40).await;
+    app.act(Action::ScrollTop);
+    viewers_filled(&mut app, &mut rig).await;
+    let loads = |app: &mut App| {
+        let t = ritual(app).tab().unwrap();
+        (t.shown, t.loading.map(|(request, _)| request))
+    };
+    let (shown, none) = loads(&mut app);
+    assert!(shown.is_some() && none.is_none(), "{}", app.screen());
+    app.act(Action::ScrollDown);
+    let (_, late) = loads(&mut app);
+    let late = late.unwrap();
+    app.act(Action::ScrollUp);
+    let record = rig
+        .wait_for(
+            "the lower row's record",
+            |n| matches!(n, EngineNotice::HistoryRecord { request, .. } if *request == late),
+        )
+        .await;
+    app.notice(record);
+    assert_eq!(loads(&mut app), (shown, None), "{}", app.screen());
+    assert!(ritual(&mut app).shown_result(), "{}", app.screen());
+    rig.shutdown(Duration::from_secs(3)).await;
+}
+
 /// QC3: two marked rows open Scry with their labels; Compare with baseline
 /// does it in one step.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -726,10 +824,10 @@ async fn marks_and_compare_with_baseline_open_scry() {
     app.act(Action::Ritual(RitualCmd::Mark));
     assert_eq!(results(&mut app).marked(), 2);
     retime(&mut app);
-    app.pump(&mut rig, Duration::from_millis(150)).await;
+    viewers_filled(&mut app, &mut rig).await;
     app.tick(30_000);
     let screen = app.screen();
-    assert!(screen.contains("Results · 2 marked"), "{screen}");
+    assert!(screen.contains(" · 2 marked"), "{screen}");
     // The lens status line: the pane's own hints before `F8 mode`
     // (QA-2757).
     assert!(screen.contains("^F12 compare · m mark/unmark"), "{screen}");

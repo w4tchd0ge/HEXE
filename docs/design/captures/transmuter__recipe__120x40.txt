@@ -1,0 +1,40 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share
+                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
+  Operations · 146            │ ≡ 1 [x] ✓ URL decode            44 B   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+ › search                     │           → eyJ1c2VyIjoiZGVtbyIsInJvb… │ D
+                              │ ≡ 2 [x] ✓ Base64 decode         31 B   │
+ Favourites                12 │           → {"user":"demo","role":"ad… │
+▸ URL decode                ★ │▸≡ 3 [x] ✓ JSON beautify         39 B ✕ │
+  Base64 decode             ★ │           → {\n  "user": "demo",\n  "… │
+  Hex decode                ★ │                                        │
+  HTML decode               ★ │                                        │
+  JWT decode                ★ │                                        │
+  JSON beautify             ★ │                                        │
+  Gzip decompress           ★ │                                        │
+  URL encode                ★ │                                        │  48 B │ / find
+  Base64 encode             ★ │                                        │─ Output · 39 B ────────────── copy  text  hex ─
+  Hex encode                ★ │                                        │ {
+  Find & replace            ★ │                                        │   "user": "demo",
+  SHA-256                   ★ │                                        │   "role": "admin"
+ Text                      15 │                                        │ }
+  Find & replace            ★ │                                        │
+  Upper case                  │                                        │
+  Lower case                  │                                        │
+  Filter                      │                                        │
+  Sort                        │                                        │
+  Unique                      │                                        │
+  Reverse                     │                                        │
+  Head                        │                                        │
+  Tail                        │                                        │
+  Split                       │                                        │
+ ──────────────────────────── │                                        │
+ URL decode                   │                                        │
+ Decode percent-encoding      │                                        │
+                              │                                        │
+                              │                                        │
+  Apprentice                0 │                                        │
+  ○ off                       │                                        │  39 B │ / find
+ Transmuter › Recipe │ Intercept off                Enter edit · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

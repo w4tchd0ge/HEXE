@@ -8,7 +8,7 @@
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use hexe_core::history::{HistoryQuery, HistoryStore, StoreOptions, ToolSource};
 use hexe_core::http::HttpMessage;
@@ -20,12 +20,13 @@ use hexe_core::recast::{
     RecastSet, TabId,
 };
 use tokio::net::TcpListener;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, Barrier};
 
-const WAIT: Duration = Duration::from_secs(10);
+/// The longest wait for an event: it only ends a hang.
+const WAIT: Duration = Duration::from_secs(60);
 
-/// What the origin saw: `(connection number, raw request, arrival)`.
-type Seen = Arc<Mutex<Vec<(usize, Vec<u8>, Instant)>>>;
+/// What the origin saw: `(connection number, raw request)`.
+type Seen = Arc<Mutex<Vec<(usize, Vec<u8>)>>>;
 
 struct Origin {
     addr: SocketAddr,
@@ -40,13 +41,13 @@ impl Origin {
     fn conns(&self) -> usize {
         self.conns.load(Ordering::SeqCst)
     }
-    fn seen(&self) -> Vec<(usize, Vec<u8>, Instant)> {
+    fn seen(&self) -> Vec<(usize, Vec<u8>)> {
         self.seen.lock().unwrap().clone()
     }
     fn lines(&self) -> Vec<(usize, String)> {
         self.seen()
             .into_iter()
-            .map(|(c, raw, _)| {
+            .map(|(c, raw)| {
                 let text = String::from_utf8_lossy(&raw).into_owned();
                 (c, text.lines().next().unwrap_or("").to_owned())
             })
@@ -94,6 +95,13 @@ fn respond(req: &HttpMessage) -> Vec<u8> {
 }
 
 async fn spawn_origin() -> Origin {
+    spawn_gated_origin(1).await
+}
+
+/// [`spawn_origin`] that holds its answers until `width` requests are in: a
+/// cast that wide ends only if no member waits for the answer to another.
+async fn spawn_gated_origin(width: usize) -> Origin {
+    let gate = Arc::new(Barrier::new(width));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let seen: Seen = Arc::new(Mutex::new(Vec::new()));
@@ -102,7 +110,7 @@ async fn spawn_origin() -> Origin {
     tokio::spawn(async move {
         while let Ok((tcp, _)) = listener.accept().await {
             let n = conns2.fetch_add(1, Ordering::SeqCst) + 1;
-            let seen = seen2.clone();
+            let (seen, gate) = (seen2.clone(), gate.clone());
             tokio::spawn(async move {
                 let io: BoxIo = Box::new(tcp);
                 let mut conn = BufConn::new(io, None);
@@ -121,7 +129,8 @@ async fn spawn_origin() -> Origin {
                     };
                     let mut raw = head.to_vec();
                     raw.extend_from_slice(&body.raw);
-                    seen.lock().unwrap().push((n, raw.clone(), Instant::now()));
+                    seen.lock().unwrap().push((n, raw.clone()));
+                    gate.wait().await;
                     let resp = respond(&HttpMessage::request(raw));
                     if conn.write_all(&resp).await.is_err() {
                         return;
@@ -540,7 +549,7 @@ async fn a_failed_member_stops_the_sequence() {
 #[tokio::test]
 async fn cancel_ends_the_member_in_flight_and_skips_the_rest() {
     let o = spawn_origin().await;
-    let (silent, _) = spawn_silent().await;
+    let (silent, hung) = spawn_silent().await;
     let (tx, mut rx) = mpsc::unbounded_channel();
     let engine = RecastEngine::new(client()).with_events(tx);
     let mut set = RecastSet::new();
@@ -570,7 +579,14 @@ async fn cancel_ends_the_member_in_flight_and_skips_the_rest() {
         }
     };
     assert!(matches!(first, RecastEvent::Completed { .. }));
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    // The second is in flight once the silent origin has its connection.
+    tokio::time::timeout(WAIT, async {
+        while hung.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the second member never connected");
     assert!(set.tab(tabs[2]).unwrap().cancel_send());
     let rest = drain(&mut set, &mut rx, 2).await;
     assert!(matches!(rest[0], RecastEvent::Cancelled { .. }), "{rest:?}");
@@ -583,7 +599,7 @@ async fn cancel_ends_the_member_in_flight_and_skips_the_rest() {
 
 #[tokio::test]
 async fn at_once_fires_every_member_together_on_its_own_connection() {
-    let o = spawn_origin().await;
+    let o = spawn_gated_origin(4).await;
     let (tx, mut rx) = mpsc::unbounded_channel();
     let engine = RecastEngine::new(client()).with_events(tx);
     let mut set = RecastSet::new();
@@ -603,14 +619,6 @@ async fn at_once_fires_every_member_together_on_its_own_connection() {
         .iter()
         .all(|e| matches!(e, RecastEvent::Completed { .. })));
     assert_eq!(o.conns(), 4, "one connection each");
-    let seen = o.seen();
-    let min = seen.iter().map(|s| s.2).min().unwrap();
-    let max = seen.iter().map(|s| s.2).max().unwrap();
-    assert!(
-        max.duration_since(min) < Duration::from_millis(100),
-        "within the sync window: {:?}",
-        max.duration_since(min)
-    );
     let mut paths: Vec<String> = o.lines().into_iter().map(|l| l.1).collect();
     paths.sort();
     assert_eq!(paths.len(), 4);
@@ -828,7 +836,7 @@ async fn at_once_carries_no_cookie_between_members_or_from_an_earlier_cast() {
     // A sequence first: /login's cookie reaches the others.
     engine.send_group(&mut set, g, tabs[0], yes).unwrap();
     drain(&mut set, &mut rx, 3).await;
-    assert!(o.seen()[1..].iter().all(|(_, raw, _)| has_cookie(raw)));
+    assert!(o.seen()[1..].iter().all(|(_, raw)| has_cookie(raw)));
     // Then at once, twice: no member carries a cookie.
     set.set_group_mode(g, GroupMode::AtOnce);
     for _ in 0..2 {
@@ -840,7 +848,7 @@ async fn at_once_carries_no_cookie_between_members_or_from_an_earlier_cast() {
             .all(|e| matches!(e, RecastEvent::Completed { .. })));
         let raced = o.seen()[from..].to_vec();
         assert_eq!(raced.len(), 3);
-        for (_, raw, _) in &raced {
+        for (_, raw) in &raced {
             assert!(!has_cookie(raw), "{}", String::from_utf8_lossy(raw));
         }
     }

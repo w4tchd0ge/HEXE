@@ -298,3 +298,46 @@ fn reveal_offers_the_host_header_point_and_its_check() {
         .collect();
     assert_eq!(ids, ["host-injection", "external-interaction"]);
 }
+
+/// CRASHSCREEN-3: the legend quotes the request's own names and values: a
+/// bidi override or zero-width character in them must not reach a cell
+/// (ratatui appends them to the cell before), only its replacement.
+#[test]
+fn the_legend_never_draws_bidi_or_zero_width_characters() {
+    let theme = Theme::dark();
+    for query in [
+        "name=ok\u{202e}gpj.exe",
+        "name=ok\u{200b}x",
+        "na\u{202e}me=ok",
+    ] {
+        let msg = HttpMessage::request(
+            format!("GET /a?{query} HTTP/1.1\r\nHost: shop.example\r\n\r\n").into_bytes(),
+        );
+        let mut view = InsertionView::discover(TabId(5), 0, &msg).expect("points");
+        let idx = view
+            .points()
+            .iter()
+            .position(|p| p.context == Context::ParamValue)
+            .expect("a param.value point");
+        view.set_hot(idx);
+        let mut term = Terminal::new(TestBackend::new(80, 1)).expect("term");
+        term.draw(|f| {
+            f.render_widget(
+                ratatui::widgets::Paragraph::new(view.legend_line_fit(&theme, 80)),
+                f.area(),
+            );
+        })
+        .expect("draw");
+        let row: String = term
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(row.contains("param.value"), "{row:?}");
+        for bad in ['\u{202e}', '\u{200b}'] {
+            assert!(!row.contains(bad), "{query:?} drew {bad:?}: {row:?}");
+        }
+    }
+}

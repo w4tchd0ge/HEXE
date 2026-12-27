@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/recipe/shelf_tests.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share 
+                              │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
+  Operations · 146            │ ≡ 1 [x] ✗ Base64 decode        error   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+ › search                     │           ✗ invalid base64: Invalid sy…│ D                                              
+                              │▸≡ 2 [x] · Hex decode         not run ✕ │                                                
+ Favourites                12 │                                        │                                                
+▸ URL decode                ★ │                                        │                                                
+  Base64 decode             ★ │                                        │                                                
+  Hex decode                ★ │                                        │                                                
+  HTML decode               ★ │                                        │                                                
+  JWT decode                ★ │                                        │                                                
+  JSON beautify             ★ │                                        │                                                
+  Gzip decompress           ★ │                                        │                                                
+  URL encode                ★ │                                        │  48 B │ / find                                 
+  Base64 encode             ★ │                                        │─ Output · stopped at step 1 ─────── text  hex ─
+  Hex encode                ★ │                                        │ ✗ Step 1 · Base64 decode: invalid base64: Inva…
+  Find & replace            ★ │                                        │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+  SHA-256                   ★ │                                        │ D                                              
+ Text                      15 │                                        │                                                
+  Find & replace            ★ │                                        │                                                
+  Upper case                  │                                        │                                                
+  Lower case                  │                                        │                                                
+  Filter                      │                                        │                                                
+  Sort                        │                                        │                                                
+  Unique                      │                                        │                                                
+  Reverse                     │                                        │                                                
+  Head                        │                                        │                                                
+  Tail                        │                                        │                                                
+  Split                       │                                        │                                                
+ ──────────────────────────── │                                        │                                                
+ URL decode                   │                                        │                                                
+ Decode percent-encoding      │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │  48 B │ / find                                 
+ Transmuter › Recipe │ Intercept off                Enter edit · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -1071,11 +1071,15 @@ fn value_checks_are_not_offered_at_structural_points() {
                 let sc6_method = c.id() == "limit-overrun" && p.context.taxonomy() == "method";
                 // SR2: the host/URL surface checks are structural by design
                 // (path suffix, whole path, method).
+                // SR4: web-cache-deception probes the path suffix by design
+                // (its only context is `path.suffix` — it confuses the cache
+                // key via the path, like cache-poisoning-confirm via a header).
                 assert!(
                     SC4_CHECKS.contains(&c.id())
                         || crate::checks::sr2::SR2_CHECKS.contains(&c.id())
                         || ["cache-poisoning-confirm", "persistent-mass-assignment"]
                             .contains(&c.id())
+                        || c.id() == "web-cache-deception"
                         || sc6_method,
                     "unexpected issue: value check `{}` offered at structural `{}` ({})",
                     c.id(),

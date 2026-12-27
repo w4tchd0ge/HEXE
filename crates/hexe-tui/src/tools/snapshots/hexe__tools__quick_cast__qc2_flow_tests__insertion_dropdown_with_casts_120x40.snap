@@ -6,10 +6,10 @@ expression: app.screen()
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
  1 tab · a.test                     │  1 GET /?q=abc HTTP/1.1                  │                                        
-▸ 1 GET    /?q=abc                  │  2 Host: a.┏ param.value · 15 checks match ━━━━━━━━━━━━━━━━┓                      
+▸ 1 GET    /?q=abc                  │  2 Host: a.┏ param.value · 23 checks match ━━━━━━━━━━━━━━━━┓                      
                                     │  3         ┃  Saved Casts                                  ┃                      
                                     │  4         ┃▸ Byte range %00–%ff · 256 requests            ┃                      
                                     │            ┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                      
@@ -21,7 +21,7 @@ expression: app.screen()
                                     │            ┃  New Cast…                                    ┃                      
                                     │            ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                      
                                     │            ┃───────────────────────────────────────────────┃                      
-                                    │            ┃  Checks for param.value · 15                ▸ ┃                      
+                                    │            ┃  Checks for param.value · 23                ▸ ┃                      
                                     │            ┃───────────────────────────────────────────────┃                      
                                     │            ┃  Checks with recipe                   none  ▸ ┃sponse yet            
                                     │            ┗ Enter starts at once · scope checked ━━━━━━━━━┛ou send the request   

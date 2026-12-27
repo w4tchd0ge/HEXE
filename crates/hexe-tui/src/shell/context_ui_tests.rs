@@ -141,13 +141,11 @@ async fn other_tools_lines_at_every_size() {
     let mut o = app(lens(state()), 80, 24);
     let mut out = String::new();
     for id in [
-        ToolId::Dashboard,
         ToolId::Ritual,
         ToolId::Transmuter,
         ToolId::Scry,
         ToolId::Tools,
         ToolId::Oast,
-        ToolId::Canary,
         ToolId::Extensions,
         ToolId::Settings,
     ] {
@@ -175,7 +173,7 @@ async fn every_tool_has_a_chip_from_the_lens_table() {
         assert!(chip.is_some(), "{}: {first}", id.title());
         // No tool tab bar: the other tools' names are not listed.
         assert!(
-            !first.contains("Dashboard  Proxy"),
+            !first.contains("Proxy  Recast"),
             "{}: the tab bar is still drawn: {first}",
             id.title()
         );
@@ -186,7 +184,7 @@ async fn every_tool_has_a_chip_from_the_lens_table() {
 
 /// Proxy history at 80×24: four chrome rows (stats bar, context line,
 /// column header, status line); U4: with the peek closed the list takes the
-/// whole body, so all 20 requests show; the peek (`v`) takes 11 rows of it.
+/// whole body, so all 20 requests show; the peek (`v`) takes 12 rows of it.
 #[test]
 fn traffic_80x24_rows() {
     let mut a = app(lens(history_state()), 80, 24);
@@ -208,12 +206,12 @@ fn traffic_80x24_rows() {
     a.settle();
     let screen = a.screen();
     let rows: Vec<&str> = screen.lines().collect();
-    assert!(rows[12].starts_with("─ #"), "the peek rule: {screen}");
-    let listed = rows[3..12]
+    assert!(rows[11].starts_with("─ #"), "the peek rule: {screen}");
+    let listed = rows[3..11]
         .iter()
         .filter(|r| r.contains("example.com") || r.contains(" GET ") || r.contains(" POST "))
         .count();
-    assert_eq!(listed, 9, "requests shown with the peek\n{screen}");
+    assert_eq!(listed, 8, "requests shown with the peek\n{screen}");
 }
 
 /// Recast at 80×24: request │ response with 36 / 35 text cells over 19
@@ -580,12 +578,9 @@ async fn existing_chords_still_switch_under_lens() {
             Action::Scanner(crate::action::ScannerCmd::Show),
             ToolId::Scanner,
         ),
-        (
-            Action::Canary(crate::action::CanaryCmd::Show),
-            ToolId::Canary,
-        ),
+        (Action::Canary(crate::action::CanaryCmd::Show), ToolId::Oast),
     ] {
-        a.act(Action::SelectTab(ToolId::Dashboard.tab()));
+        a.act(Action::SelectTab(ToolId::Extensions.tab()));
         let chain = a.state.chain();
         let chords = a.state.keymap.bindings_for(&action, &chain);
         let Some(chord) = chords.first().copied() else {
@@ -604,7 +599,8 @@ async fn existing_chords_still_switch_under_lens() {
         .first()
     {
         a.key(*chord);
-        assert_eq!(a.state.active.slot(), (n + 1) % ToolId::ALL.len());
+        // Slot 0 is empty (it was the Dashboard's): the last wraps to 1.
+        assert_eq!(a.state.active.slot(), n % ToolId::ALL.len() + 1);
     }
 }
 
@@ -816,11 +812,23 @@ fn every_tool_is_reachable_without_the_palette() {
                 .active_tool()
                 .and_then(|t| crate::tools::context_line_of(t, &cx).switcher)
         };
-        for item in switcher.map(|s| s.items).unwrap_or_default() {
+        // ... or the switcher of its page on the left bar (§19).
+        let on_page = a.hits().lowered().filter_map(|(r, t)| match t {
+            HitTarget::Button(b) if r.x < 24 => Some((**b).clone()),
+            _ => None,
+        });
+        let views: Vec<Action> = crate::shell::lens::Lens::ALL
+            .iter()
+            .flat_map(|l| l.views())
+            .map(|v| v.action())
+            .collect();
+        let on_page: Vec<Action> = on_page.filter(|b| views.contains(b)).collect();
+        let items = switcher.map(|s| s.items).unwrap_or_default();
+        for press in items.into_iter().map(|i| i.press).chain(on_page) {
             let mut b = app(lens(state()), 160, 45);
             b.act(start.clone());
             b.settle();
-            b.act(item.press.clone());
+            b.act(press);
             b.settle();
             reached.insert(b.active());
         }
@@ -858,7 +866,7 @@ fn transmuter_editor_status_is_in_the_status_line() {
 
 /// QA-2104: the palette names a quick-menu letter only for a row that menu
 /// draws: the Logger has no navigation-menu row, so no `… in Go to menu`
-/// there; the Dashboard has one (QA-2767).
+/// there; the messages have one.
 #[test]
 fn the_palette_names_only_menu_letters_the_menu_draws() {
     use crate::keymap::Context;
@@ -869,11 +877,11 @@ fn the_palette_names_only_menu_letters_the_menu_draws() {
             .any(|(c, _)| *c == Context::GoMenu)
     };
     let logger = Action::SelectTab(ToolId::Logger.tab());
-    let dashboard = Action::SelectTab(ToolId::Dashboard.tab());
+    let messages = Action::Messages(crate::messages::MessagesCmd::Show);
     let l = lens(history_state());
     assert!(!go_letter(&l, &logger));
-    // QA-2767: the Dashboard has a navigation-menu row now, with its letter.
-    assert!(go_letter(&l, &dashboard));
+    // The messages have a navigation-menu row, with its letter.
+    assert!(go_letter(&l, &messages));
     // The lens rows keep theirs.
     assert!(go_letter(&l, &Action::GoLens(super::lens::Lens::Map)));
     // On screen: the palette row for the Logger names no Go-menu letter.

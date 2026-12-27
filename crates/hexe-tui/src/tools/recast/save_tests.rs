@@ -102,7 +102,7 @@ fn nothing_to_save_is_said() {
 }
 
 #[tokio::test]
-async fn the_pane_menus_offer_the_four_parts_of_their_side() {
+async fn the_pane_menus_offer_each_of_the_four_parts_once() {
     for (pane, response) in [(REQUEST, false), (RESPONSE, true)] {
         let mut r = tab_with_response();
         r.panes.set_focus(pane);
@@ -115,8 +115,12 @@ async fn the_pane_menus_offer_the_four_parts_of_their_side() {
                 _ => None,
             })
             .collect();
-        assert_eq!(saves.len(), 4, "pane {pane}");
-        assert!(saves.iter().all(|c| c.response == response));
+        let own = saves.iter().filter(|c| c.response == response).count();
+        assert_eq!(own, 4, "pane {pane}");
+        // The response's menu has the request's row too, beside Copy as.
+        let whole = saves.iter().filter(|c| **c == crate::menu::SAVE_REQUEST);
+        assert_eq!(whole.count(), 1, "pane {pane}");
+        assert_eq!(saves.len(), 4 + usize::from(response), "pane {pane}");
     }
 }
 
@@ -138,7 +142,7 @@ async fn enter_writes_the_file_and_an_existing_one_asks_first() {
     std::fs::create_dir(dir.path().join("loot")).unwrap();
     set_path(&mut app, &format!("{}/lo", dir.path().display()));
     app.keys("tab");
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         if prompt(&app).input.text().ends_with("/loot/") {
             break;
         }
@@ -152,7 +156,7 @@ async fn enter_writes_the_file_and_an_existing_one_asks_first() {
 
     set_path(&mut app, &typed);
     app.keys("enter");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         if app.state.overlay.is_none() {
             break;
         }
@@ -167,7 +171,7 @@ async fn enter_writes_the_file_and_an_existing_one_asks_first() {
     app.act(save(true, SavePart::Headers)).settle();
     set_path(&mut app, &typed);
     app.keys("enter");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         if prompt(&app).error.as_deref() == Some(crate::app::save_file::EXISTS) {
             break;
         }
@@ -184,7 +188,7 @@ async fn enter_writes_the_file_and_an_existing_one_asks_first() {
     app.type_text("x");
     app.keys("backspace");
     app.keys("enter");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         if prompt(&app).error.as_deref() == Some(crate::app::save_file::EXISTS) {
             break;
         }
@@ -193,7 +197,7 @@ async fn enter_writes_the_file_and_an_existing_one_asks_first() {
     assert_eq!(std::fs::read(&path).unwrap(), BODY);
     // Enter on the same path: replaced.
     app.keys("enter");
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(20) {
         if app.state.overlay.is_none() {
             break;
         }
@@ -203,4 +207,22 @@ async fn enter_writes_the_file_and_an_existing_one_asks_first() {
     let now = std::fs::read(&path).unwrap();
     assert!(now.starts_with(b"HTTP/1.1 200 OK\r\n") && now.ends_with(b"\r\n\r\n"));
     rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// PLAYTESTFIX-10: the file does not say https, so the prompt does; only
+/// where it matters (the whole request).
+#[tokio::test]
+async fn a_request_to_an_https_target_says_what_sqlmap_needs() {
+    use crate::app::save_file::HTTPS_NOTE;
+    let mut app = lens_at(tab_with_response(), 120, 40);
+    for (response, part, said) in [
+        (false, SavePart::Whole, true),
+        (false, SavePart::Headers, false),
+        (true, SavePart::Whole, false),
+    ] {
+        app.act(save(response, part)).settle();
+        let note = prompt(&app).error.clone().unwrap_or_default();
+        assert_eq!(note.contains(HTTPS_NOTE), said, "{note}");
+        app.keys("esc").settle();
+    }
 }

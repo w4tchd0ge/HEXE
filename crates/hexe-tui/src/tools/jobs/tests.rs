@@ -15,6 +15,7 @@ use crate::keymap::KeyChord;
 use crate::testkit::{assert_screen, App};
 use crate::tools::Modal as _;
 
+mod by_host;
 mod g23;
 mod text;
 mod tree_tests;
@@ -87,6 +88,10 @@ impl JobsPort for FakePort {
 
     fn record(&self, id: JobId) -> RequestId {
         self.call(format!("record {}", id.0))
+    }
+
+    fn results(&self, id: JobId) -> RequestId {
+        self.call(format!("results {}", id.0))
     }
 
     fn rerun_request(&self, id: JobId) -> RequestId {
@@ -420,7 +425,7 @@ fn cancel_asks_while_running_and_not_while_queued() {
 }
 
 #[test]
-fn enter_shows_results_and_double_click_too() {
+fn results_load_the_record_once_and_output_goes_back() {
     let port = FakePort::new(Arc::new(AlwaysAllow));
     let mut j = Jobs::default();
     notice(
@@ -428,7 +433,7 @@ fn enter_shows_results_and_double_click_too() {
         changed(row(4, JobState::Done, "nmap", "10.0.0.4")),
         Some(&port),
     );
-    act(&mut j, Action::Confirm, Some(&port));
+    act(&mut j, Action::Jobs(JobsCmd::Results), Some(&port));
     assert_eq!(j.lower, Lower::Results);
     assert_eq!(port.calls(), ["output 4", "record 4"]);
     let mut rec = JobRecord {
@@ -438,6 +443,7 @@ fn enter_shows_results_and_double_click_too() {
         parsed: vec![Discovery::Note {
             text: "open \u{1b}[2J port".into(),
         }],
+        fresh: Vec::new(),
         transcript: Vec::new(),
         spec: None,
     };
@@ -503,6 +509,7 @@ fn results_keep_the_tunnel_and_count_dropped_hits() {
             argv_redacted: vec!["nmap".into()],
             output: Vec::new(),
             parsed: parsed.clone(),
+            fresh: Vec::new(),
             transcript: Vec::new(),
             spec: None,
         };
@@ -557,7 +564,10 @@ fn the_form_shows_the_exact_command_before_anything_runs() {
     );
     let d = dialog(&reqs).expect("the command is shown first");
     assert_eq!(d.title, "Run nmap?");
-    assert_eq!(d.message[0], "nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.5");
+    assert_eq!(
+        d.message[0],
+        "nmap -sV -T4 --top-ports 1000 -v --stats-every 2s -oX '{output_file}' 10.0.0.5"
+    );
     assert_eq!(d.message[1], "In scope: 10.0.0.5");
     assert!(!d.destructive);
     assert!(matches!(d.purpose, Purpose::Tool(ToolId::Tools)));
@@ -585,7 +595,10 @@ fn the_form_shows_the_exact_command_before_anything_runs() {
 fn an_nmap_target_port_is_in_the_argv_the_confirm_shows_qa2980() {
     let (mut j, port, reqs) = review_of(Arc::new(AlwaysAllow), "127.0.0.1:18881");
     let d = dialog(&reqs).expect("the command is shown first");
-    assert_eq!(d.message[0], "nmap -sV -T4 -p 18881 -oX - 127.0.0.1");
+    assert_eq!(
+        d.message[0],
+        "nmap -sV -T4 -p 18881 -v --stats-every 2s -oX '{output_file}' 127.0.0.1"
+    );
     assert_eq!(d.message[1], "In scope: 127.0.0.1:18881");
     let what = j.questions.answer(d.id).expect("asked");
     let mut cx = ToolCx::default();
@@ -599,7 +612,18 @@ fn an_nmap_target_port_is_in_the_argv_the_confirm_shows_qa2980() {
     );
     assert_eq!(
         sent[0].spec.args,
-        ["-sV", "-T4", "-p", "18881", "-oX", "-", "127.0.0.1"]
+        [
+            "-sV",
+            "-T4",
+            "-p",
+            "18881",
+            "-v",
+            "--stats-every",
+            "2s",
+            "-oX",
+            "{output_file}",
+            "127.0.0.1"
+        ]
     );
     assert_eq!(sent[0].meta.target, "127.0.0.1:18881");
     drop(sent);
@@ -864,9 +888,43 @@ fn panel(w: u16, h: u16) -> App {
     app
 }
 
+/// The Jobs view of `app`.
+fn jobs(app: &App) -> &Jobs {
+    app.state
+        .tools
+        .get(ToolId::Tools.index())
+        .and_then(|t| t.as_any())
+        .and_then(|a| a.downcast_ref::<Jobs>())
+        .unwrap_or_else(|| panic!("no Jobs tool"))
+}
+
+/// Where node `id` was drawn in the last frame.
+fn placed(app: &App, id: hexe_core::tree::NodeId) -> (u16, u16) {
+    app.hits()
+        .layout()
+        .iter()
+        .find(|(_, n, _)| *n == id)
+        .map(|(r, _, _)| (r.x, r.y))
+        .unwrap_or_else(|| panic!("not drawn:\n{}", app.screen()))
+}
+
+/// Selects job `id` on whichever host it is, its section shown.
+fn go(app: &mut App, id: i64) {
+    app.act(Action::Jobs(JobsCmd::GoJob(JobId(id))));
+    app.settle();
+}
+
+/// Opens the output of the selected job (under [`WIDE`] cells it takes the
+/// place of the sections).
+fn open_output(app: &mut App) {
+    app.act(Action::Jobs(JobsCmd::Output));
+    app.settle();
+}
+
 #[test]
 fn hostile_output_is_drawn_escaped() {
-    let app = panel(80, 24);
+    let mut app = panel(80, 24);
+    open_output(&mut app);
     let screen = app.screen();
     assert!(screen.contains("\\x1b]52;c;ZXZpbA==\\x07"), "{screen}");
     assert!(screen.contains("\\x1b[31mred"), "{screen}");
@@ -948,22 +1006,38 @@ fn snapshot_run_form() {
 fn the_mouse_reaches_every_control() {
     let mut app = panel(80, 24);
     let tools = ToolId::Tools.index();
-    // A row click selects it (its number shows in the lower pane's bar).
-    let (x, y) = app.find_text("#3 ");
-    app.click(x, y);
+    // The host stepper reaches every host; a double click on a section
+    // opens it (its number shows in the opened pane's bar).
+    let next = super::tree::Ids::host("next");
+    for _ in 0..6 {
+        if jobs(&app).selected == Some(JobId(3)) {
+            break;
+        }
+        let (x, y) = placed(&app, next);
+        app.click(x + 1, y);
+        app.settle();
+    }
+    let (x, y) = app.find_text("✗ subfinder");
+    app.dbl(x + 2, y);
+    app.settle();
     assert!(
         app.screen().contains("#3 subfinder · failed"),
         "{}",
         app.screen()
     );
     // The Results tab is a button.
-    let (x, y) = app.find_text(" Results ");
+    let (x, y) = placed(&app, super::tree::Ids::view("results"));
     app.click(x + 1, y);
     assert!(
         app.screen().contains("Loading results…"),
         "{}",
         app.screen()
     );
+    // So is the way back to the sections.
+    let (x, y) = app.find_text("‹ Jobs");
+    app.click(x, y);
+    app.settle();
+    assert_eq!(jobs(&app).panes().focus(), TABLE);
     // So is Run a tool, and the form's chips and buttons.
     let (x, y) = app.find_text("+ Run a tool");
     app.click(x, y);
@@ -978,9 +1052,10 @@ fn the_mouse_reaches_every_control() {
     assert!(!app.state.tools[tools]
         .modal()
         .is_some_and(|m| m.modal_open()));
-    // Right click on a row selects it and opens the row menu there.
-    let (x, y) = app.find_text("#2 ");
-    app.right_click(x, y);
+    // Right click on a section opens its menu there.
+    app.settle();
+    let (x, y) = app.find_text("✗ subfinder");
+    app.right_click(x + 2, y);
     assert!(matches!(
         app.state.overlay,
         Some(crate::app::Overlay::Menu(_))
@@ -1014,6 +1089,7 @@ fn xml_panel(wrap: bool) -> App {
             line(5, Stream::Stdout, "</nmaprun>"),
         ],
     });
+    open_output(&mut app);
     if !wrap {
         app.act(Action::Jobs(JobsCmd::ToggleWrap));
     }
@@ -1101,40 +1177,39 @@ fn alt_z_toggles_wrap_and_the_palette_lists_it() {
 }
 
 #[test]
-fn enter_toggles_output_and_results_and_the_hint_follows() {
+fn enter_opens_a_section_and_esc_goes_back() {
     let port = FakePort::new(Arc::new(AlwaysAllow));
     let mut j = Jobs::default();
+    let mut with = row(4, JobState::Done, "nmap", "10.0.0.4");
+    with.results = 2;
+    notice(&mut j, changed(with), Some(&port));
+    assert_eq!(j.panes().focus(), TABLE);
+    assert!(j.hints().iter().any(|h| h.verb == "open"));
+    act(&mut j, Action::Confirm, Some(&port));
+    assert_eq!((j.panes().focus(), j.lower), (OUTPUT, Lower::Results));
+    assert!(j.hints().iter().any(|h| h.verb == "jobs"), "Esc jobs");
+    act(&mut j, Action::Cancel, Some(&port));
+    assert_eq!(j.panes().focus(), TABLE);
+    // Nothing found: its output says why.
     notice(
         &mut j,
-        changed(row(4, JobState::Done, "nmap", "10.0.0.4")),
+        changed(row(5, JobState::Done, "nmap", "10.0.0.4")),
         Some(&port),
     );
-    assert!(j.hints().iter().any(|h| h.verb == "results"));
+    j.select(JobId(5), Some(&port));
     act(&mut j, Action::Confirm, Some(&port));
-    assert_eq!(j.lower, Lower::Results);
-    assert!(j.hints().iter().any(|h| h.verb == "output"), "Enter output");
-    act(&mut j, Action::Confirm, Some(&port));
-    assert_eq!(j.lower, Lower::Output);
-    assert!(j.hints().iter().any(|h| h.verb == "results"));
+    assert_eq!((j.panes().focus(), j.lower), (OUTPUT, Lower::Output));
 }
 
 #[test]
-fn selected_row_has_a_marker_and_keeps_the_status_colour() {
-    let mut app = panel(80, 24);
-    // Select the failed job (#3) by clicking it.
-    let (x, y) = app.find_text("#3 ");
-    app.click(x, y);
-    let screen = app.screen();
-    assert!(screen.contains("▸ ✗ failed"), "{screen}");
-    assert!(screen.contains("UTC"), "{screen}");
-    assert!(!screen.contains("Started"), "{screen}");
-    // The ✗ on the selected row is still drawn in the danger colour.
-    let (gx, gy) = app.find_text("▸ ✗");
-    let buf = app.buffer();
-    let theme = &app.state.theme;
-    let cell = buf.cell((gx + 2, gy)).expect("glyph cell");
-    assert_eq!(cell.symbol(), "✗");
-    assert_eq!(cell.fg, theme.danger, "the failed glyph lost its colour");
+fn the_failed_glyph_keeps_the_danger_colour_when_selected() {
+    let mut app = panel(120, 40);
+    // Select job 3 (subfinder, failed) through the public go-to action, so
+    // its host is chosen and the frame redraws with its section.
+    go(&mut app, 3);
+    let (gx, gy) = app.find_text("✗ subfinder");
+    let cell = app.buffer().cell((gx, gy)).expect("glyph cell");
+    assert_eq!(cell.fg, app.state.theme.danger, "the glyph lost its colour");
 }
 
 #[test]
@@ -1880,13 +1955,12 @@ fn an_nmap_job_feeding_services_shows_exactly_one_toast() {
     app.act(Action::Jobs(JobsCmd::Show));
     assert_eq!(app.active(), ToolId::Tools);
     let screen = app.screen();
-    assert!(
-        screen
-            .lines()
-            .any(|l| l.contains("▸ ✓ done") && l.contains("#1 ")),
-        "{screen}"
-    );
-    assert!(screen.contains("#1 nmap · done"), "{screen}");
+    assert_eq!(jobs(&app).selected, Some(JobId(1)));
+    assert!(screen.contains("✓ nmap"), "its section: {screen}");
+    app.keys("enter");
+    app.settle();
+    assert_eq!(jobs(&app).lower, Lower::Output);
+    assert!(app.screen().contains("#1 nmap · done"), "{}", app.screen());
 
     let mut app = App::sized(100, 24);
     app.act(Action::SelectTab(ToolId::Tools.tab()));
@@ -1965,7 +2039,7 @@ fn an_imported_job_counts_in_a_burst_and_failures_stay_l2s() {
 }
 
 /// L1 must-fix 1: the import is told in Results (kept with the job),
-/// the row of a refused one is `! done`, and `[ Show in Services ]` goes
+/// a refused one's section is marked `!`, and `[ Show in Services ]` goes
 /// to Target › Services by click, Enter on Results and `s`.
 #[test]
 fn results_say_the_import_and_show_in_services_goes_there() {
@@ -1979,6 +2053,7 @@ fn results_say_the_import_and_show_in_services_goes_there() {
             argv_redacted: vec!["nmap".into()],
             output: Vec::new(),
             parsed: Vec::new(),
+            fresh: Vec::new(),
             transcript: Vec::new(),
             spec: None,
         };
@@ -1993,7 +2068,7 @@ fn results_say_the_import_and_show_in_services_goes_there() {
         app.settle();
         app
     };
-    let app = results_of(refused_row(3));
+    let mut app = results_of(refused_row(3));
     let screen = app.screen();
     assert!(
         screen.contains("Not imported · this is nmap's normal output"),
@@ -2001,7 +2076,9 @@ fn results_say_the_import_and_show_in_services_goes_there() {
     );
     assert!(screen.contains("(-oG)"), "the reason in full: {screen}");
     assert!(!screen.contains("Show in Map"), "{screen}");
-    assert!(screen.lines().any(|l| l.contains("! done")), "{screen}");
+    app.keys("esc");
+    app.settle();
+    assert!(app.screen().contains("! nmap"), "{}", app.screen());
 
     let mut app = results_of(imported_row(4, 2));
     let screen = app.screen();
@@ -2017,13 +2094,12 @@ fn results_say_the_import_and_show_in_services_goes_there() {
     // The lens draws the hosts and their services on Map › surface.
     assert!(app.screen().contains("Map ▾ surface"), "{}", app.screen());
 
-    // The key, from the table.
+    // The key, from the sections.
     let mut app = results_of(imported_row(4, 2));
-    app.keys("s");
+    app.keys("esc s");
     assert_eq!(app.active(), ToolId::Target);
-    // Enter on the Results pane.
+    // Enter on the Results pane (it has the keys since it was opened).
     let mut app = results_of(imported_row(4, 2));
-    app.act(Action::FocusNext);
     app.act(Action::Confirm);
     assert_eq!(app.active(), ToolId::Target);
 }
@@ -2045,6 +2121,7 @@ fn jobs_results_l1_refused_at_80x24() {
         argv_redacted: vec!["nmap".into()],
         output: Vec::new(),
         parsed: Vec::new(),
+        fresh: Vec::new(),
         transcript: Vec::new(),
         spec: None,
     };
@@ -2088,6 +2165,7 @@ fn a_refused_import_head_reads_once_wrapped_at_words() {
             argv_redacted: vec!["nmap".into()],
             output: Vec::new(),
             parsed: Vec::new(),
+            fresh: Vec::new(),
             transcript: Vec::new(),
             spec: None,
         };
@@ -2159,13 +2237,14 @@ fn jobs_show_selects_the_job_the_toast_named() {
     app.notice(changed(d));
     app.act(Action::Jobs(JobsCmd::Show));
     assert_eq!(app.active(), ToolId::Tools);
-    let screen = app.screen();
+    assert_eq!(jobs(&app).selected, Some(JobId(2)));
     assert!(
-        screen
-            .lines()
-            .any(|l| l.contains("▸ ✓ done") && l.contains("#2 ")),
-        "{screen}"
+        app.screen().contains("✓ ffuf: common paths"),
+        "its section: {}",
+        app.screen()
     );
+    open_output(&mut app);
+    let screen = app.screen();
     assert!(screen.contains("#2 ffuf: common paths · done"), "{screen}");
     assert!(!screen.contains("Loading results"), "{screen}");
 
@@ -2179,6 +2258,12 @@ fn jobs_show_selects_the_job_the_toast_named() {
     app.act(Action::Jobs(JobsCmd::Show));
     assert_eq!(app.active(), ToolId::Tools);
     assert!(
+        app.screen().contains("✗ ffuf: common paths"),
+        "{}",
+        app.screen()
+    );
+    open_output(&mut app);
+    assert!(
         app.screen().contains("#3 ffuf: common paths · failed"),
         "{}",
         app.screen()
@@ -2188,6 +2273,7 @@ fn jobs_show_selects_the_job_the_toast_named() {
     app.act(Action::SelectTab(ToolId::Target.tab()));
     app.notice(changed(ffuf_row(4, JobState::Queued)));
     app.act(Action::Jobs(JobsCmd::Show));
+    open_output(&mut app);
     assert!(
         app.screen().contains("#4 ffuf: common paths · queued"),
         "{}",
@@ -2260,23 +2346,21 @@ fn the_live_line_hides_while_output_is_scrolled_back() {
     );
 }
 
-/// L2 UX 7: exited 0 but nothing readable is `done` in the row too,
-/// marked `!` in the warning colour, not `✓`.
+/// L2 UX 7: exited 0 but nothing readable is marked `!` in the section
+/// too, in the warning colour, not `✓`.
 #[test]
-fn done_without_readable_output_is_marked_in_the_row() {
+fn done_without_readable_output_is_marked_in_its_section() {
     let mut app = panel(80, 24);
     app.notice(changed(ffuf_row(7, JobState::Running)));
     let mut d = ffuf_row(7, JobState::Done);
     d.error = Some("no output: cannot read /tmp/x/out.json".into());
     app.notice(changed(d));
-    let screen = app.screen();
-    assert!(
-        screen
-            .lines()
-            .any(|l| l.contains("! done") && l.contains("#7 ")),
-        "{screen}"
-    );
-    let (gx, gy) = app.find_text("! done");
+    go(&mut app, 7);
+    // The toast has a `!` too: the title is the one above the buttons.
+    let (gx, gy) = app.find_text("! ffuf: common paths");
+    let (_, by) = app.find_text("Copy command");
+    assert_eq!(gy + 1, by, "{}", app.screen());
+    assert!(!app.screen().contains("✓ ffuf"), "{}", app.screen());
     let theme = &app.state.theme;
     assert_eq!(app.buffer().cell((gx, gy)).map(|c| c.fg), Some(theme.warn));
 }
@@ -2361,12 +2445,13 @@ fn a_run_without_readable_output_says_so() {
     ));
 }
 
-/// The Tools tab with a running ffuf job that reports progress.
+/// The Tools tab with a running ffuf job that reports progress, its
+/// output open.
 fn progress_panel(w: u16, h: u16) -> App {
     let mut app = panel(w, h);
     app.notice(changed(ffuf_row(7, JobState::Running)));
-    let (x, y) = app.find_text("#7 ");
-    app.click(x, y);
+    go(&mut app, 7);
+    open_output(&mut app);
     app.notice(EngineNotice::JobOutput {
         id: JobId(7),
         lines: vec![
@@ -2388,26 +2473,36 @@ fn progress_panel(w: u16, h: u16) -> App {
     app
 }
 
-/// QA-187 (L2): the running job's row and the Output header show ffuf's
-/// progress; Output ends with the line ffuf is redrawing.
+/// QA-187 (L2): the running job's section and the Output header show
+/// ffuf's progress; Output ends with the line ffuf is redrawing.
 #[test]
-fn ffuf_progress_shows_in_the_row_and_the_output() {
-    let app = progress_panel(80, 24);
+fn ffuf_progress_shows_in_the_section_and_the_output() {
+    let mut app = progress_panel(80, 24);
     let screen = app.screen();
-    assert!(screen.contains("● 412/4614"), "{screen}");
     assert!(screen.contains("running · 412/4614 · 3 lines"), "{screen}");
     assert!(screen.contains(":: Progress: [412/4614]"), "{screen}");
     assert_screen!(app, "jobs_progress");
-    let wide = progress_panel(200, 60);
-    let screen = wide.screen();
+    app.keys("esc");
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("● ffuf: common paths"), "{screen}");
     assert!(
-        screen.contains("38 req/s · 0:12 · ETA 1:51"),
-        "the row has room for it all: {screen}"
+        screen.contains("412/4614 · about 1m 51s left"),
+        "the section: {screen}"
     );
+    // The widest one that still opens the output alone (108 cells beside
+    // the hosts): the header says it all.
+    let one = progress_panel(137, 40);
+    let screen = one.screen();
     assert!(
         screen.contains("running · 412/4614 · 38 req/s · 0:12 · ETA 1:51 · 3 lines"),
         "{screen}"
     );
+    // Side by side both show at once.
+    let wide = progress_panel(200, 60);
+    let screen = wide.screen();
+    assert!(screen.contains("412/4614 · about 1m 51s left"), "{screen}");
+    assert!(screen.contains(":: Progress: [412/4614]"), "{screen}");
     assert_screen!(wide, "jobs_progress");
 }
 
@@ -2417,12 +2512,19 @@ fn ffuf_progress_shows_in_the_row_and_the_output() {
 fn an_unknown_progress_format_shows_the_last_line() {
     let mut app = panel(80, 24);
     app.notice(changed(ffuf_row(7, JobState::Running)));
-    let (x, y) = app.find_text("#7 ");
-    app.click(x, y);
+    go(&mut app, 7);
+    open_output(&mut app);
     app.notice(ffuf_live(7, "scanning 40% \u{7}\u{202e}"));
     let screen = app.screen();
     assert!(screen.contains("scanning 40% \\x07\\u{202e}"), "{screen}");
-    assert!(screen.contains("▸ ● running"), "{screen}");
+    // Its section counts lines and makes no progress up.
+    app.keys("esc");
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("● ffuf: common paths"), "{screen}");
+    assert!(screen.contains("so far"), "{screen}");
+    assert!(!screen.contains("40%"), "{screen}");
+    open_output(&mut app);
     // The job ends: the live line goes with it.
     app.notice(changed(ffuf_row(7, JobState::Done)));
     assert!(!app.screen().contains("scanning 40%"), "{}", app.screen());
@@ -2442,8 +2544,8 @@ fn an_unknown_progress_format_shows_the_last_line() {
 fn hostile_live_lines_are_drawn_escaped() {
     let mut app = panel(80, 24);
     app.notice(changed(ffuf_row(7, JobState::Running)));
-    let (x, y) = app.find_text("#7 ");
-    app.click(x, y);
+    go(&mut app, 7);
+    open_output(&mut app);
     let hostile =
         "\u{1b}]52;c;eA==\u{7}\u{1b}P1$t\u{1b}\\\u{1b}_x\u{1b}\\\u{9b}31m\u{85}\u{202e}\u{200b}z";
     app.notice(ffuf_live(7, hostile));
@@ -2709,8 +2811,9 @@ fn the_browser_strip_warns_only_about_a_chosen_unverified_upstream() {
     };
     const NOTE: &str = "! upstream certificates not verified";
 
-    // The default (no key in any file), 120 columns.
-    let mut app = App::sized(120, 40);
+    // The default (no key in any file), where the sections are widest
+    // before the output stands beside them.
+    let mut app = App::sized(137, 40);
     app.lens();
     app.act(Lens::Jobs.go_action());
     app.notice(status());
@@ -2753,7 +2856,7 @@ fn the_browser_strip_warns_only_about_a_chosen_unverified_upstream() {
     assert!(line.contains("214 requests") && line.contains("12 refused"));
     assert!(line.contains("[ Close ]"), "{line}");
 
-    // The user's own `false`: a warning, at 120 and kept at 80.
+    // The user's own `false`: a warning, there and kept at 80.
     let _ = app.state.config_loaded(&unverified_by_choice(), true);
     app.settle();
     let (line, styles) = strip(&app.styled());
@@ -3706,6 +3809,7 @@ fn results_app(r: JobSummary, w: u16, h: u16) -> App {
         argv_redacted: vec!["ffuf".into()],
         output: Vec::new(),
         parsed: Vec::new(),
+        fresh: Vec::new(),
         transcript: Vec::new(),
         spec: None,
     };
@@ -3743,7 +3847,6 @@ fn f4_filed_results_say_so_and_show_in_map_goes_there() {
     app.keys("s");
     assert_eq!(app.active(), ToolId::Target);
     let mut app = results_app(filed_row(6), 120, 30);
-    app.act(Action::FocusNext);
     app.act(Action::Confirm);
     assert_eq!(app.active(), ToolId::Target);
     // The request names the row: the service on its host.

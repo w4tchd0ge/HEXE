@@ -4,17 +4,17 @@ expression: app.screen()
 ---
  intercept off │ held 0   0.0 Mb/s               findings 0 
  Jobs ▾ tools  scans                                 6 jobs 
-━ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-   Status        #▼  Action          Target          Exit   
-   ■ cancelled   #4  nmap            10.0.0.0/24     —     │
-   ✗ failed      #3  subfinder       example.com     1     █
-   ✗ timed out   #2  ffuf            https://app.te… sig 15█
- ▸ ✓ done        #1  nmap            10.0.0.1        0     █
-─ Output ───────────────────────────────────────────────────
-  Output   Results   #1 nmap · done · 4 lines · 10.0.0.1    
- $ nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1             
- Starting Nmap 7.94                                         
- banner: \x1b]52;c;ZXZpbA==\x07 copied?                     
- \x1b[31mred\x1b[0m \u{202e}reversed                        
- Exited with code 0                                         
- 6/6 │ Intercept off     r again · Enter results · ^G go to
+ Running now  ● nmap 192.0.2.7 waiting                      
+━ ▸ 10.0.0.1 · 1 job ━━━━━━━━━━━━━━━ ‹ ━ › ━ + Run a tool ━━
+ ▌ ✓ nmap                                    22:14 · 1m 03s 
+ ▌    Run again…   Copy command   asks first · for 10.0.0.1 
+ ▌   nothing found                                          
+ ▌   4 lines of output ›                                    
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+ 1/1 │ Intercept off        r again · Enter open · ^G go to

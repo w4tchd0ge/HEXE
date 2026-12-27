@@ -71,8 +71,8 @@ jobs:
         run: cargo +1.88 test --workspace --locked
 
   # Supply-chain gate: advisories (RustSec), licences, bans and sources.
-  # `deny.toml` carries the one documented advisory ignore
-  # (RUSTSEC-2023-0071, rsa 0.9 Marvin) and the real licence allow-list.
+  # `deny.toml` carries the accepted advisories, each with its rationale, and
+  # the real licence allow-list.
   supply-chain:
     name: cargo-deny + cargo-audit
     runs-on: ubuntu-latest
@@ -84,9 +84,16 @@ jobs:
       - name: cargo deny check
         run: cargo deny --all-features check
       - name: cargo audit
-        # cargo-audit reads the ignore list from deny.toml's companion so the
-        # one accepted advisory does not fail the build; keep them in sync.
-        run: cargo audit --ignore RUSTSEC-2023-0071
+        # cargo-audit does not read deny.toml: this is the same list by hand,
+        # so keep the two in sync. RUSTSEC-2023-0071 is rsa 0.9 (Marvin); the
+        # other four are carried as QA-3127 (docs/qa/ISSUES.md).
+        run: >-
+          cargo audit
+          --ignore RUSTSEC-2023-0071
+          --ignore RUSTSEC-2026-0459
+          --ignore RUSTSEC-2026-0253
+          --ignore RUSTSEC-2026-0194
+          --ignore RUSTSEC-2026-0195
 
   # Report only; a gate comes once the baseline is known.
   coverage:

@@ -11,7 +11,7 @@ You will see what HEXE finds in your traffic without sending a single request, a
 
 ## How passive checks are triggered
 
-Passive checks run on their own. Every request the proxy records, if its host is in scope, is read by every passive check as it arrives. They send nothing, so they are on by default. They judge only proxied rows: requests sent by Recast, Ritual, the scanner or the Apprentice are never judged passively. With an empty scope the Issues pane says `Nothing seen yet.` and `Add a target in Map › scope.`
+Passive checks run on their own. Every request the proxy records, if its host is in scope, is read by every passive check as it arrives. They send nothing, so they are on by default. One check looks at one more kind of request: the `Referer` check also reads a recorded request to a host out of scope when the page that caused it is in scope. They judge only proxied rows: requests sent by Recast, Ritual, the scanner or the Apprentice are never judged passively. With an empty scope the Issues pane says `Nothing seen yet.` and `Add a target in Map › scope.`
 
 In the [example project](/docs/guides/workspace/example-project) the twenty recorded requests already produce four passive issues.
 
@@ -36,7 +36,7 @@ Settings › Scanner holds the passive switches. `Passive checks` and `Trusted o
 | `[scanner] passive` (`Passive checks`) | on | Run passive checks on recorded traffic. While off, the Issues pane says `Passive checks are off (Settings › Passive checks).` and its title carries `! passive off`. |
 | `[scanner] trusted_origins` (`Trusted origins`) | empty | Comma-separated origins the CORS reflected-origin check stays quiet for. |
 
-When you switch passive checks back on, or when a new or changed passive check file of your own loads, HEXE sweeps the stored history once, with a progress line `Checking existing traffic with <check> · N %`. `Stop the passive sweep` (command palette, or the `[ Stop ]` button) ends it; what it found stays.
+When you switch passive checks back on, or when a new or changed passive check file of your own loads, HEXE sweeps the stored history once, with a progress line `Checking existing traffic with <check> · N %`. `Stop the passive sweep` (command palette, or the `[ Stop ]` button) ends it; what it found stays. A built-in check that is new or changed in an update reads only what is recorded from then on. To have it read the older traffic too, switch passive checks off and on again.
 
 :::caution[Experimental]
 You cannot start a sweep yourself. What works today: the sweep runs automatically in the two cases above, and you can stop it.
@@ -66,6 +66,7 @@ You cannot start a sweep yourself. What works today: the sweep runs automaticall
 | Directory listing | An automatic index page lists a folder. | low |
 | Secret in a response | A key-shaped token or a private key (PEM, in JSON, base64) in a response body. The value is masked in the issue. | high |
 | Credentials in a URL | `user:pass@` or a credential-named query parameter in a request URL or `Referer`. | medium |
+| Secret leaked in a Referer | A page's URL held a password, key, token or JWT, and the browser sent that URL to another host in the `Referer`. The page has to be in scope; the receiving host may be a third party out of scope. That issue is listed under the page and names the receiver first (`Referer leaked to cdn.other.test: api_key`), and its request cannot be sent to Recast or Ritual from the issue. A page is listed with up to 32 of these; one more issue counts the rest. | medium |
 | JWT in a query string | A JWT in a request query or a redirect `Location`. | low |
 | Weak JWT claims | An observed JWT with `alg: none` (medium), no `exp`, or a lifetime over 30 days (low). | low or medium |
 | Basic auth over HTTP | `Authorization: Basic` sent over plain HTTP. | medium |

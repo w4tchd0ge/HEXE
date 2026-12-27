@@ -81,6 +81,7 @@ pub fn render(state: &AppState, form: &CastForm, area: Rect, frame: &mut Frame, 
             encode(form, focus, field, frame, hits, state);
         } else if let Some(input) = form.input(*f) {
             text(input, focus, placeholder(*f), field, frame, state);
+            hits.text_field(field);
         }
     }
     let mut y = inner.y + n + 1;

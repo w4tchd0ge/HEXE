@@ -86,7 +86,7 @@ async fn the_switch_shows_the_decoded_body_and_the_attempt_keeps_its_bytes() {
     let raw = gz_response();
     let mut app = lens_at(answered(raw.clone()), 160, 45);
     assert!(
-        app.screen().contains("raw  decoded  render"),
+        app.screen().contains("raw  decoded  pretty  render"),
         "{}",
         app.screen()
     );
@@ -131,4 +131,75 @@ async fn no_response_and_a_plain_one_are_said() {
     app.act(Action::View(ViewCmd::Decoded)).settle();
     assert_eq!(app.toast(), crate::tools::decoded::NOTHING_TOAST);
     assert!(!app.screen().contains("decoded view"));
+}
+
+/// P-DE-8: pretty on either side is a view of the same bytes; typing in a
+/// pretty request goes back to raw and the key is not applied.
+#[tokio::test]
+async fn pretty_leaves_the_request_and_the_response_alone() {
+    let mut app = lens_at(answered(gz_response()), 160, 45);
+    let bytes = |app: &App| {
+        let r = app
+            .state
+            .tools
+            .get(ToolId::Recast.index())
+            .and_then(|t| t.as_any())
+            .and_then(|a| a.downcast_ref::<Recast>())
+            .unwrap();
+        let ui = active_ui(r);
+        (
+            active(r).request().as_bytes().to_vec(),
+            active(r).response().unwrap().as_bytes().to_vec(),
+            ui.request.options().pretty,
+            ui.response.pretty_shown(),
+        )
+    };
+    let (req, resp, ..) = bytes(&app);
+    for response in [true, false] {
+        app.act(Action::MessageView {
+            response,
+            view: ViewCmd::Pretty,
+        });
+        app.settle();
+    }
+    assert_eq!(bytes(&app), (req.clone(), resp.clone(), true, true));
+    app.type_text("x");
+    assert_eq!(bytes(&app), (req, resp, false, true));
+}
+
+/// PLAYTESTFIX-4: a press on the request's `pretty` or `raw` is the
+/// request's, whichever pane has the focus.
+#[tokio::test]
+async fn the_requests_switch_never_changes_the_response() {
+    let mut app = lens_at(answered(gz_response()), 200, 45);
+    let shown = |app: &App| {
+        let r = app
+            .state
+            .tools
+            .get(ToolId::Recast.index())
+            .and_then(|t| t.as_any())
+            .and_then(|a| a.downcast_ref::<Recast>())
+            .unwrap();
+        let pretty = active_ui(r).request.options().pretty;
+        (pretty, r.resp_pretty)
+    };
+    let press = |app: &mut App, view: ViewCmd| {
+        let want = Action::MessageView {
+            response: false,
+            view,
+        };
+        let (x, y) = app.find(|t| matches!(t, HitTarget::Button(a) if **a == want));
+        app.click(x, y);
+    };
+    app.act(Action::MessageView {
+        response: true,
+        view: ViewCmd::Pretty,
+    });
+    app.settle();
+    assert_eq!(shown(&app), (false, true));
+    press(&mut app, ViewCmd::Pretty);
+    assert_eq!(shown(&app), (true, true));
+    app.act(Action::FocusNext);
+    press(&mut app, ViewCmd::Raw);
+    assert_eq!(shown(&app), (false, true));
 }

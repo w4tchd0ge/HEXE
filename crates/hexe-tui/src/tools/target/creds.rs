@@ -250,7 +250,7 @@ impl CredForm {
         self.inputs.get(i)
     }
 
-    fn input_mut(&mut self, f: CredField) -> Option<&mut LineInput> {
+    pub(super) fn input_mut(&mut self, f: CredField) -> Option<&mut LineInput> {
         let i = match f {
             CredField::Label => 0,
             CredField::Kind => return None,

@@ -170,12 +170,28 @@ pub(crate) struct CaptureForm {
 #[derive(Debug, Clone)]
 pub(crate) enum GroupDialog {
     /// Not in a group (or several marked items): add to one.
-    Add(AddDialog),
+    Add(Box<AddDialog>),
     /// In a group: edit it.
-    Edit(EditDialog),
+    Edit(Box<EditDialog>),
 }
 
 impl GroupDialog {
+    /// The text field with the keys.
+    pub(crate) fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        if !self.typing() {
+            return None;
+        }
+        let input = match self {
+            Self::Add(a) => &mut a.name,
+            Self::Edit(e) => match &mut e.capture {
+                Some(CaptureForm { focus: 2, expr, .. }) => expr,
+                Some(c) => &mut c.name,
+                None => &mut e.name,
+            },
+        };
+        Some(input.into())
+    }
+
     /// True while a text field has focus (the chain gets `TextInput`).
     pub(crate) fn typing(&self) -> bool {
         match self {
@@ -478,7 +494,7 @@ impl Recast {
                         Some((m.clone(), super::shown_title(t), self.row_status(t, cx)))
                     })
                     .collect();
-                self.group_dialog = Some(GroupDialog::Edit(EditDialog {
+                self.group_dialog = Some(GroupDialog::Edit(Box::new(EditDialog {
                     group: g.id(),
                     shown: id,
                     name: LineInput::selected(g.name()),
@@ -494,7 +510,7 @@ impl Recast {
                     capture: None,
                     note: mixed_targets(&self.set, &g)
                         .then(|| "Items use different hosts · one connection per host".to_owned()),
-                }));
+                })));
             }
             None => self.open_add_dialog(vec![id]),
         }
@@ -520,7 +536,7 @@ impl Recast {
             .filter(|t| self.set.group_of(**t).is_some())
             .count();
         let new_name = format!("Group {}", self.set.groups().len() + 1);
-        self.group_dialog = Some(GroupDialog::Add(AddDialog {
+        self.group_dialog = Some(GroupDialog::Add(Box::new(AddDialog {
             tabs,
             what,
             choice: 0,
@@ -530,7 +546,7 @@ impl Recast {
             focus: AddField::Choice,
             error: None,
             groups,
-        }));
+        })));
     }
 
     /// Mark rows' `Group N items…`: state 1 for the marked bench items.
@@ -1188,21 +1204,31 @@ pub(crate) fn cast_group_confirm(n: usize, out: &[Allowed]) -> Dialog {
     };
     let mut lines = vec![lead];
     const SHOWN: usize = 4;
+    /// One row each: the dialog's 56 cells less the indent.
+    const MEMBER_CELLS: u16 = 54;
     for a in out.iter().take(SHOWN) {
-        lines.push(display_text(&format!("  {}", a.shown()), 60));
+        lines.push(format!(
+            "  {}",
+            crate::ui::target_text::fit_target(&a.shown(), MEMBER_CELLS)
+        ));
     }
     if out.len() > SHOWN {
         lines.push(format!("  and {} more", out.len() - SHOWN));
     }
     lines.push("Nothing is sent unless you cast anyway; only these, as shown.".to_owned());
-    Dialog::destructive(
+    let mut d = Dialog::destructive(
         ToolId::Recast,
         "Cast group?",
-        lines,
+        Vec::new(),
         ("casts it", "sends nothing"),
         "Cast anyway",
         Action::RecastGroup(GroupCmd::Cast),
     )
+    .wrapping();
+    // Every line: the constructor keeps four, which dropped members the
+    // yes covers and the count of the rest.
+    d.message = lines;
+    d
 }
 
 /// `Not in a group · … adds it`.

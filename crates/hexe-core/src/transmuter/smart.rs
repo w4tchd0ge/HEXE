@@ -6,6 +6,8 @@
 //! known binary magic). Guessing stops at JSON, at a JWT (use
 //! [`jwt_decode`](super::jwt_decode) instead), or when nothing applies.
 
+use serde::de::{Deserializer as _, IgnoredAny, MapAccess, Visitor};
+
 use super::{b64, Transform};
 
 /// Hard stop on chain length (each step must also change the data).
@@ -70,10 +72,37 @@ pub fn looks_like_jwt(input: &[u8]) -> bool {
     if h.is_empty() || p.is_empty() || !b64url(h) || !b64url(p) || !b64url(s) {
         return false;
     }
-    b64::decode(h)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-        .is_some_and(|v| v.get("alg").is_some())
+    b64::decode(h).ok().is_some_and(|bytes| has_alg(&bytes))
+}
+
+/// True if `json` is a JSON object with an `alg` member, read without
+/// building it (a small gzip or base64 blob can hold millions of values).
+fn has_alg(json: &[u8]) -> bool {
+    struct Alg;
+    impl<'de> Visitor<'de> for Alg {
+        type Value = bool;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a JSON object")
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<bool, A::Error> {
+            let mut found = false;
+            while let Some(key) = map.next_key::<String>()? {
+                found |= key == "alg";
+                map.next_value::<IgnoredAny>()?;
+            }
+            Ok(found)
+        }
+    }
+    let mut de = serde_json::Deserializer::from_slice(json);
+    let found = de.deserialize_map(Alg);
+    is_text(json) && de.end().is_ok() && found.unwrap_or(false)
+}
+
+/// True for UTF-8 (which skipping JSON values does not check).
+fn is_text(bytes: &[u8]) -> bool {
+    std::str::from_utf8(bytes).is_ok()
 }
 
 fn next_step(data: &[u8]) -> Option<(Transform, Vec<u8>)> {
@@ -126,8 +155,12 @@ fn try_step(t: Transform, data: &[u8]) -> Option<(Transform, Vec<u8>)> {
         .map(|out| (t, out))
 }
 
+/// True if `t` is a whole JSON object or array. Checked without building
+/// it: `[0,0,…]` takes two bytes per element here and dozens in a tree.
 fn is_json_container(t: &[u8]) -> bool {
-    matches!(t.first(), Some(b'{' | b'[')) && serde_json::from_slice::<serde_json::Value>(t).is_ok()
+    matches!(t.first(), Some(b'{' | b'['))
+        && is_text(t)
+        && serde_json::from_slice::<IgnoredAny>(t).is_ok()
 }
 
 fn looks_hex(t: &[u8]) -> bool {

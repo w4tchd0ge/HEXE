@@ -51,6 +51,11 @@ pub struct Dialog {
 }
 
 impl Dialog {
+    /// The text field with the keys.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        self.fields.get_mut(self.focus).map(|(_, i)| i.into())
+    }
+
     /// A dialog of `kind` over `recipe`.
     pub fn new(kind: DialogKind, recipe: &Recipe, library: Option<&LibraryScan>) -> Self {
         let fields = match kind {

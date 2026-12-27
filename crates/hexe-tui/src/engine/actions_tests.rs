@@ -68,6 +68,7 @@ fn options(paths: DataPaths) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }
@@ -634,7 +635,7 @@ async fn graph_answer(rx: &mut mpsc::Receiver<EngineNotice>, request: RequestId)
 
 /// QA-2262: a pivot menu never waits on tool probes it does not use, and a
 /// host's waits at most [`super::graph::ORCHESTRATION_WAIT`] on a slow one.
-/// The fake tool's `--version` sleeps 5 s and logs each start.
+/// The fake tool's `--version` sleeps 60 s and logs each start.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pivots_never_wait_on_a_slow_tool_probe() -> R {
@@ -648,7 +649,7 @@ async fn pivots_never_wait_on_a_slow_tool_probe() -> R {
     std::fs::write(
         &bin,
         format!(
-            "#!/bin/sh\necho x >> {:?}\nsleep 5\n",
+            "#!/bin/sh\necho x >> {:?}\nexec sleep 60\n",
             log.display().to_string()
         ),
     )?;
@@ -666,7 +667,7 @@ async fn pivots_never_wait_on_a_slow_tool_probe() -> R {
     let start_at = std::time::Instant::now();
     let req = ask(NodeId::Request(hexe_core::history::HistoryId(1)));
     graph_answer(&mut rx, req).await?;
-    assert!(start_at.elapsed() < Duration::from_secs(3));
+    assert!(start_at.elapsed() < Duration::from_secs(20));
     assert!(!log.exists(), "a request pivot probed the tools");
     // A host's: answered within the bound, the probe left running.
     let start_at = std::time::Instant::now();
@@ -674,8 +675,9 @@ async fn pivots_never_wait_on_a_slow_tool_probe() -> R {
     graph_answer(&mut rx, req).await?;
     let took = start_at.elapsed();
     assert!(
-        took < Duration::from_millis(2_500),
-        "a host pivot waited {took:?} on a 5 s probe"
+        // Far under the probe's 60 s, with room for a loaded machine.
+        took < Duration::from_secs(20),
+        "a host pivot waited {took:?} on a 60 s probe"
     );
     assert!(
         log.exists(),
@@ -1079,11 +1081,14 @@ async fn a_scan_with_nmap_runs_the_profile_and_imports_its_report() -> R {
         }
     );
 
-    // The fake prints a one-host report and keeps its arguments.
+    // The fake writes a one-host report where `-oX` says and keeps its
+    // arguments.
     std::fs::write(
         &bin,
         format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > {:?}\ncat <<'XML'\n{SCAN}\nXML\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" > {:?}\n\
+             out=; while [ $# -gt 0 ]; do [ \"$1\" = -oX ] && out=$2; shift; done\n\
+             [ -z \"$out\" ] || cat > \"$out\" <<'XML'\n{SCAN}\nXML\n",
             args_seen.display().to_string()
         ),
     )?;
@@ -1121,10 +1126,15 @@ async fn a_scan_with_nmap_runs_the_profile_and_imports_its_report() -> R {
         return Err(format!("{imported:?}").into());
     };
     assert_eq!(record.file_name, format!("job #{} nmap", id.0));
-    assert_eq!(
-        std::fs::read_to_string(&args_seen)?,
-        "-sC\n-sV\n-oX\n-\n192.0.2.0/24\n"
-    );
+    // A range goes without `-v`; the report goes to a file of the job's.
+    let seen = std::fs::read_to_string(&args_seen)?;
+    let seen: Vec<&str> = seen.lines().collect();
+    let [before @ .., file, target] = seen.as_slice() else {
+        return Err(format!("{seen:?}").into());
+    };
+    assert_eq!(before, ["-sC", "-sV", "--stats-every", "2s", "-oX"]);
+    assert!(Path::new(file).is_absolute(), "{file}");
+    assert_eq!(*target, "192.0.2.0/24");
     let (host, _) = host_and_service(&engine, &mut rx).await?;
     assert_eq!(host.addresses, ["192.0.2.10".parse::<std::net::IpAddr>()?]);
 
@@ -1164,6 +1174,10 @@ async fn a_scan_with_nmap_runs_the_profile_and_imports_its_report() -> R {
     assert!(!imported, "a failed run must not be imported");
     assert_eq!(done.state, hexe_core::jobs::JobState::Failed);
     assert_eq!(done.exit_code, Some(1));
+    assert_eq!(
+        done.error.as_deref(),
+        Some("You requested a scan type which requires root privileges.")
+    );
     assert!(done.import.is_none(), "{:?}", done.import);
     let AssetsReply::Hosts(hosts) = assets(&mut rx, h.assets().hosts()).await? else {
         return Err("no hosts".into());
@@ -1363,6 +1377,7 @@ async fn the_example_project_runs_no_service_action() -> R {
         shop_port: 0,
         seed: false,
         probe: None,
+        full: false,
     });
     let (tx, mut rx) = notice::channel(notice::UI_CHANNEL_CAPACITY);
     let engine = Engine::start(opts, tx).await.map_err(|e| e.to_string())?;

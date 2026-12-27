@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │
-  Held         0 │                                                              │
-  Map          0 │                                                              │
-  Findings     – │                                                              │
-  Signals      0 │                                                              │
-  Jobs         0 │                                                              │
-                 │                                                              │
-  Bench          │                                                              │
-  Recast       0 │                                                              │
-  Ritual       0 │                                                              │
-  Scanner      0 │                                                              │
-                 │                                                              │                                                  No request selected
-                 │                                                              │                                                 Select one in Traffic
-                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                               ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
-                 │                                               ┃ No leads found yet: they are still there to find.                  ┃
-                 │                                               ┃                                                                    ┃
-                 │                                               ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
-                 │                                               ┃  Space  every verb                  Ctrl+Space cast                ┃
-                 │                                               ┃  Ctrl+P any action by name          F9     insertion points        ┃
-                 │                                               ┃  ?      keys for this place         palette issue source           ┃
-                 │                        No traffic yet         ┃  /      filter the list             palette pair: b against a      ┃
-                 │             Point your browser at 127.0.0.1:80┃  v      peek a request or a card    palette inside encoded values  ┃
-                 │     Get the CA certificate at http://127.0.0.1┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃─────────────────────────────────────────────────────────────────
-                 │                   Ctrl+T toggles intercept    ┃                                                                    ┃
-                 │         Select a row · . pivots to every next ┃ Left for you: an account you should not be able to read.           ┃
-                 │                                               ┃                                                                    ┃
-                 │                                               ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃
-                 │                                               ┃                                                                    ┃
-                 │                                               ┃  [ Keep exploring ]  [ Open a project ]                            ┃
-                 │                                               ┃                                                                    ┃
-                 │                                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │                                                 No response selected
-                 │                                                              │                                                 Select one in Traffic
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │                                                              │
+ ← Places       Traffic │ / filter…                                                    │
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │                                                              │
+ Hosts                  │                                                              │
+▸all                    │                                                              │
+                        │                                                              │
+ Status                 │                                                              │
+ [ ] 2xx                │                                                              │
+ [ ] 3xx                │                                                              │
+ [ ] 4xx                │                                                              │
+ [ ] 5xx                │                                                              │
+                        │                                                              │
+ Marks                  │                                                              │
+ [ ] ● marked           │                                                              │                                               No request selected
+ [ ] with a note        │                                                              │                                              Select one in Traffic
+                        │                                                              │                                          Ctrl+R Recast · Alt+I Ritual
+ Hide                   │                                                              │
+ [ ] static             │                                                              │
+ [ ] out of scope       │                                                              │
+                        │                                        ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
+                        │                                        ┃ No leads found yet: they are still there to find.                  ┃
+                        │                                        ┃                                                                    ┃
+                        │                                        ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
+                        │                                        ┃  Space  every verb                  Ctrl+Space cast                ┃
+                        │                                        ┃  Ctrl+P any action by name          F9     insertion points        ┃
+                        │                                        ┃  ?      keys for this place         palette issue source           ┃
+                        │                        No traffic yet  ┃  /      filter the list             palette pair: b against a      ┃
+                        │                    [ Open HEXE's browse┃  v      peek a request or a card    palette inside encoded values  ┃
+                        │              or point your own at 127.0┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃─────────────────────────────────────────────────────────────────
+                        │            certificate: http://127.0.0.┃                                                                    ┃
+                        │                   CA file: not created ┃ Left for you: an account you should not be able to read.           ┃
+                        │                                        ┃                                                                    ┃
+                        │                                        ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃
+                        │                                        ┃                                                                    ┃
+                        │                                        ┃  [ Keep exploring ]  [ Open a project ]                            ┃
+                        │                                        ┃                                                                    ┃
+                        │                                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │                                              No response selected
+                        │                                                              │                                              Select one in Traffic
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+  Apprentice          0 │                                                              │
+  ○ off                 │                                                              │
  Tutorial │ Practice tasks · palette                                                                                                                        Enter keep exploring · Tab next · Esc close

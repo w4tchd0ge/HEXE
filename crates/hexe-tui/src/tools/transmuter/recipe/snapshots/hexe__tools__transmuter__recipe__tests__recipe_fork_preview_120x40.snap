@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe · Untitled •                                               payload-safe  open save share 
-─ Operations · 146 ────────────────────────│─ Input · 3 B ──────────────────────────────────────────────────────────────
- ›                                         │ a                                                                          
- Text                                   15 │ b                                                                          
-▸ Find & replace                           │                                                                            
-  Upper case                               │                                                                            
-  Lower case                               │                                                                            
-  Filter                                   │                                                                            
-  Sort                                     │                                                                            
- ───────────────────────────────────────── │                                                                            
- Find & replace · Replace text or regex ma…│                                                                            
- find · replace · regex off · match case o…│                                                                            
- Enter add · Esc back                      │                                                                            
-━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━│                                                                            
- ≡ 1 [x] ✓ Fork \n → \n              3 B   │                                                                            
-▸≡ 2 [x] ✓ │ Upper case          ×2  2 B ✕ │─ Output · after step 2 of 3 · 3 B ───────── ‹  all 2  ›  final  text  hex ─
- ≡ 3 [x]   └ Merge                         │ A                                                                          
-                                           │ B                                                                          
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
-                                           │                                                                            
+ ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share 
+                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 3 B ──────────────────────────────────
+  Operations · 146            │ ≡ 1 [x] ✓ Fork \n → \n           3 B   │ a                                              
+ › search                     │           → A\nB                       │ b                                              
+                              │▸≡ 2 [x] ✓ │ Upper case       ×2  2 B ✕ │                                                
+ Favourites                12 │             → 1 of 2 · A               │                                                
+▸ URL decode                ★ │ ≡ 3 [x]   └ Merge                      │                                                
+  Base64 decode             ★ │                                        │                                                
+  Hex decode                ★ │                                        │                                                
+  HTML decode               ★ │                                        │                                                
+  JWT decode                ★ │                                        │                                                
+  JSON beautify             ★ │                                        │                                                
+  Gzip decompress           ★ │                                        │                                                
+  URL encode                ★ │                                        │  3 B │ / find                                  
+  Base64 encode             ★ │                                        │─ Output · after step 2 ─── ‹  all 2  ›  final ─
+  Hex encode                ★ │                                        │ A                                              
+  Find & replace            ★ │                                        │ B                                              
+  SHA-256                   ★ │                                        │                                                
+ Text                      15 │                                        │                                                
+  Find & replace            ★ │                                        │                                                
+  Upper case                  │                                        │                                                
+  Lower case                  │                                        │                                                
+  Filter                      │                                        │                                                
+  Sort                        │                                        │                                                
+  Unique                      │                                        │                                                
+  Reverse                     │                                        │                                                
+  Head                        │                                        │                                                
+  Tail                        │                                        │                                                
+  Split                       │                                        │                                                
+ ──────────────────────────── │                                        │                                                
+ URL decode                   │                                        │                                                
+ Decode percent-encoding      │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │  3 B │ / find                                  
  Transmuter │ Intercept off                      ✓ Sent 3 B to Transmuter › recipe · ^G go to · ^P palette · Space menu

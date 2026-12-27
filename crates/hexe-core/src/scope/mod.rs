@@ -32,6 +32,8 @@
 //!   block, checked as a real range (see the method).
 //! - [`Scope::connect_status`] / [`Scope::connect_in_scope`]: a `CONNECT
 //!   host:port`, before TLS interception (treated as `https`).
+//! - [`Scope::service_in_scope`]: one scheme, host and port, whatever the
+//!   path (which rows count as a third party's).
 //!
 //! # Hosts are matched literally
 //!
@@ -493,26 +495,44 @@ impl Scope {
     /// ignored for includes (each request is checked again) and excludes
     /// only count when they cover every path.
     pub fn connect_status(&self, host: &str, port: u16) -> ScopeStatus {
-        let Ok(h) = NormHost::parse(host) else {
-            return ScopeStatus::OutOfScope;
-        };
-        let hit = |r: &ScopeRule| r.protocol.matches(Scheme::Https) && r.port.matches(port);
-        if self
-            .excludes()
-            .filter(|r| r.path.is_any())
-            .any(|r| hit(r) && r.host.matches_or_alias(&h))
-        {
-            ScopeStatus::Excluded
-        } else if self.includes().any(|r| hit(r) && r.host.matches(&h)) {
-            ScopeStatus::InScope
-        } else {
-            ScopeStatus::OutOfScope
+        match NormHost::parse(host) {
+            Ok(h) => self.service_status(Scheme::Https, &h, port),
+            Err(_) => ScopeStatus::OutOfScope,
         }
     }
 
     /// True if [`connect_status`](Self::connect_status) is `InScope`.
     pub fn connect_in_scope(&self, host: &str, port: u16) -> bool {
         self.connect_status(host, port) == ScopeStatus::InScope
+    }
+
+    /// True when the scope covers the service `target` names (scheme, host
+    /// and port): an enabled include rule matches it and no enabled exclude
+    /// rule takes all of it out. A request there that is out of scope is so
+    /// by its path. Unlike [`host_in_scope`](Self::host_in_scope), a rule
+    /// about another port or protocol of the host says nothing about this
+    /// service (SR8.a: what is not a third party).
+    pub fn service_in_scope(&self, target: &Target) -> bool {
+        NormHost::parse(&target.host).is_ok_and(|h| {
+            self.service_status(target.scheme, &h, target.port) == ScopeStatus::InScope
+        })
+    }
+
+    /// The rule behind [`connect_status`](Self::connect_status) and
+    /// [`service_in_scope`](Self::service_in_scope).
+    fn service_status(&self, scheme: Scheme, host: &NormHost, port: u16) -> ScopeStatus {
+        let hit = |r: &ScopeRule| r.protocol.matches(scheme) && r.port.matches(port);
+        if self
+            .excludes()
+            .filter(|r| r.path.is_any())
+            .any(|r| hit(r) && r.host.matches_or_alias(host))
+        {
+            ScopeStatus::Excluded
+        } else if self.includes().any(|r| hit(r) && r.host.matches(host)) {
+            ScopeStatus::InScope
+        } else {
+            ScopeStatus::OutOfScope
+        }
     }
 
     /// Scope status of a tool target host as produced by

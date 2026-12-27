@@ -12,6 +12,14 @@
 //!   HTTP/1.1 text and the downgraded bytes are what [`Exchange::request`]
 //!   records.
 //!
+//!
+//! With an upstream proxy ([`super::upstream`]) the connection goes through
+//! it: [`Client::connect`] opens a tunnel, which carries any request;
+//! [`Client::connect_for`] may choose the absolute form an HTTP proxy wants
+//! for an ordinary `http` request. Every request goes on the wire through
+//! [`Connection::wire_bytes`], which adds what is meant for the proxy;
+//! [`Exchange::request`] stays what the target is meant to get.
+//!
 //! Cancellation: drop the future, or pass a [`CancellationToken`] in
 //! [`SendOptions`]. Connections can be reused by holding on to a
 //! [`Connection`] and calling [`Connection::send`] repeatedly; there is no
@@ -32,8 +40,10 @@ use tokio_util::sync::CancellationToken;
 
 use super::h1::{self, BodyReader, Framing};
 use super::h2conv;
-use super::io::{BoxIo, BufConn};
+use super::io::{BoxIo, BufConn, Io};
 use super::tls::{self, TlsInfo, UpstreamTls, ALPN_H2, ALPN_HTTP11};
+use super::upstream::{wire as proxy_wire, Hop, ProxyAddr, Trial, Upstream};
+use super::watch::{SendWatch, Sending};
 use super::{NetError, Scheme, Target};
 use crate::http::HttpMessage;
 
@@ -65,6 +75,14 @@ pub struct ClientConfig {
     /// Records every name resolution and every dial (the example project's
     /// egress test, Q7); `None` records nothing.
     pub probe: Option<DialProbe>,
+    /// Told of every request sent ([`SendWatch`]); the default tells nobody.
+    pub watch: SendWatch,
+    /// The upstream proxy setting, shared with the engine's other clients.
+    /// The default never uses one.
+    pub upstream: Upstream,
+    /// Another name the targets of this client are known by, for the rules
+    /// of `upstream` ([`Client::known_as`]).
+    pub known_as: Option<String>,
 }
 
 /// What a client resolved and dialled, shared by every client built with
@@ -101,11 +119,11 @@ impl DialProbe {
         lock_log(&self.0.refused).clone()
     }
 
-    fn note_resolve(&self, host: &str) {
+    pub(crate) fn note_resolve(&self, host: &str) {
         lock_log(&self.0.resolved).push(host.to_owned());
     }
 
-    fn note_dial(&self, addr: SocketAddr) {
+    pub(crate) fn note_dial(&self, addr: SocketAddr) {
         lock_log(&self.0.dialled).push(addr);
     }
 
@@ -291,6 +309,9 @@ impl Default for ClientConfig {
             max_response_body: 64 * 1024 * 1024,
             connect: ConnectPolicy::Any,
             probe: None,
+            watch: SendWatch::default(),
+            upstream: Upstream::default(),
+            known_as: None,
         }
     }
 }
@@ -335,6 +356,9 @@ pub struct Exchange {
     pub tls: Option<TlsInfo>,
     /// True if the response body hit the size limit and was cut.
     pub response_truncated: bool,
+    /// The upstream proxy it went through ([`super::upstream::ProxyAddr::label`]);
+    /// `None`: direct.
+    pub via: Option<String>,
 }
 
 /// A reusable upstream client (cheap to clone).
@@ -348,6 +372,8 @@ struct Inner {
     config: ClientConfig,
     tls_h1: Arc<rustls::ClientConfig>,
     tls_h2: Arc<rustls::ClientConfig>,
+    /// Notes what a client that accepts any certificate let through.
+    cert_check: Option<tls::CertCheck>,
 }
 
 pub(crate) enum Wire {
@@ -374,6 +400,16 @@ pub struct Connection {
     fresh_timings: Option<(Duration, Option<Duration>)>,
     reusable: bool,
     config: ClientConfig,
+    /// The upstream proxy it goes through.
+    via: Option<Hop>,
+    /// Requests go to the proxy in absolute form, with this login line;
+    /// `None`: the bytes reach the target as they are.
+    absolute: Option<proxy_wire::AuthLine>,
+    /// It is the first to send that login: the others wait until the proxy
+    /// has answered it.
+    trial: Option<Trial>,
+    /// The state of the upstream setting it was opened under.
+    generation: u64,
 }
 
 /// A response head read from an HTTP/1 upstream.
@@ -390,11 +426,13 @@ impl Client {
     pub fn new(config: ClientConfig) -> Result<Self, NetError> {
         let tls_h1 = Arc::new(tls::client_config(&config.tls, &[ALPN_HTTP11])?);
         let tls_h2 = Arc::new(tls::client_config(&config.tls, &[ALPN_H2, ALPN_HTTP11])?);
+        let cert_check = tls::CertCheck::new(&config.tls);
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
                 tls_h1,
                 tls_h2,
+                cert_check,
             }),
         })
     }
@@ -408,21 +446,223 @@ impl Client {
     /// cheap). Recast dials a confirmed redirect hop through a guard this
     /// way (QA-1849).
     pub fn with_connect_policy(&self, connect: ConnectPolicy) -> Self {
+        self.with_config(ClientConfig {
+            connect,
+            ..self.inner.config.clone()
+        })
+    }
+
+    /// This client for targets dialled by address that the user knows as
+    /// `name`: a rule of the upstream proxy setting for the name matches.
+    pub fn known_as(&self, name: &str) -> Self {
+        self.with_config(ClientConfig {
+            known_as: Some(name.to_owned()),
+            ..self.inner.config.clone()
+        })
+    }
+
+    /// The same TLS setup with `config`, which has the same `tls`.
+    fn with_config(&self, config: ClientConfig) -> Self {
         Self {
             inner: Arc::new(Inner {
-                config: ClientConfig {
-                    connect,
-                    ..self.inner.config.clone()
-                },
+                config,
                 tls_h1: self.inner.tls_h1.clone(),
                 tls_h2: self.inner.tls_h2.clone(),
+                cert_check: self.inner.cert_check.clone(),
             }),
         }
     }
 
-    /// Opens a connection to `target`. With `offer_h2`, HTTPS connections
-    /// offer ALPN `h2` and use HTTP/2 if the server accepts it.
+    /// The upstream proxy a connection to `target` would go through.
+    pub(crate) fn route(&self, target: &Target) -> Result<Option<Hop>, NetError> {
+        let cfg = &self.inner.config;
+        cfg.upstream.route(target, cfg.known_as.as_deref())
+    }
+
+    /// Goes up when the upstream setting changes: a connection opened under
+    /// another value is not used again.
+    pub(crate) fn upstream_generation(&self) -> u64 {
+        self.inner.config.upstream.generation()
+    }
+
+    /// The proxy that a request to `target` goes to now.
+    pub(crate) fn proxy_for(&self, target: &Target) -> Option<Arc<ProxyAddr>> {
+        self.route(target).ok().flatten().map(|h| h.addr)
+    }
+
+    /// After `refused` wanted another login for `target`: true once there is
+    /// one to send, the user allowed the same again, or the way is another.
+    /// Not for any other change of the setting.
+    pub(crate) fn login_is_corrected(&self, target: &Target, refused: Option<&ProxyAddr>) -> bool {
+        match self.route(target) {
+            Ok(Some(hop)) if hop.addr.user.is_some() => hop.login().is_ok() && !hop.is_refused(),
+            Ok(Some(hop)) => Some(&*hop.addr) != refused,
+            Ok(None) => true,
+            Err(_) => false,
+        }
+    }
+
+    /// True if `target` is reached without a login the proxy has not taken
+    /// yet.
+    pub(crate) fn login_is_proven(&self, target: &Target) -> bool {
+        !matches!(self.route(target), Ok(Some(hop)) if !hop.is_proven())
+    }
+
+    /// The label of that proxy, for a history row.
+    pub(crate) fn via_label(&self, target: &Target) -> Option<String> {
+        self.route(target).ok().flatten().map(|h| h.addr.label())
+    }
+
+    /// Opens a connection to `target` that can carry any request. With
+    /// `offer_h2`, HTTPS connections offer ALPN `h2` and use HTTP/2 if the
+    /// server accepts it.
     pub async fn connect(&self, target: &Target, offer_h2: bool) -> Result<Connection, NetError> {
+        self.open(target, target, offer_h2, false).await
+    }
+
+    /// [`connect`](Self::connect) for `request`: an ordinary request to an
+    /// `http` target goes to an HTTP proxy in absolute form. Such a
+    /// connection carries only requests that [`Connection::carries`] allows.
+    pub async fn connect_for(
+        &self,
+        target: &Target,
+        request: &HttpMessage,
+        offer_h2: bool,
+    ) -> Result<Connection, NetError> {
+        let absolute = target.scheme == Scheme::Http
+            && proxy_wire::can_forward(&h2conv::downgrade_request(request), target);
+        self.open(target, target, offer_h2, absolute).await
+    }
+
+    /// [`connect_for`](Self::connect_for) for one of several requests that
+    /// go out together. In absolute form each would carry the login before
+    /// the first is answered, so one the proxy has not taken yet (`proven`
+    /// is false, see [`Self::login_is_proven`]) goes through a tunnel.
+    pub(crate) async fn connect_for_race(
+        &self,
+        target: &Target,
+        request: &HttpMessage,
+        proven: bool,
+    ) -> Result<Connection, NetError> {
+        if proven {
+            self.connect_for(target, request, false).await
+        } else {
+            self.connect(target, false).await
+        }
+    }
+
+    /// A plain TCP connection to `target` for a tunnel whose content is not
+    /// known. It nearly always carries TLS, so the upstream setting for
+    /// `https` decides its way.
+    pub(crate) async fn connect_raw(&self, target: &Target) -> Result<Connection, NetError> {
+        let routed = Target {
+            scheme: Scheme::Https,
+            ..target.clone()
+        };
+        let target = Target {
+            scheme: Scheme::Http,
+            ..target.clone()
+        };
+        let mut conn = self.open(&target, &routed, false, false).await?;
+        // Should it turn out to carry HTTP, the setting for `http` decides.
+        let same_way = matches!(self.route(&target), Ok(way)
+            if way.as_ref().map(|h| &h.addr) == conn.via.as_ref().map(|h| &h.addr));
+        conn.reusable = same_way;
+        Ok(conn)
+    }
+
+    async fn open(
+        &self,
+        target: &Target,
+        routed: &Target,
+        offer_h2: bool,
+        absolute: bool,
+    ) -> Result<Connection, NetError> {
+        // Read before the route: a change in between makes the connection
+        // out of date, never the other way round.
+        let generation = self.upstream_generation();
+        let mut conn = match self.route(routed)? {
+            Some(hop) => {
+                let opened = self.open_through(target, &hop, offer_h2, absolute).await;
+                if let Some(ok) = proxy_works(&opened) {
+                    self.inner.config.upstream.note(ok);
+                }
+                opened?
+            }
+            None => self.open_direct(target, offer_h2).await?,
+        };
+        conn.generation = generation;
+        Ok(conn)
+    }
+
+    /// Opens a connection to `target` through `hop`. The target's name is
+    /// not resolved here and nothing is dialled but the proxy.
+    async fn open_through(
+        &self,
+        target: &Target,
+        hop: &Hop,
+        offer_h2: bool,
+        absolute: bool,
+    ) -> Result<Connection, NetError> {
+        let cfg = &self.inner.config;
+        noted(
+            check_through_proxy(
+                &cfg.connect,
+                target,
+                hop,
+                cfg.upstream.allows_unchecked_names(),
+            ),
+            cfg.probe.as_ref(),
+        )?;
+        let absolute = absolute && hop.addr.kind == super::upstream::ProxyKind::Http;
+        // Before anything is dialled: without its password, or with one it
+        // refused, there is no use in asking. While another connection tries
+        // the login this one waits, no longer than that one can take.
+        let limit = cfg.connect_timeout.saturating_add(cfg.read_timeout);
+        let mut trial = tokio::time::timeout(limit, hop.admit())
+            .await
+            .unwrap_or(Err(super::ProxyFailure::Timeout))
+            .map_err(|why| hop.failed(why))?;
+        let start = Instant::now();
+        let work = async {
+            let auth = proxy_wire::auth_line(hop)?;
+            let mut tcp = proxy_wire::dial(hop, cfg.probe.as_ref()).await?;
+            let io: BoxIo = match hop.addr.kind {
+                _ if absolute => return Ok((Box::new(tcp) as BoxIo, Some(auth))),
+                super::upstream::ProxyKind::Http => {
+                    proxy_wire::http_connect(tcp, hop, target).await?
+                }
+                super::upstream::ProxyKind::Socks5 => {
+                    proxy_wire::socks5_connect(&mut tcp, hop, target, &mut trial).await?;
+                    Box::new(tcp)
+                }
+            };
+            Ok((io, None))
+        };
+        let opened = tokio::time::timeout(cfg.connect_timeout, work)
+            .await
+            .unwrap_or(Err(super::ProxyFailure::Timeout));
+        match &opened {
+            Err(super::ProxyFailure::LoginRefused) => hop.refuse(),
+            // A tunnel, or a target it tried and could not reach.
+            Ok((_, None)) | Err(super::ProxyFailure::Status(502 | 504)) => {
+                if let Some(trial) = trial.take() {
+                    trial.accept();
+                }
+            }
+            _ => {}
+        }
+        let (io, auth) = opened.map_err(|why| hop.failed(why))?;
+        let mut conn = self
+            .establish(target, io, start.elapsed(), offer_h2)
+            .await?;
+        conn.via = Some(hop.clone());
+        conn.absolute = auth;
+        conn.trial = trial;
+        Ok(conn)
+    }
+
+    async fn open_direct(&self, target: &Target, offer_h2: bool) -> Result<Connection, NetError> {
         let cfg = &self.inner.config;
         let start = Instant::now();
         let tcp = tokio::time::timeout(
@@ -440,13 +680,21 @@ impl Client {
     /// resolver cannot swap the address after the check. TLS SNI and
     /// certificate verification still go by `target`'s name; only ALPN
     /// `http/1.1` is offered. The socket's peer address is checked to be
-    /// `addr` before anything is written.
+    /// `addr` before anything is written. Refused for a target that the
+    /// upstream setting sends through a proxy: this is always a direct
+    /// connection.
     pub async fn connect_addr(
         &self,
         target: &Target,
         addr: SocketAddr,
     ) -> Result<Connection, NetError> {
         let cfg = &self.inner.config;
+        if let Some(hop) = self.route(target)? {
+            return Err(NetError::Refused(format!(
+                "{target} is reached through the upstream proxy {}, not directly",
+                hop.addr.label()
+            )));
+        }
         noted(
             cfg.connect.check_resolved(&target.host, addr),
             cfg.probe.as_ref(),
@@ -458,14 +706,17 @@ impl Client {
         )
         .await
         .map_err(|_| NetError::Timeout("connecting"))??;
-        self.establish(target, tcp, start.elapsed(), false).await
+        let mut conn = self.establish(target, tcp, start.elapsed(), false).await?;
+        conn.generation = self.upstream_generation();
+        Ok(conn)
     }
 
-    /// TLS (for HTTPS) and protocol selection over an open TCP stream.
-    async fn establish(
+    /// TLS (for HTTPS) and protocol selection over an open byte stream to
+    /// the target.
+    async fn establish<S: Io + 'static>(
         &self,
         target: &Target,
-        tcp: TcpStream,
+        tcp: S,
         connect: Duration,
         offer_h2: bool,
     ) -> Result<Connection, NetError> {
@@ -478,6 +729,10 @@ impl Client {
                 fresh_timings: Some((connect, None)),
                 reusable: true,
                 config: cfg.clone(),
+                via: None,
+                absolute: None,
+                trial: None,
+                generation: 0,
             });
         }
         let sni = target.sni().to_owned();
@@ -491,7 +746,7 @@ impl Client {
         let tls_start = Instant::now();
         let stream = tokio::time::timeout(
             cfg.connect_timeout,
-            TlsConnector::from(tls_cfg.clone()).connect(name, tcp),
+            TlsConnector::from(tls_cfg.clone()).connect(name.clone(), tcp),
         )
         .await
         .map_err(|_| NetError::Timeout("in TLS handshake"))?
@@ -500,17 +755,27 @@ impl Client {
             source,
         })?;
         let tls_time = tls_start.elapsed();
-        let info = TlsInfo::from_common(stream.get_ref().1, Some(sni));
+        let state = stream.get_ref().1;
+        let mut info = TlsInfo::from_common(state, Some(sni));
+        info.cert_error = self
+            .inner
+            .cert_check
+            .as_ref()
+            .and_then(|check| check.complaint(state, &name));
         let is_h2 = offer_h2 && info.alpn.as_deref() == Some("h2");
         let io: BoxIo = Box::new(stream);
         let wire = if is_h2 {
             let (sender, conn) = h2::client::Builder::new()
                 .enable_push(false)
+                // As for an HTTP/1 head; the library's default is 16 MiB.
+                .max_header_list_size(u32::try_from(cfg.max_head).unwrap_or(u32::MAX))
                 .handshake::<_, Bytes>(io)
                 .await?;
             tokio::spawn(async move {
-                if let Err(e) = conn.await {
-                    tracing::debug!(error = %e, "upstream h2 connection ended");
+                match crate::contain::contained_task(conn).await {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::debug!(error = %e, "upstream h2 connection ended"),
+                    Err(why) => tracing::error!(panic = %why, "upstream h2 connection failed"),
                 }
             });
             Wire::H2(sender)
@@ -524,6 +789,10 @@ impl Client {
             fresh_timings: Some((connect, Some(tls_time))),
             reusable: true,
             config: cfg.clone(),
+            via: None,
+            absolute: None,
+            trial: None,
+            generation: 0,
         })
     }
 
@@ -537,7 +806,9 @@ impl Client {
     ) -> Result<Exchange, NetError> {
         let start = Instant::now();
         let work = async {
-            let mut conn = self.connect(target, h2conv::is_h2(request)).await?;
+            let mut conn = self
+                .connect_for(target, request, h2conv::is_h2(request))
+                .await?;
             conn.send_inner(request, opts).await
         };
         let mut exchange = match &opts.cancel {
@@ -550,6 +821,53 @@ impl Client {
         exchange.timings.total = start.elapsed();
         Ok(exchange)
     }
+}
+
+/// What opening a connection through a proxy says about the proxy itself;
+/// `None`: nothing. One that reports a target it cannot reach works.
+fn proxy_works<T>(opened: &Result<T, NetError>) -> Option<bool> {
+    match opened {
+        Err(NetError::UpstreamProxy { why, .. }) => match **why {
+            super::ProxyFailure::Socks(_) | super::ProxyFailure::Status(_) => Some(true),
+            super::ProxyFailure::TargetName => None,
+            _ => Some(false),
+        },
+        // Refused here, before the proxy was asked.
+        Err(NetError::Refused(_)) => None,
+        _ => Some(true),
+    }
+}
+
+/// What `policy` says about reaching `target` through `hop`: its address
+/// checks need the address, which the proxy finds out for itself. An IP
+/// literal is checked; a name is refused unless the user accepted names
+/// going unchecked. Without a check to run, any target may.
+fn check_through_proxy(
+    policy: &ConnectPolicy,
+    target: &Target,
+    hop: &Hop,
+    allow_unchecked: bool,
+) -> Result<(), NetError> {
+    if policy.is_loopback_only() {
+        return Err(refused(&target.host, "not through an upstream proxy"));
+    }
+    if policy.guard().is_none() {
+        return Ok(());
+    }
+    match target.host.parse::<IpAddr>() {
+        Ok(ip) => policy.check_resolved(&target.host, SocketAddr::new(ip, target.port)),
+        Err(_) if allow_unchecked => Ok(()),
+        Err(_) => Err(unchecked_name(&target.host, &hop.addr.label())),
+    }
+}
+
+/// The refusal of a name whose address HEXE would have checked.
+pub(crate) fn unchecked_name(host: &str, proxy: &str) -> NetError {
+    NetError::Refused(format!(
+        "{host}: the upstream proxy {proxy} resolves this name, so HEXE cannot check that it does \
+         not lead to an internal address · to accept that, turn on Settings › Upstream proxy › \
+         Allow unchecked names"
+    ))
 }
 
 /// Notes a policy refusal in `probe`.
@@ -669,8 +987,69 @@ impl Connection {
 
     /// False once the connection cannot carry another request (closed,
     /// `Connection: close`, read-until-close body, truncated body, upgrade).
+    /// A connection opened before the upstream proxy setting changed is not
+    /// used again either, nor one that would repeat a login the proxy refused.
     pub fn is_reusable(&self) -> bool {
         self.reusable
+            && self.generation == self.config.upstream.generation()
+            && self.repeats_refused_login().is_none()
+    }
+
+    /// The proxy, if every request carries a login that it refused.
+    fn repeats_refused_login(&self) -> Option<&Hop> {
+        self.absolute
+            .as_ref()
+            .and(self.via.as_ref())
+            .filter(|hop| hop.is_refused())
+    }
+
+    /// Whether `request` can go over this connection as it is meant: an
+    /// HTTP proxy passes on only ordinary requests, any other needs a
+    /// tunnel ([`Client::connect_for`]).
+    pub fn carries(&self, request: &HttpMessage) -> bool {
+        self.absolute.is_none()
+            || proxy_wire::can_forward(&h2conv::downgrade_request(request), &self.target)
+    }
+
+    /// The upstream proxy it goes through, as shown to the user.
+    pub fn via(&self) -> Option<String> {
+        self.via.as_ref().map(|h| h.addr.label())
+    }
+
+    /// The bytes of `request` (HTTP/1) for this connection: as they are, or
+    /// in the form the proxy at its other end wants. These may hold the
+    /// proxy's login: for the socket only.
+    pub(crate) fn wire_bytes(&self, request: &HttpMessage) -> Result<WireBytes, NetError> {
+        let Some(auth) = &self.absolute else {
+            return Ok(WireBytes::AsIs(request.clone()));
+        };
+        if let Some(hop) = self.repeats_refused_login() {
+            return Err(hop.failed(super::ProxyFailure::LoginRefused));
+        }
+        proxy_wire::absolute_form(request, &self.target, auth)
+            .map(WireBytes::Absolute)
+            .ok_or_else(|| {
+                NetError::Refused("this request needs a tunnel through the upstream proxy".into())
+            })
+    }
+
+    /// Fails if `head` is the upstream proxy asking for a login: that is
+    /// not the target's answer, and is not shown as one. Any other answer
+    /// means that the proxy took the login.
+    pub(crate) fn check_answer(&mut self, head: &HttpMessage) -> Result<(), NetError> {
+        match (&self.via, &self.absolute) {
+            (Some(hop), Some(_)) if head.status_code() == Some(407) => {
+                self.config.upstream.note(false);
+                hop.refuse();
+                Err(hop.refused_after_send(proxy_wire::login_failure(hop)))
+            }
+            _ => {
+                if let Some(trial) = self.trial.take() {
+                    trial.accept();
+                }
+                Ok(())
+            }
+        }
     }
 
     /// Connect and TLS durations, the first time they are asked for.
@@ -718,6 +1097,8 @@ impl Connection {
             Ok(x) => x,
             Err(e) => {
                 self.reusable = false;
+                // Whatever became of it, the next one may try.
+                self.trial = None;
                 return Err(e);
             }
         };
@@ -725,19 +1106,23 @@ impl Connection {
         exchange.timings.tls = tls_time;
         exchange.timings.total = start.elapsed();
         exchange.tls = self.tls.clone();
+        exchange.via = self.via();
         Ok(exchange)
     }
 
     async fn send_h1(&mut self, request: &HttpMessage, limit: usize) -> Result<Exchange, NetError> {
         let request = h2conv::downgrade_request(request);
         let max_head = self.config.max_head;
+        let bytes = self.wire_bytes(&request)?;
         let Wire::H1(conn) = &mut self.wire else {
             return Err(NetError::InvalidH2("not an HTTP/1 connection".into()));
         };
-        conn.write_all(request.as_bytes())
-            .await
-            .map_err(NetError::Io)?;
+        // Not before: a login the proxy refused is not sent again.
+        let sending = self.config.watch.begin(request.as_bytes());
+        conn.write_all(&bytes).await.map_err(NetError::Io)?;
         let (exchange, keep) = recv_h1(conn, &request, max_head, limit).await?;
+        self.check_answer(&exchange.response)
+            .inspect_err(|_| sending.refused())?;
         if !keep {
             self.reusable = false;
         }
@@ -758,22 +1143,29 @@ impl Connection {
         hold: usize,
     ) -> Result<RaceTail, NetError> {
         let request = h2conv::downgrade_request(request);
+        let bytes = self.wire_bytes(&request)?;
         let Wire::H1(conn) = &mut self.wire else {
             return Err(NetError::InvalidH2(
                 "single-packet race needs an HTTP/1 connection".into(),
             ));
         };
-        let len = request.as_bytes().len();
+        let len = bytes.len();
         if len == 0 {
             return Err(NetError::InvalidH2("empty request cannot be raced".into()));
         }
         let hold = hold.clamp(1, len);
         let split = len - hold;
-        conn.write_unflushed(&request.as_bytes()[..split])
+        let sending = self.config.watch.begin(request.as_bytes());
+        conn.write_unflushed(&bytes[..split])
             .await
             .map_err(NetError::Io)?;
         conn.flush().await.map_err(NetError::Io)?;
-        Ok(RaceTail { request, split })
+        Ok(RaceTail {
+            request,
+            bytes,
+            split,
+            sending,
+        })
     }
 
     /// Releases the tail withheld by [`prime_race`], then reads the response.
@@ -795,11 +1187,13 @@ impl Connection {
                 "single-packet race needs an HTTP/1 connection".into(),
             ));
         };
-        conn.write_unflushed(&tail.request.as_bytes()[tail.split..])
+        conn.write_unflushed(&tail.bytes[tail.split..])
             .await
             .map_err(NetError::Io)?;
         conn.flush().await.map_err(NetError::Io)?;
         let (mut exchange, keep) = recv_h1(conn, &tail.request, max_head, limit).await?;
+        self.check_answer(&exchange.response)
+            .inspect_err(|_| tail.sending.refused())?;
         if !keep {
             self.reusable = false;
         }
@@ -807,6 +1201,7 @@ impl Connection {
         exchange.timings.tls = tls_time;
         exchange.timings.total = start.elapsed();
         exchange.tls = self.tls.clone();
+        exchange.via = self.via();
         Ok(exchange)
     }
 
@@ -816,8 +1211,10 @@ impl Connection {
         };
         let (parts, body) =
             h2conv::request_parts(request, self.target.scheme, &self.target.authority())?;
+        let _sending = self.config.watch.begin(request.as_bytes());
         let sent = Instant::now();
-        let response = h2_round_trip(sender.clone(), parts, body, self.config.read_timeout).await?;
+        let response =
+            h2_round_trip(sender.clone(), parts, body, None, self.config.read_timeout).await?;
         let ttfb = sent.elapsed();
         let (parts, mut recv) = response.into_parts();
         let (body, complete) = h2_recv_limited(&mut recv, limit, self.config.read_timeout).await?;
@@ -831,17 +1228,49 @@ impl Connection {
                 ..Timings::default()
             },
             tls: None,
+            via: None,
             response_truncated: !complete,
         })
     }
 }
 
 /// A request primed for a race by [`Connection::prime_race`]: the downgraded
-/// request bytes and the offset at which the withheld tail begins.
+/// request, its bytes on the wire and the offset at which the withheld tail
+/// begins.
 #[derive(Debug, Clone)]
 pub struct RaceTail {
     request: HttpMessage,
+    bytes: WireBytes,
     split: usize,
+    /// Over once the race's answer was read.
+    sending: Sending,
+}
+
+/// A request's bytes for the socket ([`Connection::wire_bytes`]); `Debug`
+/// shows their number only.
+#[derive(Clone)]
+pub(crate) enum WireBytes {
+    /// As stored.
+    AsIs(HttpMessage),
+    /// In absolute form, perhaps with the proxy's login; wiped on drop.
+    Absolute(zeroize::Zeroizing<Vec<u8>>),
+}
+
+impl std::ops::Deref for WireBytes {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Self::AsIs(m) => m.as_bytes(),
+            Self::Absolute(b) => b,
+        }
+    }
+}
+
+impl std::fmt::Debug for WireBytes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "WireBytes({})", self.len())
+    }
 }
 
 /// Bounds for [`Connection::send_streaming`], all set by the caller.
@@ -895,6 +1324,7 @@ impl Connection {
         let max_head = opts.max_head.unwrap_or(self.config.max_head);
         let idle = opts.idle_timeout.unwrap_or(self.config.read_timeout);
         let head_timeout = opts.head_timeout;
+        let bytes = self.wire_bytes(&request)?;
         let Wire::H1(conn) = &mut self.wire else {
             return Err(NetError::InvalidH2(
                 "streaming needs an HTTP/1 connection".into(),
@@ -902,9 +1332,7 @@ impl Connection {
         };
         let method = request.method().unwrap_or(b"GET").to_vec();
         let work = async {
-            conn.write_all(request.as_bytes())
-                .await
-                .map_err(NetError::Io)?;
+            conn.write_all(&bytes).await.map_err(NetError::Io)?;
             match head_timeout {
                 Some(limit) => {
                     conn.set_read_timeout(None);
@@ -914,6 +1342,7 @@ impl Connection {
                 }
                 None => read_h1_response_head(conn, &method, max_head).await,
             }
+            .map_err(NetError::from)
         };
         let head = match &opts.cancel {
             Some(token) => tokio::select! {
@@ -923,6 +1352,7 @@ impl Connection {
             None => work.await?,
         };
         conn.set_read_timeout(Some(idle));
+        self.check_answer(&head.head)?;
         let _ = self.take_fresh_timings();
         Ok(ResponseStream {
             request_close: h1::wants_close(&request),
@@ -1072,9 +1502,35 @@ async fn recv_h1(
             ..Timings::default()
         },
         tls: None,
+        via: None,
         response_truncated: truncated,
     };
     Ok((exchange, keep))
+}
+
+/// Why no response head could be read, and what the server had sent of it.
+#[derive(Debug)]
+pub(crate) struct HeadError {
+    pub error: NetError,
+    /// The bytes received, interim `1xx` heads included. Empty: nothing
+    /// arrived at all.
+    pub received: Bytes,
+}
+
+impl HeadError {
+    /// `error`, before anything of an answer arrived.
+    pub fn silent(error: NetError) -> Self {
+        Self {
+            error,
+            received: Bytes::new(),
+        }
+    }
+}
+
+impl From<HeadError> for NetError {
+    fn from(e: HeadError) -> Self {
+        e.error
+    }
 }
 
 /// Reads a final response head (skipping and collecting interim `1xx`
@@ -1083,6 +1539,27 @@ pub(crate) async fn read_h1_response_head(
     conn: &mut BufConn<BoxIo>,
     request_method: &[u8],
     max_head: usize,
+) -> Result<H1ResponseHead, HeadError> {
+    let mut consumed = BytesMut::new();
+    match response_head(conn, request_method, max_head, &mut consumed).await {
+        Ok(head) => Ok(head),
+        Err(error) => {
+            consumed.extend_from_slice(conn.buffer());
+            Err(HeadError {
+                error,
+                received: consumed.freeze(),
+            })
+        }
+    }
+}
+
+/// [`read_h1_response_head`]; every head taken off `conn` is copied to
+/// `consumed`.
+async fn response_head(
+    conn: &mut BufConn<BoxIo>,
+    request_method: &[u8],
+    max_head: usize,
+    consumed: &mut BytesMut,
 ) -> Result<H1ResponseHead, NetError> {
     let sent = Instant::now();
     if conn.buffer().is_empty() {
@@ -1102,6 +1579,7 @@ pub(crate) async fn read_h1_response_head(
             Err(h1::FrameError::Closed) => return Err(NetError::NoResponse),
             r => r?,
         };
+        consumed.extend_from_slice(&head);
         let msg = HttpMessage::response(head);
         h1::validate_response_head(&msg)?;
         let status = msg.status_code().unwrap_or(0);
@@ -1130,12 +1608,14 @@ pub(crate) async fn h2_round_trip(
     sender: SendRequest<Bytes>,
     parts: http::Request<()>,
     body: Bytes,
+    trailers: Option<http::HeaderMap>,
     read_timeout: Duration,
 ) -> Result<http::Response<RecvStream>, NetError> {
     let mut sender = sender.ready().await?;
-    let (response, mut stream) = sender.send_request(parts, body.is_empty())?;
-    if !body.is_empty() {
-        h2_send_all(&mut stream, body, true).await?;
+    let ends = body.is_empty() && trailers.is_none();
+    let (response, mut stream) = sender.send_request(parts, ends)?;
+    if !ends {
+        h2_send_end(&mut stream, body, trailers).await?;
     }
     tokio::time::timeout(read_timeout, response)
         .await
@@ -1171,6 +1651,31 @@ pub(crate) async fn h2_send_all(
     Ok(())
 }
 
+/// Sends the rest of a message's body and ends the stream, with `trailers`
+/// if there are any.
+pub(crate) async fn h2_send_end(
+    stream: &mut SendStream<Bytes>,
+    data: Bytes,
+    trailers: Option<http::HeaderMap>,
+) -> Result<(), h2::Error> {
+    h2_send_all(stream, data, trailers.is_none()).await?;
+    match trailers {
+        Some(t) => stream.send_trailers(t),
+        None => Ok(()),
+    }
+}
+
+/// The trailers after a body that was read to its end.
+pub(crate) async fn h2_trailers(
+    recv: &mut RecvStream,
+    read_timeout: Duration,
+) -> Result<Option<http::HeaderMap>, NetError> {
+    let trailers = tokio::time::timeout(read_timeout, recv.trailers())
+        .await
+        .map_err(|_| NetError::Timeout("reading trailers"))??;
+    Ok(trailers.filter(|t| !t.is_empty()))
+}
+
 /// Receives an HTTP/2 body up to `limit` bytes; returns `(body, complete)`.
 pub(crate) async fn h2_recv_limited(
     recv: &mut RecvStream,
@@ -1178,18 +1683,30 @@ pub(crate) async fn h2_recv_limited(
     read_timeout: Duration,
 ) -> Result<(Bytes, bool), NetError> {
     let mut out = BytesMut::new();
+    let complete = h2_recv_into(recv, |n| n <= limit, read_timeout, &mut out).await?;
+    Ok((out.freeze(), complete))
+}
+
+/// [`h2_recv_limited`] into `out`, which keeps what was received when this
+/// fails; the value says whether the body is complete.
+pub(crate) async fn h2_recv_into(
+    recv: &mut RecvStream,
+    mut fits: impl FnMut(usize) -> bool,
+    read_timeout: Duration,
+    out: &mut BytesMut,
+) -> Result<bool, NetError> {
     loop {
         let next = tokio::time::timeout(read_timeout, recv.data())
             .await
             .map_err(|_| NetError::Timeout("reading body"))?;
         match next {
-            None => return Ok((out.freeze(), true)),
+            None => return Ok(true),
             Some(chunk) => {
                 let chunk = chunk?;
                 let _ = recv.flow_control().release_capacity(chunk.len());
                 out.extend_from_slice(&chunk);
-                if out.len() > limit && !recv.is_end_stream() {
-                    return Ok((out.freeze(), false));
+                if !fits(out.len()) && !recv.is_end_stream() {
+                    return Ok(false);
                 }
             }
         }

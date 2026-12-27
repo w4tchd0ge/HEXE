@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/proxy/rewrite_tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
+ Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note… 
 ━ ▸ Request · as sent  brief  raw  hex ━│─ Response ────────────────────────────
 ⇄ swap-coupon [ show original ]         │                                       
   1 POST /api/v1/cart HTTP/1.1          │                                       

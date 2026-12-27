@@ -90,6 +90,8 @@ pub struct ProjectInfo {
     /// The open project is a temporary one (deleted on quit unless saved
     /// with Save project as…).
     pub temporary: bool,
+    /// Where the user left it (`None`: not known, or never opened).
+    pub left: Option<hexe_core::project::left::LeftOff>,
 }
 
 /// The project a run uses: held (locked) until dropped.
@@ -372,6 +374,8 @@ fn info_for(
         known,
         notes,
         temporary: false,
+        // Before the UI: a small read.
+        left: hexe_core::project::left::load(&project.dir().left_file()),
     }
 }
 

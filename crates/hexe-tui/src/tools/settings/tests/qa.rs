@@ -120,6 +120,7 @@ fn the_write_path_debug_hides_secrets() {
         error: None,
         conflict: Some(Some("\"other-s3cr3t\"".into())),
         adding: None,
+        rule: None,
     };
     let shown = format!("{i:?}");
     assert!(

@@ -4,7 +4,7 @@ expression: snapshot(window(&app).tree())
 ---
 Window "HEXE" #root
   Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
-    Split "Traffic layout" = "auto · side by side" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+    Split "Traffic layout" = "auto · pair at the bottom" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
       Region "Traffic list" [focusable] ctx=history #list
         Table "History" [focusable, focused] ctx=list #table
           Row "Columns" #header
@@ -14,9 +14,10 @@ Window "HEXE" #root
             ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
             ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
             ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
-            ColumnHeader "Size bar" #bar
             ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
-            ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+            ColumnHeader "Took" {history.sort.duration "Sort history by Took" primary agent=read} #time
+            ColumnHeader "UTC" {history.sort.time "Sort history by Time (UTC)" primary agent=read} #utc
+          Button "Open HEXE's browser" {browser.launch "Open HEXE's browser…" primary} #open-browser
       Splitter "Divider" = "default" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
       Region "Exchange" [focusable] #exchange
         RequestView "Request" [focusable, read-only] ctx=editor #request
@@ -29,22 +30,30 @@ Window "HEXE" #root
       Label "Traffic" = "0.0 Mb/s" #traffic
     BarSlot(end) "Right" #right
       Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
-  Bar(left) "Rail" [hidden] #rail
+  Bar(left) "Rail" ctx=proxy #rail
     BarSlot(start) "Top" #top
-      Button "Project" {app.project_open "Open project…" primary} #project
-      TabList "Lenses" #lenses
-        Tab "Traffic" [selected] {lens.traffic "Go to Traffic" primary agent=read} #traffic
-        Tab "Held" = "0" {lens.held "Go to Held" primary agent=read} #held
-        Tab "Map" = "0" {lens.map "Go to Map" primary agent=read} #map
-        Tab "Findings" {findings.show "Go to Findings" primary agent=read} #findings
-        Tab "Signals" = "0" {lens.signals "Go to Signals" primary agent=read} #signals
-        Tab "Jobs" = "0" {lens.jobs "Go to Jobs" primary agent=read} #jobs
-        Tab "Apprentice" = "0" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice
-      List "Bench" #bench
-        ListItem "Recast" = "0" {bench.open.1 "Go to bench item 1" primary agent=read} #recast
-        ListItem "Ritual" = "0" {bench.open.2 "Go to bench item 2" primary agent=read} #ritual
-        ListItem "Scanner" = "0" {bench.open.3 "Go to bench item 3" primary agent=read} #scanner
+      Group "Traffic" #traffic-head
+        Button "Places" {traffic.places "Traffic: back to Places on the left bar" primary agent=read} #places
+        TabList "Traffic views" #views
+          Tab "all" {tab.select.9 "Go to Logger" primary agent=read} #all
+          Tab "proxy" [selected] {proxy.show_history "Go to Traffic › proxy" primary} #proxy
+          Tab "sockets" {proxy.show_websockets "Go to Proxy WebSockets history" primary} #sockets
     BarSlot(mid) "Middle" #mid
+      Region "Traffic filters" ctx=history #traffic-filters
+        Group "Filters" {traffic.page_scroll_down "Traffic: scroll the filters down" navigation agent=read, traffic.page_scroll_up "Traffic: scroll the filters up" navigation agent=read} ctx=list #groups
+          List "Hosts" #hosts
+            ListItem "all" [focusable, selected] {history.all_hosts "Show every host's history" primary agent=read} #all
+          Group "Status" #status
+            CheckBox "2xx" = "off" [focusable] {history.filter.2xx "Toggle history filter: 2xx responses" primary agent=read} #2xx
+            CheckBox "3xx" = "off" [focusable] {history.filter.3xx "Toggle history filter: 3xx responses" primary agent=read} #3xx
+            CheckBox "4xx" = "off" [focusable] {history.filter.4xx "Toggle history filter: 4xx responses" primary agent=read} #4xx
+            CheckBox "5xx" = "off" [focusable] {history.filter.5xx "Toggle history filter: 5xx responses" primary agent=read} #5xx
+          Group "Marks" #marks
+            CheckBox "marked" = "off" [focusable] {history.filter.marked "Toggle history filter: only marked (mark:yes)" primary agent=read} #marked
+            CheckBox "with a note" = "off" [focusable] {history.filter.noted "Toggle history filter: only with a note (note:yes)" primary agent=read} #noted
+          Group "Hide" #hide
+            CheckBox "static" = "off" [focusable] {history.filter.hide_static "Toggle history filter: hide static assets" primary agent=read} #static
+            CheckBox "out of scope" = "off" [focusable] {history.filter.in_scope "Toggle history filter: only in scope" primary agent=read} #scope
     BarSlot(end) "Bottom" #bottom
       Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
   TabList "Places" [hidden] #places
@@ -52,7 +61,6 @@ Window "HEXE" #root
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual
     Tab "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #transmuter
     Tab "Scry" {tab.select.8 "Go to Scry" primary agent=read} #scry
-    Tab "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #dashboard
     Tab "Extensions" {tab.select "Go to tool" primary agent=read} #extensions
     Tab "Settings" {settings.show "Go to Settings" primary agent=read} #settings
   Menu "Go to" [expanded] {shell.go_menu "Open navigation menu" navigation agent=read} #go-menu
@@ -71,7 +79,7 @@ Window "HEXE" #root
     MenuItem "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #tab.select.7
     MenuItem "Scry" {tab.select.8 "Go to Scry" primary agent=read} #tab.select.8
     MenuItem "HEXE's browser" {browser.launch "Open HEXE's browser…" primary} #browser.launch
-    MenuItem "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "Messages" {messages.show "Show messages" primary agent=read} #messages.show
     MenuItem "Settings" {settings.show "Go to Settings" primary agent=read} #settings.show
     MenuItem "Extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
     MenuItem "Recast" {bench.open.1 "Go to bench item 1" primary agent=read} #bench.open.1
@@ -105,11 +113,11 @@ Window "HEXE" #root
     MenuItem "pivot" [disabled] {graph.pivot_open "Pivot (next actions)" primary} #graph.pivot_open
     MenuItem "go to id…" {find.go_to_id "Go to request id…" primary} #find.go_to_id
     MenuItem "palette" {app.palette "Open command palette" primary agent=read} #app.palette
-    MenuItem "last 5 minutes" {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary} #history.filter.since
-    MenuItem "newest 500" {history.filter.last "Toggle history filter: newest 500 (last:500)" primary} #history.filter.last
+    MenuItem "last 5 minutes" {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary agent=read} #history.filter.since
+    MenuItem "newest 500" {history.filter.last "Toggle history filter: newest 500 (last:500)" primary agent=read} #history.filter.last
     MenuItem "modes…" {shell.mode_menu "Open mode menu" primary agent=read} #shell.mode_menu
     MenuItem "bench" {shell.bench "Show the bench" primary agent=read} #shell.bench
-    MenuItem "dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "messages" {messages.show "Show messages" primary agent=read} #messages.show
     MenuItem "extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
     MenuItem "settings" {settings.show "Go to Settings" primary agent=read} #settings.show
     MenuItem "variables…" {vars.show "Variables…" primary} #vars.show

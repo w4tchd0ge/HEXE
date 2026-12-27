@@ -22,14 +22,14 @@ expression: wide.screen()
                              ┃  Point            param.value q = <script> ▾               ┃                             
                              ┃  Recipe           none ▾                                   ┃                             
                              ┃  Max requests     60 · check says 40  ▎ was 40             ┃                             
+                             ┃  Delay            0 ms                                     ┃                             
+                             ┃  Jitter           ± 0 ms                                   ┃                             
                              ┃  Calibrate        off  ▎ was on  2 control samples         ┃                             
                              ┃  Shared cookies   on                                       ┃                             
                              ┃  Target           http://127.0.0.1:9000  in scope          ┃                             
-                             ┃  diff and anomaly need calibration · they will not fire    ┃                             
-                             ┃  Changed fields are marked. The first run stays listed.    ┃                             
-─ Ran · #1 ──────────────────┃                                                            ┃─────────────────────────────
-Result         done · 14/40 r┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃                             
-Request        #14 GET /searc┃                                                            ┃                             
+─ Ran · #1 ──────────────────┃  diff and anomaly need calibration · they will not fire    ┃─────────────────────────────
+Result         done · 14/40 r┃                                                            ┃                             
+Request        #14 GET /searc┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃                             
 Point          param.value q ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                             
 Check          Reflected input · info                                                                                   
 Recipe         none                                                                                                     

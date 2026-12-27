@@ -15,6 +15,10 @@ use super::{Canary, CanaryId};
 /// automaton; already-recorded hits are unaffected.
 pub const MAX_VARIANTS: usize = 10_000;
 
+/// Most bytes of all variants together (the automaton takes many times as
+/// much): [`MAX_VARIANTS`] of a usual length, over 400 bytes each.
+const MAX_PATTERN_BYTES: usize = 4 * 1024 * 1024;
+
 /// Which canary/form a compiled pattern belongs to, plus the label to record.
 #[derive(Debug, Clone)]
 struct Owner {
@@ -61,6 +65,8 @@ impl CanaryIndex {
         let mut pattern_of: std::collections::HashMap<Vec<u8>, usize> =
             std::collections::HashMap::new();
 
+        let mut pattern_bytes = 0usize;
+
         for canary in canaries.iter().filter(|c| c.active) {
             // Per-canary dedup: two forms yielding the same bytes (e.g.
             // url-encode == raw for an alphanumeric token) must not both credit
@@ -69,6 +75,7 @@ impl CanaryIndex {
                 std::collections::HashSet::new();
             for (form_index, form) in canary.forms.iter().enumerate() {
                 let Some(bytes) = form.variant(&canary.id) else {
+                    tracing::debug!(canary = %canary.id, "canary: a form gives no variant, not matched");
                     continue;
                 };
                 if !seen_in_canary.insert(bytes.clone()) {
@@ -85,6 +92,11 @@ impl CanaryIndex {
                     if patterns.len() >= MAX_VARIANTS {
                         break;
                     }
+                    if pattern_bytes.saturating_add(bytes.len()) > MAX_PATTERN_BYTES {
+                        tracing::warn!(canary = %canary.id, "canary: too many long forms, one is not matched");
+                        continue;
+                    }
+                    pattern_bytes += bytes.len();
                     let pid = patterns.len();
                     pattern_of.insert(bytes.clone(), pid);
                     patterns.push(bytes);

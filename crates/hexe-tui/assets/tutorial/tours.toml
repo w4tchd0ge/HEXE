@@ -20,7 +20,7 @@ title = "Held"
 when = "held"
 [[tour.step]]
 anchors = ["region:status line"]
-words = "A held request waits here until you press: {proxy.forward} forwards, {proxy.drop} drops. Edit it first and the server gets your bytes."
+words = "A held request waits here until you press: {proxy.forward} forwards, {proxy.drop} drops. Edit it first and the server gets your bytes. More of the same? Let this kind pass, and take it back in the list of what passes."
 
 [[tour]]
 id = "map"
@@ -51,7 +51,7 @@ when = "findings"
 covered_by = "scan"
 [[tour.step]]
 anchors = ["region:context line"]
-words = "Every finding you wrote down, with its evidence: the request and the bytes that show it. {findings.export} writes them out as Markdown."
+words = "Every finding you wrote down, the worst first. Its page shows the places it was seen at and the bytes that prove it. Write a note there; Copy as Markdown takes it all along."
 
 [[tour]]
 id = "signals"
@@ -59,7 +59,7 @@ title = "Signals"
 when = "signals"
 [[tour.step]]
 anchors = ["region:context line"]
-words = "A payload here is an address that tells HEXE when something calls it. Copy one with {oast.copy_payload}; hits arrive here, newest first."
+words = "A payload here is an address that tells HEXE when something calls it. Copy one with {oast.copy_payload}; a hit arrives here beside the request that carried it."
 
 [[tour]]
 id = "jobs"
@@ -71,7 +71,7 @@ anchors = ["region:context line"]
 # SC2 (`scanner-issues.md` first visit) is folded into this card: the
 # Scanner is Jobs › scans and a tour is one card. SC3 has its own card
 # (`scan-oast` below).
-words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. In Jobs › scans each issue row names its source; a passive one sent no request."
+words = "Run a tool on a target from here: HEXE shows the whole command and checks the scope first. Jobs and scans are grouped by host. In Jobs › scans a passive issue sent no request."
 
 # SC3 (`scanner-oast.md` first visit): the first time the Scanner lists an
 # out-of-band task that is listening or came back late. Look only.
@@ -98,7 +98,7 @@ title = "Ritual"
 when = "ritual"
 [[tour.step]]
 anchors = ["region:context line"]
-words = "Mark the positions where payloads go, choose the payloads for each, then {ritual.start}: starting is always yours."
+words = "Mark the points where payloads go, choose the payloads for each, then {ritual.start}: starting is always yours."
 
 [[tour]]
 id = "recast"
@@ -123,7 +123,7 @@ title = "Recipe"
 when = "transmuter-recipe"
 [[tour.step]]
 anchors = ["button:transmuter.show_recipe", "region:context line"]
-words = "A recipe's steps run on Input as you change it. {transmuter.recipe.add_op} adds one, {transmuter.recipe.save} keeps it."
+words = "A recipe's steps run on Input as you change it. {transmuter.recipe.add_op} adds one; drag a step to move it, or out of the recipe to remove it."
 
 [[tour]]
 id = "apprentice"
@@ -150,7 +150,7 @@ anchors = ["button:plugin_view.actions", "region:plugin strip"]
 words = "A plugin's view, drawn by HEXE: the ◇ and the name here say whose. {plugin_view.actions} lists its actions, {extensions.show} its state and keys."
 
 # SC5 (`scanner-params.md` tutorial checklist): the first insertion dropdown
-# that listed a check ending in `…`, shown once the menu is closed.
+# that listed a check with parameters, shown once the menu is closed.
 [[tour]]
 id = "params-check-row"
 title = "Checks with parameters"
@@ -189,7 +189,7 @@ title = "Filter"
 when = "traffic-filter"
 [[tour.step]]
 anchors = ["region:context line"]
-words = "Words search URL, host and headers. Terms narrow: status:4xx lights its chip; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name."
+words = "Words search URL, host and headers. Terms narrow: status:4xx turns 4xx on; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name."
 
 # MR (`settings.md` §19 tutorial checklist): the first time a
 # match-and-replace rule is selected in Settings › Proxy. Look only: it

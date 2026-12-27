@@ -477,14 +477,15 @@ pub fn age_ago(now_ms: u64, then_ms: u64) -> String {
     }
 }
 
-/// `HH:MM:SS` (UTC) of a Unix-ms time.
+/// `HH:MM:SS` of a Unix-ms time ([`crate::apprentice::clock`]).
 pub fn clock_ms(ms: u64) -> String {
     crate::apprentice::clock(UNIX_EPOCH + std::time::Duration::from_millis(ms))
 }
 
-/// The UTC day of a Unix-ms time (for "today's" activity).
-pub fn day_of(ms: u64) -> u64 {
-    ms / 86_400_000
+/// The day of a Unix-ms time on the same clock as [`clock_ms`] (for
+/// "today's" activity).
+pub fn day_of(ms: u64) -> i64 {
+    crate::apprentice::local_secs(ms / 1000).div_euclid(86_400)
 }
 
 /// Unix ms of `t`.

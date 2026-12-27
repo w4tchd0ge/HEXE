@@ -1,0 +1,80 @@
+# Server-side template expression evaluation signal (SR3, roadmap §5 M3,
+# WSTG-INPV-18, CWE-1336) — the EVALUATED-PRODUCT leg. Split from the
+# error-text leg on 2026-12-23 (coordinator Review 2): the check schema
+# applies detect mode check-wide and cannot nest per-member logic, so the
+# smallest way to let the product alone suffice while error texts still
+# need the diff is TWO CHECKS — this one (product) and `ssti-error-signal`
+# (error text, mode "all" signature AND diff). Record corrected 2026-12-23
+# (coordinator answers + clean-room proposal): the error leg and the
+# ok/error separation work blind, so engines that never reflect still give
+# an in-band signal.
+#
+# Payload rule (coordinator, 2026-12-23): in-box shapes are tag-wrapped
+# products of TWO FOUR-DIGIT numbers inside common delimiters — NOTHING
+# else inside the delimiters (no names, attributes, objects, functions,
+# filters, string methods). The product (7006652) was chosen so it does not
+# appear in a page by accident; the literal expression showing in an answer
+# is reflection, not a hit — the product patterns only match the evaluated
+# result. Engine-specific syntax beyond the common delimiters stays
+# user-supplied: payloads = "@ssti.txt" in a project copy.
+#
+# Review 2 item 2 (big pages): a 7-digit product inside ~60 KB of stable
+# page barely moves length or body similarity, so a diff member cannot see
+# it. The product alone is strong evidence and must be enough — this check
+# therefore ships the new_only signature ALONE (no diff member). The
+# var_big_page fixture pins this (red first against the pre-split mode-all
+# configuration).
+#
+# Review 2 item 3 (number formats): engines print the product with
+# digit-group separators by default (FreeMarker: 7,006,652). The patterns
+# accept the plain product and the comma, dot, space and no-break-space
+# group formats; the var_fmt_* fixtures pin three of them (space shares the
+# comma mechanism).
+#
+# [[check.pair]] could not express the ok/error leg: PairSpec is
+# a-behaves-like-the-original / b-diverges (SC5.c boolean differential) and a
+# check takes `payloads` OR `[[check.pair]]`, not both (check.rs compile) —
+# so the ok/error separation is realized through the payload sets of the two
+# checks (coordinator's "if the schema allows" condition, 2026-12-23: it does
+# not; recorded here, in the records and the report).
+[check]
+id = "ssti-expression-eval"
+name = "Template expression evaluated server-side (template)"
+kind = "single"
+severity = "high"
+tags = ["injection", "ssti", "template"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "{{1234*5678}}",
+  "${1234*5678}",
+]
+description = "A shape sent at this input was evaluated as a template expression: the response carries the evaluated product (in any digit-group format) that the baseline did not show — the input may reach a server-side template engine."
+verify = "Confirm the evaluated product (not the literal expression) appears in the answer; then send your own engine-specific tag syntax for the engine you suspect (payloads = \"@ssti.txt\" in a project copy)."
+remediation = "Never evaluate user input as a template expression; render user text as data (autoescaped), keep templates server-side and static, and validate the value against what the field expects."
+references = ["CWE-1336"]
+
+# Suggested (listed first) where a template/mail-merge-ish field name holds:
+# template, tpl, format, mail, merge, preview, render, message, subject …
+# Hints only order the list; they never hide the check.
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:template|tpl|format|mail|merge|preview|render|message|subject|greeting|text|body|title|name)(?:[_\-.\]]|$))|[a-z0-9](?:Template|Tpl|Format|Mail|Merge|Preview|Render|Message|Subject|Greeting|Text|Body|Title|Name)(?:[A-Z]|$)'
+
+[check.detect]
+mode = "any"               # single member: the product signature alone suffices
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # a product the baseline already shows (calculator pages) is not news
+  max_confidence = 0.8       # firm: the product is strong evidence, field evidence pending
+  case_insensitive = true
+  patterns = [
+    "7006652",               # plain — the evaluated product of 1234*5678, never the literal expression
+    "7,006,652",             # comma groups (FreeMarker default printing)
+    '7\.006\.652',           # dot groups
+    "7\u0020006\u0020652",     # space groups (TOML escape -> U+0020)
+    "7\u00A0006\u00A0652",     # no-break-space groups (TOML escape -> U+00A0)
+  ]
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

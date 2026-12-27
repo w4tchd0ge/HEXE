@@ -58,15 +58,23 @@ fn banners(rig: &RealEngine) -> Vec<usize> {
         .collect()
 }
 
-async fn insert(rig: &RealEngine, rows: Vec<NewEntry>) {
-    rig.engine
-        .handle()
+/// Inserts `rows` and waits until every one is judged. The start replaces
+/// the passive runner once more when it has read the check files, on a busy
+/// machine only now: `passive_drain` asks the new runner, while the old one
+/// may still hold rows.
+pub(super) async fn insert(rig: &RealEngine, rows: Vec<NewEntry>) {
+    let handle = rig.engine.handle();
+    let before = handle.inner.passive.runner();
+    handle
         .history()
         .expect("history")
         .insert(rows)
         .await
         .expect("insert");
-    rig.engine.handle().passive_drain().await;
+    if let Some(runner) = before {
+        runner.drain().await;
+    }
+    handle.passive_drain().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -74,6 +82,7 @@ async fn passive_off_in_the_start_config_judges_no_row() {
     let mut rig = started(PassiveConfig {
         enabled: false,
         trusted_origins: Vec::new(),
+        active: true,
     })
     .await;
     assert!(
@@ -126,6 +135,7 @@ async fn trusted_origins_in_the_start_config_apply_to_the_first_row() {
     let rig = started(PassiveConfig {
         enabled: true,
         trusted_origins: vec!["https://partner.example".into()],
+        active: true,
     })
     .await;
     let cors = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: https://partner.example\r\nAccess-Control-Allow-Credentials: true\r\nContent-Length: 2\r\n\r\n{}";
@@ -236,8 +246,14 @@ async fn a_proxied_in_scope_row_runs_plugin_passive_checks_once() {
         matches!(n, EngineNotice::HistoryAdded { .. })
     })
     .await;
-    rig.engine.handle().passive_drain().await;
-    // Collect every activity notice for a while.
+    let told = |n: &EngineNotice| {
+        matches!(n, EngineNotice::PluginActivity(a)
+            if a.findings.iter().any(|f| f.title == "Missing X-Content-Type-Options"))
+    };
+    if !rig.seen.iter().any(told) {
+        rig.wait_for("the passive finding", told).await;
+    }
+    // Collect every activity notice for a while: no second one comes.
     let mut seen = 0usize;
     let until = tokio::time::Instant::now() + Duration::from_secs(2);
     while let Ok(Some(n)) = tokio::time::timeout_at(until, rig.rx.recv()).await {

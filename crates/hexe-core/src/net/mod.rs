@@ -8,6 +8,7 @@
 //! - [`h2conv`]: mapping between synthesised HTTP/2 message text and the
 //!   `http`/`h2` types used for binary framing.
 //! - [`tls`]: rustls configs on the `ring` provider.
+//! - [`upstream`]: the proxy HEXE's own connections go through, if any.
 //! - [`Client`]: connects to a [`Target`], sends one request and returns an
 //!   [`Exchange`] with raw response bytes and timings. Recast, Ritual and
 //!   the proxy all send through it.
@@ -19,6 +20,8 @@ pub mod io;
 pub mod local;
 pub mod tls;
 pub mod tls_words;
+pub mod upstream;
+pub mod watch;
 
 use std::fmt;
 use std::io as stdio;
@@ -29,6 +32,8 @@ pub use client::{
 };
 pub use h1::FrameError;
 pub use tls::{TlsConfigError, TlsInfo, UpstreamTls};
+pub use upstream::{ProxyFailure, Upstream, UpstreamConfig};
+pub use watch::{SendObserver, SendWatch, Sending};
 
 /// URL scheme of a target service.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -219,6 +224,18 @@ pub enum NetError {
     /// nothing was resolved or dialled.
     #[error("connection refused by policy: {0}")]
     Refused(String),
+    /// The upstream proxy the target is reached through failed; nothing
+    /// went to the target past it ([`upstream`]).
+    #[error("upstream proxy {proxy}: {why}")]
+    UpstreamProxy {
+        /// The proxy, without its user name.
+        proxy: String,
+        /// What went wrong.
+        why: Box<ProxyFailure>,
+        /// The request was written without a tunnel and answered with a
+        /// 407, which the target may have sent as well: it may have got it.
+        after_send: bool,
+    },
     /// Socket error while sending.
     #[error("i/o error: {0}")]
     Io(#[source] stdio::Error),
@@ -235,6 +252,7 @@ impl NetError {
     /// True for timeouts (connect, handshake or read), which map to 504.
     pub fn is_timeout(&self) -> bool {
         matches!(self, Self::Timeout(_) | Self::Frame(FrameError::Timeout))
+            || matches!(self, Self::UpstreamProxy { why, .. } if **why == ProxyFailure::Timeout)
             || matches!(self, Self::Io(e) if e.kind() == stdio::ErrorKind::TimedOut)
     }
 
@@ -242,13 +260,33 @@ impl NetError {
     pub fn is_connect(&self) -> bool {
         matches!(
             self,
-            Self::Resolve { .. } | Self::NoAddresses(_) | Self::Connect { .. }
+            Self::Resolve { .. }
+                | Self::NoAddresses(_)
+                | Self::Connect { .. }
+                | Self::UpstreamProxy { .. }
         )
+    }
+
+    /// True if an upstream proxy refused the login. A run of many requests
+    /// stops here: each one more counts as a wrong login, which can lock
+    /// the user's account.
+    pub fn is_login_refused(&self) -> bool {
+        self.login_refused_by().is_some()
+    }
+
+    /// The label of the upstream proxy that refused the login.
+    pub(crate) fn login_refused_by(&self) -> Option<&str> {
+        match self {
+            Self::UpstreamProxy { proxy, why, .. } if why.is_login_refused() => Some(proxy),
+            _ => None,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::*;
 
     #[test]
@@ -280,5 +318,24 @@ mod tests {
         assert_eq!(t.host, "::1");
         assert_eq!(t.authority(), "[::1]:81");
         assert_eq!(t.to_string(), "http://[::1]:81");
+    }
+
+    proptest! {
+        #[test]
+        fn hostile_authorities_never_panic(raw in prop_oneof![
+            proptest::collection::vec(any::<u8>(), 0..40),
+            "[\\[\\]@:/0-9a-f.é]{0,24}".prop_map(String::into_bytes),
+        ]) {
+            if let Some((host, _)) = parse_authority(&raw, 80) {
+                prop_assert!(!host.is_empty());
+                prop_assert!(!host.bytes().any(|b| b.is_ascii_control() || b == b' '));
+            }
+        }
+
+        #[test]
+        fn authorities_round_trip(host in "[a-z0-9.-]{1,30}", port in any::<u16>()) {
+            let written = Target::new(Scheme::Http, host.as_str(), port).authority();
+            prop_assert_eq!(parse_authority(written.as_bytes(), 80), Some((host, port)));
+        }
     }
 }

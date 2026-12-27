@@ -39,12 +39,16 @@ fn clicks_resolve_through_the_hit_map() {
     use crate::shell::lens::Lens;
     // Wide enough for the rail (three columns).
     let mut app = App::sized(160, 45);
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let go = Lens::Findings.go_action();
     let (x, y) = app.find(|t| *t == HitTarget::Button(Box::new(go.clone())));
     app.click(x, y);
     assert_eq!(app.active(), ToolId::Findings);
     // The rail row's name is on screen where the hit region is.
     let mut app = App::sized(160, 45);
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     let (tx, ty) = app.find_text(" Findings");
     assert!(tx < 17, "the rail is the first column: {tx}");
     app.click(tx + 1, ty);

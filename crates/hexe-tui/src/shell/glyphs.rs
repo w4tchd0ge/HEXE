@@ -237,6 +237,10 @@ glyph_table! {
     Cancelled => ("■", "#");
     /// `+` marked (Mark rows, insertion).
     Marked => ("+", "+");
+    /// A favourite (an operation the user marked).
+    Favourite => ("★", "*");
+    /// The mark offered on something that is no favourite.
+    FavouriteOff => ("☆", "o");
     /// `•` unsent edits.
     Unsent => ("•", "*");
     /// `◆` the open project.
@@ -425,7 +429,7 @@ mod tests {
     fn every_glyph_has_a_single_width_unicode_and_an_ascii_plain_form() {
         use unicode_width::UnicodeWidthStr;
         let mut seen = std::collections::HashSet::new();
-        assert_eq!(Glyph::ALL.len(), 47);
+        assert_eq!(Glyph::ALL.len(), 49);
         for &g in Glyph::ALL {
             assert!(seen.insert(g), "{g:?} listed twice");
             let u = Glyphs::Unicode.glyph(g);

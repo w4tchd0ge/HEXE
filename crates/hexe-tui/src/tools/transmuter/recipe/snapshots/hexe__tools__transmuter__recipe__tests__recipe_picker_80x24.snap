@@ -6,23 +6,23 @@ expression: app.screen()
  Transmuter ▾ │ panels  recipe · Untitled                       open save share 
 ┏ Add operation · 146 ━━━━━━━━━━━━━━━━━┓│─ Input · 7 B ─────────────────────────
 ┃ ›                                    ┃│ {"a":1}                               
+┃ Favourites                        12 ┃│                                       
+┃▸ URL decode                        ★ ┃│                                       
+┃  Base64 decode                     ★ ┃│                                       
+┃  Hex decode                        ★ ┃│                                       
+┃  HTML decode                       ★ ┃│  7 B │ / find                         
+┃  JWT decode                        ★ ┃│─ Output · no steps · 7 B ─────────────
+┃  JSON beautify                     ★ ┃│ {"a":1}                               
+┃  Gzip decompress                   ★ ┃│                                       
+┃  URL encode                        ★ ┃│                                       
+┃  Base64 encode                     ★ ┃│                                       
+┃  Hex encode                        ★ ┃│                                       
+┃  Find & replace                    ★ ┃│                                       
+┃  SHA-256                           ★ ┃│                                       
 ┃ Text                              15 ┃│                                       
-┃▸ Find & replace                      ┃│                                       
-┃  Upper case                          ┃│                                       
-┃  Lower case                          ┃│                                       
-┃  Filter                              ┃│                                       
-┃  Sort                                ┃│─ Output · no steps · 7 B ─────────────
-┃  Unique                              ┃│ {"a":1}                               
-┃  Reverse                             ┃│                                       
-┃  Head                                ┃│                                       
-┃  Tail                                ┃│                                       
-┃  Split                               ┃│                                       
-┃  Remove whitespace                   ┃│                                       
-┃  Remove null bytes                   ┃│                                       
-┃  Pad lines                           ┃│                                       
 ┃ ──────────────────────────────────── ┃│                                       
-┃ Find & replace · Replace text or reg…┃│                                       
-┃ find · replace · regex off · match c…┃│                                       
+┃ URL decode · Decode percent-encoding ┃│                                       
+┃ form (+ is a space) off · strict off ┃│                                       
 ┃ Enter add · Esc close                ┃│                                       
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│                                       
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│  7 B │ / find                         
  Transmuter           ✓ Sent 7 B to Transmuter › recipe · ^G go to · ^P palette

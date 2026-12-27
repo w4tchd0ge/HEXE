@@ -293,7 +293,8 @@ impl GrantStore {
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| GrantsError::Write(e.to_string()))?;
         }
-        crate::project::fsutil::write_atomic(&self.path, grants.to_toml().as_bytes())
+        let text = grants.to_toml();
+        crate::project::fsutil::write_bounded(&self.path, text.as_bytes(), MAX_GRANTS_BYTES)
             .map_err(|e| GrantsError::Write(e.to_string()))
     }
 

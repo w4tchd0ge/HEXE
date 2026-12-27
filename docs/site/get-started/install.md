@@ -125,7 +125,7 @@ The binary is `target/release/hexe-oracle`. See [Oracle server](/docs/guides/too
    install -Dm644 crates/hexe-tui/assets/hexe.desktop "$PREFIX/share/applications/hexe.desktop"
    ```
 
-   The entry is named HEXE and runs `hexe launch`, which opens HEXE in its own kitty, Ghostty or WezTerm window (window class `hexe`).
+   The entry is named HEXE and runs `hexe launch`, which opens HEXE in its own kitty, Ghostty, WezTerm or Konsole window (window class `hexe`).
 
 ## Where files live
 

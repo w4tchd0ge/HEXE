@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/ui/setup_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ HEXE works as it stands. Change what you like; Enter takes it all as shown.  ┃
+┃ Nothing on this card sends a request, and Settings changes all of it later.  ┃
+┃                                                                              ┃
+┃ Look                       │─ Terminal ───────────────────────────────────── ┃
+┃▸ Terminal   WezTerm        │ Set to WezTerm in config.toml. It only picks    ┃
+┃  Colours    auto (dark)    │ which keys and pictures HEXE shows first.       ┃
+┃  Eye candy  [ ] off        │ Space opens the list of terminals; it comes     ┃
+┃                            │ back here.                                      ┃
+┃ Scanner                    │                                                 ┃
+┃  Passive    [ ] off     41 │                                                 ┃
+┃  Active     [ ] off     51 │                                                 ┃
+┃  Intrusive  [ ] off     17 │                                                 ┃
+┃                            │                                                 ┃
+┃                            │                                                 ┃
+┃                            │                                                 ┃
+┃                            │                                                 ┃
+┃                                                                              ┃
+┃ 41 passive checks off · 51 active off · 17 intrusive off. HEXE's scanner     ┃
+┃ sends nothing.                                                               ┃
+┃ [ Use these ]                                                                ┃
+┗ ↑↓ move · Space change · Tab buttons · Enter use these · Esc keep defaults ━━┛
+ Setup │ first start │ Intercept off        Enter use these · Esc keep defaults

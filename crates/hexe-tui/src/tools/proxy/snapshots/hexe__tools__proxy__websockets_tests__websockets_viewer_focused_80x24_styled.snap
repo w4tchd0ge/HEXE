@@ -18,18 +18,17 @@ expression: app.styled()
     · 4-80 text_muted
     #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/sock…█
     · 4-44 text_muted | 45-46 warn | 51-80 text_muted
-    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…█
-    · 4-44 text_muted | 45-46 warn | 51-80 text_muted
-    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…█
-    · 4-44 text_muted | 45-46 warn b | 51-80 text_muted
+    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…│
+    · 4-44 text_muted | 45-46 warn | 51-79 text_muted | 79-80 border
+    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…│
+    · 4-44 text_muted | 45-46 warn b | 51-79 text_muted | 79-80 border
     #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/sock…│
-    · 4-79 text_muted | 79-80 border
-    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/sock…│
     · 4-79 text_muted | 79-80 border
 ━ ▸ Message #1 → server · text · 14 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-1 border_focus | 2-23 accent b | 24-37 text_muted | 38-80 border_focus
  {"op":"hello"}
     · 1-15 plain
+
 
 
 

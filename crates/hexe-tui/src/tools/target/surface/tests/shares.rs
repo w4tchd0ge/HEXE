@@ -297,8 +297,9 @@ impl World {
                 };
                 let what = match ask.want {
                     Want::List(dir) => What::List { dir },
-                    Want::Get(path) => What::Get {
+                    Want::Get { path, size } => What::Get {
                         path,
+                        size,
                         evidence_root: "/tmp/hexe-test/evidence".into(),
                         max_bytes: 1 << 30,
                     },
@@ -331,12 +332,7 @@ impl World {
                     return Err("not confirmed".to_owned());
                 }
                 if confirmed && prepared.is_listing() && prepared.needs() == Needs::Confirm {
-                    let (h, s, i) = (
-                        prepared.host(),
-                        prepared.share().to_owned(),
-                        prepared.identity().to_owned(),
-                    );
-                    self.grants.grant(h, prepared.kind(), &s, &i);
+                    self.grants.grant(prepared.place(), prepared.login());
                 }
                 self.jobs += 1;
                 RtreeReply::Submitted {
@@ -350,7 +346,11 @@ impl World {
 
 /// Answers every call the Map made, and the calls those answers cause.
 fn pump(t: &mut Target, api: &Fake, w: &mut World) -> Vec<AppRequest> {
-    let mut cx = ToolCx::default();
+    pump_with(t, api, w, &mut ToolCx::default())
+}
+
+/// [`pump`] with the given context.
+fn pump_with(t: &mut Target, api: &Fake, w: &mut World, cx: &mut ToolCx) -> Vec<AppRequest> {
     for _ in 0..32 {
         let calls: Vec<_> = api.rtree.borrow_mut().drain(..).collect();
         if calls.is_empty() {
@@ -361,7 +361,7 @@ fn pump(t: &mut Target, api: &Fake, w: &mut World) -> Vec<AppRequest> {
             t.on_notice(
                 &EngineNotice::Rtree { request, result },
                 Some(api as &dyn TargetApi),
-                &mut cx,
+                cx,
             );
         }
     }
@@ -666,6 +666,33 @@ fn a_folder_nobody_listed_asks_once_per_share_then_lists() {
     assert_eq!(br(&t).jobs.len(), 1);
 }
 
+/// UPSTREAM-4: a listing that needs no question says in its toast that the
+/// tool does not use HEXE's upstream proxy.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_listing_without_a_question_says_it_goes_direct() {
+    let rig = crate::testkit::engine::RealEngine::start().await;
+    let e = rig.engine.handle().clone();
+    for proxy in ["", "http://127.0.0.1:9"] {
+        e.upstream_configure(hexe_core::net::UpstreamConfig::read(proxy, "", &[], false));
+        let (mut t, api, mut w) = browsing();
+        // The first listing of the share is confirmed; the next one is not.
+        on(&mut t, &api, &mut w, "Payroll");
+        let reqs = press(&mut t, &api, &mut w, Action::Confirm);
+        let d = dialog(&reqs).expect("asked once");
+        answer(&mut t, &api, &mut w, &d, true);
+        finish(&mut t, &api, &mut w, 101, JobState::Failed);
+        on(&mut t, &api, &mut w, "Payroll");
+        let mut cx = ToolCx::at(Some(e.clone()), std::time::Instant::now());
+        let _ = t.handle_with(&Action::Confirm, Some(&api as &dyn TargetApi), &mut cx);
+        let mut reqs = cx.take_requests();
+        reqs.extend(pump_with(&mut t, &api, &mut w, &mut cx));
+        assert!(dialog(&reqs).is_none());
+        let said = toasts(&reqs).iter().any(|t| t.contains("not proxied"));
+        assert_eq!(said, !proxy.is_empty(), "{:?}", toasts(&reqs));
+    }
+    rig.shutdown(std::time::Duration::from_secs(5)).await;
+}
+
 #[test]
 fn a_failed_listing_says_so_and_stays_where_it_was() {
     let (mut t, api, mut w) = browsing();
@@ -705,7 +732,7 @@ fn relist_lists_the_shown_folder_after_its_question() {
     let d = dialog(&press(&mut t, &api, &mut w, share(ShareCmd::Relist))).expect("asked");
     assert!(d.title.contains("List Backups"), "{}", d.title);
     answer(&mut t, &api, &mut w, &d, true);
-    assert!(br(&t).listing(&p(&["Backups"])));
+    assert!(br(&t).listing(FINANCE, &p(&["Backups"])));
     assert!(br(&t).footer().1.contains("listing as CORP\\svc_backup"));
     finish(&mut t, &api, &mut w, 101, JobState::Done);
     assert!(!br(&t).busy());
@@ -733,7 +760,7 @@ fn a_download_asks_for_every_file_and_names_the_evidence_path() {
         );
         assert!(d.message.iter().any(|m| m.contains("Asked for every file")));
         answer(&mut t, &api, &mut w, &d, true);
-        assert!(br(&t).fetching(&p(&["Backups", "finance-vault.kdbx"])));
+        assert!(br(&t).fetching(FINANCE, &p(&["Backups", "finance-vault.kdbx"])));
         assert!(br(&t)
             .shown(br(&t).sel)
             .is_some_and(|s| s.size.ends_with("fetching")));
@@ -916,6 +943,133 @@ fn find_searches_the_store_as_you_type() {
     assert_eq!(sent(&api), 0, "a find sends nothing");
 }
 
+/// A find hit on share `root`, called `name`, of service `service`.
+fn hit_on(t: &mut Target, root: i64, name: &str, service: ServiceId, kind: EntryKind) {
+    let mut n = node(900, "vault.kdbx", kind);
+    n.root = RootId(root);
+    n.size = Some(12);
+    if kind == EntryKind::Dir {
+        n.listed = Some(listed(LISTED_US));
+    }
+    let b = t.browser.as_mut().expect("the browser");
+    b.chip = ShareChip::Find;
+    b.hits = vec![Hit {
+        node: n,
+        root_name: name.to_owned(),
+        service,
+        dir: p(&["Backups"]),
+    }];
+    b.sel = 0;
+}
+
+/// What every action on the selected hit asks the engine for and tells
+/// the user, nothing answered.
+fn every_action(t: &mut Target, api: &Fake) -> (Vec<RCall>, Vec<AppRequest>) {
+    api.rtree.borrow_mut().clear();
+    let mut cx = ToolCx::default();
+    for a in [
+        share(ShareCmd::Select(0)),
+        share(ShareCmd::Download),
+        share(ShareCmd::Relist),
+        share(ShareCmd::CopyPath),
+        Action::Confirm,
+    ] {
+        let _ = t.handle_with(&a, Some(api as &dyn TargetApi), &mut cx);
+    }
+    let calls = api.rtree.borrow_mut().drain(..).map(|(_, c)| c).collect();
+    (calls, cx.take_requests())
+}
+
+/// RT2: a find runs over every share, so a hit may be on another one than
+/// the open. Every action works on the hit's own share.
+#[test]
+fn every_action_on_a_hit_of_another_share_works_on_that_share() {
+    for kind in [EntryKind::File, EntryKind::Dir] {
+        let (mut t, api, _w) = browsing();
+        hit_on(&mut t, 4, "IT", SMB, kind);
+        let (_, details) = br(&t).details();
+        assert!(details.iter().any(|d| d.value.contains("\\IT\\Backups")));
+        let (calls, reqs) = every_action(&mut t, &api);
+        let mut asked = 0;
+        for c in &calls {
+            match c {
+                RCall::Prepare(ask) => {
+                    asked += 1;
+                    assert_eq!(ask.share, "IT");
+                }
+                RCall::Open(root, _) => assert_eq!(*root, RootId(4)),
+                RCall::Submit(..) => panic!("sent without a question"),
+                _ => {}
+            }
+        }
+        assert_eq!(asked, usize::from(kind == EntryKind::File));
+        let copied = reqs.iter().find_map(|r| match r {
+            AppRequest::Copy { text, .. } => Some(text.clone()),
+            _ => None,
+        });
+        assert_eq!(
+            copied.as_deref(),
+            Some("\\\\192.0.2.20\\IT\\Backups\\vault.kdbx")
+        );
+        // Enter goes to its folder, on its share.
+        assert_eq!(
+            (br(&t).root, br(&t).path.clone()),
+            (RootId(4), p(&["Backups"]))
+        );
+    }
+}
+
+/// RT2: what the confirm names is what is fetched, also when the
+/// selection moved while the engine checked the run.
+#[test]
+fn the_question_about_a_hit_names_what_is_fetched() {
+    let (mut t, api, mut w) = browsing();
+    hit_on(&mut t, 4, "IT", SMB, EntryKind::File);
+    let mut cx = ToolCx::default();
+    let _ = t.handle_with(
+        &share(ShareCmd::Download),
+        Some(&api as &dyn TargetApi),
+        &mut cx,
+    );
+    let b = t.browser.as_mut().expect("the browser");
+    b.chip = ShareChip::All;
+    b.sel = 1;
+    let d = dialog(&pump(&mut t, &api, &mut w)).expect("asked");
+    assert_eq!(d.title, "Download vault.kdbx?");
+    let said = d.message.join("\n");
+    assert!(
+        said.contains("evidence/192.0.2.20/IT/Backups/vault.kdbx"),
+        "{said}"
+    );
+    assert!(said.contains("(12 B)"), "{said}");
+    let code = d.code.as_ref().map(|c| c.text.clone()).unwrap_or_default();
+    assert!(code.contains("--share=IT"), "{code}");
+}
+
+/// RT2, RT14: a hit on another host is not reachable from here. No action
+/// sends or copies anything; each says where it is, its name escaped.
+#[test]
+fn no_action_on_a_hit_of_another_host_touches_the_open_one() {
+    for kind in [EntryKind::File, EntryKind::Dir] {
+        let (mut t, api, _w) = browsing();
+        hit_on(&mut t, 99, "IT\u{202e}cod", ServiceId(77), kind);
+        let (_, details) = br(&t).details();
+        assert!(!details.iter().any(|d| d.value.contains("192.0.2.20")));
+        let (calls, reqs) = every_action(&mut t, &api);
+        for c in &calls {
+            assert!(
+                matches!(c, RCall::Open(root, _) if *root == RootId(99)),
+                "{c:?}"
+            );
+        }
+        assert!(!reqs.iter().any(|r| matches!(r, AppRequest::Copy { .. })));
+        let said = toasts(&reqs);
+        assert!(said.iter().any(|x| x.contains("open it on the Map")));
+        assert!(said.iter().all(|x| !x.contains('\u{202e}')), "{said:?}");
+        assert_eq!(br(&t).root, FINANCE);
+    }
+}
+
 /// Regression (real-app run): in the field Enter and Esc arrive as keys,
 /// not as `nav.confirm` / `nav.cancel`.
 #[test]
@@ -1030,14 +1184,14 @@ fn state(n: u8) -> Target {
                     press(&mut t, api, w, Action::Confirm);
                     if n == 15 {
                         // The share was confirmed: it lists at once.
-                        w.grants
-                            .grant(HostId(2), RootKind::SmbShare, "Finance$", "guest");
-                        w.grants.grant(
-                            HostId(2),
-                            RootKind::SmbShare,
-                            "Finance$",
-                            &br(&t).identity(),
-                        );
+                        let place = browse::Place {
+                            host: HostId(2),
+                            address: std::net::Ipv4Addr::new(192, 0, 2, 20).into(),
+                            port: 445,
+                            kind: RootKind::SmbShare,
+                            root: "Finance$".to_owned(),
+                        };
+                        w.grants.grant(&place, browse::Login::Guest);
                         press(&mut t, api, w, Action::Confirm);
                     }
                 }
@@ -1159,6 +1313,44 @@ fn the_states_say_what_the_pictures_promise() {
     assert!(s(17, 120, 40).contains("Empty folder"));
     let ask = s(4, 120, 40);
     assert!(ask.contains("listing"), "{ask}");
+}
+
+/// A file that came longer than listed says both sizes; an export's listed
+/// size is rounded, so there a difference means nothing.
+#[test]
+fn a_download_of_another_size_says_both() {
+    let mut t = state(8);
+    let line = |t: &Target| {
+        let (_, details) = br(t).details();
+        let d = details.into_iter().find(|d| d.label == "Contents");
+        let d = d.expect("the contents line");
+        (d.value, d.cue)
+    };
+    let (same, cue) = line(&t);
+    assert!(!same.contains("listed"), "{same}");
+    assert_eq!(cue, shares::Cue::Good);
+    let set = |t: &mut Target, listed: u64, len: u64| {
+        let b = t.browser.as_mut().expect("the browser");
+        let sel = b.sel;
+        b.rows[sel].size = Some(listed);
+        b.rows[sel].download.as_mut().expect("downloaded").len = len;
+    };
+    set(&mut t, 12, 900 << 20);
+    let (more, cue) = line(&t);
+    assert!(more.ends_with("listed 12 B, received 900 MiB"), "{more}");
+    assert_eq!(cue, shares::Cue::Warn);
+    set(&mut t, 2048, 2049);
+    let (near, _) = line(&t);
+    assert!(
+        near.ends_with("listed 2048 bytes, received 2049 bytes"),
+        "{near}"
+    );
+    for r in &mut t.browser.as_mut().expect("the browser").roots {
+        r.kind = RootKind::NfsExport;
+    }
+    let (nfs, cue) = line(&t);
+    assert!(!nfs.contains("listed"), "{nfs}");
+    assert_eq!(cue, shares::Cue::Good);
 }
 
 #[test]
@@ -1366,9 +1558,11 @@ proptest::proptest! {
 #[test]
 fn an_intent_knows_its_path() {
     let i = Intent::Get {
+        root: FINANCE,
+        size: None,
         path: p(&["a", "b"]),
     };
-    assert!(matches!(i, Intent::Get { ref path } if path.len() == 2));
+    assert!(matches!(i, Intent::Get { ref path, .. } if path.len() == 2));
 }
 
 // ---- the MAP-E2 follow-ups ------------------------------------------------------

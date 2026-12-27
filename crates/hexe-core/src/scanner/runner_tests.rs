@@ -168,3 +168,105 @@ async fn a_payload_the_recipe_fails_on_is_skipped_and_counted() {
     assert_eq!(sent.load(Ordering::SeqCst), 1, "the first payload went");
     assert_eq!(report.requests_sent, 2, "two of three payloads were sent");
 }
+
+/// FIRSTRUN: with active checks off the runner refuses a probe check
+/// before anything is sent, and runs it again once they are on; the
+/// switches are live (one shared policy).
+#[tokio::test]
+async fn the_class_policy_refuses_before_any_send() {
+    use super::error::ScanError;
+    use super::gate::ClassPolicy;
+
+    let (addr, hits) = server(b"GET /").await;
+    let policy = ClassPolicy::new(false, false);
+    let runner = runner().with_policy(policy.clone());
+    assert!(runner.has_policy());
+    let active = check(r#"["a", "b"]"#, "");
+    let cancel = CancellationToken::new();
+
+    let refused = runner.run(&active, &at(addr), "s1", &cancel).await;
+    assert!(
+        matches!(&refused, Err(ScanError::ActiveOff { check }) if check == "t"),
+        "{refused:?}"
+    );
+    assert_eq!(hits.load(Ordering::SeqCst), 0, "nothing may be sent");
+
+    policy.set(true, false);
+    let report = runner
+        .run(&active, &at(addr), "s2", &cancel)
+        .await
+        .expect("runs with active checks on");
+    assert!(!matches!(report.verdict, Verdict::Matched(_)));
+    let sent = hits.load(Ordering::SeqCst);
+    assert!(sent >= 2, "both payloads were sent: {sent}");
+
+    // An intrusive check needs its own switch too, and active on.
+    let intrusive = Check::from_toml(
+        active
+            .source_text()
+            .replace(
+                "kind = \"single\"",
+                "kind = \"single\"\nclass = \"intrusive\"",
+            )
+            .as_bytes(),
+        &NoFileResolver,
+    )
+    .expect("intrusive check loads");
+    assert!(intrusive.is_intrusive());
+    let refused = runner.run(&intrusive, &at(addr), "s3", &cancel).await;
+    assert!(
+        matches!(refused, Err(ScanError::IntrusiveOff { .. })),
+        "{refused:?}"
+    );
+    policy.set(false, true);
+    let refused = runner.run(&intrusive, &at(addr), "s4", &cancel).await;
+    assert!(
+        matches!(refused, Err(ScanError::ActiveOff { .. })),
+        "intrusive needs active on: {refused:?}"
+    );
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        sent,
+        "the refusals sent nothing"
+    );
+    assert!(!policy.intrusive() && !policy.offers(&intrusive) && !policy.offers(&active));
+}
+
+/// FIRSTRUN (review point 4): the switch is asked before every request,
+/// so turning active checks off stops a running check at its next send.
+#[tokio::test]
+async fn switching_active_off_stops_a_running_check() {
+    use super::error::ScanError;
+    use super::gate::ClassPolicy;
+
+    let policy = ClassPolicy::new(true, false);
+    // A target that turns the switch off as its first request arrives.
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let hits = Arc::new(AtomicUsize::new(0));
+    let (counted, switch) = (hits.clone(), policy.clone());
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut buf = vec![0u8; 8192];
+            let _ = stream.read(&mut buf).await;
+            counted.fetch_add(1, Ordering::SeqCst);
+            switch.set(false, false);
+            let _ = stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+                .await;
+        }
+    });
+    let runner = runner().with_policy(policy.clone());
+    let active = check(r#"["a", "b", "c", "d"]"#, "");
+    let cancel = CancellationToken::new();
+    let stopped = runner.run(&active, &at(addr), "s1", &cancel).await;
+    assert!(
+        matches!(&stopped, Err(ScanError::ActiveOff { check }) if check == "t"),
+        "{stopped:?}"
+    );
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        1,
+        "nothing was sent after the switch went off"
+    );
+}

@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Signals ▾ oracle ▾  │ Interactions 0 ▾ · oracle.example:8080 ! http ✓ [ Poll ] 
- Payload  none yet · Alt+C copies a new one                        [ Copy new ] 
-━ ▸ Interactions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-dns http smtp  payload:all                                                      
+ Signals ▾ oracle.example:8080 ! plain http ✓ 22:23:32 UTC [ Poll now ]         
                                                                                 
                                                                                 
                                                                                 
-                               No interactions yet                              
-                   0 payloads waiting · last poll 22:23:32 UTC                  
-                                  F5 polls now                                  
                                                                                 
                                                                                 
                                                                                 
-─ Interaction ──────────────────────────────────────────────────────────────────
                                                                                 
                                                                                 
                                                                                 
-                             No interaction selected                            
-                           Select one in Interactions                           
+                                                                                
+                                    Reading…                                    
                                                                                 
                                                                                 
                                                                                 
- Signals │ Intercept off  M-C copy payload · ^G go to · ^P palette · Space menu
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ List │ Intercept off          n canary · M-C payload · ^P palette · M-; menu

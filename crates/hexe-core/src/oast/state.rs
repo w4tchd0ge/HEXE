@@ -194,6 +194,18 @@ impl ClientState {
             backend: BackendState::None,
         }
     }
+
+    /// What tells this client from any other: a hash over all of it (the
+    /// key and the backend's material), which reveals neither. HEXE keeps it
+    /// on the machine that made the client, so a client that came with a
+    /// project folder is noticed (QA-3105).
+    pub fn fingerprint(&self) -> Option<String> {
+        let all = serde_json::to_vec(self).ok()?;
+        Some(crate::project::consent::fingerprint(&[
+            b"oracle-client",
+            &all,
+        ]))
+    }
 }
 
 impl From<SecretKey> for ClientState {
@@ -215,6 +227,23 @@ mod tests {
                 rsa_private_key_pkcs8: SecretBytes::new(vec![0xde, 0xad, 0xbe, 0xef]),
             },
         }
+    }
+
+    /// QA-3105: every part of a client counts, and the text names none.
+    #[test]
+    fn a_fingerprint_covers_the_key_and_the_backend_material() {
+        let base = interactsh_state();
+        let print = |s: &ClientState| s.fingerprint().unwrap();
+        assert_eq!(print(&base), print(&interactsh_state()));
+        let mut key = interactsh_state();
+        key.key = SecretKey::from_bytes(&[0x12; 32]).unwrap();
+        let mut backend = interactsh_state();
+        backend.backend = BackendState::HexeOracle {
+            server_url: "https://oast.example".into(),
+        };
+        assert_ne!(print(&base), print(&key));
+        assert_ne!(print(&base), print(&backend));
+        assert!(!print(&base).contains(&base.key.to_base64()));
     }
 
     #[test]

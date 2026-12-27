@@ -495,6 +495,7 @@ fn render_bar(
     hits.push(text_area, HitTarget::Button(Box::new(Action::Search)));
     let line = match &table.field {
         Some(f) => {
+            hits.text_field(text_area);
             let prefix = "Filter: ";
             let room = usize::from(text_area.width)
                 .saturating_sub(prefix.len() + 1)

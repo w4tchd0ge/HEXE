@@ -360,6 +360,12 @@ pub fn render(state: &AppState, h: &Help, area: Rect, frame: &mut Frame, hits: &
                         ))),
                     );
                 }
+                if row.title == help::SETUP_ROW {
+                    hits.push(
+                        r,
+                        HitTarget::Button(Box::new(Action::Setup(crate::setup::SetupCmd::Open))),
+                    );
+                }
                 if row.title == help::COLOURS_ROW {
                     hits.push(
                         r,

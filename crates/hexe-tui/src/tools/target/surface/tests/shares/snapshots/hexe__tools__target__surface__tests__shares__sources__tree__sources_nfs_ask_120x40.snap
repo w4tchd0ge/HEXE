@@ -65,7 +65,7 @@ Window "HEXE" #root
       Label "Traffic" = "0.0 Mb/s" #traffic
     BarSlot(end) "Right" #right
       Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
-  Bar(left) "Rail" #rail
+  Bar(left) "Rail" ctx=target #rail
     BarSlot(start) "Top" #top
       Button "Places" {map.places "Map: back to Places on the left bar" primary} #map-back
     BarSlot(mid) "Middle" #mid
@@ -80,7 +80,7 @@ Window "HEXE" #root
         Group "Hosts" ctx=services #services
           Group "Hosts" ctx=sitemap #sitemap
             Group "Hosts" ctx=list #list
-              List "Hosts" [focusable] {mouse.map_hosts_scroll "Scroll the Map's hosts" navigation, mouse.map_hosts_scroll "Scroll the Map's hosts" navigation} ctx=map_tree count=4@0 #hosts
+              List "Hosts" [focusable] {mouse.map_hosts_scroll_down "Scroll the Map's hosts down" navigation, mouse.map_hosts_scroll_up "Scroll the Map's hosts up" navigation} ctx=map_tree count=4@0 #hosts
                 ListItem «shop.acme.test» = "23 requests" — "in scope" {mouse.map_select_row "Select" primary} #row-dfa55886c0382604
                 ListItem «fs01.corp.acme.test» — "in scope" {mouse.map_select_row "Select" primary} #row-809a9a949511f61f
                 ListItem «nas.corp.acme.test» — "in scope" [selected] {mouse.map_select_row "Select" primary} #row-fe3d5c34773567e6
@@ -95,7 +95,6 @@ Window "HEXE" #root
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual
     Tab "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #transmuter
     Tab "Scry" {tab.select.8 "Go to Scry" primary agent=read} #scry
-    Tab "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #dashboard
     Tab "Extensions" {tab.select "Go to tool" primary agent=read} #extensions
     Tab "Settings" {settings.show "Go to Settings" primary agent=read} #settings
   Menu "Go to" [collapsed] {shell.go_menu "Open navigation menu" navigation agent=read} #go-menu
@@ -114,7 +113,7 @@ Window "HEXE" #root
     MenuItem "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #tab.select.7
     MenuItem "Scry" {tab.select.8 "Go to Scry" primary agent=read} #tab.select.8
     MenuItem "HEXE's browser" {browser.launch "Open HEXE's browser…" primary} #browser.launch
-    MenuItem "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "Messages" {messages.show "Show messages" primary agent=read} #messages.show
     MenuItem "Settings" {settings.show "Go to Settings" primary agent=read} #settings.show
     MenuItem "Extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
     MenuItem "Recast" {bench.open.1 "Go to bench item 1" primary agent=read} #bench.open.1
@@ -143,11 +142,11 @@ Window "HEXE" #root
     MenuItem "pivot" {graph.pivot_open "Pivot (next actions)" primary} #graph.pivot_open
     MenuItem "go to id…" [disabled] {find.go_to_id "Go to request id…" primary} #find.go_to_id
     MenuItem "palette" {app.palette "Open command palette" primary agent=read} #app.palette
-    MenuItem "last 5 minutes" [disabled] {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary} #history.filter.since
-    MenuItem "newest 500" [disabled] {history.filter.last "Toggle history filter: newest 500 (last:500)" primary} #history.filter.last
+    MenuItem "last 5 minutes" [disabled] {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary agent=read} #history.filter.since
+    MenuItem "newest 500" [disabled] {history.filter.last "Toggle history filter: newest 500 (last:500)" primary agent=read} #history.filter.last
     MenuItem "modes…" {shell.mode_menu "Open mode menu" primary agent=read} #shell.mode_menu
     MenuItem "bench" {shell.bench "Show the bench" primary agent=read} #shell.bench
-    MenuItem "dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "messages" {messages.show "Show messages" primary agent=read} #messages.show
     MenuItem "extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
     MenuItem "settings" {settings.show "Go to Settings" primary agent=read} #settings.show
     MenuItem "variables…" {vars.show "Variables…" primary} #vars.show

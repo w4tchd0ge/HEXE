@@ -10,11 +10,11 @@ expression: app.screen()
  hello                                                      
                                                             
                                                             
-                                                            
+  5 B │ / find                                              
 ━ ▸ Output 2 · Hex encode · 10 B ━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━
  Text  Hex   Decode ▾  Encode ▾  Hash ▾  Smart              
  68656c6c6f                                                 
                                                             
                                                             
-                                                            
+  10 B │ / find                                             
  Transmuter │ Intercept off  1:1       M-S smart · ^G go to

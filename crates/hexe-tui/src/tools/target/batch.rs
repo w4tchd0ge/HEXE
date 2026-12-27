@@ -39,7 +39,7 @@ use hexe_core::jobs::{JobId, JobImport, JobState, JobSummary};
 
 use super::actions::TargetCmd;
 use super::api::TargetApi;
-use super::run::{self, shown_output, OUTPUT_NOTE, SECRETS_NOTE, TOAST_TEXT};
+use super::run::{self, shown_output, OUTPUT_NOTE, SECRETS_NOTE, TOAST_TEXT, UPSTREAM_NOTE};
 use crate::action::Action;
 use crate::dialog::{Dialog, DialogId, Questions};
 use crate::engine::actions::ActionsReply;
@@ -898,6 +898,9 @@ pub fn confirm_dialog(plan: &BatchPlan, job_root: &std::path::Path) -> Dialog {
     let optional = after.len();
     if runs.first().is_some_and(PreparedAction::masks_secrets) {
         after.push(SECRETS_NOTE.to_owned());
+    }
+    if runs.first().is_some_and(PreparedAction::bypasses_upstream) {
+        after.push(UPSTREAM_NOTE.to_owned());
     }
     let offer = plan.may_offer_dont_ask();
     let mut d = Dialog::confirm(

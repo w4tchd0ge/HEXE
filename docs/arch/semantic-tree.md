@@ -160,7 +160,7 @@ role description (the description property name is **(verify)**):
 | `InsertionPoint` | a byte range + encoding (rule 7) | `Mark` | remove, send to Ritual |
 | `Finding(FindingId)` | a finding row or card | `Article` | open, triage |
 | `Lens(LensName)` | one lens of the shell | `TabPanel` | — |
-| `Place(ToolId)` | a tool with no lens, opened with `Go to …` (Recast, Ritual, Transmuter, Scry, Dashboard, Extensions, plugin tabs; `descriptor.rs` `GoList::Place`) | `TabPanel` | — |
+| `Place(ToolId)` | a tool with no lens, opened with `Go to …` (Recast, Ritual, Transmuter, Scry, Extensions, plugin tabs; `descriptor.rs` `GoList::Place`) | `TabPanel` | — |
 | `Split` | a resizable split; its divider is a child `Splitter` | `Group` + `Splitter` | `SetValue(ratio)` on the splitter |
 | `StatsBar` | the lens shell's top bar | `Status` (not a live region) | — |
 | `Field(FieldKind)` | a form field; value is a `FieldValue` | Text/Path/Bytes → `TextInput`; Bool/Toggle → `CheckBox`; Choice → `ComboBox`; Int/Float → `TextInput` with numeric value; List → `List`; Map → `DescriptionList` | `SetValue`, field actions |
@@ -217,6 +217,13 @@ holds is `Read` (a table's sort, a message's raw / hex / brief / decoded switch,
 the peek); the Render view, filters, highlights, comments and anything that
 sends stay `Never`. Core: `NodeSpec::description`. A lens asks the role owner
 (ST5 lane A) for any further role.
+**Reordering (`ui/roles/reorder.rs`, TX-SHELF).** A list whose order the user owns
+gets its drags from the role: an item moves to the gap under the pointer or, let go
+outside the list, is taken out; something from outside (an operation) lands in the
+gap; `Esc` cancels. `Reorder` holds the state, `Drop` is what letting go does (the
+view turns it into its own change, one undo step), `draw_line` and `draw_chip` say it
+before it happens. Every drag is also an action: `moves` gives each item its Move up,
+Move down and Take out nodes. First user: the recipe's steps.
 
 **As built (ST5 · Traffic, 2026-12-19).** `tools/traffic_view.rs` builds
 Traffic › proxy and › all (schema `docs/ux/proxy-history.md` §17) twice from
@@ -273,7 +280,8 @@ agent-exposed actions are the Transmuter panels' view chips (`exposure`
 gains that arm). Screens unchanged; one tree per scenario (no theme
 variants: none of these tabs draws a theme-dependent structure).
 
-**As built (ST5 lane C · Dashboard, Scanner, Apprentice, 2026-12-19).**
+**As built (ST5 lane C · Dashboard, Scanner, Apprentice, 2026-12-19; the
+Dashboard was removed 2026-12-22, `docs/ux/no-dashboard.md`).**
 The last three tab views without a tree. The Dashboard
 (`tools/dashboard.rs`: `Place(dashboard)`, one `Region` per pane, schema
 `docs/ux/shell.md` L27.1) draws its pane titles from its regions. The
@@ -635,6 +643,9 @@ pub struct SidePage {
 /// (`at` = the bar's id `.child(id)`: ids never include the slot).
 fn side_entry(&self, id: &str, at: NodeId, resolve: &mut Vec<(NodeId, ActionName, Action)>)
     -> Option<NodeSpec> { None }
+/// The wheel over the page scrolls the view's own pane under it (a page
+/// longer than the bar: the Transmuter's operations); false: nothing moves.
+fn side_wheel(&self) -> bool { false }
 /// Its forms for the packer (pure; `node` is the entry's node in the window tree).
 fn side_item<'a>(&'a self, id: &str, node: &'a Node) -> Option<BarItem<'a>> { None }
 ```
@@ -825,6 +836,29 @@ panic hook, rule 6; Linux only). Module `hexe-tui/src/watch/`.
   (`SO_PEERCRED`) and refuses a socket another uid serves, so a planted socket cannot write
   to the operator's terminal.
 
+**Full control (`--fully-controlled`, user ask 2026-12-22).** For a run started with this
+flag the same socket also takes requests that act, so a local agent can use HEXE as the
+person does. Module `watch/control.rs`.
+- **Requests**: `act` (node id + action: *any* action a shown, enabled node offers, not only
+  §12.3's allowlist), `key` (keymap syntax), `type`, `click` (a cell) and `screen` (the frame
+  as text: dialogs and menus are not tree nodes yet, so this is how an agent reads them).
+  `nodes` (read-only, also without the flag) lists every node with its id and actions.
+  Client: `hexe ui act|key|type|click|screen|nodes`.
+- **Path**: the socket thread queues a request (at most 16) for the event loop; keys, text and
+  clicks take `process_event`, actions `AppState::apply` (rule 3), so core's checks (scope,
+  egress, §12.4) hold as for a key press. The answer waits for the next drawn frame. While a
+  dialog, menu or mode is open `act` is refused, as the nodes are behind it.
+- **What it gives away**: everything the person can do, on purpose: sending traffic, changing
+  scope, running tools, answering confirms and consents, the Apprentice's too. A target's text
+  is on that screen, so an agent that follows it can be steered; use it on projects where that
+  is acceptable.
+- **Bounds**: a flag for one run (never a setting, so no config file or project turns it on);
+  an in-app project switch keeps it. Same uid only, by `SO_PEERCRED`. Never on the
+  Apprentice's TCP port, which has no authentication: `ui_act` there keeps its allowlist. The
+  last row's end says `Agent control on` (`Controlled` under 100 columns) in every state: its
+  cells are reserved before anything else is drawn there and written last. `hexe ui watch` marks
+  what the agent did (`agent`).
+
 ## 12. Security
 
 1. **Untrusted text is marked.** Every `TreeText` carries its `Origin`. Bodies, headers,
@@ -835,13 +869,16 @@ panic hook, rule 6; Linux only). Module `hexe-tui/src/watch/`.
    through the existing escaping (`ui/escape.rs`, `http/display.rs::is_hidden_char`).
 2. **Caps.** A node's exported value is at most 4 KiB; message bodies are summarised (length,
    content type, first line). Full bytes stay behind the Apprentice's domain tools, under
-   their tiers. Secrets are never in the tree.
+   their tiers. Secrets are never in the tree: the value of a credential header or a cookie is
+   its length there (`••• (22 B)`), also where the screen shows it.
 3. **Agent action surface is an explicit allowlist.** `AgentExposure` defaults to `Never`.
    `Read` actions (focus, scroll, expand, open a view) are offered to agents; `Act` actions
    are listed one by one in a reviewed table. **No action that sends traffic, starts a
    Ritual/scan, forwards or drops an intercepted message, writes a file or changes scope is
    ever exposed through the tree**: those stay on the Apprentice's domain tools with their
    tier, the scope cage and hexe's confirm (D2). The tree cannot become a way around them.
+   The one exception is a run the user starts with `--fully-controlled` (§11), on its own
+   same-user socket.
 4. **Enforcement stays in core.** Scope and egress are checked in the engine
    (`EngineHandle`, `ScopeCage`), never only in the UI; a tree action resolves to an `Action`
    that goes through the same checks as a key press.

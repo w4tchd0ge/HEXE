@@ -554,11 +554,11 @@ async fn restored_client_reregisters_with_a_restarted_server() {
 
 #[tokio::test]
 async fn unreachable_server() {
-    // Nothing listens on this port.
-    let port = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let port = held.local_addr().unwrap().port();
     let backend = InteractshBackend::new(InteractshConfig {
         server_url: Some(format!("http://127.0.0.1:{port}")),
         connect_timeout: Duration::from_secs(1),
@@ -572,7 +572,7 @@ async fn unreachable_server() {
     ));
 
     // A live client whose server goes away keeps its buffer and reports status.
-    let mock = Mock::start().await;
+    let mut mock = Mock::start().await;
     let client = mock.backend().create().await.unwrap();
     let p1 = client.generate_payload(None, opts()).unwrap();
     let p2 = client.generate_payload(None, opts()).unwrap();
@@ -583,8 +583,9 @@ async fn unreachable_server() {
         .await
         .unwrap();
     assert_eq!(first.len(), 1);
-    drop(mock); // server gone
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    // Server gone: once its task has ended, the listener is closed.
+    mock.task.abort();
+    let _ = (&mut mock.task).await;
     let rest = client.poll().await.unwrap();
     assert_eq!(rest.len(), 1, "buffered interaction returned while offline");
     let since = match client.status() {

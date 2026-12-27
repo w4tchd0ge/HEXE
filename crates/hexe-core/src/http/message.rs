@@ -37,6 +37,8 @@ pub struct HttpMessage {
     /// The body bytes are a decoded view (playtest E6): the head still
     /// names the codings the wire carried, the body no longer has them.
     decoded_body: bool,
+    /// Only the first bytes of a longer message ([`Self::first_bytes`]).
+    cut: bool,
 }
 
 impl fmt::Debug for HttpMessage {
@@ -71,7 +73,28 @@ impl HttpMessage {
             detection: OnceLock::new(),
             body_tokens: OnceLock::new(),
             decoded_body: false,
+            cut: false,
         }
+    }
+
+    /// At most the first `limit` bytes, sharing the buffer: what a viewer
+    /// that shows part of a long message holds. A shorter message is
+    /// returned as it is; a part says so ([`Self::is_cut`]), so that a
+    /// reader does not take the viewer's end for the message's.
+    pub fn first_bytes(&self, limit: usize) -> Self {
+        if self.raw.len() <= limit {
+            return self.clone();
+        }
+        let mut out = Self::new(self.kind, self.raw.slice(..limit));
+        out.decoded_body = self.decoded_body;
+        out.cut = true;
+        out
+    }
+
+    /// True for a viewer's part of a longer message
+    /// ([`Self::first_bytes`]).
+    pub fn is_cut(&self) -> bool {
+        self.cut
     }
 
     /// Marks the message as a **decoded view** (playtest E6,

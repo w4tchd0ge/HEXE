@@ -40,7 +40,7 @@ use hexe_core::transmuter::Transform;
 pub use actions::{ApprenticeCmd, CardButton, ComposeKind, LensTab, Tier3Tab};
 pub use prompt::PromptInput;
 pub use render::{
-    about_anchor, ellipsize_middle, focused, fold_strip, place_label, prompt_first_row,
+    about_anchor, ellipsize_middle, fit_url, focused, fold_strip, place_label, prompt_first_row,
     prompt_geometry, remote_label, render, says_label, scroll_max, strip_label, CARDS_SLOT,
 };
 pub(crate) use render::{card_rows, tool_word, CardRow};
@@ -541,13 +541,22 @@ pub fn not_waiting(state: hexe_core::apprentice::HandoffState) -> Option<&'stati
     }
 }
 
-/// `HH:MM:SS` (UTC) of `t`.
+/// `HH:MM:SS` of `t` on the stats bar's clock: local time, or UTC when the
+/// local offset is not known (the stats bar says so then).
 pub fn clock(t: std::time::SystemTime) -> String {
     let secs = t
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let day = secs % 86_400;
+    let day = local_secs(secs).rem_euclid(86_400);
     format!("{:02}:{:02}:{:02}", day / 3600, day % 3600 / 60, day % 60)
+}
+
+/// Unix seconds moved onto the stats bar's clock.
+pub fn local_secs(unix: u64) -> i64 {
+    let offset = crate::shell::stats_bar::local_offset().unwrap_or(0);
+    i64::try_from(unix)
+        .unwrap_or(0)
+        .saturating_add(i64::from(offset))
 }
 
 /// The status-line hints while the window is shown (§8): the filled button's

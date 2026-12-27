@@ -185,6 +185,11 @@ impl EvidenceView {
         self.pane.editor()
     }
 
+    /// The viewer's find field with the keys.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        self.pane.text_field()
+    }
+
     /// The message role's pane over the shown side.
     pub fn pane(&self) -> &Pane {
         &self.pane

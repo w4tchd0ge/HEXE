@@ -4,47 +4,47 @@ expression: styled
 ---
  intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000
     · 0-1 @surface_raised | 1-80 border@surface_raised u
- Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
-    · 0-1 @surface | 1-21 border@surface | 21-24 key@surface b | 24-36 border@surface | 36-41 text_muted@surface b | 41-80 border@surface
-   #▼ Method Path                                  Status  Size      Type  Time
-    · 3-79 border
-▸  20 GET    /search?q=shoes&sort=name&page=2         200   891 █▊   html  0 ms
+ Traffic ▾ proxy ▾   /     2xx  3xx  4xx  5xx   static  scope● assets  19 of 20
+    · 0-1 @surface | 1-21 border@surface | 21-27 key@surface b | 27-42 border@surface | 42-48 text_muted@surface b | 48-80 border@surface
+   #▼ Method│Path                                       Status│ Size│Type│ Took│
+    · 3-80 border
+▸  20 GET    /search?q=shoes&sort=name&page=2              200   891 html  0 ms
     · 0-79 border
- ┏ Tutorial · Traffic ━━━━━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓▋   html  0 ms
+ ┏ Tutorial · Traffic ━━━━━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓815 html  0 ms
     · 1-3 border_focus@surface | 3-22 accent@surface b | 22-44 border_focus@surface | 44-63 text_muted@surface | 63-65 border_focus@surface | 65-79 border
- ┃ One request failed. Find it: press /, type export, then      ┃▉   json  0 ms
+ ┃ One request failed. Find it: press /, type export, then      ┃936 json  0 ms
     · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-79 border
- ┃ Enter. Or click 5xx.                                         ┃▍   html  0 ms
+ ┃ Enter. Or click 5xx.                                         ┃678 html  0 ms
     · 1-3 border_focus@surface | 3-64 text@surface | 64-65 border_focus@surface | 65-79 border
- ┃                                                              ┃    json  0 ms
-    · 1-65 border_focus@surface | 69-79 border
- ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃    json  0 ms
-    · 1-3 border_focus@surface | 3-64 accent@surface | 64-65 border_focus@surface | 69-79 border
- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▌   html  0 ms
+ ┃                                                              ┃363 json  0 ms
     · 1-65 border_focus@surface | 65-79 border
-   13 GET    /admin                                   401   743 █▌   html  0 ms
+ ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃418 json  0 ms
+    · 1-3 border_focus@surface | 3-64 accent@surface | 64-65 border_focus@surface | 65-79 border
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛788 html  0 ms
+    · 1-65 border_focus@surface | 65-79 border
+   13 GET    /admin                                        401   743 html  0 ms
     · 3-79 border
-   12 GET    /api/v1/export?fmt=csv&from=2026-01-01   500   641 █▎   text  0 ms
+   12 GET    /api/v1/export?fmt=csv&from=2026-01-01        500   641 text  0 ms
     · 3-79 border
-   11 POST   /api/v1/cart                             201   329 ▋    json  0 ms
+   11 POST   /api/v1/cart                                  201   329 json  0 ms
     · 3-79 border
-   10 GET    /api/v1/orders                           200   936 █▉   json  0 ms
+   10 GET    /api/v1/orders                                200   936 json  0 ms
     · 3-79 border
-    9 GET    /api/v1/users/9001                       404   342 ▋    json  0 ms
+    9 GET    /api/v1/users/9001                            404   342 json  0 ms
     · 4-79 border
-    8 GET    /api/v1/users/1                          403   339 ▋    json  0 ms
+    8 GET    /api/v1/users/1                               403   339 json  0 ms
     · 4-79 border
-    7 GET    /api/v1/users/42                         200   418 ▉    json  0 ms
+    7 GET    /api/v1/users/42                              200   418 json  0 ms
     · 4-79 border
-    6 GET    /search?q=hexe&sort=name&page=1          200   890 █▊   html  0 ms
+    6 GET    /search?q=hexe&sort=name&page=1               200   890 html  0 ms
     · 4-79 border
-    5 GET    /account                                 200   815 █▋   html  0 ms
+    5 GET    /account                                      200   815 html  0 ms
     · 4-79 border
-    4 POST   /login                                   302   462 ▉    -     0 ms
+    4 POST   /login                                        302   462 -     0 ms
     · 4-79 border
-    2 GET    /static/app.js                           200  2031 ████ js    0 ms
+    2 GET    /static/app.js                                200  2031 js    0 ms
     · 4-79 border
-    1 GET    /                                        200   914 █▊   html  0 ms
+    1 GET    /                                             200   914 html  0 ms
     · 4-79 border
 
  Tutorial │ example project · nothing leaves this machi…   / filter · Esc leave

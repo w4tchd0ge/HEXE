@@ -507,7 +507,8 @@ mod tests {
     /// the reason and counted, and the plugin stays enabled.
     #[test]
     fn settings_beyond_the_manifest_are_refused_not_faulted() {
-        use crate::plugin::rhai_bridge::{load_rhai_with, Budget};
+        use crate::plugin::rhai_bridge::load_rhai_with;
+        use crate::plugin::tests::unhurried;
         use crate::plugin::{ApiVersion, PluginHost, PluginMeta, PluginState};
         const SRC: &str = r#"
 fn settings() {
@@ -540,7 +541,7 @@ fn inspect(msg) { [] }
                 api_version: ApiVersion::new(1, 6),
                 description: String::new(),
             };
-            let plugin = load_rhai_with(meta, SRC, Budget::default(), None).unwrap();
+            let plugin = load_rhai_with(meta, SRC, unhurried(), None).unwrap();
             let mut host = PluginHost::new(registry.clone());
             host.load(plugin).unwrap();
             assert_eq!(host.state("acme.t"), Some(PluginState::Enabled));

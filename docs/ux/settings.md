@@ -457,6 +457,7 @@ trigger does not matter: a step, `Enter`, a chip click, the menu or Undo.
 |---|---|---|---|
 | `[proxy] listen` | the IP is not loopback | `Listen on 0.0.0.0:8080?` (the typed address) | `Listen there` |
 | `[proxy] upstream_tls_verify` | it goes from `true` to off (`false` is the default since playtest B1, so this is also a reset or a write that removes the key; turning it on never asks) | `Stop verifying upstream certificates?` | `Stop verifying` |
+| `[upstream_proxy] allow_unchecked_names` | `true` | `Let names through unchecked?` | `Allow` |
 | `[oracle] accept_invalid_certs` | `true` | `Skip Oracle certificate checks?` | `Skip checks` |
 | `[oracle] server_url` | `http://` and the host is not loopback | `Use plain http for Oracle?` | `Use http` |
 | `[render] allow_tmux_passthrough` | `true` | `Let ratatui-image change tmux?` | `Allow` |
@@ -1400,7 +1401,7 @@ Target → Wordlists. Target → Wordlists is a good addition. Two gaps
 (F10):
 
 - Proxy › Response (the Render view) → Render is missing.
-- Tools with no mapping (Dashboard, Scanner, Transmuter, Scry, Logger,
+- Tools with no mapping (Scanner, Transmuter, Scry, Logger,
   Extensions) land silently on whatever section was open last. Land on
   Display and toast `<Tool> has no settings of its own`.
 

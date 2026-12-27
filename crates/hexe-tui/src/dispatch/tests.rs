@@ -488,3 +488,32 @@ fn find_open_goes_to_the_search_of_the_focus() {
     assert_eq!(v.find_open(), None);
     assert_eq!(v.find_any(), None);
 }
+
+/// A view's page stands on the rail in one of the bar's slots, and a slot
+/// adds no segment to an id (§8.2): what the finishing pass gives a node
+/// there (the larger editor of a text field, an entity's pivot) resolves
+/// as it does in the view itself.
+#[test]
+fn a_page_on_the_rail_resolves_what_its_nodes_are_given() {
+    use hexe_core::graph::view::EntityRef;
+    use hexe_core::tree::{BarEdge, SlotPos};
+    let host = EntityRef::from_node(hexe_core::graph::NodeId::Host("a.test".into()));
+    let page = n("page", Role::List)
+        .child(n("filter", Role::SearchBox).state(focused_pane()))
+        .child(n("row", Role::Button).entity(host));
+    let rail = n("rail", Role::Bar(BarEdge::Left))
+        .child(n("mid", Role::BarSlot(SlotPos::Mid)).child(page));
+    let (tree, _, _) = lens(NodeState::FOCUSABLE);
+    let view = View::ported(tree).with_shell(ShellNodes {
+        nodes: vec![rail],
+        resolve: Vec::new(),
+    });
+    let page = NodeId::root(&root_key())
+        .child(&NodeKey::slot("rail"))
+        .child(&NodeKey::slot("page"));
+    for (key, action) in [("filter", Action::FieldExpand), ("row", Action::PivotOpen)] {
+        let id = page.child(&NodeKey::slot(key));
+        assert_eq!(view.resolve(id, action.id()), Some(&action), "{key}");
+    }
+    assert_eq!(view.key(Action::FieldExpand), Action::FieldExpand);
+}

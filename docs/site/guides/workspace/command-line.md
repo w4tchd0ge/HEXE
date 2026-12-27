@@ -59,16 +59,18 @@ Value options take `--option VALUE` or `--option=VALUE`. An empty value counts a
 ## Open HEXE in its own window
 
 :::caution[Experimental]
-This is not finished: the generated terminal configs are tested, but `hexe launch` has not been tried in a real kitty, Ghostty or WezTerm window. What works today: the command below and its options.
+This is not finished: the generated terminal configs are tested, but `hexe launch` has been tried only in Konsole, not in a real kitty, Ghostty or WezTerm window. What works today: the command below and its options.
 :::
 
-`hexe launch` opens HEXE in a new kitty, Ghostty or WezTerm window with a terminal config written by HEXE, so the terminal's own shortcuts do not take <kbd>Ctrl</kbd> and <kbd>Alt</kbd> keys:
+`hexe launch` opens HEXE in a new kitty, Ghostty, WezTerm or Konsole window with a terminal config written by HEXE, so the terminal's own shortcuts do not take <kbd>Ctrl</kbd> and <kbd>Alt</kbd> keys:
 
 ```sh
 hexe launch --term kitty -- --project acme-test
 ```
 
-`--term` picks the terminal (`kitty`, `wezterm` or `ghostty`), `--no-user-style` leaves your own colours and font out, and everything after `--` goes to the HEXE in the window. With no supported terminal installed, HEXE runs in the current terminal instead. The desktop entry uses this command.
+`--term` picks the terminal (`kitty`, `wezterm`, `ghostty` or `konsole`), `--no-user-style` leaves your own colours and font out, and everything after `--` goes to the HEXE in the window. With no supported terminal installed, HEXE runs in the current terminal instead. The desktop entry uses this command.
+
+`hexe konsole install` and `hexe konsole remove` put HEXE's Konsole profile into your own Konsole and take it out again: see [Konsole](/docs/guides/workspace/konsole).
 
 ## Environment variables
 

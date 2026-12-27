@@ -74,12 +74,17 @@ struct Rig {
 /// The proxy (intercept `on` or off, upstream `read_timeout`) with every
 /// event recorded into an in-memory history.
 async fn rig(intercept_on: bool, read_timeout: Duration) -> Rig {
+    rig_after(intercept_on, read_timeout, AFTER).await
+}
+
+/// [`rig`] with the slow-exchange delay `after`.
+async fn rig_after(intercept_on: bool, read_timeout: Duration, after: Duration) -> Rig {
     let ca_dir = tempfile::tempdir().unwrap();
     let ca = Arc::new(CertAuthority::load_or_create(ca_dir.path()).unwrap());
     let mut config = ProxyConfig {
         listen: "127.0.0.1:0".parse().unwrap(),
         shutdown_grace: Duration::from_secs(2),
-        pending_after: Some(AFTER),
+        pending_after: Some(after),
         ..ProxyConfig::default()
     };
     config.client.read_timeout = read_timeout;
@@ -180,7 +185,10 @@ async fn answer(tcp: &mut TcpStream) -> String {
 async fn a_forwarded_held_request_has_its_row_before_the_server_answers() {
     let gate = Arc::new(Notify::new());
     let origin = origin(Some(gate.clone())).await;
-    let mut r = rig(true, Duration::from_secs(30)).await;
+    // A slow-exchange delay the test never reaches: a row that shows up is
+    // there because the request was held, not because time passed.
+    let late = Duration::from_secs(600);
+    let mut r = rig_after(true, Duration::from_secs(30), late).await;
     let mut client = send(r.proxy.local_addr(), origin, "/held2").await;
     let id = tokio::time::timeout(WAIT, r.queued.recv())
         .await
@@ -190,16 +198,11 @@ async fn a_forwarded_held_request_has_its_row_before_the_server_answers() {
     // Held well past `HELD_AT_LEAST`, then forwarded with an edit.
     tokio::time::sleep(Duration::from_millis(80)).await;
     let edited = format!("GET /edited HTTP/1.1\r\nHost: {origin}\r\n\r\n");
-    let t0 = std::time::Instant::now();
     r.intercept
         .forward(id, Some(HttpMessage::request(edited.clone().into_bytes())))
         .unwrap();
+    // At once, not after the slow-exchange delay: that wait would time out.
     let pending = r.next(false).await;
-    assert!(
-        t0.elapsed() < AFTER,
-        "at once, not after the slow-exchange delay: {:?}",
-        t0.elapsed()
-    );
     assert_eq!(pending.outcome, HistoryOutcome::Pending);
     assert_eq!(pending.url, "/edited", "the request as sent");
     assert_eq!((pending.status, pending.response_len), (None, None));
@@ -299,10 +302,27 @@ async fn a_shutdown_does_not_call_a_pending_row_client_gone() {
 /// A fast, unheld exchange is one plain insert: never announced as pending.
 #[tokio::test]
 async fn a_fast_exchange_has_no_pending_phase() {
+    // On a loaded machine an exchange can outlast the slow-exchange delay;
+    // then it was not a fast one, and the next one is looked at instead.
+    for _ in 0..20 {
+        if fast_exchange().await {
+            return;
+        }
+    }
+    panic!("no exchange was faster than {AFTER:?}");
+}
+
+/// One round of the test above; false if the exchange was not fast.
+async fn fast_exchange() -> bool {
     let origin = origin(None).await;
     let mut r = rig(false, Duration::from_secs(30)).await;
+    let started = std::time::Instant::now();
     let mut client = send(r.proxy.local_addr(), origin, "/fast").await;
     assert!(answer(&mut client).await.ends_with("done"));
+    if started.elapsed() >= AFTER {
+        r.end().await;
+        return false;
+    }
     let added = loop {
         match tokio::time::timeout(WAIT, r.history.recv())
             .await
@@ -325,4 +345,5 @@ async fn a_fast_exchange_has_no_pending_phase() {
     }
     assert_eq!(r.rows().await.len(), 1);
     r.end().await;
+    true
 }

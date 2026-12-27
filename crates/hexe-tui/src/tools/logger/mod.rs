@@ -53,6 +53,7 @@ use super::proxy::api::HistoryApi;
 use super::proxy::columns;
 use super::proxy::filter::LineInput;
 use super::proxy::lens_list;
+use super::proxy::page;
 use super::proxy::table::HistoryTable;
 use super::proxy::{target_of, viewer};
 use super::{
@@ -67,6 +68,7 @@ use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Mods};
 use crate::menu::{self, Entry, Item, Menu, MenuTarget, Submenu};
+use crate::shell::lens::LensView;
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
 use crate::tools::AppRequest;
@@ -423,10 +425,31 @@ impl Logger {
         [top, req, resp]
     }
 
+    /// The message shown where only one fits (P14): the one focused last.
+    fn message_shown(&self) -> usize {
+        self.panes.shown_in(&[REQUEST, RESPONSE])
+    }
+
+    /// `message.*`: shows the other message (or the one named). A switch
+    /// from the list changes it beside the list, which keeps the keys.
+    fn show_message(&mut self, cmd: crate::action::MessageCmd) {
+        let to = if cmd.response(self.message_shown() == RESPONSE) {
+            RESPONSE
+        } else {
+            REQUEST
+        };
+        let from_list = self.panes.focus() == LOG;
+        if self.traffic.one && from_list && cmd == crate::action::MessageCmd::Switch {
+            self.panes.show(to);
+        } else {
+            self.panes.set_focus(to);
+        }
+    }
+
     /// Lens shell (U4): the log (with the peek under it when open), or an
     /// opened exchange's request │ response over the whole body.
     pub fn lens_rects(&self, area: Rect) -> super::peek::LensRects {
-        self.lens_rects_at(area, self.traffic.level)
+        self.lens_rects_at(area, self.traffic.level, self.traffic.page.on_rail)
     }
 
     /// [`Self::lens_rects`] at width `level` (U5: the exchange column
@@ -435,15 +458,30 @@ impl Logger {
         &self,
         area: Rect,
         level: crate::shell::levels::Level,
+        page: bool,
     ) -> super::peek::LensRects {
         self.traffic
-            .rects(area, self.rr_split.pct(), self.rr_side_by_side(area), level)
+            .rects(
+                area,
+                self.rr_split.pct(),
+                self.rr_side_by_side(area),
+                level,
+                page,
+            )
+            .one_at_a_time(self.message_shown() == RESPONSE)
     }
 
     /// True when the request/response detail is side by side (the toggle
     /// override, else wide enough for columns).
     fn rr_side_by_side(&self, bottom: Rect) -> bool {
-        self.rr_cols.unwrap_or(bottom.width >= STACK_BELOW)
+        // Beside the page (§19) a terminal of 100 cells still has the pair
+        // side by side.
+        let need = if self.traffic.page.on_rail {
+            page::PAIR_FROM
+        } else {
+            STACK_BELOW
+        };
+        self.rr_cols.unwrap_or(bottom.width >= need)
     }
 
     /// True once a row recorded by `chip`'s tool was seen this session.
@@ -679,8 +717,9 @@ impl Logger {
         let Some(want) = self.table.selected_id() else {
             return;
         };
+        let shown = self.loaded.as_ref().map(|l| &l.record.summary);
         if self.load.is_some()
-            || self.loaded.as_ref().map(|l| l.record.summary.id) == Some(want)
+            || shown.is_some_and(|s| s.id == want && !self.table.ended_since(s))
             || self.load_error.as_ref().is_some_and(|(id, _)| *id == want)
         {
             return;
@@ -714,6 +753,8 @@ impl Logger {
                     request,
                     response,
                 });
+                // Before the mark: a refilled viewer drops its marks.
+                let _ = self.fit_views();
                 let _ = self.sync_numbers();
                 self.apply_mark();
             }
@@ -908,6 +949,7 @@ impl Logger {
 
     /// Opens the filter bar with the current filter text.
     fn open_filter(&mut self) {
+        self.traffic.page.keys = false;
         self.panes.set_focus(LOG);
         self.filter_before = self.table.filter.text.clone();
         self.input = Some(Input::Filter(LineInput::with_text(
@@ -1188,6 +1230,15 @@ impl Logger {
         if self.find_action(action, cx) {
             return true;
         }
+        if self.page_action(action, api, cx) {
+            return true;
+        }
+        if let Action::Message(cmd) = action {
+            if self.traffic.exchange || self.traffic.has_exchange() {
+                self.show_message(*cmd);
+                return true;
+            }
+        }
         // Pointer actions first: they carry their own pane.
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
@@ -1257,6 +1308,26 @@ impl Logger {
 
         // History actions work from any pane.
         if let Action::History(h) = action {
+            // §19: the page on the left bar and its hosts.
+            if page::command(*h, &mut self.traffic.page, &mut self.table, api, cx) {
+                match h {
+                    HistoryAction::Page => {
+                        self.close_input(Close::Keep, api, cx.now());
+                        if self.traffic.exchange {
+                            self.close_exchange();
+                        }
+                        self.panes.set_focus(LOG);
+                    }
+                    HistoryAction::Host(_) | HistoryAction::AllHosts => {
+                        // E9: an open field shows the term.
+                        if let Some(Input::Filter(f)) = &mut self.input {
+                            *f = LineInput::with_text(&self.table.filter.field_text());
+                        }
+                    }
+                    _ => {}
+                }
+                return true;
+            }
             match h {
                 HistoryAction::SortNextColumn => self.table.sort_next(api),
                 HistoryAction::ToggleSortDir => self.table.toggle_dir(api),
@@ -1321,6 +1392,17 @@ impl Logger {
                         None => cx.toast("Nothing folded to copy", ToastLevel::Info),
                     }
                 }
+                // Taken above ([`page::command`]).
+                HistoryAction::Host(_)
+                | HistoryAction::AllHosts
+                | HistoryAction::HostMenu
+                | HistoryAction::Page
+                | HistoryAction::Places
+                | HistoryAction::PageScroll(_) => {}
+                HistoryAction::SizeBar => self.lens.bar = !self.lens.bar,
+                HistoryAction::Derived => {
+                    self.traffic.derived = !self.traffic.derived;
+                }
                 HistoryAction::HighlightNext
                 | HistoryAction::HighlightPrev
                 | HistoryAction::SetHighlight(_)
@@ -1352,6 +1434,12 @@ impl Logger {
             self.set_decoded(!self.traffic.resp_decoded, cx);
             return true;
         }
+        // P-DE-8: a rule's `pretty` item names its pane.
+        if let Action::MessageView { response, view } = action {
+            self.panes
+                .set_focus(if *response { RESPONSE } else { REQUEST });
+            return self.view_cmd(*view, cx);
+        }
         if let Action::ResponseDecoded(on) = action {
             self.panes.set_focus(RESPONSE);
             self.set_decoded(*on, cx);
@@ -1381,6 +1469,15 @@ impl Logger {
             self.close_input(Close::Keep, api, cx.now());
             // Lens: only the shown panes take focus (U5, L2).
             let order = self.lens_focus_order();
+            let forward = *action == Action::FocusNext;
+            // §19: the page comes before the list.
+            if !self.traffic.exchange {
+                let focus = self.panes.focus();
+                if let Some(pane) = self.traffic.page.tab(forward, focus, order) {
+                    self.panes.set_focus(pane);
+                    return true;
+                }
+            }
             let at = order.iter().position(|p| *p == self.panes.focus());
             let n = order.len();
             let next = match at {
@@ -1582,6 +1679,52 @@ impl Logger {
     }
 
     /// The panes `Tab` visits under the lens shell, in reading order (L2).
+    /// What the page on the left bar reads (§19).
+    fn page_src(&self) -> page::Src<'_> {
+        page::Src {
+            view: LensView::All,
+            tab: ToolId::Logger.tab(),
+            page: &self.traffic.page,
+            table: Some(&self.table),
+            sources: render::sources(self),
+            keys: self.keys_on_page(),
+        }
+    }
+
+    /// The keys walk the page's rows: it is drawn and has them, and the
+    /// list (never an open field or exchange) has the focus.
+    fn keys_on_page(&self) -> bool {
+        let page = &self.traffic.page;
+        page.on_rail
+            && page.keys
+            && !self.traffic.exchange
+            && self.input.is_none()
+            && self.panes.focus() == LOG
+    }
+
+    /// The page's keys; true when it took `action`. A click anywhere takes
+    /// the keys from it.
+    fn page_action(
+        &mut self,
+        action: &Action,
+        api: Option<&dyn HistoryApi>,
+        cx: &mut ToolCx,
+    ) -> bool {
+        if matches!(action, Action::Click(_) | Action::DoubleClick(_)) {
+            self.traffic.page.keys = false;
+        }
+        if !self.keys_on_page() {
+            return false;
+        }
+        let (step, page) = page::key(&self.page_src(), action);
+        self.traffic.page = page;
+        match step {
+            page::Step::Pass => false,
+            page::Step::Taken => true,
+            page::Step::Run(a) => self.dispatch(&a, api, cx),
+        }
+    }
+
     fn lens_focus_order(&self) -> &'static [usize] {
         if self.traffic.exchange {
             &[REQUEST, RESPONSE]
@@ -1680,16 +1823,42 @@ impl Logger {
         if let Some(l) = self.loaded.as_mut() {
             super::peek::apply_view(&mut l.request, view);
         }
+        let _ = self.fit_views();
+    }
+
+    /// Both viewers hold as much of their messages as their views show;
+    /// true when one changed.
+    fn fit_views(&mut self) -> bool {
+        use super::proxy::fit_view;
+        let Some(l) = self.loaded.as_mut() else {
+            return false;
+        };
+        let mut changed = fit_view(&mut l.request, &l.record.request);
+        if let (Some(ed), Some(wire)) = (l.response.as_mut(), l.record.response.as_ref()) {
+            changed |= fit_view(ed, wire);
+        }
+        changed
     }
 
     /// E6: brings the response viewer in line with the decoded-view
     /// switch (the opened exchange and the exchange column; the peek shows
     /// the bytes as received).
     fn sync_decoded(&mut self, cx: &mut ToolCx) {
-        let on = self.traffic.resp_decoded && (self.traffic.exchange || self.traffic.previewing());
-        self.decoded.set(on);
+        let shown = self.traffic.exchange || self.traffic.previewing();
+        // The pretty view reads the document, so its codings are undone too.
+        let pretty = shown && self.traffic.resp_view == super::peek::MsgView::Pretty;
+        self.decoded
+            .set(shown && (self.traffic.resp_decoded || pretty));
+        if let Some(r) = self.loaded.as_mut().and_then(|l| l.response.as_mut()) {
+            let view = if pretty {
+                super::peek::MsgView::Pretty
+            } else {
+                super::peek::MsgView::Raw
+            };
+            super::peek::apply_view(r, view);
+        }
         let engine = cx.engine().cloned();
-        let limit = super::proxy::VIEW_LIMIT;
+        let limit = super::proxy::view_limit(pretty);
         match self.loaded.as_mut() {
             Some(l) => self.decoded.sync(
                 l.record.response.as_ref(),
@@ -1699,6 +1868,7 @@ impl Logger {
             ),
             None => self.decoded.sync(None, None, None, limit),
         }
+        let _ = self.fit_views();
     }
 
     /// E6: the response's decoded view on or off, with a word on what
@@ -1715,6 +1885,7 @@ impl Logger {
             return;
         }
         self.traffic.resp_decoded = on;
+        self.traffic.resp_view = super::peek::MsgView::Raw;
         self.sync_decoded(cx);
         let nothing = self
             .loaded
@@ -1760,7 +1931,27 @@ impl Logger {
             return true;
         };
         if self.traffic.exchange || self.traffic.previewing() {
-            self.set_req_view(view);
+            let response = self.panes.focus() == RESPONSE;
+            let resp_pretty = self.traffic.resp_view == MsgView::Pretty;
+            // The response has raw, decoded and pretty; the other views
+            // are the request's whatever has the focus.
+            if response && (view == MsgView::Pretty || (view == MsgView::Raw && resp_pretty)) {
+                self.traffic.resp_view = self.traffic.resp_view.ask(view);
+                self.traffic.resp_decoded = false;
+                self.sync_decoded(cx);
+            } else {
+                self.set_req_view(self.traffic.req_view.ask(view));
+            }
+            if view == MsgView::Pretty {
+                let ed = self.loaded.as_ref().and_then(|l| {
+                    if response {
+                        l.response.as_ref()
+                    } else {
+                        Some(&l.request)
+                    }
+                });
+                cx.toast(super::peek::pretty_toast(ed), ToastLevel::Info);
+            }
             return true;
         }
         if self.traffic.peek.open {
@@ -1768,6 +1959,7 @@ impl Logger {
                 MsgView::Brief => self.traffic.peek.view = PeekView::Brief,
                 MsgView::Raw => self.traffic.peek.view = PeekView::Raw,
                 MsgView::Hex => cx.toast(super::peek::PEEK_HEX_TOAST, ToastLevel::Info),
+                MsgView::Pretty => cx.toast(super::peek::PEEK_PRETTY_TOAST, ToastLevel::Info),
             }
             return true;
         }
@@ -1817,9 +2009,10 @@ impl Logger {
                     self.loaded = None;
                 }
             }
+            EngineNotice::HistoryAnnotated => self.table.on_annotated(now),
             EngineNotice::HistoryChanged { total } => self.table.on_changed(*total, api),
             EngineNotice::ScopeChanged if self.table.filter.is_on(FilterToggle::InScope) => {
-                self.table.requery(api)
+                self.table.on_scope_changed(api)
             }
             EngineNotice::Resync(snap) => self.table.on_changed(snap.history, api),
             EngineNotice::HistoryPage {
@@ -1916,6 +2109,7 @@ impl Logger {
         entries.extend(menu::scry_row_entries(request, response));
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
+        menu::add_save_request(&mut entries, blocked);
         entries.extend([
             Entry::Separator,
             Submenu::new("Highlight", colours)
@@ -1953,7 +2147,13 @@ impl Logger {
             hidden: &self.hidden,
             table: &self.table,
             traffic: &self.traffic,
-            focus: self.panes.focus(),
+            // The page's row has the focus mark then (§19).
+            focus: if self.keys_on_page() {
+                usize::MAX
+            } else {
+                self.panes.focus()
+            },
+            message: self.message_shown(),
             typing: match &self.input {
                 Some(Input::Filter(_)) => Some("Filter"),
                 Some(Input::Comment(..)) => Some("Comment"),
@@ -1979,6 +2179,7 @@ impl Logger {
             pane_switch: false,
             rewrite: None,
             enrich: None,
+            start: false,
         }
     }
 
@@ -2061,6 +2262,41 @@ impl ToolView for Logger {
         DESCRIPTOR.keymap_context
     }
 
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        (!self.traffic.page.places).then(|| page::side_page(self.traffic.level, true))
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        page::entry(&self.page_src(), id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        if self.traffic.page.places || self.input.is_some() {
+            return false;
+        }
+        if self.traffic.exchange {
+            self.close_exchange();
+        }
+        self.panes.set_focus(LOG);
+        self.traffic.page.keys = true;
+        true
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        page::item(self.page_src(), id, node, view, cx)
+    }
+
     fn panes(&self) -> &PaneSet {
         &self.panes
     }
@@ -2101,6 +2337,18 @@ impl ToolView for Logger {
         // ST5: drawn from the Traffic tree. The tab id is only the rows'
         // hit owner, never in the tree.
         super::traffic_view::lens_tree(&self.traffic_src(TabId(0)))
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        match self.panes.focus() {
+            LOG => match self.input.as_mut()? {
+                Input::Filter(f) => Some(TextField::new(f, help::FILTER)),
+                Input::Comment(_, f) => Some(f.into()),
+            },
+            pane if self.find_typing(pane) => self.bars.text_field(pane == RESPONSE),
+            _ => None,
+        }
     }
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
@@ -2217,9 +2465,16 @@ impl ToolView for Logger {
                 let mut entries = Vec::new();
                 if pane == RESPONSE && (self.traffic.exchange || self.traffic.previewing()) {
                     // E6: the decoded view, ticked while it is on.
-                    entries.extend(super::decoded::menu_entries(self.traffic.resp_decoded));
+                    entries.extend(super::decoded::menu_entries(
+                        self.traffic.resp_decoded,
+                        ed.options().pretty,
+                    ));
                 }
                 entries.extend(menu::editor_entries(ed, None));
+                if pane == REQUEST && (self.traffic.exchange || self.traffic.previewing()) {
+                    super::decoded::add_pretty(&mut entries, ed.options().pretty);
+                }
+                menu::add_save_request(&mut entries, None);
                 // E7: this side's parts, to a file.
                 crate::action::SaveCmd::add_to(&mut entries, pane == RESPONSE);
                 let m = Menu::new(entries);
@@ -2270,6 +2525,7 @@ impl ToolView for Logger {
             LOG => match self.input {
                 Some(Input::Filter(_)) => FILTER_HINTS,
                 Some(Input::Comment(..)) => COMMENT_HINTS,
+                None if self.keys_on_page() => page::HINTS,
                 None if self.is_paused() => PAUSED_HINTS,
                 // Nothing logged: the log's own hints, no `Enter open`.
                 None if self.log_empty() => PANES[LOG].hints,
@@ -2310,12 +2566,24 @@ impl ToolView for Logger {
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
-        let mut changed = false;
+        use crate::tools::traffic_view::SLOT_COLUMN;
+        let mut changed = self.traffic.page.on_layout(hits, index);
         let mut rows_drawn = false;
         let mut preview = None;
+        self.traffic.one = hits
+            .notes_for(index)
+            .any(|(slot, _)| slot == super::traffic_view::SLOT_ONE);
         for (slot, note) in hits.notes_for(index) {
             match (slot, note) {
                 (SLOT_PREVIEW, LayoutNote::Area(r)) => preview = Some(r),
+                (slot, LayoutNote::Area(r))
+                    if (SLOT_COLUMN..SLOT_COLUMN + HistoryColumn::ALL.len()).contains(&slot) =>
+                {
+                    let at = slot - SLOT_COLUMN + crate::tools::COLUMN_BOUNDARY;
+                    if let Some(c) = lens_list::column_at(at) {
+                        self.lens.note_drawn(c, r.width);
+                    }
+                }
                 (SLOT_ROWS, LayoutNote::Area(r)) => {
                     changed |= self.table.set_view_rows(r.height, None);
                     self.rows_area = Some(r);
@@ -2325,7 +2593,9 @@ impl ToolView for Logger {
                 (pane, LayoutNote::Editor(view)) => {
                     if let Some(l) = self.loaded.as_mut() {
                         match pane {
-                            REQUEST => l.request.set_view(view),
+                            REQUEST => {
+                                l.request.set_view(view);
+                            }
                             RESPONSE => {
                                 if let Some(ed) = l.response.as_mut() {
                                     ed.set_view(view);
@@ -2352,7 +2622,8 @@ impl ToolView for Logger {
             self.table.set_facets_wanted(true);
             changed = true;
         }
-        self.traffic.preview = preview;
+        changed |= self.traffic.set_preview(preview);
+        changed |= self.fit_views();
         // The bottom bars' hits follow the exchange shown.
         if let Some(l) = self.loaded.as_mut() {
             changed |= self.bars.sync(&mut l.request, l.response.as_mut());
@@ -2371,9 +2642,11 @@ impl ToolView for Logger {
         }
         // E6: the decoded view this pane asked for.
         if let EngineNotice::DecodedView { request, view } = notice {
+            let pretty = self.traffic.resp_view == super::peek::MsgView::Pretty;
+            let limit = super::proxy::view_limit(pretty);
             let ed = self.loaded.as_mut().and_then(|l| l.response.as_mut());
             self.decoded
-                .on_decoded(*request, view.as_deref(), ed, super::proxy::VIEW_LIMIT);
+                .on_decoded(*request, view.as_deref(), ed, limit);
         }
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
@@ -2438,6 +2711,7 @@ impl crate::tools::Sources for Logger {
             request: Some(l.record.request.clone()),
             response: l.record.response.clone(),
             url: Some(l.record.summary.url.clone()),
+            https: l.record.summary.scheme == hexe_core::net::Scheme::Https,
         })
     }
 
@@ -2482,13 +2756,28 @@ impl crate::tools::Modal for Logger {
 
 impl crate::tools::Lifecycle for Logger {
     fn deadline(&self) -> Option<Instant> {
-        [self.table.deadline(), self.pending_peek.map(|(_, at)| at)]
-            .into_iter()
-            .flatten()
-            .min()
+        use super::proxy::pretty_deadline;
+        let shown = self.loaded.as_ref();
+        [
+            self.table.deadline(),
+            self.pending_peek.map(|(_, at)| at),
+            shown.and_then(|l| pretty_deadline(&l.request)),
+            shown
+                .and_then(|l| l.response.as_ref())
+                .and_then(pretty_deadline),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
     }
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
+        if let Some(l) = self.loaded.as_mut() {
+            super::proxy::tick_pretty(&mut l.request);
+            if let Some(ed) = l.response.as_mut() {
+                super::proxy::tick_pretty(ed);
+            }
+        }
         // UX-03-02: the second click's peek once no double click came.
         if let Some((row, at)) = self.pending_peek {
             if now >= at {
@@ -2513,6 +2802,11 @@ impl crate::tools::Lifecycle for Logger {
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn HistoryApi);
         self.table.requery(api);
+    }
+
+    fn on_show(&mut self, _cx: &mut ToolCx) {
+        // §19: Traffic comes back with its page.
+        self.traffic.page.places = false;
     }
 
     fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, _cx: &mut ToolCx) {
@@ -2552,6 +2846,7 @@ impl crate::tools::LensData for Logger {
     }
 
     fn pop_top(&mut self) -> bool {
+        self.traffic.page.places = false;
         if self.traffic.exchange {
             self.close_exchange();
             return true;
@@ -2583,11 +2878,13 @@ impl crate::tools::LensData for Logger {
         if !(self.traffic.exchange || self.traffic.previewing()) {
             return None;
         }
-        super::peek::exchange_line_of(
+        let mut line = super::peek::exchange_line_of(
             self.shown_record().map(|l| &l.record.summary),
             self.table.selected_id(),
             now,
-        )
+        )?;
+        line.words = super::peek::exchange_words();
+        Some(line)
     }
 
     fn goes_to_id(&self) -> bool {
@@ -2638,16 +2935,20 @@ impl crate::tools::Resizable for Logger {
 
     // Resizable split panes: boundary 0 = log/detail, 1 = request/response.
     // U5: a third ratio is the lens list's share (`0` = the default).
+    // P-DE-14: then the set column widths, three numbers each.
     fn split_ratio(&self) -> Vec<u16> {
-        vec![
+        let mut v = vec![
             self.detail_split.pct(),
             self.rr_split.pct(),
             self.traffic.list_pct.unwrap_or(0),
             self.traffic.rows_pct.unwrap_or(0),
-        ]
+        ];
+        v.extend(self.lens.snapshot());
+        v
     }
 
     fn restore_split_ratio(&mut self, ratio: &[u16]) {
+        self.lens.restore(ratio.get(4..).unwrap_or_default());
         self.detail_split.apply(ratio.first().copied());
         self.rr_split.apply(ratio.get(1).copied());
         if let Some(p) = ratio.get(2) {
@@ -2659,6 +2960,9 @@ impl crate::tools::Resizable for Logger {
     }
 
     fn split_boundary_horizontal(&self, boundary: usize, area: Rect) -> bool {
+        if boundary >= crate::tools::COLUMN_BOUNDARY {
+            return false;
+        }
         if boundary == 0 {
             // E3: the `│` beside the exchange column; the peek's and the
             // pair's top rule otherwise.
@@ -2669,6 +2973,10 @@ impl crate::tools::Resizable for Logger {
     }
 
     fn resize_split(&mut self, boundary: usize, delta_cells: i32, area: Rect) {
+        if let Some(c) = lens_list::column_at(boundary) {
+            self.lens.resize(c, delta_cells);
+            return;
+        }
         if self.traffic.exchange {
             // An opened exchange: request │ response over the whole body
             // (`TrafficLens::rects`).
@@ -2717,8 +3025,20 @@ impl crate::tools::Resizable for Logger {
             }
             0 => self.traffic.rows_pct = None,
             1 => self.rr_split.reset(),
-            _ => {}
+            b => {
+                if let Some(c) = lens_list::column_at(b) {
+                    self.lens.widths.remove(&c);
+                }
+            }
         }
+    }
+
+    fn saved_columns(&self) -> Option<Option<String>> {
+        Some(self.lens.to_text())
+    }
+
+    fn apply_columns(&mut self, text: &str) {
+        self.lens.apply_text(text);
     }
 
     fn resize_focused_split(&mut self, delta_cells: i32, area: Rect) {

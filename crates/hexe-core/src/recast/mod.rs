@@ -58,7 +58,8 @@ pub mod template;
 pub use curl::to_curl;
 
 pub use engine::{
-    CastGate, RecastEngine, RecastEvent, SendError, SendHandle, SendOutcome, SendSummary,
+    with_length_fix, CastGate, RecastEngine, RecastEvent, SendError, SendHandle, SendOutcome,
+    SendSummary, HELD_EXCLUDED,
 };
 pub use group::{
     CaptureDef, CaptureError, CaptureWhere, GroupError, GroupId, GroupMember, GroupMode,

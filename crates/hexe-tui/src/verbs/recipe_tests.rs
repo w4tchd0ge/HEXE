@@ -68,7 +68,7 @@ fn request_bytes(app: &App) -> Vec<u8> {
 }
 
 async fn wait_until(app: &mut App, rig: &mut RealEngine, done: impl Fn(&App) -> bool) {
-    for _ in 0..200 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if done(app) {
             return;
         }
@@ -449,19 +449,87 @@ fn the_insertion_dropdown_arms_a_saved_recipe() {
     assert!(app.screen().contains("· recipe upper"), "{}", app.screen());
 }
 
+/// QA-MENU-3: the recipe list is read while the dropdown is open already.
+/// When it lands the dropdown keeps the row the user went to: built anew it
+/// stood on its first row again, and `Enter` started that one's requests.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_recipe_list_that_lands_late_leaves_the_lit_row_alone() {
+    let (mut rig, _dir) = rig().await;
+    let mut app = App::sized(160, 45);
+    app.attach(&rig);
+    load(&mut app);
+    app.act(Action::Insertion(crate::action::InsertionCmd::Toggle));
+    app.act(Action::Insertion(crate::action::InsertionCmd::Open));
+    app.keys("down down");
+    let lit = |app: &App| {
+        let root = &menu(app).levels()[0];
+        let row = root.selected.expect("a lit row");
+        (row, root.entries[row].label().to_owned())
+    };
+    let was = lit(&app);
+    let recipes = |app: &App| {
+        menu(app).entries().iter().find_map(|e| match e {
+            crate::menu::Entry::Submenu(s)
+                if s.label == super::recipe_app::INSERTION_RECIPE_LABEL =>
+            {
+                Some(s.entries.len())
+            }
+            _ => None,
+        })
+    };
+    let before = recipes(&app).expect("the point has checks, so the recipe row is there");
+    assert!(app.state.shelf.asked.is_some(), "the list is still read");
+    wait_until(&mut app, &mut rig, |a| a.state.shelf.asked.is_none()).await;
+    assert_eq!(lit(&app), was, "{}", app.screen());
+    assert!(recipes(&app) > Some(before), "the list is shown");
+}
+
+/// QA-MENU-3: at 80x24 the dropdown of a point in the lower half opens over
+/// the point. A double click on it opens the dropdown and runs none of its
+/// rows (it started a Cast, with every request of it).
+#[test]
+fn a_double_click_on_a_point_only_opens_its_dropdown() {
+    let mut app = App::sized(80, 24);
+    let filler = "X-Filler: 1\r\n".repeat(5);
+    let raw = format!(
+        "GET /?q=hello HTTP/1.1\r\nHost: 127.0.0.1:80\r\n{filler}Cookie: prefs=eyJ0aGVtZSI6ImRhcmsifQ\r\n\r\n"
+    );
+    app.request(AppRequest::SendToRecast {
+        request: HttpMessage::request(raw.into_bytes()),
+        target: Target::new(Scheme::Http, "127.0.0.1", 80),
+    });
+    app.act(Action::SelectTab(ToolId::Recast.tab()));
+    app.act(Action::Insertion(crate::action::InsertionCmd::Toggle));
+    let screen = app.screen();
+    let mut lines = (0u16..).zip(screen.lines());
+    let (y, before) = lines
+        .find_map(|(y, line)| Some((y, line.split_once("eyJ0")?.0)))
+        .unwrap_or_else(|| panic!("the cookie is not in view:\n{screen}"));
+    let x = crate::ui::width(before) + 6;
+    app.dbl(x, y);
+    menu(&app);
+    let under = app.hits().hit(x, y).cloned();
+    assert!(
+        matches!(under, Some(crate::hit::HitTarget::MenuRow { .. })),
+        "the dropdown is not over the click: {under:?}\n{}",
+        app.screen()
+    );
+    assert!(app.state.menu_runs.is_empty(), "{:?}", app.state.menu_runs);
+}
+
 /// QA #1: a 16 MiB binary selection previews in a bounded number of rows
 /// and cells (only the shown lines are escaped).
 #[test]
 fn a_large_binary_selection_previews_bounded() {
     let big = vec![0xffu8; 16 << 20];
     let mut app = App::sized(80, 24);
-    let started = std::time::Instant::now();
+    let started = crate::testkit::cpu::Work::start();
     preview_of(&mut app, &big, Side::Response, false, Ok(&big[..1024]));
     let d = dialog(&app);
     assert!(d.message.len() < 40, "{}", d.message.len());
     assert!(d.message.iter().all(|l| l.chars().count() <= 200));
     assert!(d.message.iter().any(|l| l.starts_with("\\xff\\xff")));
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert!(started.cpu() < std::time::Duration::from_secs(5));
     // Lines past the shown ones are counted, not copied.
     let mut many = b"a\n".repeat(100_000);
     many.extend_from_slice(b"end");
@@ -731,8 +799,10 @@ fn an_insertion_refusal_is_visible_in_the_mode() {
         .as_ref()
         .and_then(|v| v.hot_point().cloned())
         .unwrap_or_else(|| panic!("a point"));
+    let on = app.state.insertion.as_ref().and_then(|v| v.on());
     app.state.armed_fire.push(super::recipe_app::ArmedFire {
         request: 9,
+        on,
         point,
         check: Box::new(check),
         name: "upper".into(),
@@ -752,6 +822,38 @@ fn an_insertion_refusal_is_visible_in_the_mode() {
             "Not scanned · recipe upper: no saved recipe \"upper\" in the library (renamed or deleted?)"
         )
     );
+}
+
+/// QA-INS-3: a check armed with a recipe waits for its read. The same point in
+/// another request is not the one it was fired at: nothing is sent.
+#[test]
+fn an_armed_scan_fires_only_in_its_own_request() {
+    let mut app = App::sized(120, 40);
+    load(&mut app);
+    app.act(Action::Insertion(crate::action::InsertionCmd::Toggle));
+    let check = hexe_core::scanner::CheckRegistry::builtin()
+        .ok()
+        .and_then(|r| r.get("reflected-input").cloned())
+        .unwrap_or_else(|| panic!("built-in check"));
+    let view = app.state.insertion.as_ref();
+    let point = view.and_then(|v| v.hot_point().cloned());
+    let on = view.and_then(|v| v.on());
+    assert!(on.is_some());
+    app.state.armed_fire.push(super::recipe_app::ArmedFire {
+        request: 9,
+        on,
+        point: point.unwrap_or_else(|| panic!("a point")),
+        check: Box::new(check),
+        name: "upper".into(),
+    });
+    // The same request in a second tab, the mode on there at the same point.
+    load(&mut app);
+    app.act(Action::Insertion(crate::action::InsertionCmd::Toggle));
+    assert!(app.state.insertion.is_some(), "{}", app.toast());
+    let recipe = recipe_of("upper", &["upper-case"]);
+    app.state.armed_resolved(9, Ok(recipe));
+    let toast = app.toast();
+    assert!(toast.contains("the insertion point changed"), "{toast}");
 }
 
 /// TX-REV #4: two quick scans fired with an armed recipe before the first
@@ -780,7 +882,7 @@ async fn two_armed_quick_scans_in_a_row_both_fire() {
     insertion.set_recipe(Some("upper".into()));
     app.act(Action::InsertionScan { check: 0 });
     app.act(Action::InsertionScan { check: 1 });
-    for _ in 0..100 {
+    for _ in 0..crate::testkit::engine::polls(50) {
         if rig.engine.handle().scan_tasks().len() >= 2 {
             break;
         }

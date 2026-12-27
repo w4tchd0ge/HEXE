@@ -18,7 +18,7 @@ expression: app.screen()
   Go                       Act on selection         Find                     App                                        
 ▸ Traffic                  recast       pick one    / filter                 modes…                                     
   Held                0    ritual       pick one    ; search bodies          bench               0                      
-  Map                 0    pick scan points…        . pivot                  l dashboard                                
+  Map                 0    pick scan points…        . pivot                  l messages                                 
   Findings                 z cast…      pick one    go to id…  in Traffic    extensions                                 
   Signals             0    d compare…   pick one    palette                  , settings                                 
   Jobs                0    x transmute  pick one    last 5 minutes           variables…                                 

@@ -1,5 +1,6 @@
 //! [`HistoryStore`]: the SQLite-backed history database.
 
+use std::collections::HashSet;
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -15,12 +16,16 @@ use rusqlite::{
 use tokio::sync::broadcast;
 
 use super::entry::{derive, Derived, NewEntry};
-use super::facets::{FacetBuilder, FacetCancel, FacetRow, HistoryFacets, FACET_MEMORY_BATCH};
+use super::facets::{
+    FacetBuilder, FacetCancel, FacetRow, HistoryFacets, RowCount, Tally, TallyRow,
+    FACET_MEMORY_BATCH,
+};
 use super::migrate_pieces::MigrationProgress;
 use super::piecestore::{
     apply_packed, opt_blob, pack_batch, pending_batch, read_prefix_with, read_recipe,
     read_recipe_with, work_ahead, HeadMemo, PieceCache, PieceTx,
 };
+use super::query::{CountGroup, MARKED, NOTED};
 use super::schema;
 use super::textsearch::{register_text_hit, HitSlot, Scan, TextSearch};
 use super::{
@@ -31,6 +36,7 @@ use super::{SortColumn, SortDir};
 use crate::http::HttpMessage;
 use crate::net::Scheme;
 use crate::pieces::template::endpoint_key;
+use crate::proxy::WireFacts;
 use crate::scope::SharedScope;
 
 /// Store settings.
@@ -260,6 +266,27 @@ pub trait InsertObserver: Send + Sync {
         let _ = started_ms;
         self.observe_insert(id, source, target, request, response);
     }
+
+    /// A row whose exchange has no proper answer. `outcome` is
+    /// [`HistoryOutcome::Failed`], `RequestDropped` or `RespondedByHook`
+    /// (observed as any other row, unless this is implemented), or `Pending`:
+    /// a row stored while its exchange waits (CQ-5), whose full observation
+    /// follows with the same id; nothing happens for it by default.
+    #[allow(clippy::too_many_arguments)] // `observe_insert_at` and how it ended
+    fn observe_unanswered(
+        &self,
+        id: HistoryId,
+        source: &ToolSource,
+        target: &crate::net::Target,
+        started_ms: i64,
+        request: &[u8],
+        response: Option<&[u8]>,
+        outcome: HistoryOutcome,
+    ) {
+        if outcome != HistoryOutcome::Pending {
+            self.observe_insert_at(id, source, target, started_ms, request, response);
+        }
+    }
 }
 
 /// Several [`InsertObserver`]s in the store's one slot (P0.3: Canary and
@@ -337,6 +364,41 @@ impl InsertObserver for InsertObservers {
             }
         }
     }
+
+    fn observe_unanswered(
+        &self,
+        id: HistoryId,
+        source: &ToolSource,
+        target: &crate::net::Target,
+        started_ms: i64,
+        request: &[u8],
+        response: Option<&[u8]>,
+        outcome: HistoryOutcome,
+    ) {
+        for obs in &self.0 {
+            let ran = crate::contain::contained(|| {
+                obs.observe_unanswered(id, source, target, started_ms, request, response, outcome);
+            });
+            if let Err(e) = ran {
+                tracing::warn!(error = %e, "a history insert observer panicked");
+            }
+        }
+    }
+}
+
+/// Shows `obs` the row `id` made from `e`.
+fn observe(obs: &dyn InsertObserver, id: HistoryId, e: &NewEntry, started_ms: i64) {
+    let request = e.request.as_bytes();
+    let response = e.response.as_ref().map(HttpMessage::as_bytes);
+    match e.outcome {
+        HistoryOutcome::Pending
+        | HistoryOutcome::Failed
+        | HistoryOutcome::RequestDropped
+        | HistoryOutcome::RespondedByHook => obs.observe_unanswered(
+            id, &e.source, &e.target, started_ms, request, response, e.outcome,
+        ),
+        _ => obs.observe_insert_at(id, &e.source, &e.target, started_ms, request, response),
+    }
 }
 
 impl fmt::Debug for HistoryStore {
@@ -354,8 +416,9 @@ const SUMMARY_COLS: &str = "e.id, e.source, e.exchange_id, e.started_us, e.compl
      e.method, e.url, e.http_version, e.status, e.req_len, e.resp_len, e.mime, e.media_type, \
      e.title, e.has_params, e.tls, e.outcome, e.error, e.req_truncated, e.resp_truncated, \
      e.oversize, e.comment, e.highlight, e.uuid, e.parent_id, e.origin_ref, e.session_id, \
-     e.listener_port, (SELECT w.rules FROM rewrites w WHERE w.entry_id = e.id)";
-const SUMMARY_COL_COUNT: usize = 37;
+     e.listener_port, (SELECT w.rules FROM rewrites w WHERE w.entry_id = e.id), \
+     (SELECT f.facts FROM wire_facts f WHERE f.entry_id = e.id)";
+const SUMMARY_COL_COUNT: usize = 38;
 
 const INSERT_ENTRY: &str = "INSERT INTO entries (source, exchange_id, started_us, completed_us, \
      connect_us, tls_us, ttfb_us, total_us, client_addr, scheme, host, port, method, url, \
@@ -474,6 +537,11 @@ impl HistoryStore {
         options: StoreOptions,
         progress: &mut dyn FnMut(MigrationProgress),
     ) -> HistoryResult<Self> {
+        // Before anything reads the path: a received project may hold a
+        // link here, and SQLite would write captured traffic through it.
+        if let Some(bad) = crate::project::fsutil::irregular_database_file(&path) {
+            return Err(HistoryError::NotAFile(bad));
+        }
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
             | OpenFlags::SQLITE_OPEN_CREATE
             | OpenFlags::SQLITE_OPEN_NO_MUTEX;
@@ -920,6 +988,13 @@ impl HistoryStore {
         run_blocking(move || inner.request_heads(&ids, cap)).await
     }
 
+    /// Which of the rows `ids` were answered with a 407 that the upstream
+    /// proxy or the server may have written ([`WireFacts::refused`]).
+    pub async fn refused_rows(&self, ids: Vec<HistoryId>) -> HistoryResult<HashSet<HistoryId>> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || inner.refused_rows(&ids)).await
+    }
+
     /// The raw response of the newest completed 2xx exchange whose request
     /// went to this exact URL — scheme, host (case-insensitive), port and
     /// request-target path+query — or `None` when the URL was never seen
@@ -1118,6 +1193,7 @@ impl Inner {
                         )?
                         .execute(params![id, rules, orig.as_bytes()])?;
                     }
+                    store_wire_facts(tx, id, e)?;
                     summaries.push(summary_of(HistoryId(id), e, d, oversize, uuid.clone()));
                 }
             }
@@ -1133,21 +1209,9 @@ impl Inner {
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
         {
-            // A pending row is observed once, when it ends (`complete`).
-            for (s, e) in summaries
-                .iter()
-                .zip(&entries)
-                .filter(|(_, e)| e.outcome != HistoryOutcome::Pending)
-            {
-                obs.observe_insert_at(
-                    s.id,
-                    &e.source,
-                    &e.target,
-                    // As a later read of the row gives it (`exchanges`).
-                    to_micros(e.started) / 1000,
-                    e.request.as_bytes(),
-                    e.response.as_ref().map(HttpMessage::as_bytes),
-                );
+            for (s, e) in summaries.iter().zip(&entries) {
+                // The start as a later read of the row gives it (`exchanges`).
+                observe(&*obs, s.id, e, to_micros(e.started) / 1000);
             }
         }
         for s in &summaries {
@@ -1240,6 +1304,7 @@ impl Inner {
                 "INSERT INTO entries_fts (rowid, url, host) VALUES (?, ?, ?)",
                 params![id.0, d.url, e.target.host],
             )?;
+            store_wire_facts(tx, id.0, e)?;
             let summary = tx.query_row(
                 &format!("SELECT {SUMMARY_COLS} FROM entries e WHERE e.id = ?"),
                 [id.0],
@@ -1263,14 +1328,7 @@ impl Inner {
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
         {
-            obs.observe_insert_at(
-                id,
-                &summary.source,
-                &e.target,
-                to_micros(summary.started) / 1000,
-                e.request.as_bytes(),
-                e.response.as_ref().map(HttpMessage::as_bytes),
-            );
+            observe(&*obs, id, e, to_micros(summary.started) / 1000);
         }
         self.notify(HistoryEvent::Completed(Box::new(summary.clone())));
         Ok(Some(summary))
@@ -1762,7 +1820,7 @@ impl Inner {
             let filter = q.compile_filter_window(Some((lo, hi)));
             let sql = format!(
                 "SELECT e.scheme, e.host, e.port, e.method, e.status, e.mime, e.source, \
-                 e.tls, e.resp_len, {}, e.id FROM entries e{} ORDER BY e.id",
+                 e.tls, e.resp_len, {MARKED}, {NOTED}, {}, e.id FROM entries e{} ORDER BY e.id",
                 column.expr(),
                 filter.where_sql,
             );
@@ -1791,7 +1849,7 @@ impl Inner {
                     }
                     b.push(facet_row(r)?);
                     if column != SortColumn::Id {
-                        keys.push((SortKey::of(r.get_ref(9)?), r.get(10)?));
+                        keys.push((SortKey::of(r.get_ref(11)?), r.get(12)?));
                     }
                 }
                 Ok(())
@@ -1822,7 +1880,58 @@ impl Inner {
             }
             b.reorder(&order);
         }
-        Ok(b.finish(complete, top.map(HistoryId)))
+        let mut facets = b.finish(complete, top.map(HistoryId));
+        for (group, q) in q.count_passes() {
+            let (tally, more) = self.tally_batched(&q, end, cap, cancel)?;
+            write_group(group, tally, more, &mut facets);
+        }
+        Ok(facets)
+    }
+
+    /// Counts the rows of `q` with ids up to `end`, in id batches with the
+    /// lock taken per batch, as [`Self::facets_batched`] reads. The flag
+    /// says it stopped at `cap`.
+    fn tally_batched(
+        &self,
+        q: &HistoryQuery,
+        end: i64,
+        cap: u64,
+        cancel: &FacetCancel,
+    ) -> HistoryResult<(Tally, bool)> {
+        let mut tally = Tally::default();
+        let mut more = false;
+        let mut lo: i64 = 0;
+        let mut scan: Option<Scan> = None;
+        while lo < end && !more {
+            if cancel.is_cancelled() {
+                return Err(HistoryError::Cancelled);
+            }
+            let hi = lo.saturating_add(FACET_MEMORY_BATCH).min(end);
+            let filter = q.compile_filter_window(Some((lo, hi)));
+            let sql = format!("{}{} ORDER BY e.id", tally_select(), filter.where_sql);
+            let conn = self.read();
+            set_progress(&conn, cancel)?;
+            let batch = (|| -> HistoryResult<bool> {
+                if let Some(slot) = self.hits.get(self.read_slot()) {
+                    self.text.prepare_window(
+                        &conn,
+                        slot,
+                        q.text.as_deref(),
+                        q.search_bodies,
+                        (lo, hi),
+                        &mut scan,
+                        &|| cancel.is_cancelled(),
+                    )?;
+                }
+                tally_rows(&conn, &sql, filter.params, cap, cancel, &mut tally)
+            })();
+            clear_progress(&conn);
+            drop(conn);
+            more = batch.map_err(|e| cancelled_or(e, cancel))?;
+            lo = hi;
+            std::thread::sleep(BATCH_PAUSE);
+        }
+        Ok((tally, more))
     }
 
     fn tally_matching(
@@ -1834,6 +1943,21 @@ impl Inner {
         let conn = self.read();
         let _snapshot = self.text_snapshot(&conn, self.read_slot(), q, None)?;
         read_tally(&conn, &sql, params)
+    }
+
+    fn refused_rows(&self, ids: &[HistoryId]) -> HistoryResult<HashSet<HistoryId>> {
+        let conn = self.read();
+        let mut stmt = conn.prepare_cached("SELECT facts FROM wire_facts WHERE entry_id = ?")?;
+        let mut out = HashSet::new();
+        for id in ids {
+            let mut rows = stmt.query([id.0])?;
+            if let Some(row) = rows.next()? {
+                if WireFacts::from_text(&row.get::<_, String>(0)?).refused {
+                    out.insert(*id);
+                }
+            }
+        }
+        Ok(out)
     }
 
     fn request_heads(
@@ -2220,6 +2344,7 @@ fn facets_snapshot(
     cancel: &FacetCancel,
     text_ready: &dyn Fn(&Connection) -> HistoryResult<()>,
 ) -> HistoryResult<HistoryFacets> {
+    let passes = q.count_passes();
     let q = HistoryQuery {
         after: None,
         offset: 0,
@@ -2227,10 +2352,10 @@ fn facets_snapshot(
         limit: u32::try_from(cap + 1).unwrap_or(u32::MAX),
         ..q.clone()
     };
-    let (sql, params) = q.compile_page(
+    let (sql, params) = q.compile_page(&format!(
         "SELECT e.scheme, e.host, e.port, e.method, e.status, e.mime, e.source, e.tls, \
-         e.resp_len FROM entries e",
-    )?;
+         e.resp_len, {MARKED}, {NOTED} FROM entries e",
+    ))?;
     let tx = conn.transaction()?;
     // The text filter's hit set, from this pass's snapshot.
     text_ready(&tx)?;
@@ -2252,12 +2377,83 @@ fn facets_snapshot(
         }
     }
     let seq = read_seq(&tx)?;
+    let mut facets = b.finish(complete, seq.map(HistoryId));
+    for (group, q) in passes {
+        // Same snapshot, same text: the hit set prepared above serves
+        // these too. One row past the cap tells "all" from "cut".
+        let filter = q.compile_filter();
+        let sql = format!("{}{} LIMIT ?", tally_select(), filter.where_sql);
+        let mut params = filter.params;
+        params.push(Value::Integer(i64::try_from(cap + 1).unwrap_or(i64::MAX)));
+        let mut tally = Tally::default();
+        let more = tally_rows(&tx, &sql, params, cap, cancel, &mut tally)?;
+        write_group(group, tally, more, &mut facets);
+    }
     tx.commit()?;
-    Ok(b.finish(complete, seq.map(HistoryId)))
+    Ok(facets)
+}
+
+/// What a counting pass selects ([`tally_rows`] reads it).
+fn tally_select() -> String {
+    format!("SELECT e.host, e.status, {MARKED}, {NOTED} FROM entries e")
+}
+
+/// Counts the rows of `sql` into `tally`; true when it stopped at `cap`.
+fn tally_rows(
+    conn: &Connection,
+    sql: &str,
+    params: Vec<Value>,
+    cap: u64,
+    cancel: &FacetCancel,
+    tally: &mut Tally,
+) -> HistoryResult<bool> {
+    let every = u64::try_from(FACET_MEMORY_BATCH).unwrap_or(256);
+    let mut stmt = conn.prepare_cached(sql)?;
+    let mut rows = stmt.query(params_from_iter(params))?;
+    while let Some(r) = rows.next()? {
+        if tally.rows() >= cap {
+            return Ok(true);
+        }
+        if tally.rows().is_multiple_of(every) && cancel.is_cancelled() {
+            return Err(HistoryError::Cancelled);
+        }
+        let host = match r.get_ref(0)? {
+            rusqlite::types::ValueRef::Text(t) => std::str::from_utf8(t).unwrap_or(""),
+            _ => "",
+        };
+        tally.push(TallyRow {
+            host,
+            status: r
+                .get::<_, Option<i64>>(1)?
+                .and_then(|s| u16::try_from(s).ok()),
+            marked: r.get(2)?,
+            noted: r.get(3)?,
+        });
+    }
+    Ok(false)
+}
+
+/// Puts one group's own pass into the answer. What a hide switch leaves
+/// out is the rows it lets in when off, less the rows shown.
+fn write_group(group: CountGroup, tally: Tally, more: bool, f: &mut HistoryFacets) {
+    // Both passes cut: the difference says nothing.
+    let hidden = f.complete.then(|| RowCount {
+        n: tally.rows().saturating_sub(f.scanned),
+        more,
+    });
+    match group {
+        CountGroup::Hosts => tally.write_hosts(more, &mut f.counts),
+        CountGroup::Status => tally.write_status(more, &mut f.counts),
+        CountGroup::Marked => tally.write_marked(more, &mut f.counts),
+        CountGroup::Noted => tally.write_noted(more, &mut f.counts),
+        CountGroup::Assets => f.counts.hidden_assets = hidden,
+        CountGroup::Static => f.counts.hidden_static = hidden,
+        CountGroup::Scope => f.counts.hidden_scope = hidden,
+    }
 }
 
 /// One facet row from a `SELECT e.scheme, e.host, e.port, e.method,
-/// e.status, e.mime, e.source, e.tls, e.resp_len …` row.
+/// e.status, e.mime, e.source, e.tls, e.resp_len, MARKED, NOTED …` row.
 fn facet_row<'r>(r: &'r Row<'_>) -> rusqlite::Result<FacetRow<'r>> {
     let text = |i: usize| -> rusqlite::Result<&'r str> {
         match r.get_ref(i)? {
@@ -2276,6 +2472,8 @@ fn facet_row<'r>(r: &'r Row<'_>) -> rusqlite::Result<FacetRow<'r>> {
         source: text(6)?,
         tls: int(7)?.is_some_and(|t| t != 0),
         response_len: int(8)?.map(|l| u64::try_from(l).unwrap_or(0)),
+        marked: r.get(9)?,
+        noted: r.get(10)?,
     })
 }
 
@@ -2452,7 +2650,17 @@ fn summary_of(
         session_id: e.session_id.clone(),
         listener_port: e.listener_port,
         rewritten_by: rules_text(e),
+        wire: e.wire.clone(),
     }
+}
+
+/// Stores the wire facts of `e` for row `id`, if it has any.
+fn store_wire_facts(tx: &Connection, id: i64, e: &NewEntry) -> HistoryResult<()> {
+    if let Some(facts) = e.wire.to_text() {
+        tx.prepare_cached("INSERT OR REPLACE INTO wire_facts (entry_id, facts) VALUES (?, ?)")?
+            .execute(params![id, facts])?;
+    }
+    Ok(())
 }
 
 /// The `rewrites.rules` text of `e` (MR): its rule ids, comma-separated,
@@ -2538,6 +2746,10 @@ fn summary_from_row(r: &Row<'_>) -> rusqlite::Result<HistorySummary> {
             .get::<_, Option<i64>>(35)?
             .and_then(|p| u16::try_from(p).ok()),
         rewritten_by: r.get(36)?,
+        wire: r
+            .get::<_, Option<String>>(37)?
+            .map(|t| WireFacts::from_text(&t))
+            .unwrap_or_default(),
     })
 }
 

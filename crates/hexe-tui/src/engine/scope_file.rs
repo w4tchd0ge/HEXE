@@ -179,6 +179,10 @@ fn open_private(path: &Path, create_new: bool) -> io::Result<fs::File> {
 /// rename; owner-only).
 pub fn save(path: &Path, scope: &Scope) -> Result<(), String> {
     let text = scope.to_toml().map_err(|e| e.to_string())?;
+    // A file [`load`] would refuse is not written (CRASHFILES-7).
+    if (HEADER.len() + text.len()) as u64 > MAX_SCOPE_FILE {
+        return Err(format!("the scope is {}", FileError::TooLarge));
+    }
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(format!(".tmp-{}", std::process::id()));
     let tmp = PathBuf::from(tmp);

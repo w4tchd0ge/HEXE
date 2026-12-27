@@ -80,6 +80,7 @@ fn summary(
         session_id: None,
         listener_port: None,
         rewritten_by: None,
+        wire: Default::default(),
     }
 }
 
@@ -619,9 +620,9 @@ fn a_hundred_thousand_hosts_refresh_in_bounded_time() {
     }
     let mut t = Target::default();
     t.tree.set_map(map);
-    let start = Instant::now();
+    let start = crate::testkit::cpu::Work::start();
     t.surface_refresh();
-    let took = start.elapsed();
+    let took = start.cpu();
     assert_eq!(t.surface.host_count(), hexe_core::surface::MAX_HOSTS);
     assert!(t.surface.rows().len() <= MAX_ROWS + 1);
     assert_eq!(
@@ -631,9 +632,9 @@ fn a_hundred_thousand_hosts_refresh_in_bounded_time() {
     );
     assert!(took < Duration::from_secs(10), "{took:?}");
     // A live insert's refresh reuses the join.
-    let start = Instant::now();
+    let start = crate::testkit::cpu::Work::start();
     t.surface_refresh();
-    assert!(start.elapsed() < Duration::from_secs(5));
+    assert!(start.cpu() < Duration::from_secs(5));
 }
 
 /// Live rows are coalesced: a burst of inserts is one rebuild after
@@ -645,6 +646,10 @@ fn live_inserts_and_findings_changes_are_coalesced() {
     use crate::engine::EngineNotice;
     let api = Fake::default();
     let mut t = mock_target();
+    // As after a cheap build: the one just now may have been slow (a busy
+    // machine), and a costly build stretches the debounce, which has its own
+    // test (`a_costly_rebuild_stretches_the_live_debounce`).
+    t.surface.last_cost = Duration::ZERO;
     let now = Instant::now();
     let mut cx = crate::tools::ToolCx::at(None, now);
     // The lens asks for the extras once.

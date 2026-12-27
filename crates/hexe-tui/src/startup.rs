@@ -95,10 +95,12 @@ pub fn tree() -> Tree {
     TreeBuilder::new().build(root)
 }
 
-/// True when the sign may move: nothing asks for reduced motion and the
-/// terminal has colour.
+/// True when the sign may move: eye candy is on (`[ui] eyecandy`,
+/// FIRSTRUN D3: off keeps the sign still), nothing asks for reduced motion
+/// and the terminal has colour.
 pub fn motion(config: &Config, state: &AppState) -> bool {
-    !config.settings.ui.reduced_motion
+    config.settings.ui.eyecandy
+        && !config.settings.ui.reduced_motion
         && !crate::eyecandy::reduced_motion_env()
         && state.theme.depth() != Depth::None
 }

@@ -27,6 +27,7 @@ use crate::tools::{border, fill_marked, RenderCx, ToolView};
 use crate::tree::{Tree, TreeBuilder};
 use crate::ui::roles::context::{Hints as ContextHints, TargetHint};
 use crate::ui::roles::form::Form;
+use crate::ui::roles::message::pair;
 use crate::ui::roles::toolbar::Hints;
 use crate::ui::roles::{Paint, PaintItem};
 
@@ -51,6 +52,8 @@ pub(crate) struct Model<'a> {
 /// Where each part goes (Recast's layout, `recast.md` §C.1).
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Layout {
+    /// One message is shown at a time (P14): the switch in its rule.
+    pub one: Option<hexe_core::tree::NodeId>,
     /// The cast bar's row.
     pub bar: Rect,
     /// Everything under the bar.
@@ -224,27 +227,15 @@ pub(crate) struct SettingsLook {
 }
 
 /// The tree context of `r` this frame.
-fn tree_cx<'k>(
-    r: &Recast,
-    cx: &RenderCx,
-    points_key: Option<&'k str>,
-    cast_keys: &'k [Option<String>; 2],
-) -> TreeCx<'k> {
+fn tree_cx<'k>(r: &Recast, cx: &RenderCx, points_key: Option<&'k str>, one: bool) -> TreeCx<'k> {
     TreeCx {
+        one,
         show_focus: cx.show_focus,
         scope_enforced: cx.scope_enforced,
         points_key,
-        cast_keys: [cast_keys[0].as_deref(), cast_keys[1].as_deref()],
         page: r.page_shown(cx),
         rail: cx.side_page,
     }
-}
-
-/// The live labels the cast block names: cast, cancel.
-fn cast_keys(r: &Recast, cx: &RenderCx) -> [Option<String>; 2] {
-    let chain = r.pane_chain(REQUEST);
-    [Action::CastRequest, Action::RecastCancelSend]
-        .map(|a| cx.labels.compact_preferring(&a, &chain, None))
 }
 
 /// The insertion key Cast Settings names.
@@ -259,13 +250,29 @@ fn points_key(r: &Recast, cx: &RenderCx) -> Option<String> {
 /// The model of a Recast frame drawn into `area`.
 pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
     let points = points_key(r, cx);
-    let keys = cast_keys(r, cx);
+    // The panes' area: under the action row and the tab's notice rows
+    // (L7: where its request came from; BX5: HEXE's browser).
+    let [_, rest] = Split::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(area);
+    let [bar, rest] = Split::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(rest);
+    let notices = r.active_ui().map_or([0, 0], |(_, ui)| {
+        [
+            u16::from(ui.browser.is_some()),
+            u16::from(ui.template.is_some()),
+        ]
+    });
+    let [from_row, notice_row, panes] = Split::vertical([
+        Constraint::Length(notices[0]),
+        Constraint::Length(notices[1]),
+        Constraint::Fill(1),
+    ])
+    .areas(rest);
+    let one = r.layout.one_in(panes);
     let RecastTree {
         spec,
         resolve,
         hints,
         ids,
-    } = super::tree::build(r, &tree_cx(r, cx, points.as_deref(), &keys));
+    } = super::tree::build(r, &tree_cx(r, cx, points.as_deref(), one));
     let tree = TreeBuilder::new().build(spec);
     let mut paint = Paint::new();
     let mut look = Look {
@@ -299,14 +306,12 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
         super::group::form::paint(d, ids.place, &mut paint);
         look.group = Some((id, form));
     }
-    if let Some(d) = &r.settings.dialog {
+    if let Some(d) = r.settings.boxed_dialog() {
         use crate::tools::cast_settings::form;
         let id = ids.place.child(&hexe_core::tree::NodeKey::slot(form::KEY));
         form::paint(d, ids.place, &mut paint);
         look.settings_dialog = Some((id, form::layout(d, ids.place, area, &look.enter)));
     }
-    let [_, rest] = Split::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(area);
-    let [bar, rest] = Split::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(rest);
     let mut layout = Layout {
         bar,
         rest,
@@ -328,8 +333,8 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
         paint.put(resp, PaintItem::Editor(&ui.response));
         // The bottom bars' find state, on their `SearchBox` nodes.
         let bar = crate::ui::roles::message::find::bar_key();
-        paint.put(req.child(&bar), PaintItem::Find(&ui.find[REQUEST]));
-        paint.put(resp.child(&bar), PaintItem::Find(&ui.find[RESPONSE]));
+        paint.put(req.child(&bar), PaintItem::Find(&r.find[REQUEST]));
+        paint.put(resp.child(&bar), PaintItem::Find(&r.find[RESPONSE]));
         look.bars = [r.bar_meta(tab, ui, REQUEST), r.bar_meta(tab, ui, RESPONSE)];
         if r.render.enabled() {
             paint.put(
@@ -338,16 +343,7 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
             );
         }
     }
-    // L7: a tab opened from a URL says where its request came from; BX5:
-    // so does one HEXE's browser opened (its `From the browser` node).
-    let notice = u16::from(ui.template.is_some());
-    let from = u16::from(ids.browser.is_some());
-    let [from_row, notice_row, panes] = Split::vertical([
-        Constraint::Length(from),
-        Constraint::Length(notice),
-        Constraint::Fill(1),
-    ])
-    .areas(rest);
+    layout.one = ids.split.filter(|_| one).map(|s| s.child(&pair::key()));
     layout.browser = from_row;
     layout.notice = notice_row;
     layout.panes = panes;
@@ -371,6 +367,17 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
     }
     let geo = cx.theme.shell.geometry();
     let mut rects = r.panes.rects_in(panes, geo);
+    if one {
+        // P14: the one shown takes the whole area.
+        let shown = r.message_shown();
+        for (i, rect) in rects.iter_mut().enumerate() {
+            *rect = if i == shown {
+                panes
+            } else {
+                Rect::new(panes.x, panes.y, 0, 0)
+            };
+        }
+    }
     // Q4: Cast Settings under the response, a third column once the Recast
     // area holds three 60-cell columns.
     let subject = super::settings::subject_of(&r.set, &r.tabs, &r.panes, r.render.rendering());
@@ -379,13 +386,18 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
         let rows = r.settings.rows(view, &subject, points.as_deref(), None);
         (view, rows)
     });
-    let place = match &settings_rows {
+    // P14: under the one message shown, whichever it is.
+    let under_request = one && r.message_shown() == REQUEST;
+    if under_request {
+        rects.swap(REQUEST, RESPONSE);
+    }
+    let mut place = match &settings_rows {
         Some((_, rows)) => settings_layout(
             &mut rects,
             panes,
             SettingsFit {
                 focused: r.settings.focused,
-                stacked: r.panes.stacked_at(panes),
+                stacked: one || r.panes.stacked_at(panes),
                 pct: r.settings_split.value(),
                 want: u16::try_from(rows.len())
                     .unwrap_or(u16::MAX)
@@ -400,9 +412,13 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
             covers: false,
         },
     };
+    if under_request {
+        rects.swap(REQUEST, RESPONSE);
+        place.columns.swap(REQUEST, RESPONSE);
+    }
     // PL: as a third column (fixed thirds) the request │ response split is
     // not the `PaneSet`'s, so it records no gutter.
-    let mut gutters = if place.columns.len() == 3 {
+    let mut gutters = if one || place.columns.len() == 3 {
         Vec::new()
     } else {
         r.panes.gutters_in(panes, geo)
@@ -717,6 +733,9 @@ fn lens_look(
     } else {
         "Response"
     };
+    // P-DE-8: the pretty view is marked before anything else.
+    let head = crate::tools::peek::pretty_name(head, (!rendering).then_some(&ui.response));
+    let head = head.as_str();
     let join = |parts: Vec<Option<String>>| -> String {
         std::iter::once(Some(head.to_owned()))
             .chain(parts)
@@ -767,7 +786,7 @@ fn lens_look(
         titles,
         code,
         rendering,
-        decoded: r.resp_decoded && !rendering,
+        decoded: (r.resp_decoded || r.resp_pretty) && !rendering,
     }
 }
 
@@ -871,8 +890,7 @@ pub(crate) fn context_line<'a>(
     r: &'a Recast,
     cx: &RenderCx,
 ) -> crate::shell::context_line::ContextLine<'a> {
-    let keys = [None, None];
-    let built = super::tree::build(r, &tree_cx(r, cx, None, &keys));
+    let built = super::tree::build(r, &tree_cx(r, cx, None, false));
     let ids = built.ids;
     let tree = TreeBuilder::new().build(built.spec);
     let hints = context_hints(r, &ids, cx);
@@ -903,9 +921,9 @@ pub(crate) fn attempts(r: &Recast) -> Vec<crate::ui::roles::toolbar::Cell> {
         r,
         &TreeCx {
             show_focus: true,
+            one: false,
             scope_enforced: true,
             points_key: None,
-            cast_keys: [None, None],
             page: true,
             rail: false,
         },

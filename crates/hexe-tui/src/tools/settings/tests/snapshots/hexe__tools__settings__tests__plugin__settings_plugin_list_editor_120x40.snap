@@ -8,33 +8,33 @@ expression: app.screen()
  Settings ▾ / filter…                                                                                                   
 ─ Sections ───────────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy                  │ ◇ acme.oast · a plugin's settings, checked by HEXE                                          
-   Scope                  │                                                                                             
-   Browser                │   Server URL    • https://oast.acme.test                                             max 64 
-   Display                │   Token           unset                                                                     
-   Mouse               •1 │   Timeout       • 30 s                                                                1–120 
-   Clipboard              │   Mode            [fast]  slow  careful                                              1 of 3 
-   Render                 │ ▸ Allowed hosts • 3 items · a.example.test, b.example.test, c.example.test            edit… 
-   Oracle                 │   Labels        • 2 entries · env, team                                               edit… 
-   Apprentice             │   Verbose log     [ ] off                                                                   
-   Scanner                │   Ratio           0.35                                                            0.00–1.00 
-   Jobs                   │                                                                                             
-   Findings               │               ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
-   Target                 │               ┃ [plugins.acme-oast] hosts                                  ┃                
-   Wordlists              │               ┃                                                            ┃                
-   Startup                │               ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃                
-     Tutorial             │               ┃   2    b.example.test                                      ┃                
-   Logging                │               ┃   3    c.example.test                                      ┃                
-   Keymap                 │               ┃   + add item                                               ┃                
- ── read-only ──          │               ┃                                                            ┃                
-   Editors                │               ┃ Enter edit · Del remove · Esc close                        ┃                
-     Tools                │               ┃ [ Close ]                                                  ┃                
-     Actions              │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
+   Upstream proxy         │                                                                                             
+   Scope                  │   Server URL    • https://oast.acme.test                                             max 64 
+   Browser                │   Token           unset                                                                     
+   Display                │   Timeout       • 30 s                                                                1–120 
+   Mouse               •1 │   Mode            [fast]  slow  careful                                              1 of 3 
+   Clipboard              │ ▸ Allowed hosts • 3 items · a.example.test, b.example.test, c.example.test            edit… 
+   Render                 │   Labels        • 2 entries · env, team                                               edit… 
+   Oracle                 │   Verbose log     [ ] off                                                                   
+   Apprentice             │   Ratio           0.35                                                            0.00–1.00 
+   Scanner                │                                                                                             
+   Jobs                   │               ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+   Findings               │               ┃ [plugins.acme-oast] hosts                                  ┃                
+   Target                 │               ┃                                                            ┃                
+   Wordlists              │               ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃                
+   Startup                │               ┃   2    b.example.test                                      ┃                
+     Tutorial             │               ┃   3    c.example.test                                      ┃                
+   Logging                │               ┃   + add item                                               ┃                
+   Keymap                 │               ┃                                                            ┃                
+ ── read-only ──          │               ┃ Enter edit · Del remove · Esc close                        ┃                
+   Editors                │               ┃ [ Close ]                                                  ┃                
+     Tools                │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
+     Actions              │                                                                                             
      Project              │                                                                                             
    Files                  │                                                                                             
  ── Plugins ──            │                                                                                             
  ▸ ◇ Acme OAST         •4 │                                                                                             
    ◇ Host notes           │                                                                                             
-                          │                                                                                             
                           │                                                                                             
                           │                                                                                             
                           │                                                                                             

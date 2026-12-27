@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
-                 │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
-▸ Traffic     20 │   20 GET    /search?q=shoes&sort=name┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-  Held         0 │   19 GET    /account                 ┃› Type to filter actions                                                              ┃
-  Map          0 │   18 GET    /api/v1/orders           ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █
-  Findings     – │   17 GET    /favicon.ico             ┃  Traffic · Traffic list: Peek / close peek                                         v │
-  Signals      0 │   16 DELETE /api/v1/users/42         ┃  Traffic · Traffic list: Sort history by next column                               s │
-  Jobs         0 │   15 PUT    /api/v1/users/42         ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │
-                 │   14 GET    /search?q=%3Cscript%3E&so┃  Traffic · Traffic list: Highlight history item (next colour)                      h │
-  Bench          │   13 GET    /admin                   ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │
-  Recast       0 │ ● 12 GET    /api/v1/export?fmt=csv&fr┃  Traffic · Traffic list: Comment on history item                                   c │
-  Ritual       0 │▸● 11 POST   /api/v1/cart             ┃  Traffic · Traffic list: Delete history item                                     Del │
-  Scanner      0 │   10 GET    /api/v1/orders           ┃  Traffic · Traffic list: Clear history filters                                     x │
-                 │    9 GET    /api/v1/users/9001       ┃  Traffic: Forward intercepted message                                     Ctrl+Space │
-                 │    8 GET    /api/v1/users/1          ┃  Traffic: Fix Content-Length now                         Alt+K  Ctrl+Shift+K (kitty) │
-                 │    7 GET    /api/v1/users/42         ┃  Traffic · Traffic layout: Traffic layout: next                                      │
-                 │    6 GET    /search?q=hexe&sort=name&┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │
-                 │    5 GET    /account                 ┃  Traffic · Traffic layout: Traffic layout: side by side                              │
-                 │    4 POST   /login                   ┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │
-                 │    2 GET    /static/app.js           ┃  Traffic · History: Pivot (next actions)                                           . │
-                 │    1 GET    /                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │ 245 B │ / find
-                 │                                                              │─ Response ──────────────────────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
-                 │                                                              │  1 HTTP/1.1 201 Created
-                 │                                                              │  2 Server: shopd/2.4
-                 │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                 │                                                              │  4 Content-Type: application/json
-                 │                                                              │  5 Content-Length: 24
-                 │                                                              │  6
-                 │                                                              │  7 {"ok": true, "items": 3}
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 156 B · 56 ms │ / find
+ ← Places       Traffic │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC            → Recast ^R   → Ritual M-I   ● mark h   coupon applied twice? c
+ all  proxy  sockets    │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
+                        │   20 GET    /search?q=shoes&so┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ Hosts                1 │   19 GET    /account          ┃› Type to filter actions                                                              ┃
+▸all                    │   18 GET    /api/v1/orders    ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █131.0
+ 127.0.0.1           19 │   17 GET    /favicon.ico      ┃  Traffic · Traffic list: Peek / close peek                                         v │
+                        │   16 DELETE /api/v1/users/42  ┃  Traffic · Traffic list: Sort history by next column                               s │
+ Status                 │   15 PUT    /api/v1/users/42  ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │
+ [ ] 2xx             13 │   14 GET    /search?q=%3Cscrip┃  Traffic · Traffic list: Highlight history item (next colour)                      h │
+ [ ] 3xx              1 │   13 GET    /admin            ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │
+ [ ] 4xx              4 │ ● 12 GET    /api/v1/export?fmt┃  Traffic · Traffic list: Comment on history item                                   c │
+ [ ] 5xx              1 │▸● 11 POST   /api/v1/cart      ┃  Traffic · Traffic list: Delete history item                                     Del │
+                        │   10 GET    /api/v1/orders    ┃  Traffic · Traffic list: Clear history filters                                     x │
+ Marks                  │    9 GET    /api/v1/users/9001┃  Traffic: Forward intercepted message                                     Ctrl+Space │
+ [ ] ● marked         2 │    8 GET    /api/v1/users/1   ┃  Traffic: Fix Content-Length now                         Alt+K  Ctrl+Shift+K (kitty) │
+ [ ] with a note      1 │    7 GET    /api/v1/users/42  ┃  Traffic · Traffic layout: Traffic layout: next                                      │
+                        │    6 GET    /search?q=hexe&sor┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │
+ Hide                   │    5 GET    /account          ┃  Traffic · Traffic layout: Traffic layout: side by side                              │
+ [x] assets             │    4 POST   /login            ┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │
+ [ ] static             │    2 GET    /static/app.js    ┃  Traffic · History: Pivot (next actions)                                           . │
+ [ ] out of scope       │    1 GET    /                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │ 245 B │ / find
+                        │                                                              │─ Response ───────────────────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
+                        │                                                              │  1 HTTP/1.1 201 Created
+                        │                                                              │  2 Server: shopd/2.4
+                        │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                        │                                                              │  4 Content-Type: application/json
+                        │                                                              │  5 Content-Length: 24
+                        │                                                              │  6
+                        │                                                              │  7 {"ok": true, "items": 3}
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+  Apprentice          0 │                                                              │
+  ○ off                 │                                                              │ 156 B · 56 ms │ / find
  Traffic › Command palette │ Intercept off                                                                                                                                        Enter run · Esc close

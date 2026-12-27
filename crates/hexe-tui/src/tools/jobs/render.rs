@@ -1,6 +1,7 @@
-//! Drawing the Jobs panel: the jobs table, the output / results pane and
-//! the Run a tool form. Pure: reads state, writes the frame and hit
-//! regions, and notes the table's row area and the output's text area in
+//! Drawing the Jobs panel: the *Running now* line, the chosen host's
+//! sections (`sections.rs`), the output / results pane (a scan's requests,
+//! `requests.rs`) and the Run a tool form. Pure: reads state, writes the frame and hit
+//! regions, and notes the sections' area and the output's text area in
 //! the hit map (handed back through `ToolView::on_layout`).
 //!
 //! Tool output, results, labels and targets are drawn through the escape
@@ -12,7 +13,6 @@ use std::time::Duration;
 
 use hexe_core::jobs::{JobImport, JobProgress, JobState, JobSummary, Stream};
 use hexe_core::tools::Discovery;
-use hexe_core::tree::NodeKey;
 use ratatui::layout::{Alignment, Position, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -22,7 +22,7 @@ use ratatui::Frame;
 use super::form::{FormFocus, FormTool, RunForm};
 use super::text::View;
 use super::tree::Ids;
-use super::{status_word, Jobs, Lower, OUTPUT, SLOT_BODY, SLOT_ROWS, SLOT_TEXT, TABLE};
+use super::{status_word, Jobs, Lower, OUTPUT, SLOT_BODY, SLOT_TEXT, TABLE};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::render_view::select;
@@ -34,13 +34,10 @@ use crate::tools::recast::render::{input_spans, place};
 use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, pane_block, RenderCx, ToolView};
 use crate::ui::escape::{escaped_text, wrap_escaped};
-use crate::ui::roles::table::{Align, ColumnLook, Look, Scroll, Tone};
 use crate::ui::width;
 
 /// Most rows the wrapped `$ command` line takes above the output.
 const CMD_ROWS: u16 = 3;
-/// The selection marker column (as in Logger and Findings).
-const MARKER_W: u16 = 2;
 
 /// Most rows the form's note takes.
 const NOTE_ROWS: usize = 4;
@@ -59,42 +56,53 @@ pub fn render(
     cx: &RenderCx,
 ) {
     let geo = cx.theme.shell.geometry();
-    let rects = j.panes().rects_in(area, geo);
+    let (now, body) = j.areas(area);
+    hits.note(index, super::SLOT_AREA, LayoutNote::Area(body));
+    let rects = j.rects(body, geo);
     let (Some(table), Some(lower)) = (rects.get(TABLE).copied(), rects.get(OUTPUT).copied()) else {
         return;
     };
     let focus = j.panes().focus();
-    let show = cx.show_focus && j.form.is_none() && j.editing.is_none();
+    let show = cx.show_focus && j.form.is_none() && j.editing.is_none() && !j.keys_on_page();
     // ST5: every click region is a node of the view's tree.
     let built = super::tree::build(j, true);
     let nodes = Nodes::new(built.spec, built.resolve);
-    render_table(
-        j,
-        index,
-        table,
-        show && focus == TABLE,
-        frame,
-        hits,
-        &nodes,
-        cx,
-    );
-    render_lower(
-        j,
-        index,
-        lower,
-        show && focus == OUTPUT,
-        frame,
-        hits,
-        &nodes,
-        cx,
-    );
-    // Lens: the `│` between the table and the output once turned to columns.
-    crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
-    // PL: the table/output gutter, after both panes drew (each records its
-    // whole rect, which holds the classic border or the lens rule), beneath
-    // the controls already on that row.
-    if j.form.is_none() && j.editing.is_none() {
-        crate::tools::note_gutters_late(hits, index, area, &j.panes().gutters_in(area, geo));
+    if let Some(rect) = now {
+        super::page::draw_running(j, rect, frame, hits, &nodes, cx.theme);
+    }
+    if !table.is_empty() {
+        render_table(
+            j,
+            index,
+            table,
+            show && focus == TABLE,
+            frame,
+            hits,
+            &nodes,
+            cx,
+        );
+    }
+    if !lower.is_empty() {
+        render_lower(
+            j,
+            index,
+            lower,
+            show && focus == OUTPUT,
+            frame,
+            hits,
+            &nodes,
+            cx,
+        );
+    }
+    let both = !table.is_empty() && !lower.is_empty();
+    if both {
+        // Lens: the `│` between the sections and the output.
+        crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
+        // PL: the gutter, after both panes drew, beneath the controls
+        // already on that row.
+        if j.form.is_none() && j.editing.is_none() {
+            crate::tools::note_gutters_late(hits, index, body, &j.panes().gutters_in(body, geo));
+        }
     }
     if let Some(form) = &j.form {
         render_form(form, area, frame, hits, &nodes, cx);
@@ -113,14 +121,19 @@ pub fn render(
     }
 }
 
-/// The cell a row menu opens at (below the selected row's marker).
+/// The cell the menu of the selected section opens at: under its title.
 pub fn row_cell(j: &Jobs) -> Option<Position> {
     let area = j.rows_area?;
-    let at = j
-        .selected
-        .and_then(|id| j.rows.iter().position(|r| r.id == id))?;
-    let off = u16::try_from(at.checked_sub(j.top())?).ok()?;
-    (off < area.height).then(|| Position::new(area.x.saturating_add(2), area.y + off))
+    let at = j.picked_at()?;
+    let cols = area.width.saturating_sub(1);
+    let above: usize =
+        j.by.items
+            .get(j.top()..at)?
+            .iter()
+            .map(|i| j.section_rows(*i, cols))
+            .sum();
+    let off = u16::try_from(above).ok()?;
+    (off < area.height).then(|| Position::new(area.x.saturating_add(4), area.y + off))
 }
 
 // ---- escaping ------------------------------------------------------------------
@@ -141,7 +154,7 @@ fn rows_of(text: &str, base: Style, theme: &Theme, cols: u16, wrap: bool) -> Vec
     }
 }
 
-// ---- table ---------------------------------------------------------------------
+// ---- times and progress ---------------------------------------------------------------------
 
 /// `1m 03s`, `12s`, `2h 05m`.
 pub fn duration_text(d: Duration) -> String {
@@ -174,21 +187,6 @@ pub fn clock_text(d: Duration) -> String {
     }
 }
 
-/// `412/4614`, or `9%` when the count could get wider than `max` cells:
-/// decided on `total/total`, so a run keeps one form start to end.
-fn count_text(p: &JobProgress, max: u16) -> String {
-    if width(&format!("{}/{}", p.total, p.total)) <= max {
-        return format!("{}/{}", p.done, p.total);
-    }
-    let pct = p
-        .done
-        .saturating_mul(100)
-        .checked_div(p.total)
-        .unwrap_or(0)
-        .min(100);
-    format!("{pct}%")
-}
-
 /// What a progress line says besides the count, longest first:
 /// `38 req/s · 0:12 · ETA 1:51`, `38 req/s · ETA 1:51`, `ETA 1:51`.
 fn progress_tails(p: &JobProgress) -> Vec<String> {
@@ -212,26 +210,10 @@ fn progress_tails(p: &JobProgress) -> Vec<String> {
     out
 }
 
-/// What a row shows after its target, longest first: `38 req/s · ETA
-/// 1:51`, `ETA 1:51`, `38 req/s`. Never the tool's run time (L2 UX 2): the
-/// row's Duration says it.
-fn row_tails(p: &JobProgress) -> Vec<String> {
-    let rate = p.rate.map(|r| format!("{r} req/s"));
-    let eta = p.eta().map(|d| format!("ETA {}", clock_text(d)));
-    let mut out: Vec<String> = match (rate, eta) {
-        (Some(r), Some(e)) => vec![format!("{r} · {e}"), e, r],
-        (Some(r), None) => vec![r],
-        (None, Some(e)) => vec![e],
-        (None, None) => Vec::new(),
-    };
-    out.dedup();
-    out
-}
-
-/// The whole progress, `412/4614 · 38 req/s · 0:12 · ETA 1:51` (Output
-/// header).
+/// The whole progress, `412/4614 · 38 req/s · 0:12 · ETA 1:51` or `48%
+/// service versions · ETA 0:48` (Output header).
 pub fn progress_text(p: &JobProgress) -> String {
-    let count = format!("{}/{}", p.done, p.total);
+    let count = super::sections::progress_words(p);
     match progress_tails(p).into_iter().next() {
         Some(t) => format!("{count} · {t}"),
         None => count,
@@ -246,49 +228,24 @@ fn progress_of<'a>(j: &'a Jobs, r: &JobSummary) -> Option<&'a JobProgress> {
     j.live.get(&r.id).and_then(|l| l.progress.as_ref())
 }
 
-/// Least cells the Target column keeps for the target next to progress.
-const MIN_TARGET: u16 = 12;
-
-/// Glyph and style of a status.
-fn status_style(r: &JobSummary, theme: &Theme) -> (&'static str, Style) {
+/// The glyph of a job's state.
+pub(super) fn status_glyph(r: &JobSummary) -> &'static str {
     match r.state {
-        JobState::Queued => ("◷", theme.muted()),
-        JobState::Running => ("●", Style::default().fg(theme.info)),
+        JobState::Queued => "◷",
+        JobState::Running => "●",
         // Exited 0 but its output could not be read (L2 UX 7): still
         // `done`, marked as needing a look; likewise (L1) when its output
         // was not imported into Target › Services.
         JobState::Done
             if r.error.is_some() || r.import.as_ref().is_some_and(|i| i.is_refused()) =>
         {
-            ("!", Style::default().fg(theme.warn))
+            "!"
         }
-        JobState::Done => ("✓", Style::default().fg(theme.ok)),
-        JobState::Failed => ("✗", Style::default().fg(theme.danger)),
-        JobState::Cancelled => ("■", theme.muted()),
-        JobState::Interrupted => ("!", Style::default().fg(theme.warn)),
+        JobState::Done => "✓",
+        JobState::Failed => "✗",
+        JobState::Cancelled => "■",
+        JobState::Interrupted => "!",
     }
-}
-
-/// Column widths: status, #, action, target, started, duration, exit
-/// (0: dropped).
-fn widths(w: u16, last_id: i64) -> [u16; 7] {
-    let id_w = u16::try_from(format!("#{last_id}").len())
-        .unwrap_or(5)
-        .max(3);
-    let status = 13;
-    let (started, duration) = match w {
-        0..=59 => (0, 0),
-        60..=71 => (0, 8),
-        _ => (8, 8),
-    };
-    let exit = 6;
-    let fixed = status + id_w + started + duration + exit;
-    let gaps = 6 - u16::from(started == 0) - u16::from(duration == 0);
-    let flex = w.saturating_sub(fixed + gaps);
-    // The action is a short label; long targets (URLs) get the room.
-    let action = (flex / 2).clamp(4, 28);
-    let target = flex.saturating_sub(action);
-    [status, id_w, action, target, started, duration, exit]
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -303,21 +260,34 @@ fn render_table(
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let running = j
-        .rows
-        .iter()
-        .filter(|r| r.state == JobState::Running)
-        .count();
-    let queued = j
-        .rows
-        .iter()
-        .filter(|r| r.state == JobState::Queued)
-        .count();
-    let title = match (running, queued) {
-        (0, 0) => "Jobs".to_owned(),
-        (r, 0) => format!("Jobs · {r} running"),
-        (0, q) => format!("Jobs · {q} queued"),
-        (r, q) => format!("Jobs · {r} running · {q} queued"),
+    // The buttons at the rule's right end; the title gets the rest. With
+    // the hosts page drawn, it has them.
+    let mut buttons: Vec<(&str, hexe_core::tree::NodeId)> = Vec::new();
+    if !cx.side_page {
+        if j.by.hosts.len() > 1 {
+            buttons.push((" ‹ ", Ids::host("prev")));
+            buttons.push((" › ", Ids::host("next")));
+        }
+        buttons.push((" + Run a tool ", Ids::run()));
+    }
+    let mut bw: u16 = buttons.iter().map(|(t, _)| width(t) + 1).sum();
+    if rect.width < bw + 24 {
+        // Too narrow for all: the hosts can be stepped by key.
+        buttons.clear();
+        bw = 0;
+    }
+    let host = j.host_at().and_then(|i| j.by.hosts.get(i));
+    let title = match host {
+        Some(h) => {
+            let words = super::page::host_words(h);
+            // The rule's own marks and the gap before the buttons.
+            let room = rect.width.saturating_sub(bw + width(&words) + 12).max(8);
+            format!(
+                "{} · {words}",
+                columns::fit(&columns::clean(h.key.name()), room)
+            )
+        }
+        None => "Jobs".to_owned(),
     };
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
@@ -331,17 +301,17 @@ fn render_table(
             pane: TABLE,
         },
     );
-    // The Run button on the top border, right-aligned.
-    let label = " + Run a tool ";
-    let bw = width(label);
-    if rect.width > bw + width(&title) + 8 {
-        let inset = crate::tools::RULE_END_INSET;
-        let r = Rect::new(rect.right().saturating_sub(bw + inset), rect.y, bw, 1);
+    let mut x = rect
+        .right()
+        .saturating_sub(bw + crate::tools::RULE_END_INSET);
+    for (label, id) in buttons {
+        let r = Rect::new(x, rect.y, width(label), 1);
         frame.render_widget(
             Paragraph::new(Span::styled(label, theme.button(false, false))),
             r,
         );
-        nodes.place(hits, r, Ids::run());
+        nodes.place(hits, r, id);
+        x = x.saturating_add(r.width + 1);
     }
     let mut body = crate::tools::proxy::render::padded(inner, theme);
     // HEXE's browser (Q10): one strip above the table while it runs, or why
@@ -353,87 +323,11 @@ fn render_table(
             body.height -= used;
         }
     }
-    if j.rows.is_empty() {
+    if j.by.items.is_empty() {
         teach(j, TABLE, body, frame, cx);
         return;
     }
-    if body.height < 2 || body.width < 20 {
-        return;
-    }
-    // A3: a table that scrolls keeps its last cell for the scroll bar.
-    let bar = u16::from(j.rows.len() > usize::from(body.height - 1));
-    let w = widths(
-        body.width.saturating_sub(MARKER_W + bar),
-        j.rows.first().map_or(0, |r| r.id.0),
-    );
-    let rows_rect = Rect {
-        y: body.y + 1,
-        height: body.height - 1,
-        ..body
-    };
-    hits.note(index, SLOT_ROWS, LayoutNote::Area(rows_rect));
-    // The table role draws the header and the rows on screen (ST5); the
-    // status cell is its glyph and word in the state's colour, the target
-    // keeps room for a running job's rate and ETA.
-    let mut look = Look {
-        lead: MARKER_W,
-        columns: w
-            .iter()
-            .filter(|cw| **cw > 0)
-            .map(|cw| ColumnLook {
-                width: *cw,
-                align: Align::Left,
-                heading: None,
-                tone: Tone::Text,
-            })
-            .collect(),
-        owner: Some((index, TABLE)),
-        scroll: Scroll::Bar,
-        ..Look::default()
-    };
-    for r in j
-        .rows
-        .iter()
-        .skip(j.top())
-        .take(usize::from(rows_rect.height))
-    {
-        let row = Ids::row(r.id);
-        let at = |k: usize| {
-            row.child(&NodeKey::slot(super::tree::column_slot(
-                super::actions::JobColumn::ALL[k],
-            )))
-        };
-        let (glyph, st) = status_style(r, theme);
-        let progress = progress_of(j, r);
-        let status = match progress {
-            Some(p) => count_text(p, w[0].saturating_sub(2)),
-            None => status_word(r).to_owned(),
-        };
-        look.texts.insert(at(0), format!("{glyph} {status}"));
-        look.tones.insert(at(0), Tone::Status(st.fg));
-        let tail = progress.and_then(|p| {
-            let room = w[3].saturating_sub(MIN_TARGET + 1);
-            row_tails(p).into_iter().find(|t| width(t) <= room)
-        });
-        if let Some(t) = tail {
-            let room = w[3].saturating_sub(width(&t) + 1);
-            let target = columns::pad(&columns::clean(&r.target), room, false);
-            look.texts.insert(at(3), format!("{target} {t}"));
-        }
-    }
-    // The columns this width sheds stay in the tree, HIDDEN (§18): the
-    // table's tree is built once more with them marked.
-    let mut built = super::tree::build(j, true);
-    let path = [
-        NodeKey::slot("jobs"),
-        NodeKey::slot("tools"),
-        NodeKey::slot("table"),
-        NodeKey::slot("rows"),
-    ];
-    crate::tools::lens_tree::hide_columns(&mut built.spec, &path, |i| {
-        w.get(i).is_some_and(|cw| *cw > 0)
-    });
-    Nodes::new(built.spec, built.resolve).table(Ids::rows(), &look, body, frame, hits, theme);
+    super::sections::draw(j, index, body, focused, frame, hits, nodes, theme);
 }
 
 /// The browser strip: `● Browser · 127.0.0.1:41873 · … [ Close ]` while it
@@ -613,11 +507,24 @@ fn render_lower(
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let title = match j.lower {
-        Lower::Output => "Output",
-        Lower::Results => "Results",
+    let scan = j.picked_scan().map(|l| &l.task);
+    let what = match scan {
+        Some(t) => Some(t.spec.check_name.as_str()),
+        None => j.selected_row().map(|r| r.label.as_str()),
     };
-    let block = pane_block(title, focused, theme);
+    let title = match (scan.is_some(), j.lower) {
+        (true, _) => "Requests",
+        (false, Lower::Output) => "Output",
+        (false, Lower::Results) => "Results",
+    };
+    let title = match what {
+        Some(w) => format!(
+            "{title} · {}",
+            columns::fit(&columns::clean(w), rect.width.saturating_sub(28).max(8))
+        ),
+        None => title.to_owned(),
+    };
+    let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     nodes.place_as(
@@ -629,7 +536,32 @@ fn render_lower(
             pane: OUTPUT,
         },
     );
+    // Alone on screen, the way back is on its rule. While the find bar is
+    // open it owns the `‹ › ×` controls, so the back arrow stands down
+    // (one `‹` on the pane, and Esc closes the find first).
+    if j.solo && j.find.is_none() {
+        let label = " ‹ Jobs ";
+        let w = width(label);
+        if rect.width > w + 20 {
+            let r = Rect::new(
+                rect.right()
+                    .saturating_sub(w + crate::tools::RULE_END_INSET),
+                rect.y,
+                w,
+                1,
+            );
+            frame.render_widget(
+                Paragraph::new(Span::styled(label, theme.button(false, false))),
+                r,
+            );
+            nodes.place(hits, r, Ids::back());
+        }
+    }
     let body = crate::tools::proxy::render::padded(inner, theme);
+    if scan.is_some() {
+        super::requests::draw(j, index, body, focused, frame, hits, nodes, theme);
+        return;
+    }
     let Some(row) = j.selected_row() else {
         teach(j, OUTPUT, body, frame, cx);
         return;
@@ -676,7 +608,7 @@ fn render_lower(
     };
     let mut candidates: Vec<String> = progress_of(j, row)
         .map(|p| {
-            let count = format!(" · {}/{}", p.done, p.total);
+            let count = format!(" · {}", super::sections::progress_words(p));
             let mut v = vec![format!(" · {}", progress_text(p))];
             v.extend(
                 progress_tails(p)
@@ -690,10 +622,11 @@ fn render_lower(
         })
         .unwrap_or_default();
     candidates.push(String::new());
+    // The fullest progress wins: for each, keep the target if it fits, else
+    // drop it before falling back to a shorter progress (the comment above).
     let about = candidates
         .iter()
-        .map(|c| about_of(c, true))
-        .chain(candidates.iter().map(|c| about_of(c, false)))
+        .flat_map(|c| [about_of(c, true), about_of(c, false)])
         .find(|a| width(&escaped_text(a)) <= room)
         .unwrap_or_else(|| about_of(candidates.first().map_or("", String::as_str), false));
     frame.render_widget(

@@ -85,8 +85,8 @@ fn the_host_is_escaped_and_bounded() {
     assert_eq!(shown_host("a\u{1b}[2Jb"), "a\\u{1b}[2Jb");
     let long = "a".repeat(300);
     let shown = shown_host(&long);
-    assert_eq!(shown.chars().count(), HOST_CELLS + 1);
-    assert!(shown.ends_with('…'));
+    assert_eq!(shown.chars().count(), usize::from(HOST_CELLS));
+    assert!(shown.contains('…'));
 }
 
 /// The scan reading is the runner's (strict): out of scope asks, an
@@ -282,6 +282,17 @@ fn scan(port: u16) -> crate::engine::ScanRequest {
     crate::engine::ScanRequest::new(target, msg, point, check)
 }
 
+/// Waits until the engine has `n` scan tasks (it books them off the UI
+/// thread).
+async fn booked(app: &mut App, rig: &mut crate::testkit::engine::RealEngine, n: usize) {
+    for _ in 0..crate::testkit::engine::polls(25) {
+        if rig.engine.handle().scan_tasks().len() >= n {
+            return;
+        }
+        app.pump(rig, std::time::Duration::from_millis(25)).await;
+    }
+}
+
 /// The insertion dropdown's quick scan (the app's gate), by key and by
 /// mouse: out of scope it asks; Esc sends nothing; `[ Send once ]` runs it
 /// with the project scope unchanged; `T` turns enforcement off and runs
@@ -300,7 +311,7 @@ async fn the_quick_scan_gate_by_key_and_mouse() {
     app.state.gate_scan(&handle, scan(9));
     app.settle();
     let screen = app.screen();
-    assert!(screen.contains("127.0.0.1 is out of scope"), "{screen}");
+    assert!(screen.contains("127.0.0.1:9 is out of scope"), "{screen}");
     app.keys("esc");
     app.pump(&mut rig, Duration::from_millis(200)).await;
     assert_eq!(tasks(&handle), 0, "Esc sends nothing");
@@ -310,6 +321,7 @@ async fn the_quick_scan_gate_by_key_and_mouse() {
     app.settle();
     let (x, y) = app.find_text("[ Send once ]");
     app.click(x + 2, y);
+    booked(&mut app, &mut rig, 1).await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(tasks(&handle), 1, "sent once");
     assert_eq!(*handle.scope().get(), elsewhere, "the scope is unchanged");
@@ -318,6 +330,7 @@ async fn the_quick_scan_gate_by_key_and_mouse() {
     app.state.gate_scan(&handle, scan(9));
     app.settle();
     app.keys("t");
+    booked(&mut app, &mut rig, 2).await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(tasks(&handle), 2);
     assert!(!app.state.manual_enforcement, "turned off");
@@ -326,6 +339,7 @@ async fn the_quick_scan_gate_by_key_and_mouse() {
     app.state.gate_scan(&handle, scan(9));
     app.settle();
     assert!(!app.screen().contains("is out of scope"));
+    booked(&mut app, &mut rig, 3).await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(tasks(&handle), 3, "off: no question");
 
@@ -365,8 +379,9 @@ async fn scans_in_a_row_share_one_question() {
         "{}",
         app.toast()
     );
-    assert!(app.screen().contains("127.0.0.1 is out of scope"));
+    assert!(app.screen().contains("127.0.0.1:9 is out of scope"));
     app.keys("y");
+    booked(&mut app, &mut rig, 2).await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(handle.scan_tasks().len(), 2, "both waiting scans ran");
     assert!(app.state.scope_scan.is_none());
@@ -395,13 +410,14 @@ async fn a_scan_fired_over_an_overlay_waits_for_it() {
     assert!(!app.screen().contains("is out of scope"));
     app.keys("esc");
     assert!(
-        app.screen().contains("127.0.0.1 is out of scope"),
+        app.screen().contains("127.0.0.1:9 is out of scope"),
         "{}",
         app.screen()
     );
     app.pump(&mut rig, Duration::from_millis(200)).await;
     assert_eq!(handle.scan_tasks().len(), 0, "nothing before the answer");
     app.keys("y");
+    booked(&mut app, &mut rig, 1).await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(handle.scan_tasks().len(), 1);
     rig.shutdown(Duration::from_secs(3)).await;
@@ -433,11 +449,12 @@ async fn a_lost_question_does_not_lock_the_gate() {
         app.toast()
     );
     assert!(
-        app.screen().contains("127.0.0.1 is out of scope"),
+        app.screen().contains("127.0.0.1:10 is out of scope"),
         "{}",
         app.screen()
     );
     app.keys("y");
+    booked(&mut app, &mut rig, 1).await;
     app.pump(&mut rig, Duration::from_millis(300)).await;
     assert_eq!(
         handle.scan_tasks().len(),
@@ -473,4 +490,32 @@ fn the_turn_off_letter_shows_and_the_copy_says_it_sends() {
         let u = &app.buffer()[(x + 3, y)];
         assert!(!u.modifier.contains(Modifier::UNDERLINED), "only the T");
     }
+}
+
+/// CRASHSCREEN-1: the host's owner is its last labels, so a long host must
+/// not lose them: the question would name only `accounts.trusted.example.…`
+/// for a send that goes to `evil.test`.
+#[test]
+fn a_long_host_keeps_its_owner_in_the_question() {
+    let host = "accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test";
+    let screen = shown(
+        ask(Purpose::Tool(ToolId::Recast), host, Send::Cast),
+        120,
+        40,
+    )
+    .screen();
+    assert!(screen.contains("evil.test"), "{screen}");
+}
+
+/// CRASHSCREEN-1: a host cut in the title is whole under it, port
+/// included, and the toast keeps the end within the cells a toast has.
+#[test]
+fn a_long_host_is_whole_in_the_body_and_ends_the_toast() {
+    let host = "accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test:8443";
+    let d = ask(Purpose::ScopeScan, host, Send::Scan);
+    assert_eq!(d.message[0], format!("Target: {host}"));
+    assert!(d.title.contains("login.evil.test:8443"), "{}", d.title);
+    let toast = excluded_toast(host);
+    let shown: String = toast.chars().take(44).collect();
+    assert!(shown.contains("evil.test:8443"), "{toast}");
 }

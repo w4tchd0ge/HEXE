@@ -122,6 +122,17 @@ fn document(error: &ProxyErrorEvent, cause: Option<&NetError>) -> Page {
                 .action(retry)
                 .details(message)
         }
+        ProxyErrorKind::UpstreamProxy => Page::new(
+            Tone::Failed,
+            format!("The upstream proxy did not get HEXE to {host}"),
+        )
+        .lead(
+            "HEXE is set to reach this server through another proxy, and that failed. It did not \
+             connect directly.",
+        )
+        .action("Check Settings › Upstream proxy; its Test button tries the proxy alone.")
+        .action(retry)
+        .details(message),
         ProxyErrorKind::UpstreamTimeout => {
             Page::new(Tone::Failed, format!("{host} did not answer in time"))
                 .lead("HEXE sent the request on and gave up waiting for the server.")
@@ -154,6 +165,7 @@ fn document(error: &ProxyErrorEvent, cause: Option<&NetError>) -> Page {
         | ProxyErrorKind::CaExpired
         | ProxyErrorKind::Certificate
         | ProxyErrorKind::Io
+        | ProxyErrorKind::Internal
         | ProxyErrorKind::ClientGone => Page::new(Tone::Failed, "HEXE proxy error").lead(message),
     }
 }
@@ -172,8 +184,11 @@ mod tests {
             client_addr: None,
             target: Some(Target::new(Scheme::Https, "shop.test", 443)),
             request: request.map(|r| HttpMessage::request(r.as_bytes().to_vec())),
+            request_truncated: false,
+            response: None,
             kind,
             message: message.to_owned(),
+            wire: Default::default(),
         }
     }
 

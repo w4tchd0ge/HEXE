@@ -136,6 +136,14 @@ impl<'a> JobsApi<'a> {
         )
     }
 
+    /// Job `id` with its results, without its output (answered by
+    /// [`JobsReply::Record`]).
+    pub fn results(&self, id: JobId) -> RequestId {
+        self.spawn(
+            move |m| async move { m.results(id).await.map(|r| JobsReply::Record(Box::new(r))) },
+        )
+    }
+
     /// The command to run job `id` again.
     pub fn rerun_request(&self, id: JobId) -> RequestId {
         self.spawn(move |m| async move {

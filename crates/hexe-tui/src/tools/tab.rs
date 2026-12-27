@@ -22,7 +22,7 @@ use super::descriptor::TabDescriptor;
 use super::{ToolId, ToolView};
 
 /// First slot a plugin tab can get; built-ins sit below it.
-pub const FIRST_PLUGIN_SLOT: u32 = 16;
+pub const FIRST_PLUGIN_SLOT: u32 = 15;
 /// Most plugin tabs registered at once.
 pub const MAX_PLUGIN_TABS: usize = 32;
 /// Longest plugin id in a [`TabKey`] (`[a-z0-9_.-]`: plugin ids are
@@ -35,7 +35,7 @@ pub const MAX_NAME: usize = hexe_core::plugin::view::MAX_VIEW_ID;
 const PLUGIN_PREFIX: &str = "plugin:";
 
 // Every built-in slot must sit below the first plugin slot.
-const _: () = assert!(ToolId::ALL.len() <= FIRST_PLUGIN_SLOT as usize);
+const _: () = assert!(ToolId::ALL.len() + super::FIRST_BUILTIN_SLOT <= FIRST_PLUGIN_SLOT as usize);
 
 /// Why a tab key or a registration is refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -159,8 +159,9 @@ impl fmt::Display for TabKey {
 }
 
 /// Old built-in tab keys and the key each is now (the compare tool's tab
-/// was `comparer` before it was named Scry). Read, never written.
-const LEGACY_KEYS: &[(&str, &str)] = &[("comparer", "scry")];
+/// was `comparer` before it was named Scry; the Dashboard is gone, and its
+/// key reads as where HEXE opens without one). Read, never written.
+const LEGACY_KEYS: &[(&str, &str)] = &[("comparer", "scry"), ("dashboard", "proxy")];
 
 impl FromStr for TabKey {
     type Err = TabError;
@@ -480,7 +481,7 @@ impl TabRegistry {
 
     /// The number of slots: one past the highest slot ever used, so
     /// `0..len()` visits every tab by slot (a removed tab's slot gives
-    /// `None`). Equal to the number of tabs while only built-ins exist.
+    /// `None`). Slot 0 is empty (it was the Dashboard's).
     pub fn len(&self) -> usize {
         self.slots.len()
     }
@@ -676,21 +677,23 @@ mod tests {
     #[test]
     fn builtins_register_in_all_order_with_slot_equal_to_index() {
         let tabs = all_tools();
-        assert_eq!(tabs.len(), 16);
-        assert_eq!(tabs.count(), 16);
+        assert_eq!(tabs.len(), 15);
+        assert_eq!(tabs.count(), 14);
+        assert!(tabs.get(TabId(0)).is_none(), "slot 0 was the Dashboard's");
         assert_eq!(tabs.plugin_tabs(), 0);
         assert!(!tabs.is_empty());
         let order: Vec<TabKey> = tabs.iter_ordered().map(|e| e.key().clone()).collect();
         let want: Vec<TabKey> = ToolId::ALL.iter().map(|t| TabKey::Builtin(*t)).collect();
         assert_eq!(order, want);
         for (pos, tool) in ToolId::ALL.iter().enumerate() {
-            let id = TabId(pos as u32);
+            let slot = pos + crate::tools::FIRST_BUILTIN_SLOT;
+            let id = TabId(slot as u32);
             let entry = tabs.get(id).map(|e| (e.id(), e.view.id()));
             assert_eq!(entry, Some((id, *tool)), "{tool:?}");
             assert_eq!(id.slot(), tool.index());
             assert_eq!(tabs.position(id), Some(pos));
-            assert_eq!(tabs.get(pos).map(|v| v.id()), Some(*tool));
-            assert_eq!(tabs[pos].id(), *tool);
+            assert_eq!(tabs.get(slot).map(|v| v.id()), Some(*tool));
+            assert_eq!(tabs[slot].id(), *tool);
         }
         let views: Vec<ToolId> = tabs.iter().map(|v| v.id()).collect();
         assert_eq!(views, ToolId::ALL);
@@ -714,6 +717,15 @@ mod tests {
         let k = TabKey::Builtin(ToolId::Scry);
         assert_eq!("comparer".parse::<TabKey>(), Ok(k.clone()));
         assert_eq!(k.to_string(), "scry");
+    }
+
+    /// A saved name of the Dashboard's tab leads to Traffic.
+    #[test]
+    fn the_dashboards_key_reads_as_traffic() {
+        assert_eq!(
+            "dashboard".parse::<TabKey>(),
+            Ok(TabKey::Builtin(ToolId::Proxy))
+        );
     }
 
     #[test]
@@ -765,7 +777,7 @@ mod tests {
             last = Some(id);
             assert!(tabs.unregister(id).is_some());
             assert!(tabs.get(id).is_none());
-            assert_eq!(tabs.len(), ToolId::ALL.len());
+            assert_eq!(tabs.len(), FIRST_PLUGIN_SLOT as usize);
         }
         // A hole below a live tab stays (slots are positions).
         let a = add(&mut tabs, "demo", "one");
@@ -829,12 +841,12 @@ mod tests {
         let mut tabs = all_tools();
         let a = add(&mut tabs, "demo", "one");
         assert!(a.0 >= FIRST_PLUGIN_SLOT);
-        assert_eq!(a, TabId(16));
+        assert_eq!(a, TabId(15));
         assert_eq!(tabs.iter_ordered().last().map(TabEntry::id), Some(a));
-        assert_eq!(tabs.position(a), Some(16));
-        assert_eq!(tabs.count(), 17);
+        assert_eq!(tabs.position(a), Some(14));
+        assert_eq!(tabs.count(), 15);
         assert_eq!(tabs.plugin_tabs(), 1);
-        assert_eq!(tabs.len(), 17);
+        assert_eq!(tabs.len(), 16);
         assert!(tabs.get(a.slot()).is_some());
 
         let gone = tabs.unregister(a);
@@ -846,19 +858,19 @@ mod tests {
         assert_eq!(tabs.position(a), None);
         assert_eq!(tabs.by_key(&key("demo", "one")), None);
         assert!(tabs.unregister(a).is_none());
-        assert_eq!(tabs.count(), 16);
+        assert_eq!(tabs.count(), 14);
 
         // The same key again gets a new slot; the old id stays dead.
         let b = add(&mut tabs, "demo", "one");
-        assert_eq!(b, TabId(17));
+        assert_eq!(b, TabId(16));
         assert!(tabs.get(a).is_none());
-        assert_eq!(tabs.position(b), Some(16));
+        assert_eq!(tabs.position(b), Some(14));
         let c = add(&mut tabs, "demo", "two");
-        assert_eq!(c, TabId(18));
-        let order: Vec<TabId> = tabs.iter_ordered().skip(16).map(TabEntry::id).collect();
+        assert_eq!(c, TabId(17));
+        let order: Vec<TabId> = tabs.iter_ordered().skip(14).map(TabEntry::id).collect();
         assert_eq!(order, [b, c]);
-        assert_eq!(tabs.iter().count(), 18);
-        assert_eq!(tabs.iter_mut().count(), 18);
+        assert_eq!(tabs.iter().count(), 16);
+        assert_eq!(tabs.iter_mut().count(), 16);
     }
 
     #[test]
@@ -883,9 +895,9 @@ mod tests {
             tabs.builtin(ToolId::Recast).map(|v| v.id()),
             Some(ToolId::Recast)
         );
-        assert_eq!(tabs.position(TabId(ToolId::Recast.index() as u32)), Some(1));
-        assert_eq!(tabs.len(), 16, "slots stay");
-        assert_eq!(tabs.count(), 15);
+        assert_eq!(tabs.position(TabId(ToolId::Recast.index() as u32)), Some(0));
+        assert_eq!(tabs.len(), 15, "slots stay");
+        assert_eq!(tabs.count(), 13);
     }
 
     #[test]
@@ -903,7 +915,7 @@ mod tests {
         // The cap counts live tabs: removing one makes room again.
         assert!(ids.first().is_some_and(|id| tabs.unregister(*id).is_some()));
         let again = add(&mut tabs, "many", "over");
-        assert_eq!(again.slot(), 16 + MAX_PLUGIN_TABS);
+        assert_eq!(again.slot(), 15 + MAX_PLUGIN_TABS);
     }
 
     #[test]
@@ -919,7 +931,7 @@ mod tests {
             tabs.register_with(key("demo", "one"), desc(), probe()),
             Err(TabError::Duplicate(key("demo", "one")))
         );
-        assert_eq!(tabs.count(), 17);
+        assert_eq!(tabs.count(), 15);
     }
 
     #[test]
@@ -946,18 +958,20 @@ mod tests {
         let mut tabs = all_tools();
         // Built-ins only: the same arithmetic as the old `Vec`.
         let n = ToolId::ALL.len();
+        let first = crate::tools::FIRST_BUILTIN_SLOT;
+        let nth = |i: usize| tab(first + i % n);
         for i in 0..n {
-            assert_eq!(tabs.step(tab(i), true), tab((i + 1) % n));
-            assert_eq!(tabs.step(tab(i), false), tab((i + n - 1) % n));
+            assert_eq!(tabs.step(nth(i), true), nth(i + 1));
+            assert_eq!(tabs.step(nth(i), false), nth(i + n - 1));
         }
         let a = add(&mut tabs, "demo", "one");
         let b = add(&mut tabs, "demo", "two");
         let c = add(&mut tabs, "demo", "three");
         assert!(tabs.unregister(b).is_some());
-        assert_eq!(tabs.step(tab(n - 1), true), a);
+        assert_eq!(tabs.step(nth(n - 1), true), a);
         assert_eq!(tabs.step(a, true), c, "skips the hole");
-        assert_eq!(tabs.step(c, true), TabId(0));
-        assert_eq!(tabs.step(TabId(0), false), c);
+        assert_eq!(tabs.step(c, true), nth(0));
+        assert_eq!(tabs.step(nth(0), false), c);
         assert_eq!(tabs.step(c, false), a);
         // From a removed tab's slot: its neighbours.
         assert_eq!(tabs.step(b, true), c);
@@ -981,9 +995,9 @@ mod tests {
             view.focus_next();
             seen += 1;
         }
-        assert_eq!(seen, 16);
-        assert_eq!(tabs.iter().rev().count(), 16);
-        assert_eq!(tabs.into_iter().count(), 16);
+        assert_eq!(seen, 14);
+        assert_eq!(tabs.iter().rev().count(), 14);
+        assert_eq!(tabs.into_iter().count(), 14);
     }
 }
 

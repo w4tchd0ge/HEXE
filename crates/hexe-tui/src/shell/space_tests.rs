@@ -650,6 +650,8 @@ fn local_space_bindings_win_and_text_entry_never_opens_it() {
 #[test]
 fn the_focused_rail_opens_it_with_bare_space() {
     let mut a = traffic(160, 45);
+    a.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     a.act(Action::Shell(super::quick_menu::ShellCmd::RailFocus));
     a.settle();
     assert!(a.state.rail_focused());

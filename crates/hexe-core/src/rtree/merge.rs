@@ -20,8 +20,10 @@
 //! 5. A `−` node stays, struck, until the next complete re-list of its
 //!    folder; then it is hidden (kept as a record, no longer drawn). If it
 //!    comes back it is `+`.
-//! 6. A file that became a directory (or the reverse) is `+` and what was
-//!    under it is dropped.
+//! 6. A file that became a directory (or the reverse) is `+`, on the word
+//!    of a **complete** listing only; what was under it is set aside, not
+//!    deleted, and comes back with the old kind. In any other listing the
+//!    entry is refused: a name with a line break can forge such a row.
 //! 7. Two entries whose names fold to the same key: the first is kept,
 //!    the second refused. Entries over the caller's room are refused.
 //! 8. No rename detection (gone and new), no hashing.
@@ -91,7 +93,8 @@ pub enum Step {
         entry: usize,
         /// Its mark.
         mark: Mark,
-        /// Its kind changed: what was under it is dropped.
+        /// Its kind changed: the old node is set aside with what is under
+        /// it.
         retyped: bool,
     },
     /// A known child the listing no longer has: `−`.
@@ -187,7 +190,18 @@ pub fn plan(known: &[Known], entries: &[Entry], mode: Mode) -> Plan {
         }
         seen.insert(key);
     }
-    if mode.complete && out.diff.refused == 0 {
+    if !mode.complete || out.diff.refused > 0 {
+        // Not provably the whole folder: no entry may replace one of
+        // another kind.
+        let before = out.steps.len();
+        out.steps
+            .retain(|s| !matches!(s, Step::Update { retyped: true, .. }));
+        let dropped = u32::try_from(before - out.steps.len()).unwrap_or(u32::MAX);
+        out.diff.refused = out.diff.refused.saturating_add(dropped);
+        if mode.baseline {
+            out.diff.new = out.diff.new.saturating_sub(dropped);
+        }
+    } else {
         for k in known {
             if seen.contains(&k.key) {
                 continue;
@@ -366,6 +380,11 @@ mod tests {
             if !mode.complete || p.diff.refused > 0 {
                 prop_assert!(!removes);
                 prop_assert_eq!(p.diff.gone, 0);
+                let retypes = p
+                    .steps
+                    .iter()
+                    .any(|s| matches!(s, Step::Update { retyped: true, .. }));
+                prop_assert!(!retypes);
             }
             for s in &p.steps {
                 if let Step::Gone { id } = s {

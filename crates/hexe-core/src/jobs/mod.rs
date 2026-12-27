@@ -129,5 +129,5 @@ pub use model::{
 };
 pub(crate) use model::{from_micros, nse_secret_key, to_micros};
 pub use plugin_tool::{PluginToolError, PluginToolJob, PluginToolOutcome, PluginToolRequest};
-pub use progress::{parse_progress, JobLive, JobProgress, LIVE_INTERVAL, LIVE_MAX_CHARS};
+pub use progress::{parse_progress, JobLive, JobPhase, JobProgress, LIVE_INTERVAL, LIVE_MAX_CHARS};
 pub use scrollback::{Scrollback, MAX_SCROLLBACK_BYTES};

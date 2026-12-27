@@ -5,8 +5,8 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆ temporary     │ ‹ back │ #11 · proxy · 13:46:10 UTC                                                                                                          
-                 │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────── raw  decoded  hex  render ─
+ ◆ temporary     │ ‹ back │ #11 · 127.0.0.1:9000 · 13:46:10 UTC                                                 → Recast ^R   → Ritual M-I   ● mark h   note… c 
+                 │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────── raw  decoded  pretty  hex  render ─
 ▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                         │  1 HTTP/1.1 201 Created                                              
   Held         0 │  2 Host: 127.0.0.1:9000                                               │  2 Server: BaseHTTP/0.6 Python/3.13.18                               
   Map          0 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                               

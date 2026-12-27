@@ -10,12 +10,12 @@ expression: app.screen()
     #3   #3 → server binary    23 B 22:13:23       wss://chat.example.com/sock…█
     #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/sock…█
     #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/sock…█
-    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…█
-    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…█
+    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…│
+    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…│
     #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/sock…│
-    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/sock…│
 ━ ▸ Message #1 → server · text · 14 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  {"op":"hello"}                                                                 
+                                                                                
                                                                                 
                                                                                 
                                                                                 

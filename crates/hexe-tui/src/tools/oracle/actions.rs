@@ -5,7 +5,37 @@
 
 use hexe_core::oast::InteractionKind;
 
-use super::render::Col;
+/// A table column (`oracle.md` §3.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Col {
+    /// Arrival number.
+    Seq,
+    /// Receive time.
+    Utc,
+    /// DNS / HTTP / SMTP.
+    Type,
+    /// Payload id tail.
+    Payload,
+    /// Custom data.
+    Custom,
+    /// Client address.
+    Ip,
+    /// Summary line.
+    Detail,
+}
+
+impl Col {
+    /// The sortable columns (roles-tables).
+    pub const SORTABLE: [Col; 7] = [
+        Col::Seq,
+        Col::Utc,
+        Col::Type,
+        Col::Payload,
+        Col::Custom,
+        Col::Ip,
+        Col::Detail,
+    ];
+}
 
 /// Something the user can do with Oracle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,8 +69,19 @@ pub enum OastCmd {
     FilterKind(InteractionKind),
     /// Select the newest interaction and follow new ones (badge, palette).
     SelectNewest,
+    /// After a no to one of Oracle's questions: ask it again.
+    AskAgain,
     /// Edit the selected payload's note (`c` in Payloads).
     PayloadNote,
+    /// Edit what the link of the payload just copied, else of the selected
+    /// one, answers (`signals.md` §12).
+    EditResponse,
+    /// In that form: save it.
+    SaveResponse,
+    /// In that form: back to the default response.
+    ResetResponse,
+    /// In that form, after a conflict: take the server's version.
+    ReloadResponse,
     /// Sort the interactions table by this column; again on the same column
     /// reverses (a header click; roles-tables — click and palette only, no
     /// chord).
@@ -60,6 +101,7 @@ impl OastCmd {
             Self::InsertPayload,
             Self::InsertPayloadUrl,
             Self::Show,
+            Self::AskAgain,
             Self::ShowPayloads,
             Self::ShowInteractions,
             Self::FilterPayload,
@@ -71,6 +113,10 @@ impl OastCmd {
             Self::ViewNext,
             Self::ViewPrev,
             Self::PayloadNote,
+            Self::EditResponse,
+            Self::SaveResponse,
+            Self::ResetResponse,
+            Self::ReloadResponse,
         ];
         v.extend(Col::SORTABLE.iter().map(|c| Self::SortBy(*c)));
         v
@@ -101,6 +147,7 @@ impl OastCmd {
             Self::InsertPayload => ("oast.insert_payload", "Insert Oracle payload"),
             Self::InsertPayloadUrl => ("oast.insert_payload_url", "Insert Oracle payload as URL"),
             Self::Show => ("oast.show", "Go to Oracle"),
+            Self::AskAgain => ("oast.consent", "Turn on Oracle…"),
             Self::ViewNext => ("oast.view_next", "Show interaction response"),
             Self::ViewPrev => ("oast.view_prev", "Show interaction request"),
             Self::ShowPayloads => ("oast.show_payloads", "Show Oracle payloads"),
@@ -118,6 +165,10 @@ impl OastCmd {
             }
             Self::SelectNewest => ("oast.select_newest", "Select newest interaction"),
             Self::PayloadNote => ("oast.payload_note", "Edit payload note"),
+            Self::EditResponse => ("oast.edit_response", "Edit Oracle's Response"),
+            Self::SaveResponse => ("oast.save_response", "Save Oracle's response"),
+            Self::ResetResponse => ("oast.reset_response", "Reset Oracle's response to default"),
+            Self::ReloadResponse => ("oast.reload_response", "Use the server's Oracle response"),
             Self::SortBy(c) => match c {
                 Col::Seq => ("oast.sort.seq", "Sort interactions by #"),
                 Col::Utc => ("oast.sort.utc", "Sort interactions by UTC"),
@@ -126,7 +177,6 @@ impl OastCmd {
                 Col::Custom => ("oast.sort.custom", "Sort interactions by Custom data"),
                 Col::Ip => ("oast.sort.ip", "Sort interactions by Client IP"),
                 Col::Detail => ("oast.sort.detail", "Sort interactions by Detail"),
-                Col::Note => ("oast.sort.note", "Sort interactions by Note"),
             },
             Self::CopyInstead => ("oast.copy_instead", "Copy new Oracle payload"),
         }

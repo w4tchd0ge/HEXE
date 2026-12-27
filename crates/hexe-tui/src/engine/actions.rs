@@ -81,8 +81,8 @@ pub struct RunContext {
     /// For each wordlist a row lacks (not configured or unusable), the
     /// first usual location holding a file ([`wordlists::detect`]).
     pub found: BTreeMap<String, PathBuf>,
-    /// Where job directories are made (`[jobs] temp_dir`, else the system
-    /// temporary directory): the confirm shows `{output_file}` under it.
+    /// Where job directories are made (`[jobs] temp_dir`, else `jobs`
+    /// under the data directory): the confirm shows `{output_file}` under it.
     pub job_root: PathBuf,
 }
 
@@ -902,7 +902,8 @@ impl<'a> ActionsApi<'a> {
                     None => Ok(p),
                 },
                 Err(b) => Err(b),
-            };
+            }
+            .map(|p| p.with_upstream_bypass(handle.upstream().is_active()));
             handle
                 .inner
                 .ui
@@ -1144,6 +1145,7 @@ async fn prepare_batch(
             resolved.insert(i, addrs);
         }
     }
+    let bypass = handle.upstream().is_active();
     let items = prepared
         .into_iter()
         .zip(&matching)
@@ -1156,6 +1158,7 @@ async fn prepare_batch(
                 }
                 other => other,
             };
+            let p = p.map(|p| p.with_upstream_bypass(bypass));
             BatchItem::new(h, s, p)
         })
         .collect();

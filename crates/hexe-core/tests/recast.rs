@@ -329,10 +329,11 @@ async fn tab_timeout_fails_the_send() {
 
 #[tokio::test]
 async fn connect_failure_is_reported() {
-    let port = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let port = held.local_addr().unwrap().port();
     let (tx, mut rx) = mpsc::unbounded_channel();
     let engine = RecastEngine::new(client()).with_events(tx);
     let mut set = RecastSet::new();
@@ -1568,4 +1569,148 @@ async fn in_scope_cast_needs_no_acceptance() {
         assert!(out.item().is_some(), "{out:?}");
     }
     assert_eq!(origin.seen().len(), 3);
+}
+
+// ---- SCOPE-MAN: automatic redirect hops stay in the scope --------------------
+
+fn loopback_rule() -> hexe_core::scope::ScopeRule {
+    hexe_core::scope::ScopeRule::host("127.0.0.1").unwrap()
+}
+
+/// `GET <path>` cast to `origin` with "Follow redirects" on, under `scope`;
+/// the finished attempt is in the tab.
+async fn cast_following(
+    origin: &Origin,
+    path: &str,
+    scope: hexe_core::scope::Scope,
+    gate: CastGate<'_>,
+) -> (RecastEngine, RecastSet, TabId) {
+    let engine = RecastEngine::new(client()).with_scope(hexe_core::scope::SharedScope::new(scope));
+    let mut set = RecastSet::new();
+    let raw = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+    let id = set.open_message(HttpMessage::request(raw), origin.target());
+    set.tab_mut(id).unwrap().options_mut().follow_redirects = RedirectPolicy::Always;
+    let out = engine
+        .send_accepting(&mut set, id, gate)
+        .unwrap()
+        .wait()
+        .await;
+    finish(&mut set, id, &out);
+    (engine, set, id)
+}
+
+/// Why the tab's attempt stopped at a redirect.
+fn held(set: &RecastSet, id: TabId) -> Option<String> {
+    set.tab(id).unwrap().history()[0].redirect_held.clone()
+}
+
+/// Every request answers a redirect to `/landed` on another port of the same host.
+fn always_to_port(port: u16) -> Handler {
+    Arc::new(move |_: &HttpMessage, _| {
+        format!(
+            "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{port}/landed\r\nContent-Length: 0\r\n\r\n"
+        )
+        .into_bytes()
+    })
+}
+
+/// A hop to an excluded path of the host cast to is held, also when the
+/// cast's own target was accepted; the hop before it was followed.
+#[tokio::test]
+async fn auto_follow_holds_a_hop_to_an_excluded_path() {
+    use hexe_core::scope::Scope;
+    let no_d = || loopback_rule().with_path("/d").unwrap();
+    let origin = spawn_origin(redirect_chain()).await;
+    let target = origin.target();
+    let elsewhere = Scope::clone(&scope_elsewhere().get());
+    for (scope, gate) in [
+        (
+            Scope::new().include(loopback_rule()),
+            CastGate::Enforced(None),
+        ),
+        (Scope::new(), CastGate::Enforced(None)),
+        (elsewhere, CastGate::Enforced(Some(&target))),
+    ] {
+        let before = origin.seen().len();
+        let (_, set, id) = cast_following(&origin, "/r3", scope.exclude(no_d()), gate).await;
+        let why = held(&set, id).expect("held");
+        assert!(why.ends_with(hexe_core::recast::HELD_EXCLUDED), "{why}");
+        assert_eq!(set.tab(id).unwrap().history()[0].redirects.len(), 1);
+        let seen = origin.seen();
+        assert_eq!(seen.len(), before + 2, "only /r3 and /r2");
+        assert!(!seen.iter().any(|r| r.starts_with(b"GET /d/")));
+    }
+}
+
+/// A hop to a port the include does not name is held; an accepted target
+/// covers its own port only.
+#[tokio::test]
+async fn auto_follow_holds_a_hop_to_a_port_out_of_scope() {
+    use hexe_core::scope::Scope;
+    let other = spawn_origin(echo()).await;
+    let origin = spawn_origin(always_to_port(other.addr.port())).await;
+    let target = origin.target();
+    let port = origin.addr.port().to_string();
+    let named = Scope::new().include(loopback_rule().with_ports(&port).unwrap());
+    let elsewhere = Scope::clone(&scope_elsewhere().get());
+    for (scope, gate) in [
+        (named, CastGate::Enforced(None)),
+        (elsewhere, CastGate::Enforced(Some(&target))),
+    ] {
+        let (_, set, id) = cast_following(&origin, "/go", scope, gate).await;
+        let why = held(&set, id).expect("held");
+        assert!(why.contains("out of scope"), "{why}");
+        assert!(set.tab(id).unwrap().history()[0].redirects.is_empty());
+    }
+    assert_eq!(origin.seen().len(), 2);
+    assert_eq!(other.conns.load(Ordering::SeqCst), 0, "never dialled");
+}
+
+/// The operator accepted this out-of-scope target: its own redirects are
+/// followed to the end.
+#[tokio::test]
+async fn auto_follow_stays_on_an_accepted_target() {
+    let origin = spawn_origin(redirect_chain()).await;
+    let target = origin.target();
+    let scope = hexe_core::scope::Scope::clone(&scope_elsewhere().get());
+    let gate = CastGate::Enforced(Some(&target));
+    let (_, set, id) = cast_following(&origin, "/r3", scope, gate).await;
+    assert_eq!(held(&set, id), None);
+    assert_eq!(origin.seen().len(), 4);
+}
+
+/// Manual enforcement off: hops are followed as before, excluded or not.
+#[tokio::test]
+async fn auto_follow_is_unchecked_with_enforcement_off() {
+    let origin = spawn_origin(redirect_chain()).await;
+    let scope = hexe_core::scope::Scope::new().exclude(loopback_rule().with_path("/d").unwrap());
+    let (_, set, id) = cast_following(&origin, "/r3", scope, CastGate::Unchecked).await;
+    assert_eq!(held(&set, id), None);
+    assert_eq!(origin.seen().len(), 4);
+}
+
+/// A hop held for the scope can be followed by hand: the caller's check
+/// decides, and a no sends nothing.
+#[tokio::test]
+async fn a_hop_held_for_the_scope_is_followed_by_hand() {
+    let other = spawn_origin(echo()).await;
+    let origin = spawn_origin(always_to_port(other.addr.port())).await;
+    let port = origin.addr.port().to_string();
+    let scope = hexe_core::scope::Scope::new().include(loopback_rule().with_ports(&port).unwrap());
+    let gate = CastGate::Enforced(None);
+    let (engine, mut set, id) = cast_following(&origin, "/go", scope.clone(), gate).await;
+    assert!(held(&set, id).is_some());
+    let asks = |t: &Target, r: &HttpMessage| scope.request_in_scope_or_everything(t, r);
+    assert!(matches!(
+        engine.follow_redirect(&mut set, id, asks, None),
+        Err(RecastError::OutOfScope(_))
+    ));
+    assert_eq!(other.conns.load(Ordering::SeqCst), 0);
+    let out = engine
+        .follow_redirect(&mut set, id, |_, _| true, None)
+        .unwrap()
+        .wait()
+        .await;
+    assert!(matches!(out, SendOutcome::Completed { .. }), "{out:?}");
+    assert_eq!(other.seen().len(), 1);
 }

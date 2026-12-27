@@ -124,6 +124,25 @@ impl Severity {
         Self::ALL.into_iter().find(|s| i64::from(s.rank()) == rank)
     }
 
+    /// The lowercase word stored and exchanged as text (as serde writes it).
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Info => "info",
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+            Self::Critical => "critical",
+        }
+    }
+
+    /// Inverse of [`Severity::tag`], in any letter case.
+    pub fn from_tag(tag: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|s| s.tag().eq_ignore_ascii_case(tag.trim()))
+    }
+
     /// Display label.
     pub const fn label(self) -> &'static str {
         match self {
@@ -291,6 +310,11 @@ pub struct FindingDraft {
     pub assets: Vec<Asset>,
     /// Markdown source.
     pub description: String,
+    /// The user's own words on it, Markdown source. Private to the user:
+    /// it goes into exports and Markdown copies, never to a model or a
+    /// plugin.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
     /// Markdown source.
     pub risk: String,
     /// Markdown source.
@@ -315,6 +339,7 @@ impl FindingDraft {
             cvss: None,
             assets: Vec::new(),
             description: String::new(),
+            note: String::new(),
             risk: String::new(),
             remediation: String::new(),
             references: Vec::new(),
@@ -361,6 +386,7 @@ impl FindingDraft {
             validate_asset(a)?;
         }
         check_text("description", &self.description)?;
+        check_text("note", &self.note)?;
         check_text("risk", &self.risk)?;
         check_text("remediation", &self.remediation)?;
         check_count("references", self.references.len(), MAX_REFERENCES)?;
@@ -670,14 +696,31 @@ pub(crate) fn dice(x: &[(char, char)], y: &[(char, char)]) -> f32 {
 
 /// RFC 3339 timestamps for serde.
 pub(crate) mod ts {
-    use std::time::SystemTime;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     use serde::{Deserialize, Deserializer, Serializer};
     use time::format_description::well_known::Rfc3339;
     use time::OffsetDateTime;
 
+    /// 0000-01-01T00:00:00Z, the first time RFC 3339 can write.
+    const FIRST_NANOS: i128 = -62_167_219_200_000_000_000;
+    /// 9999-12-31T23:59:59.999999999Z, the last one.
+    const LAST_NANOS: i128 = 253_402_300_799_999_999_999;
+
+    /// `t` in UTC, held within the years RFC 3339 can write. A received
+    /// document or a damaged row can hold any time, and
+    /// `OffsetDateTime::from` panics on one outside its range (CRASHFILES-2).
+    pub(crate) fn utc(t: SystemTime) -> OffsetDateTime {
+        let nanos = match t.duration_since(UNIX_EPOCH) {
+            Ok(d) => i128::try_from(d.as_nanos()).unwrap_or(i128::MAX),
+            Err(e) => i128::try_from(e.duration().as_nanos()).map_or(i128::MIN, |n| -n),
+        };
+        OffsetDateTime::from_unix_timestamp_nanos(nanos.clamp(FIRST_NANOS, LAST_NANOS))
+            .unwrap_or(OffsetDateTime::UNIX_EPOCH)
+    }
+
     pub(crate) fn serialize<S: Serializer>(t: &SystemTime, s: S) -> Result<S::Ok, S::Error> {
-        let text = OffsetDateTime::from(*t)
+        let text = utc(*t)
             .format(&Rfc3339)
             .map_err(serde::ser::Error::custom)?;
         s.serialize_str(&text)
@@ -686,7 +729,8 @@ pub(crate) mod ts {
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<SystemTime, D::Error> {
         let text = std::borrow::Cow::<'de, str>::deserialize(d)?;
         OffsetDateTime::parse(&text, &Rfc3339)
-            .map(SystemTime::from)
+            // An offset can put it just outside those years in UTC.
+            .map(|t| SystemTime::from(utc(SystemTime::from(t))))
             .map_err(serde::de::Error::custom)
     }
 }

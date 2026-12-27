@@ -435,7 +435,7 @@ impl Registrar<'_> { pub fn oracle_provider(&self, p: Arc<dyn OracleProvider>) -
 
 Recommendation (D1): **(b) inside `PC7`, (a) as `PC8`, (c) not now.**
 
-**Fetch contract (b).** A script never waits. Effect `#{ kind: "fetch", id: 7, request: #{ method, url, headers, body } }` from a user-triggered answer, or a request map returned by an `oracle_*` function. Hexe checks the host against the granted `net:` list (exact match, redirects not followed), sends through its own client (never the proxy listener, no cookies, 5 s timeout, 2 MiB answer cap, 60 requests a minute per plugin), and calls `fn on_fetch(id, response)` later, under the normal budget. Fetches are **not** target traffic: a host that is in the project's scope is refused for `net:` (`in scope · use send`), so fetch cannot be used to reach a target around scope, rate limits or the request budget. The same holds for addresses (QA-3014): a name is resolved once, every address it resolves to is checked, and hexe dials the checked address (no second resolution); loopback, link-local, private, shared, unique-local, unspecified, multicast and broadcast addresses are refused unless the grant names that IP literally; in-scope IPs and hexe's own listeners always are. Every fetch is a line in the Extensions activity log.
+**Fetch contract (b).** A script never waits. Effect `#{ kind: "fetch", id: 7, request: #{ method, url, headers, body } }` from a user-triggered answer, or a request map returned by an `oracle_*` function. Hexe checks the host against the granted `net:` list (exact match, redirects not followed), allows `http://` only to a literal loopback address (QA-3018: a token or interaction data never travels in clear; a name that resolves to loopback does not count), sends through its own client (never the proxy listener, no cookies, 5 s timeout, 2 MiB answer cap, 60 requests a minute per plugin), and calls `fn on_fetch(id, response)` later, under the normal budget. Fetches are **not** target traffic: a host that is in the project's scope is refused for `net:` (`in scope · use send`), so fetch cannot be used to reach a target around scope, rate limits or the request budget. The same holds for addresses (QA-3014): a name is resolved once, every address it resolves to is checked, and hexe dials the checked address (no second resolution); loopback, link-local, private, shared, unique-local, unspecified, multicast and broadcast addresses are refused unless the grant names that IP literally; in-scope IPs and hexe's own listeners always are. Every fetch is a line in the Extensions activity log.
 
 **Process contract (a), outline.** Newline-delimited JSON-RPC 2.0 (the Apprentice MCP server's framing and 1 MiB line cap, `hexe_core::apprentice::protocol`), hexe is the client. Methods mirror the Rhai functions one to one (`views`, `view`, `on_view_event`, `settings`, `commands`, `run_command`, `oracle_*`, …), so the corpus of Rhai contracts is the protocol's test plan. Per-call timeout, then kill. Details are a design note at the start of `PC8`. That note is [`plugin-process-runtime.md`](plugin-process-runtime.md) (2026-12-15, open questions O1–O7).
 
@@ -465,8 +465,8 @@ follow-up.
 1. **Rhai-native only.** No external binary declaration from plugins, not even
    behind a capability: a plugin never declares binary + args and never routes
    arbitrary process execution through consent. External tools remain
-   `config.toml`-only (`[tools.<id>]`). PC7's host-performed fetch is HTTP-only
-   to granted hosts and does not change this trust class; fetch is **not**
+   `config.toml`-only (`[tools.<id>]`). PC7's host-performed fetch speaks HTTP(S)
+   only, to granted hosts, and does not change this trust class; fetch is **not**
    wired into tools in v1.
 2. **No capability in v1.** The Rhai sandbox is the security boundary, as for
    Transmuter ops (TX-T10): no process, network or file access; the op, time

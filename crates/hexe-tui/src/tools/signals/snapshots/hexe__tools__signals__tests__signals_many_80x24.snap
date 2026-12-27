@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/signals/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Signals ▾ oast.fun ✓ 22:23:32 UTC [ Poll now ]  /        + payload + canary  3 
+▸ 22:23:32 UTC    HTTP DNS  203.0.113.7                ssrf1 · POST /api/import 
+  22:02:16 UTC    6 in traffic · 1 DOM               admin-id · GET /search?q=… 
+  wait 39m        c58b…004                          copied · in no request seen 
+  Sends outside HEXE are not seen                                               
+─ Planted · #212 · Recast · 22:21:07 … ─│─ Came back · 203.0.113.7 · +2m 25s ───
+POST /api/import HTTP/1.1               │ DNS +2m 24s  HTTP +2m 25s             
+Host: shop.test                         │GET /x HTTP/1.1                        
+                                        │Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5
+{"url":"http://ssrf1.c58bduhe008dovpvhvu│g00001.oast.fun                        
+gmz6kfa5g00001.oast.fun/x"}             │User-Agent: curl/8.5.0                 
+                                        │Accept: */*                            
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 113 B │ / find                         │ 112 B │ / find                        
+  Edit Oracle's Response    Show in Traffic    Send to Recast    Create finding 
+ List │ Intercept off          n canary · M-C payload · ^P palette · M-; menu

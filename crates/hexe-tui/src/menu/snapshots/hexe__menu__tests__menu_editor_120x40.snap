@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
+assertion_line: 928
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
  1 tab · a.test                     │  1 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                  
 ▸ 1 GET    /a?q=1                   │  2 ┃  ↻   Cast request              Ctrl+Space ┃                                  
                                     │  3 ┃      Change method                 GET  ▸ ┃                                  
@@ -33,12 +34,12 @@ expression: app.screen()
                                     │    ┃  □   Copy URL                             ┃                                  
                                     │    ┃  □   Copy as curl command                 ┃                                  
                                     │    ┃  □   Copy as HTTP request                 ┃                                  
+                                    │    ┃      Save request to file…                ┃                                  
                                     │    ┃───────────────────────────────────────────┃                                  
                                     │    ┃  ↓   Save to file                       ▸ ┃                                  
                                     │    ┃───────────────────────────────────────────┃                                  
+                                    │    ┃      Pretty view                          ┃                                  
                                     │    ┃    ✓ Line wrap                      Alt+Z ┃                                  
-                                    │    ┃    ✓ Line numbers                   Alt+L ┃                                  
-                                    │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                  
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 54 B │ / find                            │                                        
+  Apprentice                      0 │    ┃    ✓ Line numbers                   Alt+L ┃                                  
+  ○ off                             │ 54 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                  
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

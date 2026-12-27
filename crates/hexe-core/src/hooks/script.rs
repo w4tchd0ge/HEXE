@@ -54,7 +54,7 @@ use crate::findings::Side;
 use crate::history::{HistoryId, ToolSource};
 use crate::http::HttpMessage;
 use crate::net::Target;
-use crate::plugin::rhai_bridge::{self, Budget};
+use crate::plugin::rhai_bridge::{self, Budget, BudgetClock};
 
 use super::{Hook, HookAction, HookFlag, HookReport, HookSink, MAX_TITLE};
 
@@ -84,7 +84,8 @@ pub const MAX_VAR_BYTES: usize = 256 * 1024;
 pub const POST_RECEIVE_FN: &str = "post_receive";
 
 /// The budget one script call runs under: the plugin bridge's operation
-/// and time limits, with room for two [`VIEW_LIMIT`] messages.
+/// and time limits, with room for two [`VIEW_LIMIT`] messages. The time is
+/// the worker thread's processor time ([`run`]).
 pub fn script_budget() -> Budget {
     Budget {
         max_operations: 500_000,
@@ -499,7 +500,10 @@ pub fn run(
     };
     map.insert("vars".into(), Dynamic::from(vars));
     let value = crate::contain::contained(|| {
-        let engine = rhai_bridge::sandboxed_engine(script_budget());
+        // Processor time, not wall time (QA-2625): nothing waits for this
+        // worker, and three faults stop a script for the session, so a busy
+        // machine must not cost a good script its findings.
+        let engine = rhai_bridge::sandboxed_engine_on(script_budget(), BudgetClock::ThreadCpu);
         let mut scope = Scope::new();
         engine.call_fn_with_options::<Dynamic>(
             CallFnOptions::new().eval_ast(false),

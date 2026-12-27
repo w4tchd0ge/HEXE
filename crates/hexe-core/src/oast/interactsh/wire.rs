@@ -159,14 +159,13 @@ pub fn map_interaction(
         locate_payload(kind, wire, raw_request, correlation, domain).ok_or(Skip::Foreign)?;
 
     let (client_ip, client_port) = parse_remote(short(&wire.remote_address).unwrap_or_default());
-    let at = short(&wire.timestamp)
-        .and_then(parse_timestamp)
-        .unwrap_or_else(SystemTime::now);
+    let stamp = short(&wire.timestamp).and_then(parse_timestamp);
 
     let mut interaction = Interaction {
+        no_server_time: stamp.is_none(),
         id: interaction_id(plaintext),
         kind,
-        at,
+        at: stamp.unwrap_or_else(SystemTime::now),
         client_ip,
         client_port,
         dns: None,
@@ -473,7 +472,7 @@ mod tests {
         assert_eq!(i.custom_data, None);
         assert_eq!(i.smtp.unwrap().conversation, "MAIL FROM:<a@b>\r\nDATA\r\n");
         // Missing timestamp: receive time.
-        assert!(i.at <= SystemTime::now());
+        assert!(i.at <= SystemTime::now() && i.no_server_time);
     }
 
     #[test]

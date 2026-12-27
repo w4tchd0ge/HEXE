@@ -6,10 +6,11 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy           █│   Double-click      400 ms                        50–2000 
-   Scope           █│ ▸ Scroll lines    • [7▏                          ]  1–100 
-   Browser         █│   ! Changed in config.toml to 9 meanwhile                 
-   Display         █│   Enter overwrites with 7 · Esc keeps 9                   
- ▸ Mouse         •2█│   Hover highlight • [x] on                                
+   Upstream proxy  █│ ▸ Scroll lines    • [7▏                          ]  1–100 
+   Scope           █│   ! Changed in config.toml to 9 meanwhile                 
+   Browser         █│   Enter overwrites with 7 · Esc keeps 9                   
+   Display         █│   Hover highlight • [x] on                                
+ ▸ Mouse         •2█│                                                           
    Clipboard       █│                                                           
    Render          █│                                                           
    Oracle          █│                                                           
@@ -20,9 +21,8 @@ expression: app.screen()
    Target          █│                                                           
    Wordlists       █│                                                           
    Startup         █│                                                           
-     Tutorial      █│                                                           
-   Logging         █│                                                           
-   Keymap           │ [mouse] scroll_lines ─────────────────────────────────────
- ── read-only ──    │ Lines scrolled per mouse-wheel notch                      
-   Editors          │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
+     Tutorial       │                                                           
+   Logging          │ [mouse] scroll_lines ─────────────────────────────────────
+   Keymap           │ Lines scrolled per mouse-wheel notch                      
+ ── read-only ──    │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
  Settings                ✓ Config reloaded · ^G go to · ^P palette · M-; menu

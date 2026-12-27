@@ -12,6 +12,7 @@ use crate::findings::{Severity, Side};
 use crate::matcher::TransactionId;
 
 use super::dedup::{BookEntry, IssueBook, IssueKey};
+use super::passive::THIRD_PARTY_TAG;
 
 /// Which issues a query returns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
@@ -99,6 +100,9 @@ pub struct IssueSummary {
     pub evidence: Option<TransactionId>,
     /// The evidence ranges on that row, at most one per side.
     pub marks: Vec<EvidenceMark>,
+    /// That row went to a host out of scope ([`THIRD_PARTY_TAG`], SR8.a):
+    /// its request is shown, never offered for sending.
+    pub third_party: bool,
 }
 
 impl IssueSummary {
@@ -157,6 +161,7 @@ impl IssueSummary {
             occurrences: e.occurrences,
             evidence,
             marks,
+            third_party: issue.tags.iter().any(|t| t == THIRD_PARTY_TAG),
         }
     }
 }

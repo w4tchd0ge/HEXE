@@ -47,7 +47,7 @@ If something in the traffic is worth keeping, update MEMORY.md with memory_write
 /// confinement — the planner decides and judges but never sends — and precedes
 /// [`prompts::PLANNER_STEPS`], which [`system_prompt`] appends. The real
 /// controls are the role's toolset and the cage, both in code.
-pub const PLANNER_SENTENCE: &str = "You are the planner of an autonomous exploration run. You read the current situation and decide what to do next, emitting goals, scope and one concrete intent at a time for a worker to carry out; you also judge whether a goal is met. You never send a request yourself.";
+pub const PLANNER_SENTENCE: &str = "You are the planner of an autonomous exploration run. You read the current situation and decide what to do next, emitting one concrete intent at a time for a worker to carry out; you also judge whether a goal is met. Only the operator sets goals, scope and permissions. You never send a request yourself.";
 
 /// The Tier-3 **worker**'s role lead-in. States the
 /// confinement — one assigned step, then stop — and precedes

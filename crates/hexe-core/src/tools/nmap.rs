@@ -1,4 +1,9 @@
-//! nmap adapter (G4a): `nmap <args> -oX - <hosts…>`, XML report on stdout.
+//! nmap adapter (G4a): `nmap <args> -v --stats-every 2s -oX <file> <hosts…>`
+//! with a result file ([`ToolOptions::output_file`], what the jobs use), so
+//! stdout is nmap's own readable text with its progress lines
+//! ([`crate::jobs::parse_progress`]; a range goes without `-v`); without one the XML report goes to
+//! stdout (`-oX -`, how every job before 0.4.2 ran: a stored command runs
+//! again as it was).
 //!
 //! The XML is read with `quick-xml`'s streaming [`Reader`] into the public
 //! [`NmapRun`] (S1 extended it with tunnels, extrainfo, CPEs, OS matches,
@@ -42,7 +47,7 @@ use std::net::IpAddr;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 
-use super::command::CommandSpec;
+use super::command::{path_arg, CommandSpec, OutputSource};
 use super::discovery::Discovery;
 use super::error::ToolError;
 use super::target::ToolTarget;
@@ -89,6 +94,15 @@ fn selects_ports(arg: &str) -> bool {
         || arg == "-F"
         || arg.starts_with("--top-ports")
         || arg.starts_with("--port-ratio")
+}
+
+/// How often nmap says how far it is (`--stats-every`).
+const STATS_EVERY: &str = "2s";
+
+/// Whether `arg` is one of nmap's verbosity flags (`-v`, `-vv`, `-v3`).
+fn is_verbose(arg: &str) -> bool {
+    arg.strip_prefix("-v")
+        .is_some_and(|r| r.bytes().all(|b| b == b'v' || b.is_ascii_digit()))
 }
 
 /// Default most hosts in a report.
@@ -892,10 +906,27 @@ impl Tool for Nmap {
         if v6 && !args.iter().any(|a| a == "-6") {
             args.insert(0, "-6".to_owned());
         }
-        let mut spec = CommandSpec::new(program_for(self, opts))
-            .args(args)
-            .args(["-oX", "-"])
-            .args(target.hosts().iter().cloned());
+        let mut spec = CommandSpec::new(program_for(self, opts));
+        spec = match &opts.output_file {
+            // The report goes to the job's file, stdout is for the reader.
+            Some(out) => {
+                // `-v` names every open port as it is found. nmap also
+                // lists each address that is down with it, so a range goes
+                // without: its report would hold every empty address.
+                let range = target.hosts().iter().any(|h| h.contains('/'));
+                if !range && !args.iter().any(|a| is_verbose(a)) {
+                    args.push("-v".to_owned());
+                }
+                if !args.iter().any(|a| a.starts_with("--stats-every")) {
+                    args.extend(["--stats-every".to_owned(), STATS_EVERY.to_owned()]);
+                }
+                let mut spec = spec.args(args).arg("-oX").arg(path_arg(out)?);
+                spec.output = OutputSource::File(out.clone());
+                spec
+            }
+            None => spec.args(args).args(["-oX", "-"]),
+        }
+        .args(target.hosts().iter().cloned());
         spec.env.clone_from(&opts.env);
         Ok(spec)
     }
@@ -935,6 +966,42 @@ impl Tool for Nmap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With a result file nmap prints text and progress on stdout and the
+    /// report goes to the file; flags the user gave are not doubled, and a
+    /// range goes without `-v` (it would list every address that is down).
+    #[test]
+    fn a_result_file_leaves_stdout_readable() {
+        let opts = |args: Option<&[&str]>| ToolOptions {
+            args: args.map(|a| a.iter().map(|x| (*x).to_owned()).collect()),
+            output_file: Some("{output_file}".into()),
+            ..ToolOptions::default()
+        };
+        let cmd = |t: &str, o: &ToolOptions| {
+            Nmap.command(&ToolTarget::parse(t).unwrap(), o)
+                .unwrap()
+                .args
+                .join(" ")
+        };
+        assert_eq!(
+            cmd("a.example", &opts(None)),
+            "-sV -T4 --top-ports 1000 -v --stats-every 2s -oX {output_file} a.example"
+        );
+        assert_eq!(
+            cmd("a.example", &opts(Some(&["-vv", "--stats-every", "5s"]))),
+            "-vv --stats-every 5s -oX {output_file} a.example"
+        );
+        assert_eq!(
+            cmd("10.0.0.0/24", &opts(Some(&["-sV"]))),
+            "-sV --stats-every 2s -oX {output_file} 10.0.0.0/24"
+        );
+        // `--version-intensity` is no `-v`.
+        assert!(cmd("a.example", &opts(Some(&["--version-intensity", "2"]))).contains(" -v "));
+        let spec = Nmap
+            .command(&ToolTarget::parse("a.example").unwrap(), &opts(None))
+            .unwrap();
+        assert_eq!(spec.output, OutputSource::File("{output_file}".into()));
+    }
 
     #[test]
     fn command_uses_defaults_and_hosts() {
@@ -1386,6 +1453,59 @@ mod tests {
             let err = parse_nmap_xml(&doc).unwrap_err().to_string();
             assert!(!err.chars().any(char::is_control), "{err:?}");
             assert!(err.chars().count() < 400, "{}", err.len());
+        }
+    }
+
+    fn xmlish() -> impl proptest::strategy::Strategy<Value = String> {
+        use proptest::prelude::*;
+        let atom = prop_oneof![
+            Just("<nmaprun args=\"x\">".to_owned()),
+            Just("</nmaprun>".to_owned()),
+            Just("<host><status state=\"up\"/>".to_owned()),
+            Just("</host>".to_owned()),
+            Just("<address addr=\"192.0.2.1\" addrtype=\"ipv4\"/>".to_owned()),
+            Just("<hostnames><hostname name=\"a&#x1b;[2J\"/></hostnames>".to_owned()),
+            Just("<ports>".to_owned()),
+            Just("</ports>".to_owned()),
+            any::<u32>().prop_map(|p| format!(
+                "<port protocol=\"tcp\" portid=\"{p}\"><state state=\"open\"/></port>"
+            )),
+            (1u16..9).prop_map(|p| format!(
+                "<port protocol=\"tcp\" portid=\"{p}\"><state state=\"open\"/></port>"
+            )),
+            Just("<script id=\"s\" output=\"&#xD800;\"/>".to_owned()),
+            Just("<![CDATA[x]]>".to_owned()),
+            Just("</x\u{1b}[31m>".to_owned()),
+            "[^<>&]{0,6}",
+        ];
+        proptest::collection::vec(atom, 0..40)
+            .prop_map(|v| format!("<nmaprun>{}</nmaprun>", v.concat()))
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn hostile_xml_never_panics_and_stays_capped(doc in xmlish()) {
+            let limits = NmapLimits {
+                max_hosts: 2,
+                max_ports_per_host: 3,
+                ..NmapLimits::default()
+            };
+            match parse_nmap_xml_with(doc.as_bytes(), &limits) {
+                Ok(run) => {
+                    proptest::prop_assert!(run.hosts.len() <= 2);
+                    proptest::prop_assert!(run.hosts.iter().all(|h| h.ports.len() <= 3));
+                    let _ = Nmap.into_discoveries(&ToolResult::Nmap(run));
+                }
+                Err(e) => proptest::prop_assert!(!e.to_string().chars().any(char::is_control)),
+            }
+        }
+
+        #[test]
+        fn hostile_bytes_never_panic(
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+        ) {
+            let _ = parse_nmap_xml(&bytes);
+            let _ = parse_nmap_xml(&[b"<nmaprun ".as_slice(), bytes.as_slice()].concat());
         }
     }
 }

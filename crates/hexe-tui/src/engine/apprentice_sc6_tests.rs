@@ -70,7 +70,7 @@ fn entry_to(port: u16) -> NewEntry {
 }
 
 async fn wait_for(mut f: impl FnMut() -> bool) {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
     while !f() {
         assert!(
             tokio::time::Instant::now() < deadline,

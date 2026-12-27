@@ -30,6 +30,7 @@ async fn example(probe: &DialProbe, shop_port: u16) -> RealEngine {
             shop_port,
             seed: true,
             probe: Some(probe),
+            full: false,
         });
     })
     .await
@@ -130,7 +131,7 @@ async fn through_proxy(proxy: SocketAddr, raw: &str) -> String {
     };
     let _ = s.write_all(raw.as_bytes()).await;
     let mut buf = vec![0u8; 4096];
-    let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut buf))
+    let n = tokio::time::timeout(crate::testkit::engine::WAIT, s.read(&mut buf))
         .await
         .ok()
         .and_then(Result::ok)
@@ -323,8 +324,10 @@ pub(crate) async fn free_play(rig: &mut RealEngine, sinks: &Sinks) -> Vec<(Strin
         said.push(("the Apprentice".into(), format!("{r:?}")));
     }
     assert!(!h.apprentice().is_running());
+    // The full example's Oracle is in-process; the tutorial's has none.
+    let full = h.example().is_some_and(|i| i.full);
     let payload = h.oast_generate_payload(None);
-    assert!(payload.is_err(), "{payload:?}");
+    assert_eq!(payload.is_ok(), full, "{payload:?}");
     said.push(("an Oracle payload".into(), format!("{:?}", payload.err())));
     said
 }
@@ -409,16 +412,18 @@ async fn every_way_out_is_refused_and_opens_no_socket() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_taken_port_falls_back_to_the_next_and_the_scope_follows() {
-    // Take a port; the shop tries it first and moves on.
-    let held =
-        std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap_or_else(|e| panic!("{e}"));
-    let port = held.local_addr().map(|a| a.port()).unwrap_or(0);
+    // Take a port; the shop tries it first and moves on. Below the ephemeral
+    // range, so the shop's port is too: once it is closed, no other test or
+    // program is handed it and answers in its place (QA-2938).
+    let (held, addr) = super::tests::reserved_listener();
+    let port = addr.port();
     let token = super::example::CancellationToken::new();
     let slot = ExampleSlot::start(
         ExampleOptions {
             shop_port: port,
             seed: false,
             probe: None,
+            full: false,
         },
         &token,
     );
@@ -435,7 +440,7 @@ async fn a_taken_port_falls_back_to_the_next_and_the_scope_follows() {
     // QA-2938: the listener's socket closes with its task, which a loaded
     // machine may run a moment after `stop` returns; give it that moment
     // instead of failing on the first connect.
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
     while TcpStream::connect(shop).await.is_ok() {
         assert!(
             tokio::time::Instant::now() < deadline,
@@ -454,6 +459,7 @@ async fn a_taken_port_falls_back_to_the_next_and_the_scope_follows() {
             shop_port: 0,
             seed: true,
             probe: None,
+            full: false,
         });
     })
     .await;
@@ -475,6 +481,7 @@ async fn reopening_the_example_project_does_not_seed_twice() {
             shop_port: 0,
             seed: true,
             probe: None,
+            full: false,
         });
         let (tx, rx) = super::notice::channel(super::notice::UI_CHANNEL_CAPACITY);
         let engine = super::Engine::start(opts, tx)
@@ -514,6 +521,7 @@ async fn a_panic_holding_the_example_project_stops_the_shop() {
                     shop_port: 0,
                     seed: false,
                     probe: None,
+                    full: false,
                 },
                 &token,
             );
@@ -605,6 +613,7 @@ async fn the_users_project_and_config_are_untouched_and_the_example_is_discarded
         shop_port: 0,
         seed: true,
         probe: None,
+        full: false,
     });
     let (tx, mut rx) = super::notice::channel(super::notice::UI_CHANNEL_CAPACITY);
     let engine = super::Engine::start(opts, tx)

@@ -8,6 +8,7 @@
 //! <project>/scope.toml        target scope (B6/G1)
 //! <project>/oast/             Oracle client and hits (K4)
 //! <project>/recast.json       Recast tabs (recast_file.rs; was repeater.json)
+//! <project>/left.json         where the user left it (left.rs)
 //! <project>/findings.sqlite   findings and pinned evidence (V1)
 //! <project>/assets.sqlite     hosts, services, nmap imports (S1)
 //! ```
@@ -45,6 +46,7 @@
 
 pub mod consent;
 pub mod fsutil;
+pub mod left;
 pub mod lock;
 pub mod manifest;
 pub mod recast_file;
@@ -90,8 +92,10 @@ const OWN_NAMES: [&str; 10] = [
 /// manifest: never part of an earlier build's manifest-less directory. A
 /// directory holding these and no `project.toml` is what a project left
 /// behind, not a project ([`ProjectError::Leftover`]).
-const LATER_NAMES: [&str; 6] = [
+const LATER_NAMES: [&str; 7] = [
     "apprentice",
+    // Where the user left the project.
+    left::LEFT_FILE,
     // What HEXE's browser captured (BX6).
     "browser-observations.json",
     "credentials.toml",
@@ -243,6 +247,11 @@ impl ProjectDir {
     /// The Recast tabs.
     pub fn recast_file(&self) -> PathBuf {
         self.0.join(recast_file::RECAST_FILE)
+    }
+
+    /// `<project>/left.json`: where the user left it ([`left`]).
+    pub fn left_file(&self) -> PathBuf {
+        self.0.join(left::LEFT_FILE)
     }
 
     /// The findings database (V1).
@@ -441,7 +450,7 @@ fn only_hexe_files(dir: &Path) -> bool {
 /// Otherwise (another tool's broken `project.toml` among its files) the
 /// directory is refused untouched. Returns the id salvaged from it.
 fn corrupt_is_ours(dir: &ProjectDir) -> Result<Option<ProjectId>, ProjectError> {
-    let text = fsutil::read_bounded(&dir.manifest(), manifest::MAX_MANIFEST)
+    let text = fsutil::read_bounded(&dir.manifest(), manifest::MAX_MANIFEST_READ)
         .ok()
         .map(|b| String::from_utf8_lossy(&b).into_owned());
     let names_hexe = text
@@ -463,15 +472,13 @@ fn read_manifest(
     dir: &ProjectDir,
 ) -> Result<Option<Result<manifest::Parsed, ManifestError>>, ProjectError> {
     let path = dir.manifest();
-    match fsutil::read_bounded(&path, manifest::MAX_MANIFEST) {
+    match fsutil::read_bounded(&path, manifest::MAX_MANIFEST_READ) {
         Ok(bytes) => Ok(Some(match String::from_utf8(bytes) {
             Ok(text) => Manifest::parse(&text),
             Err(_) => Err(ManifestError::Corrupt("not UTF-8".into())),
         })),
         Err(fsutil::ReadError::NotFound) => Ok(None),
-        Err(fsutil::ReadError::TooLarge(n)) => Ok(Some(Err(ManifestError::Corrupt(format!(
-            "{n} bytes, too large"
-        ))))),
+        Err(fsutil::ReadError::TooLarge(n)) => Ok(Some(Err(ManifestError::TooLarge(n)))),
         Err(fsutil::ReadError::NotAFile) => Err(ProjectError::Io {
             what: "cannot read",
             path,
@@ -735,13 +742,15 @@ fn strip_retired(settings: &mut toml::Table) {
     crate::render::project_keys::strip_from_settings(settings);
 }
 
+/// Writes the manifest; one over [`manifest::MAX_MANIFEST`] is refused with
+/// the old file untouched, unless it is no larger than that file.
 fn write_manifest(dir: &ProjectDir, m: &Manifest) -> Result<(), ProjectError> {
     let text = m.to_toml().map_err(|e| ProjectError::Io {
         what: "cannot write",
         path: dir.manifest(),
         source: io::Error::other(e),
     })?;
-    fsutil::write_atomic(&dir.manifest(), text.as_bytes())
+    fsutil::write_shrinking(&dir.manifest(), text.as_bytes(), manifest::MAX_MANIFEST)
         .map_err(io_err("cannot write", &dir.manifest()))
 }
 

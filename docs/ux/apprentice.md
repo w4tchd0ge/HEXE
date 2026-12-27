@@ -67,7 +67,8 @@ the lens is what it opens into.
   lines and in the activity view).
 - A handoff carries: id, kind, state, time, **Asked** (the prompt and the
   `about` references, when HEXE knows them; with an external client HEXE does
-  not see the prompt: `not visible · asked through your MCP client`), **Did**
+  not see the prompt: `not visible · asked through your MCP client`; a Tier 3
+  worker's: `asked by the Tier 3 worker · its step:` and the step, QA-3081), **Did**
   (the tool calls: name, ok/refused, time, one muted detail), **Handed over**
   (the typed payload). **[AP1]**
 
@@ -775,7 +776,7 @@ silent, and its departures:
   a hostile model name can never pose as HEXE's own wording; the window's
   prose label is the same (`says_label`). Indented; handoff rows are selectable
   (`↑`/`↓`, click) and open in the inbox (`Enter`, double click).
-  **activity** is today's log (UTC day), **newest first as §7 says** (the
+  **activity** is today's log (the local day, times on the stats bar's clock, QA-3080), **newest first as §7 says** (the
   AP3 task text said newest last; the spec wins), filtered by `/` over the
   tool, detail and result. A tool call's Detail says what happened, never
   its Result word again: the `Did` detail its handoff recorded from the

@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/sc3_tests.rs
-assertion_line: 106
 expression: screen
 ---
 ━ ▸ Scan tasks ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (0) ──────────────────────────────────────────────
   #     Check           Issues  State                       │                                                           
 ▸   1 ? External servi… 0       inconclusive · listening 2m │ No issues yet.                                            
-                                                            │ Passive checks run on in-scope traffic as you browse.     
+                                                            │ Passive checks run on in-scope traffic as you browse, and 
+                                                            │ on its Referers to other hosts.                           
                                                             │ Active checks: F9 on a request, then pick a check.        
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           

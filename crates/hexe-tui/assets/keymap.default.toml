@@ -109,10 +109,11 @@
 "layout.split_toggle" = "ctrl+shift+f11"
 "tab.next" = ["ctrl+.", "alt+.", "ctrl+pagedown"]
 "tab.prev" = ["ctrl+,", "alt+,", "ctrl+pageup"]
-# Go to tool 1-9: no default key (alt+digit is a workspace switch in many
+# Go to tool 2-9: no default key (alt+digit is a workspace switch in many
 # desktops). Palette, the clickable tab bar, or bind them yourself:
 # "tab.select.3" = "alt+3".
-"tab.select.1" = []
+# (`tab.select.1` was the Dashboard; a key you gave it opens the Messages
+# panel.)
 "tab.select.2" = []
 "tab.select.3" = []
 "tab.select.4" = []
@@ -138,6 +139,21 @@
 "proxy.intercept_ws_to_client" = []
 # Settings › Proxy › Update length on forward, from the palette.
 "proxy.intercept_update_content_length" = []
+# Held (docs/ux/intercept.md): buttons, menus and the palette; no default key.
+"proxy.discard_edit" = []
+"proxy.forward_kind" = []
+"proxy.drop_kind" = []
+"proxy.let_pass" = []
+"proxy.let_pass_wider" = []
+"proxy.passes" = []
+"proxy.stop_response" = []
+"proxy.undo_edit" = []
+"proxy.show_before" = []
+"proxy.stop_new" = []
+"proxy.stop_static" = []
+"proxy.intercept_ws" = []
+"proxy.held_places" = []
+"proxy.held_kinds" = []
 "ritual.send_to" = ["ctrl+i", "alt+i"]
 # Send to Transmuter: the editor selection, or the whole message. No-ALT remap:
 # ctrl+shift+t (Transmuter) primary (kitty — not ctrl+shift+d, which arrives as
@@ -196,9 +212,16 @@
 # section 3.11).
 "cast_settings.toggle" = ["shift+f7", "f19"]
 # Palette only: copy as an http:// URL, start a new client (asks first, no
-# chord on purpose), status.
+# chord on purpose), ask again after a no to Oracle's question, status, and
+# what a link answers (K10: a button and a menu row in Signals; the last
+# three are buttons of its form).
+"oast.edit_response" = []
+"oast.save_response" = []
+"oast.reset_response" = []
+"oast.reload_response" = []
 "oast.copy_payload_url" = []
 "oast.new_client" = []
+"oast.consent" = []
 "oast.status" = []
 "proxy.intercept_toggle" = "ctrl+t"
 # Forward is in [proxy] (ctrl+space); from another tool the palette runs it.
@@ -398,8 +421,8 @@
 # Tabs use the
 # Recast keys (ctrl+n / ctrl+w / alt+w / f2 / ctrl+l, ctrl+. / ctrl+,
 # shadowing the tool switch inside Ritual). ctrl+shift+. / ctrl+shift+, step
-# through Positions, Payloads, Options and Results (alt+right / alt+left
-# fallback). No-ALT remap: pause / cancel / add / clear / auto take kitty-only
+# through the template, the payloads, the options and the results (alt+right /
+# alt+left fallback). No-ALT remap: pause / cancel / add / clear / auto take kitty-only
 # ctrl+shift primaries (none of which is a global, so they still reach the
 # template editor) with their old alt chords kept as fallbacks. Pause has no
 # free mnemonic letter — ctrl+shift+p is the command palette — so it uses the
@@ -418,12 +441,12 @@
 "ritual.edit_target" = "ctrl+l"
 "ritual.view_next" = ["ctrl+shift+.", "alt+right"]
 "ritual.view_prev" = ["ctrl+shift+,", "alt+left"]
-# Palette only (and clicks on the view strip, the attack type, the header
-# and the filter chips). Auto points marks parameters, cookies and path segments;
+# Palette only (and clicks on the outline, the left bar's page, the table's
+# header and its filter menu). Auto points marks parameters, cookies and path segments;
 # header values only through "Auto points including headers".
 "ritual.auto_points_headers" = []
 "ritual.attack_type" = []
-# The Positions list's "Encode payloads" row (left/right, enter, a click) sets
+# The Attack form's "Encode all" row (left/right, enter, a click) sets
 # every point at once; these two are the same from the palette and the menu.
 "ritual.encode_default" = []
 "ritual.encode_none" = []
@@ -431,6 +454,10 @@
 "ritual.show_payloads" = []
 "ritual.show_options" = []
 "ritual.show_results" = []
+# P10: the attack's outline (suggestions in docs/ux/keybindings.md §3.11).
+"ritual.outline" = []
+"ritual.places" = []
+"ritual.tab_menu" = []
 
 [editor]
 # Caret motion (arrows, home/end, pageup/pagedown, ctrl+left/right by word,
@@ -568,11 +595,12 @@
 [results]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
 # The Ritual results table (list > results > ritual). Bare letters are
-# safe: [list] binds none of them. Filter chips are palette actions and
-# mouse targets.
+# safe: [list] binds none of them. The filters are palette actions and the
+# rows of the table's filter menu.
 "ritual.sort_next_column" = "s"
 "ritual.toggle_sort_dir" = "shift+s"
 "ritual.filter.clear" = "x"
+"ritual.filter.menu" = []
 # Oracle payloads (K6): i opens the Oracle tab filtered to the
 # selected row's payload (a click on its Interactions cell does too).
 "ritual.show_interactions" = "i"
@@ -587,11 +615,10 @@
 
 [payloads]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
-# The payload list. Enter shows the payload's interactions, Esc goes back;
-# n copies a new payload with custom data, c edits the note. Not bound on
-# purpose: Del (payloads are evidence), / (no text filter yet).
+# Payload rows of the Signals list. Enter shows the payload alone, c edits the
+# note. n is a new canary there (`canary_list` comes first). Not bound on
+# purpose: Del (payloads are evidence), Esc (it would move the selection).
 "oast.filter.payload" = "enter"
-"oast.show_interactions" = "esc"
 "oast.copy_payload_custom" = "n"
 "oast.payload_note" = "c"
 
@@ -751,6 +778,8 @@
 "transmuter.recipe.use_output" = []
 "transmuter.recipe.clear_input" = []
 "transmuter.recipe.suggest" = []
+"transmuter.recipe.favourite" = []
+"transmuter.recipe.places" = []
 
 [transmuter_steps]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
@@ -813,7 +842,7 @@
 # focus leaves it), ctrl+shift+. / ctrl+shift+, switch an exchange between
 # request and response (the tool's main sequence, interaction.md section 3;
 # No-ALT remap, alt+right / alt+left fallback). Statuses, severities, filters
-# and sorts are palette actions; the chips and headers are clickable.
+# and sorts are palette actions and rows of the list's menu.
 "findings.new" = "ctrl+n"
 "findings.save" = "ctrl+s"
 "findings.view_next" = ["ctrl+shift+.", "alt+right"]
@@ -824,12 +853,25 @@
 "findings.export" = []
 "findings.import" = []
 "findings.show_in_traffic" = []
+# The finding's page and its list on the left bar. No keys yet: the buttons,
+# the menus and the palette have them (docs/ux/keybindings.md section 3.11).
+"findings.show_on_map" = []
+"findings.copy_markdown" = []
+"findings.details" = []
+"findings.whole_message" = []
+"findings.note" = []
+"findings.note_keep" = []
+"findings.note_take" = []
+"findings.show_rejected" = []
+"findings.set_severity" = []
+"findings.places" = []
+"findings.list" = []
 
 [finding_list]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
 # The findings list (a list, so bare keys are fine): n new, s status menu,
 # Del deletes (asks; Del again or y deletes), x clears the filters, S
-# reverses the sort. Sort by a column with a header click or the palette.
+# reverses the sort. Sort and filter from the list's menu or the palette.
 "findings.new" = "n"
 "findings.set_status" = "s"
 "findings.delete" = "delete"
@@ -882,7 +924,8 @@
 
 [finding_detail]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
-# A finding's detail rows: Enter edits or opens the row, left / right step
+# A finding's page (s status menu, Del removes the selected place, m merges)
+# and its detail rows: Enter edits or opens the row, left / right step
 # a chip row (status, severity, CVSS metric), s opens the status menu, Del
 # removes the selected asset, reference, evidence or CVSS vector (on a
 # possible-duplicate row: dismisses that pair for good), m merges this
@@ -1232,7 +1275,7 @@
 "bench.open.7" = "7"
 "bench.open.8" = "8"
 "bench.open.9" = "9"
-"tab.select.1" = "d"
+"messages.show" = "d"  # provisional (the letter the Dashboard had)
 "tab.select.2" = "p"
 "tab.select.9" = "g"
 "tab.select.5" = "t"
@@ -1259,7 +1302,7 @@
 # name is drawn before it). Go letters follow the navigation menu's
 # (t h m f s j a); Act r i c d x y k; Find / ; . g p; App b l e , ? q.
 # The tool rows the removed classic shell drew keep their letters
-# (l o u t s f a n j here, d p g t s f o n l in the navigation menu); never
+# (l o u t s f a j here, d p g t s f o n l in the navigation menu); never
 # drawn, so a letter shared with a drawn row is no conflict.
 # up / down / home / end and tab / shift+tab move, left / right jump
 # columns, enter runs, esc or space closes. PROVISIONAL letters
@@ -1301,7 +1344,7 @@
 "find.go_to_id" = "g"
 "app.palette" = "p"
 "shell.bench" = "b"
-"tab.select.1" = "l"
+"messages.show" = "l"  # provisional (the letter the Dashboard had)
 "extensions.show" = "e"
 "settings.show" = ","
 "app.help" = "?"
@@ -1311,7 +1354,6 @@
 "tab.select.5" = "t"
 "scanner.show" = "s"
 "oast.show" = "a"
-"canary.show" = "n"
 "jobs.show" = "j"
 
 [mark_rows]

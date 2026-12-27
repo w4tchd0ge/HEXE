@@ -209,7 +209,8 @@ keyring = { version = "3.6.3", default-features = false, features = ["windows-na
 # via tempfile.
 [target.'cfg(unix)'.dependencies]
 # `param`: the page size for the resident-memory reading (`sys`).
-rustix = { version = "1.1", features = ["fs", "process", "param"] }
+# `time`: a hook script's budget is processor time (QA-2625).
+rustix = { version = "1.1", features = ["fs", "process", "param", "time"] }
 
 [features]
 # Chromium HTML renderer (R5, off by default).
@@ -247,7 +248,9 @@ brotli = "9"
 # The proxy itself relays frames with its own codec (see `websocket`).
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time"] }
+# `test-util` powers RT1's deterministic throttle timing tests (paused clock,
+# `tokio::time::advance`); it is a dev-only feature, never in the built binary.
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time", "test-util"] }
 toml = "0.8"
 # V5 tests: render the Markdown export with a real CommonMark/GFM parser
 # and assert on the HTML (no raw HTML, links, images, hijacked fences).

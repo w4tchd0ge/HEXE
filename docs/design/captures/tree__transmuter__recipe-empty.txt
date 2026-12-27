@@ -1,0 +1,11 @@
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
+    Region "Recipe" = "0 steps" #recipe
+      Group "Steps" ctx=transmuter_steps #steps
+        List "Steps" [focusable, focused] ctx=list count=0@0 #list
+      Button "Add step" {transmuter.recipe.add_op "Add step" primary} #add
+    MultilineTextInput "Input" [focusable] ctx=editor #input
+    Document "Output" = "no steps · 0 B" [focusable, read-only] ctx=editor #output
+      Toolbar "Output actions" #bar
+        Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
+        Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex

@@ -71,14 +71,31 @@ pub(super) fn reformat_with(
         out: Capped::new(limit, input.len()),
         layout,
         sort_keys,
+        breaks: None,
     };
-    f.ws();
-    f.value(0)?;
-    f.ws();
-    if f.pos < input.len() {
-        return Err(f.err("unexpected data after the value"));
-    }
+    f.document()?;
     Ok(f.out.into_inner())
+}
+
+/// Where [`Layout::Pretty`] would break the lines of `input`: the offset
+/// each new line starts at and its nesting level, in input order, at most
+/// `max` of them. The same scan as the reformatter's, so what this accepts
+/// is what `json-beautify` accepts.
+pub(super) fn breaks(input: &[u8], max: usize) -> Result<Vec<(usize, usize)>, OpError> {
+    let mut f = Formatter {
+        src: input,
+        pos: if input.starts_with(b"\xEF\xBB\xBF") {
+            3
+        } else {
+            0
+        },
+        out: Capped::new(input.len(), input.len()),
+        layout: Layout::Minify,
+        sort_keys: false,
+        breaks: Some((Vec::new(), max)),
+    };
+    f.document()?;
+    Ok(f.breaks.map(|(v, _)| v).unwrap_or_default())
 }
 
 struct Formatter<'a, 'u> {
@@ -87,6 +104,9 @@ struct Formatter<'a, 'u> {
     out: Capped,
     layout: Layout<'u>,
     sort_keys: bool,
+    /// The line starts found so far and how many are accepted
+    /// ([`breaks`]); `None` when only the output is wanted.
+    breaks: Option<(Vec<(usize, usize)>, usize)>,
 }
 
 /// One object member as written to the output: its decoded key (UTF-16 code
@@ -173,6 +193,17 @@ fn decode_key(token: &[u8]) -> Vec<u16> {
 }
 
 impl Formatter<'_, '_> {
+    /// The whole input: one value with nothing but whitespace around it.
+    fn document(&mut self) -> Result<(), OpError> {
+        self.ws();
+        self.value(0)?;
+        self.ws();
+        if self.pos < self.src.len() {
+            return Err(self.err("unexpected data after the value"));
+        }
+        Ok(())
+    }
+
     fn err(&self, reason: &'static str) -> OpError {
         OpError::Json(JsonError::Syntax {
             offset: self.pos,
@@ -197,8 +228,15 @@ impl Formatter<'_, '_> {
         self.out.push(slice)
     }
 
-    /// A newline plus `level` indents (pretty layout only).
-    fn newline(&mut self, level: usize) -> Result<(), OpError> {
+    /// A newline plus `level` indents (pretty layout only) before the
+    /// token at input offset `at`.
+    fn newline(&mut self, level: usize, at: usize) -> Result<(), OpError> {
+        if let Some((found, max)) = &mut self.breaks {
+            if found.len() >= *max {
+                return Err(OpError::OutputTooLarge { limit: *max });
+            }
+            found.push((at, level));
+        }
         if let Layout::Pretty(unit) = self.layout {
             self.out.push_byte(b'\n')?;
             for _ in 0..level {
@@ -247,7 +285,7 @@ impl Formatter<'_, '_> {
         let sorting = object && self.sort_keys;
         let mut members = Vec::new();
         loop {
-            self.newline(inner)?;
+            self.newline(inner, self.pos)?;
             let member_start = self.out.len();
             let key_start = self.pos;
             let mut key_end = key_start;
@@ -284,11 +322,12 @@ impl Formatter<'_, '_> {
                     self.ws();
                 }
                 Some(c) if c == close => {
+                    let at = self.pos;
                     self.pos += 1;
                     if sorting {
                         sort_members(&mut self.out.buf, std::mem::take(&mut members));
                     }
-                    self.newline(level)?;
+                    self.newline(level, at)?;
                     return self.out.push_byte(close);
                 }
                 _ => return Err(self.err(sep_reason)),

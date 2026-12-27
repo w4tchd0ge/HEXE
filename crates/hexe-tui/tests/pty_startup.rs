@@ -69,8 +69,9 @@ fn the_moving_sign_is_skipped_by_enter_and_then_enter_opens() {
     run.write(b"\r");
     run.wait_for_text("Open a project");
     run.wait_for_text("Temporary project");
-    // Her letters stand at rest over the picker.
-    run.wait_for_text("\u{2588}\u{2588}\u{2591} \u{2588}\u{2588}");
+    // The letters stand at rest over the picker. A piece of the E without a
+    // gap: the effect behind the letters may draw in every gap.
+    run.wait_for_text("\u{2592}\u{2588}\u{2588}\u{2588}\u{2588}\u{2592}");
     assert!(
         !run.log().contains("project opened"),
         "the skip opened nothing"
@@ -146,8 +147,7 @@ fn temp_skips_the_prompt_and_save_as_keeps_the_project() {
 /// J3: on a first run the walkthrough opens after the startup prompt (the
 /// project is chosen first); acknowledging it writes `[startup]
 /// walkthrough_seen = true` into config.toml, so the next start skips it.
-/// Q9: the "Your terminal" step and "Your colours" sit between the
-/// statement and step 2.
+/// FIRSTRUN: the "Your setup" card sits between the statement and step 2.
 #[test]
 fn the_walkthrough_follows_the_prompt_and_is_remembered() {
     let mut run = Spawn::hexe().startup("prompt").first_run().spawn();
@@ -157,14 +157,13 @@ fn the_walkthrough_follows_the_prompt_and_is_remembered() {
     run.wait_for_text("First-run walkthrough");
     run.wait_for_text("[ I understand ]");
     run.write(b"\r");
-    // Q9: "Your terminal" comes next (detected row preselected); Enter
-    // accepts it and the walkthrough resumes at step 2.
-    run.wait_for_text("Your terminal");
-    run.wait_for_text("[ Use this ]");
-    run.write(b"\r");
-    // "Your colours" follows (onboarding.md §7); Enter uses the preselected
-    // Match my terminal + Default.
-    run.wait_for_text("Your colours");
+    // FIRSTRUN: "Your setup" comes next (it replaced the Your terminal
+    // and Your colours steps); Enter takes it as shown.
+    run.wait_for_text("Your setup");
+    run.wait_for_text("[ Use these ]");
+    // The card ignores `Enter` for its first 400 ms (a held key from the
+    // statement must not answer it).
+    std::thread::sleep(std::time::Duration::from_millis(600));
     run.write(b"\r");
     // The lens first start then asks how much help is wanted.
     run.wait_for_text("Welcome to HEXE");

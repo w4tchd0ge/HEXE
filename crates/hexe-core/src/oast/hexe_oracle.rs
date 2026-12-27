@@ -19,6 +19,8 @@
 //!    which is stable: `<server run>-<seq>`). A server that forgot us
 //!    (`404 unknown client`) is re-registered once, then polled again.
 //! 4. **Deregister** on an explicit "new client".
+//! 5. **Responses** (K10): what the client's links answer, when the server
+//!    offers it ([`responses`](super::responses)).
 //!
 //! Payload ids and custom data are derived from the recorded host / request
 //! / transcript on this side, never taken from a server field, and an entry
@@ -49,6 +51,8 @@ use super::{
 };
 use crate::http::HttpMessage;
 use crate::net::{self, Client, ClientConfig, SendOptions, UpstreamTls};
+
+mod rules;
 
 /// The API path prefix (the server's `api::PREFIX`).
 pub const API_PREFIX: &str = "/_oracle/v1/";
@@ -157,6 +161,18 @@ struct Reply {
     body: Vec<u8>,
 }
 
+/// One API request.
+struct Call<'a> {
+    method: &'a str,
+    path_and_query: &'a str,
+    /// Sent unless the endpoint needs none.
+    key: Option<&'a SecretKey>,
+    with_token: bool,
+    /// More header lines, each with its line end.
+    lines: &'a str,
+    body: &'a [u8],
+}
+
 enum CallError {
     Transport(String),
     Protocol(String),
@@ -170,13 +186,35 @@ impl Inner {
         key: &SecretKey,
         with_token: bool,
     ) -> Result<Reply, CallError> {
+        self.send(Call {
+            method,
+            path_and_query,
+            key: Some(key),
+            with_token,
+            lines: "",
+            body: b"",
+        })
+        .await
+    }
+
+    async fn send(&self, call: Call<'_>) -> Result<Reply, CallError> {
+        let Call {
+            method,
+            path_and_query,
+            with_token,
+            ..
+        } = call;
         // The key is a credential: built into a zeroized buffer, never logged.
         let mut head = Zeroizing::new(format!(
-            "{method} {}{API_PREFIX}{path_and_query} HTTP/1.1\r\nHost: {}\r\nUser-Agent: hexe\r\nAccept: application/json\r\nConnection: close\r\nAuthorization: Bearer {}\r\n",
+            "{method} {}{API_PREFIX}{path_and_query} HTTP/1.1\r\nHost: {}\r\nUser-Agent: hexe\r\nAccept: application/json\r\nConnection: close\r\n",
             self.endpoint.base_path,
             self.endpoint.target.authority(),
-            key.to_base64(),
         ));
+        if let Some(key) = call.key {
+            head.push_str("Authorization: Bearer ");
+            head.push_str(&key.to_base64());
+            head.push_str("\r\n");
+        }
         if with_token {
             if let Some(token) = &self.token {
                 head.push_str(TOKEN_HEADER);
@@ -185,11 +223,12 @@ impl Inner {
                 head.push_str("\r\n");
             }
         }
-        if method == "POST" {
-            head.push_str("Content-Length: 0\r\n");
+        head.push_str(call.lines);
+        if method != "GET" {
+            head.push_str(&format!("Content-Length: {}\r\n", call.body.len()));
         }
         head.push_str("\r\n");
-        let request = HttpMessage::request(head.as_bytes().to_vec());
+        let request = HttpMessage::request([head.as_bytes(), call.body].concat());
         let opts = SendOptions {
             cancel: None,
             max_response_body: Some(MAX_RESPONSE_BYTES),
@@ -413,6 +452,7 @@ fn map_record(
     };
     let (payload_id, custom_data) = found.ok_or(Skip::Foreign)?;
     Ok(Interaction {
+        no_server_time: false,
         id: InteractionId::new(rec.id),
         kind,
         at,
@@ -887,6 +927,10 @@ impl OastClient for HexeOracleClient {
 
     fn deregister(&self) -> BoxFuture<'_, Result<(), OastError>> {
         Box::pin(HexeOracleClient::deregister(self))
+    }
+
+    fn link_rules(&self) -> Option<&dyn super::responses::LinkRules> {
+        Some(self)
     }
 }
 

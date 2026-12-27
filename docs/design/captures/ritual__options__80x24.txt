@@ -1,10 +1,16 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
- Ritual ▾ 1 POST /api/v1/cart  +
- Positions  Payloads  Options  Results                   0 requests  ▶ Start F4
+ Ritual ▾ 1 POST /api/v1/cart  +  http 127.0.0.1:9000
+─ Attack ───────────────────────────────────────────────────────────────────────
+   1 sku                                                            no payloads
+   2 coupon                                                         no payloads
+   + Add point   Auto points
+   Single   no checks  ▸8 at once
+   ▶ Start                                                           0 requests
 ━ ▸ Options ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Requests
-  Concurrency   8 at once
-  Delay         ‹ none ›
+ ▸Concurrency   8 at once
+  Delay         0 ms
+    jitter      0 ms
+                A fixed delay between requests
   Timeout       30 s
   Retries       3
   Retry delay   1 s
@@ -14,11 +20,5 @@
                 [x] Fix Content-Length per payload
                 [x] Keep connections alive
                 [x] Send the unmodified request first (baseline)
- Grep · match
-                + Add match · /regex/ or text
-                [ ] Body only
- Grep · extract
-                + Add extract · start|end or /regex/
-
 
  Ritual │ Intercept off       F4 start · M-Right view · ^P palette · M-; menu

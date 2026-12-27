@@ -88,9 +88,13 @@ fn invariants(b: &super::super::tree::JobsTree, t: &Tree) {
                                         | JobsCmd::FindNext
                                         | JobsCmd::FindPrev
                                         | JobsCmd::FindClose
-                                        // A sort moves the view only (the
-                                        // lane B decision: sort is Read).
-                                        | JobsCmd::SortBy(_)
+                                        // JB: these move the view only.
+                                        | JobsCmd::HostNext
+                                        | JobsCmd::HostPrev
+                                        | JobsCmd::NextRunning
+                                        | JobsCmd::GoJob(_)
+                                        | JobsCmd::GoScan(_)
+                                        | JobsCmd::GoResult(..)
                                 )
                         )
                     ),
@@ -125,7 +129,7 @@ fn tree_jobs_and_output() {
     assert_tree("output", j);
     let (_, t) = built(j);
     let r = node_at(&t, "root/jobs/tools/table/rows/job:1");
-    assert_eq!(r.role, Role::Row);
+    assert_eq!(r.role, Role::ListItem);
     assert_eq!(r.value.as_ref().map(|v| &v.origin), Some(&Origin::Target));
     let cmd = node_at(&t, "root/jobs/tools/lower/command");
     assert_eq!(cmd.value.as_ref().map(|v| &v.origin), Some(&Origin::Target));
@@ -256,6 +260,7 @@ fn every_click_region_is_a_node() {
 #[test]
 fn the_results_tab_click_runs_through_its_node() {
     let mut app = panel(120, 40);
+    open_output(&mut app);
     let id = super::super::tree::Ids::view("results");
     let Some((rect, _, _)) = app
         .hits()

@@ -251,6 +251,8 @@ impl Inflater {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
+    use proptest::prelude::*;
+
     use super::*;
     use flate2::{Compress, Compression, FlushCompress};
 
@@ -338,5 +340,69 @@ mod tests {
         );
         let n = negotiated(&other);
         assert!(n.unknown && n.deflate.is_none());
+    }
+
+    proptest! {
+        /// Whatever a peer sends, the inflater ends, keeps to its cap and
+        /// only refuses later messages when it lost the shared window.
+        #[test]
+        fn hostile_messages_never_panic_and_respect_the_cap(
+            messages in proptest::collection::vec(
+                proptest::collection::vec(any::<u8>(), 0..256), 0..6),
+            takeover in any::<bool>(),
+            cap in 0usize..5000,
+        ) {
+            let mut i = Inflater::new(takeover);
+            for m in &messages {
+                match i.inflate(m, cap) {
+                    Ok(out) => prop_assert!(out.len() <= cap),
+                    Err(_) => prop_assert_eq!(i.is_poisoned(), takeover),
+                }
+            }
+        }
+
+        /// A valid message cut or damaged anywhere.
+        #[test]
+        fn damaged_messages_never_panic(
+            data in proptest::collection::vec(any::<u8>(), 1..2048),
+            at in any::<proptest::sample::Index>(),
+            flip in any::<u8>(),
+            cut in any::<bool>(),
+        ) {
+            let mut c = Compress::new(Compression::default(), false);
+            let mut z = compress(&mut c, &data);
+            prop_assert_eq!(Inflater::new(true).inflate(&z, 1 << 16).unwrap(), data);
+            let at = at.index(z.len());
+            if cut {
+                z.truncate(at);
+            } else if let Some(b) = z.get_mut(at) {
+                *b ^= flip;
+            }
+            if let Ok(out) = Inflater::new(true).inflate(&z, 4096) {
+                prop_assert!(out.len() <= 4096);
+            }
+        }
+
+        #[test]
+        fn hostile_extension_headers_never_panic(
+            values in proptest::collection::vec(prop_oneof![
+                "[a-z\",;= -]{0,40}".prop_map(String::into_bytes),
+                "(permessage-deflate|x-foo)[\",; ]{0,3}(permessage-deflate|x-webkit-deflate-frame)?"
+                    .prop_map(String::into_bytes),
+                proptest::collection::vec(any::<u8>(), 0..40),
+            ], 0..4),
+        ) {
+            let mut raw = b"GET / HTTP/1.1\r\n".to_vec();
+            for v in values {
+                raw.extend_from_slice(b"Sec-WebSocket-Extensions: ");
+                raw.extend(v.into_iter().filter(|b| !matches!(b, b'\r' | b'\n')));
+                raw.extend_from_slice(b"\r\n");
+            }
+            raw.extend_from_slice(b"\r\n");
+            let _ = negotiated(&HttpMessage::response(raw.clone()));
+            if let Some(stripped) = strip_deflate_offer(&HttpMessage::request(raw)) {
+                prop_assert_eq!(strip_deflate_offer(&stripped), None);
+            }
+        }
     }
 }

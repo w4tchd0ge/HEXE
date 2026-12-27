@@ -23,13 +23,13 @@ A lens is a route to one of HEXE's tools and one of its views. Lenses are listed
 | Jobs | Background work | `tools` (external tool jobs), `scans` (Scanner tasks and issues) | follow tool runs and scans ([run tools](/docs/guides/tools/run-tools), [Scanner](/docs/guides/analysis/scanner)) | <kbd>Ctrl</kbd>+<kbd>G</kbd> <kbd>j</kbd> |
 | Apprentice | The Apprentice | `inbox`, `thread`, `activity`, `cage`, `memory` | hand work to the assistant and review it ([Apprentice](/docs/guides/tools/apprentice)) | <kbd>Ctrl</kbd>+<kbd>G</kbd> <kbd>a</kbd> |
 
-The same letters work in the Space menu, and every lens has a `Go to …` row in the [command palette](/docs/guides/workspace/command-palette). The Apprentice views have palette actions of their own and no default keys. Tools that are not lenses (Recast, Ritual, Transmuter, Scry, Extensions, Settings) are in the navigation menu's right column; the Dashboard is the Space menu's `event log` row.
+The same letters work in the Space menu, and every lens has a `Go to …` row in the [command palette](/docs/guides/workspace/command-palette). The Apprentice views have palette actions of their own and no default keys. Tools that are not lenses (Recast, Ritual, Transmuter, Scry, Extensions, Settings) are in the navigation menu's right column; this session's errors and warnings are the Space menu's `messages` row.
 
 ## Steps
 
 1. Click the lens chip at the left of the context line (`Traffic ▾`), or run `Open lens menu` from the palette. The lens menu lists every lens and every tool; pick one with the arrows and <kbd>Enter</kbd>.
 
-   ![The lens menu open under the Traffic chip: Go to Traffic is checked, followed by Go to Held, Map, Findings, Signals, Jobs and Apprentice, then Go to Recast, Ritual, Transmuter, Scry, Dashboard, Extensions and Settings.](../../assets/shots/ui-lens-menu.svg)
+   ![The lens menu open under the Traffic chip: Go to Traffic is checked, followed by Go to Held, Map, Findings, Signals, Jobs and Apprentice, then Go to Recast, Ritual, Transmuter, Scry, Extensions and Settings.](../../assets/shots/ui-lens-menu.svg)
 
    *The lens menu, opened from the chip.*
 

@@ -42,6 +42,7 @@ mod rules_ui;
 #[cfg(test)]
 mod tests;
 pub(crate) mod tree;
+mod upstream;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -165,6 +166,13 @@ const HINTS_API_KEY: &[Hint] = &[
     Hint::new(Action::Settings(SettingsCmd::Edit), "set"),
     Hint::new(Action::Settings(SettingsCmd::Reset), "remove"),
 ];
+/// An upstream proxy rule: one line, and its place counts.
+const HINTS_UPSTREAM_RULE: &[Hint] = &[
+    Hint::new(Action::Settings(SettingsCmd::Edit), "edit"),
+    Hint::new(Action::Settings(SettingsCmd::MoveUp), "up"),
+    Hint::new(Action::Settings(SettingsCmd::MoveDown), "down"),
+    Hint::new(Action::Settings(SettingsCmd::Reset), "remove"),
+];
 /// A Problems row: Enter goes to the setting (UX §16.2: not a button).
 const HINTS_PROBLEM: &[Hint] = &[Hint::new(Action::Settings(SettingsCmd::Edit), "go to")];
 const HINTS_READ_ONLY: &[Hint] = &[Hint::new(Action::Settings(SettingsCmd::OpenFile), "path")];
@@ -269,6 +277,25 @@ pub trait SettingsApi {
     fn test_model(&self, _cfg: crate::engine::apprentice::DriverConfig) -> Option<RequestId> {
         None
     }
+    /// The upstream proxies with a user name and what is known about their
+    /// passwords (never a password). `None`: no engine to ask.
+    fn upstream_passwords(&self) -> Option<Vec<crate::engine::upstream::PasswordView>> {
+        None
+    }
+    /// Stores (`Some`) or removes (`None`) an upstream proxy's password in
+    /// the keychain; answered by [`EngineNotice::Upstream`].
+    fn set_upstream_password(
+        &self,
+        _proxy: &hexe_core::net::upstream::ProxyAddr,
+        _password: Option<hexe_core::creds::Secret>,
+    ) -> Option<RequestId> {
+        None
+    }
+    /// Connects to every upstream proxy and nothing else; answered by
+    /// [`EngineNotice::Upstream`]. False: there is none.
+    fn test_upstream(&self) -> bool {
+        false
+    }
     /// The Oracle providers plugins registered (PC7; a registry read).
     fn oracle_providers(&self) -> Vec<hexe_core::plugin::OracleProviderInfo> {
         Vec::new()
@@ -333,6 +360,22 @@ pub trait SettingsApi {
 }
 
 impl SettingsApi for EngineHandle {
+    fn upstream_passwords(&self) -> Option<Vec<crate::engine::upstream::PasswordView>> {
+        Some(EngineHandle::upstream_passwords(self))
+    }
+
+    fn set_upstream_password(
+        &self,
+        proxy: &hexe_core::net::upstream::ProxyAddr,
+        password: Option<hexe_core::creds::Secret>,
+    ) -> Option<RequestId> {
+        Some(self.upstream_set_password(proxy, password))
+    }
+
+    fn test_upstream(&self) -> bool {
+        self.upstream_test()
+    }
+
     fn oracle_providers(&self) -> Vec<hexe_core::plugin::OracleProviderInfo> {
         self.plugin_registry().oracle_providers()
     }
@@ -552,6 +595,8 @@ struct Input {
     conflict: Option<Option<String>>,
     /// `+ add wordlist` (§4.6, L3): the step this input is.
     adding: Option<Adding>,
+    /// An upstream proxy rule: its place in the list (the end: a new one).
+    rule: Option<usize>,
 }
 
 /// The two steps of `+ add wordlist` (§4.6): the name, then the path.
@@ -675,6 +720,8 @@ enum Pending {
     /// Remove the built-in model's API key from the keychain (AP6 review:
     /// asks first, Cancel the default).
     RemoveApiKey,
+    /// Remove an upstream proxy's password from the keychain.
+    RemoveUpstreamPassword(Arc<hexe_core::net::upstream::ProxyAddr>),
     /// Remove a plugin's secret from the keychain (PC2 §18.5): the
     /// section's config key and the field.
     RemovePluginSecret(String, String),
@@ -761,6 +808,8 @@ pub struct Settings {
     keys: keys::Keys,
     /// The built-in model's API key row (AP6).
     api_key: api_key::ApiKey,
+    /// Settings › Upstream proxy: passwords and the test.
+    upstream: upstream::UpstreamState,
     /// The last Test connection (playtest #9).
     model_probe: model_setup::ModelProbe,
     /// The setting search field (Q8, `{nav.search}`): typing selects the
@@ -852,6 +901,7 @@ impl Default for Settings {
             now: None,
             keys: keys::Keys::default(),
             api_key: api_key::ApiKey::default(),
+            upstream: upstream::UpstreamState::default(),
             model_probe: model_setup::ModelProbe::default(),
             find: None,
             found: String::new(),
@@ -1314,6 +1364,7 @@ impl Settings {
             Row::Plugin(_) => self.plugin_selected_target(),
             Row::Setting(s) => Some(Target::of(s)),
             Row::Wordlist(name) => Some(Self::wordlist_target(&name)),
+            Row::UpstreamRule(_) => schema::find(&["upstream_proxy"], "rules").map(Target::of),
             Row::Extension(name) => Some(Self::map_target(true, &name)),
             Row::Unknown(i) => self.file.unknown.get(i).map(|u| Target {
                 file: ConfigFile::Config,
@@ -1330,7 +1381,7 @@ impl Settings {
     fn input_for(&self, dotted: &str) -> Option<&Input> {
         self.input
             .as_ref()
-            .filter(|i| i.adding.is_none() && i.target.dotted() == dotted)
+            .filter(|i| i.adding.is_none() && i.rule.is_none() && i.target.dotted() == dotted)
     }
 
     /// True while a value, the API key, a key capture or a search is being
@@ -1338,6 +1389,7 @@ impl Settings {
     fn typing(&self) -> bool {
         self.input.is_some()
             || self.api_key.input.is_some()
+            || self.upstream.input.is_some()
             || self.keys.capture.is_some()
             || self.keys_searching()
             || self.find.is_some()
@@ -1822,6 +1874,7 @@ impl Settings {
             error: None,
             conflict,
             adding,
+            rule: None,
         });
         self.panes.set_focus(FIELDS);
     }
@@ -2110,6 +2163,7 @@ impl Settings {
                 error: None,
                 conflict: None,
                 adding: Some(Adding::Name),
+                rule: None,
             });
             return;
         }
@@ -2132,6 +2186,7 @@ impl Settings {
             error: None,
             conflict: None,
             adding: None,
+            rule: None,
         });
         self.live_check(cx);
     }
@@ -2181,6 +2236,10 @@ impl Settings {
         let text = match first {
             Some(c) => c.to_string(),
             None => match self.value(s).0 {
+                // A password does not belong there: saving takes it out.
+                Some(Val::Str(v)) if upstream::is_address(s) => {
+                    hexe_core::net::upstream::without_password(&v, "")
+                }
                 Some(Val::Str(v)) => v,
                 Some(Val::Int(i)) => i.to_string(),
                 Some(Val::Float(f)) => model::float(f),
@@ -2202,6 +2261,7 @@ impl Settings {
             error: None,
             conflict: None,
             adding: None,
+            rule: None,
         });
         self.live_check(cx);
     }
@@ -2210,6 +2270,9 @@ impl Settings {
     fn input_op(&self) -> Option<(Target, EditOp)> {
         let i = self.input.as_ref()?;
         let text = i.line.text();
+        if let Some(rule) = i.rule {
+            return self.rule_input_op(rule, text);
+        }
         if is_map(&i.target.path) && i.target.setting.is_none() {
             // The name step writes nothing; a path is a string (an empty
             // one removes the entry).
@@ -2341,6 +2404,7 @@ impl Settings {
                 error: None,
                 conflict: None,
                 adding: Some(Adding::Path),
+                rule: None,
             });
             return;
         }
@@ -2371,6 +2435,11 @@ impl Settings {
             }
             return;
         }
+        // A rule's text is not the list's: it does not reopen from it.
+        let origin = match input.rule {
+            Some(_) => Origin::OneShot,
+            None => Origin::Input(input.line.text().to_owned()),
+        };
         let expect = match &input.conflict {
             // An explicit overwrite: expect what the file holds now.
             Some(now) => now.clone(),
@@ -2380,7 +2449,7 @@ impl Settings {
         let write = Write {
             target,
             op,
-            origin: Origin::Input(input.line.text().to_owned()),
+            origin,
             expect,
             also: Vec::new(),
             say: None,
@@ -2421,11 +2490,15 @@ impl Settings {
                 return;
             }
         }
+        let origin = match input.rule {
+            Some(_) => Origin::OneShot,
+            None => Origin::Input(input.line.text().to_owned()),
+        };
         let expect = input.conflict.clone().unwrap_or(input.expect.clone());
         let write = Write {
             target,
             op,
-            origin: Origin::Input(input.line.text().to_owned()),
+            origin,
             expect,
             also: Vec::new(),
             say: None,
@@ -2647,6 +2720,11 @@ impl Settings {
             self.rule_delete(false, api, cx);
             return;
         }
+        match self.selected() {
+            Some(Row::UpstreamRule(i)) => return self.remove_upstream_rule(i, api, cx),
+            Some(Row::UpstreamPassword(i)) => return self.ask_remove_password(i, cx),
+            _ => {}
+        }
         // BX-E: a removed extension is turned off in the project too.
         if let (Some(Row::Extension(name)), Some(api)) = (self.selected(), api) {
             if self.ext_view(&name).is_some_and(|v| v.on) {
@@ -2690,6 +2768,10 @@ impl Settings {
             return;
         };
         let op_of = |before: &Option<String>| match before {
+            // The rules' comments come back with them.
+            Some(raw) if u.target.setting.is_some_and(upstream::is_rules) => {
+                EditOp::Set(EditValue::Lines(raw.clone()))
+            }
             Some(raw) => EditOp::Set(EditValue::Raw(raw.clone())),
             None => EditOp::Remove,
         };
@@ -2763,7 +2845,7 @@ impl Settings {
                     return;
                 }
                 let text = match self.value(s).0 {
-                    Some(Val::Str(v)) => v,
+                    Some(Val::Str(v)) => upstream::shown_text(s, &v),
                     Some(Val::Int(i)) => i.to_string(),
                     Some(Val::Float(f)) => model::float(f),
                     Some(Val::Bool(b)) => b.to_string(),
@@ -2774,6 +2856,11 @@ impl Settings {
                     text,
                     what: "value",
                 });
+            }
+            Some(Row::UpstreamRule(i)) => {
+                if let Some(text) = self.rule_views().get(i).map(|r| r.shown.clone()) {
+                    cx.request(AppRequest::Copy { text, what: "rule" });
+                }
             }
             Some(Row::Entry { copy, .. }) => cx.request(AppRequest::Copy {
                 text: copy,
@@ -2853,6 +2940,8 @@ impl Settings {
             Some(Row::Wordlist(_)) => self.open_wordlist_input(false, cx),
             Some(Row::Extension(_)) => self.open_map_input(true, false, cx),
             Some(Row::ApiKey) => self.open_api_key(cx),
+            Some(Row::UpstreamRule(i)) => self.open_upstream_rule(i, cx),
+            Some(Row::UpstreamPassword(i)) => self.open_upstream_password(i, cx),
             Some(Row::Problem(i)) => self.jump(i, api, cx),
             Some(Row::Unknown(_)) => cx.toast_keys(
                 "Unknown key · {settings.reset} removes it",
@@ -2873,6 +2962,8 @@ impl Settings {
             ButtonId::CopyFile => self.copy_path(true, cx),
             ButtonId::ShowKeys => return Handled::Instead(Action::Help),
             ButtonId::Reset => self.reset(api, cx),
+            ButtonId::TestUpstream => self.test_upstream(api, cx),
+            ButtonId::AddUpstreamRule => self.add_upstream_rule(cx),
             ButtonId::AddWordlist => self.open_wordlist_input(true, cx),
             ButtonId::AddExtension => self.open_map_input(true, true, cx),
             ButtonId::AllowExtensions => self.ext_consent(api, cx),
@@ -2885,6 +2976,9 @@ impl Settings {
                 return Handled::Instead(Action::Colours(
                     crate::onboarding::colours::ColCmd::Choose,
                 ))
+            }
+            ButtonId::OpenSetup => {
+                return Handled::Instead(Action::Setup(crate::setup::SetupCmd::Open))
             }
             ButtonId::AllTips => {
                 let on = self.tutorial_rows.tips.iter().all(|r| r.on);
@@ -3119,6 +3213,11 @@ impl Settings {
                 return Handled::Yes;
             }
         }
+        if self.upstream.input.is_some() {
+            if let Handled::Yes = self.upstream_password_action(action, api, cx) {
+                return Handled::Yes;
+            }
+        }
         if self.plugins.editor.is_some() {
             if let Some(h) = self.editor_action(action, api, cx) {
                 return h;
@@ -3284,6 +3383,18 @@ impl Settings {
                             self.click_acted = !double && again;
                             if act {
                                 self.plugin_edit(api, cx);
+                            }
+                            return Handled::Yes;
+                        }
+                        // A rule or a password opens as a text setting does.
+                        if matches!(
+                            self.selected(),
+                            Some(Row::UpstreamRule(_) | Row::UpstreamPassword(_))
+                        ) {
+                            let act = if double { !self.click_acted } else { again };
+                            self.click_acted = !double && again;
+                            if act {
+                                return self.edit(api, cx);
                             }
                             return Handled::Yes;
                         }
@@ -3562,6 +3673,13 @@ impl Settings {
                 self.select_row(row);
                 return self.edit(api, cx);
             }
+            SettingsCmd::MoveUp | SettingsCmd::MoveDown
+                if matches!(self.selected(), Some(Row::UpstreamRule(_))) =>
+            {
+                if let Some(Row::UpstreamRule(i)) = self.selected() {
+                    self.move_upstream_rule(i, cmd == SettingsCmd::MoveUp, api, cx);
+                }
+            }
             // The list editor's commands, with no editor open.
             SettingsCmd::MoveUp | SettingsCmd::MoveDown
                 if matches!(self.selected(), Some(Row::Rule(_))) =>
@@ -3628,6 +3746,7 @@ impl Settings {
                 self.model_notice(notice);
                 self.api_key_notice(notice, api, cx);
             }
+            EngineNotice::Upstream(n) => self.upstream_notice(n, api, cx),
             // MR: a rule written, toggled or reloaded.
             EngineNotice::HooksChanged => self.refresh_rules(api),
             // BX-E: the extension list as the engine found it.
@@ -3684,6 +3803,12 @@ impl Settings {
                 }
                 return;
             }
+            Some(Pending::RemoveUpstreamPassword(proxy)) => {
+                if confirmed {
+                    self.remove_password_now(&proxy, api, cx);
+                }
+                return;
+            }
             Some(Pending::RemovePluginSecret(key, field)) => {
                 if confirmed {
                     self.plugin_remove_secret(&key, &field, api, cx);
@@ -3725,8 +3850,11 @@ impl Settings {
         let set = target.as_ref().is_some_and(|t| self.expect_of(t).is_some());
         let wordlist = matches!(row, Some(Row::Wordlist(_)));
         let plugin_field = self.plugin_field();
-        let editable = (setting.is_some() || wordlist || plugin_field.is_some())
-            && self.read_only_reason().is_none();
+        let rule = matches!(row, Some(Row::UpstreamRule(_)));
+        let password = matches!(row, Some(Row::UpstreamPassword(_)));
+        let editable =
+            (setting.is_some() || wordlist || rule || password || plugin_field.is_some())
+                && self.read_only_reason().is_none();
         let mut entries: Vec<Entry> = vec![
             Item::new(Action::Settings(SettingsCmd::Edit))
                 .enabled_if(editable, "read-only")
@@ -3749,12 +3877,16 @@ impl Settings {
             Item::new(Action::Settings(SettingsCmd::Reset))
                 .label(if setting.is_some() {
                     "Reset to default"
+                } else if rule {
+                    "Remove rule"
+                } else if password {
+                    "Remove password"
                 } else if wordlist {
                     "Remove wordlist"
                 } else {
                     "Remove key"
                 })
-                .enabled_if(set && target.is_some(), "not set")
+                .enabled_if((set && target.is_some()) || password, "not set")
                 .into(),
         ];
         if setting.is_some_and(|s| s.kind == Kind::Secret)
@@ -3768,6 +3900,10 @@ impl Settings {
                     .label(if shown { "Hide" } else { "Show" })
                     .into(),
             );
+        }
+        if rule {
+            entries.push(Item::new(Action::Settings(SettingsCmd::MoveUp)).into());
+            entries.push(Item::new(Action::Settings(SettingsCmd::MoveDown)).into());
         }
         entries.extend([
             Entry::Separator,
@@ -3918,6 +4054,7 @@ pub fn guard_trips(setting: &Setting, val: &Val) -> Option<Guard> {
         (Guard::StopVerifying, Val::Bool(b)) => !b,
         (
             Guard::SkipCertChecks
+            | Guard::UncheckedNames
             | Guard::TmuxPassthrough
             | Guard::RemoteModel
             | Guard::RemoteObserve,
@@ -3955,6 +4092,13 @@ pub fn guard_copy(g: Guard, val: &Val) -> (String, &'static str, &'static str) {
             "Anyone on the path to the server can then read and change your \
              interactions. Only for a self-hosted server with a self-signed certificate.",
             "Skip checks",
+        ),
+        Guard::UncheckedNames => (
+            "Let names through unchecked?".to_owned(),
+            "With an upstream proxy HEXE cannot see when a name leads to an internal \
+             address. A page in HEXE's browser, a confirmed redirect or a replay can then \
+             reach internal services on the proxy's side.",
+            "Allow",
         ),
         Guard::PlainHttp => (
             "Use plain http for Oracle?".to_owned(),
@@ -4086,6 +4230,7 @@ impl ToolView for Settings {
             SECTIONS => self.pane_chain_sections(),
             _ if self.input.is_some()
                 || self.api_key.input.is_some()
+                || self.upstream.input.is_some()
                 || self.keys_searching()
                 || self.find.is_some()
                 // PC2: an item being typed in the list and map editor.
@@ -4128,7 +4273,7 @@ impl ToolView for Settings {
         if self.focus() == SECTIONS {
             return HINTS_SECTIONS;
         }
-        if self.api_key.input.is_some() {
+        if self.api_key.input.is_some() || self.upstream.input.is_some() {
             return HINTS_INPUT;
         }
         if let Some(i) = &self.input {
@@ -4188,7 +4333,8 @@ impl ToolView for Settings {
             Some(Row::Unknown(_)) => HINTS_UNKNOWN,
             Some(Row::Wordlist(_)) => HINTS_WORDLIST,
             Some(Row::Extension(_)) => HINTS_EXTENSION,
-            Some(Row::ApiKey) => HINTS_API_KEY,
+            Some(Row::ApiKey | Row::UpstreamPassword(_)) => HINTS_API_KEY,
+            Some(Row::UpstreamRule(_)) => HINTS_UPSTREAM_RULE,
             Some(Row::Tip(_)) => HINTS_TIP,
             Some(Row::Button(..)) => HINTS_BUTTON,
             Some(Row::Problem(_)) => HINTS_PROBLEM,
@@ -4198,6 +4344,45 @@ impl ToolView for Settings {
 
     /// UX §16.8 #1: with the settings list focused the status bar names
     /// the section (`Settings › Mouse`), not the pane again.
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if let Some(f) = &mut self.rules.form {
+            let focus = f.focus;
+            let help = match focus {
+                rules::Field::Match if !f.literal => help::REGEX,
+                rules::Field::With if !f.literal => help::REPLACE_REGEX,
+                _ => help::LINE,
+            };
+            return f.input_mut(focus).map(|i| TextField::new(i, help));
+        }
+        if self.panes.focus() == SECTIONS {
+            return None;
+        }
+        if let Some(f) = &mut self.find {
+            return Some(TextField::new(f, help::SEARCH));
+        }
+        if let Some(i) = &mut self.api_key.input {
+            return Some((&mut i.line).into());
+        }
+        if let Some((_, i)) = &mut self.upstream.input {
+            return Some((&mut i.line).into());
+        }
+        if self.section == SectionId::Keymap {
+            if let Some(f) = &mut self.keys.search {
+                return Some(TextField::new(f, help::SEARCH));
+            }
+        }
+        if let Some((_, i, _)) = self.plugins.editor.as_mut().and_then(|e| e.input.as_mut()) {
+            return Some(i.into());
+        }
+        let i = self.input.as_mut()?;
+        let path = is_map(&i.target.path) && i.adding != Some(Adding::Name);
+        Some(TextField::new(
+            &mut i.line,
+            if path { help::PATH } else { help::LINE },
+        ))
+    }
+
     fn focused_title(&self) -> &str {
         if self.focus() == SECTIONS {
             "Sections"
@@ -4371,6 +4556,7 @@ impl crate::tools::TutorialFacts for Settings {
         if self.preview != on {
             self.input = None;
             self.api_key.input = None;
+            self.upstream.input = None;
             self.keys.capture = None;
         }
         self.preview = on;
@@ -4424,6 +4610,7 @@ impl crate::tools::Lifecycle for Settings {
         self.with_api(cx, |t, api, _| {
             t.ask_stats(api);
             t.refresh_api_key(api);
+            t.refresh_upstream(api);
             t.refresh_rules(api);
         });
     }

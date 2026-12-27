@@ -64,6 +64,13 @@ impl AppState {
         self.example.is_some()
     }
 
+    /// The example project shows the full engagement (`false` in the
+    /// tutorial's small one; `None` until the engine reports, and in any
+    /// other project).
+    pub fn example_full(&self) -> Option<bool> {
+        Some(self.example.as_ref()?.info.as_ref()?.full)
+    }
+
     /// The project quitting the example project goes back to, by the name
     /// it is shown under: its folder name, or `temporary` for a temporary
     /// project (whose folder is a timestamp and hex). `None`: not the
@@ -129,7 +136,12 @@ impl AppState {
         // The tutorial's sending chapters play only here, and only while
         // the shop runs, is the only scope and the policy is loopback-only.
         let info = update.info();
-        let caged = info.shop.is_some() && info.loopback_only;
+        // Its steps name the small project's rows, so not in the full one.
+        let caged = info.shop.is_some() && info.loopback_only && !info.full;
+        let ritual = match update {
+            ExampleUpdate::Seeded(i) if i.full => i.shop,
+            _ => None,
+        };
         if let Some(r) = self.tutorial.runner.as_mut() {
             r.example = caged;
         }
@@ -159,10 +171,30 @@ impl AppState {
                 self.toast(why.clone(), ToastLevel::Warn);
             }
         }
+        if let Some(shop) = ritual {
+            self.example_ritual(shop);
+        }
         if start && self.overlay.is_none() {
             self.tutorial_command(crate::tutorial::TutorialCmd::Start);
         }
         self.dirty = true;
+    }
+
+    /// The full example project's Ritual tab: a customer's number as the
+    /// one position. Opened quietly, never started (rule 9).
+    fn example_ritual(&mut self, shop: std::net::SocketAddr) {
+        let (request, target, position) = crate::engine::engagement::ritual_request(shop);
+        let mut cx = ToolCx::at(self.engine.clone(), self.now());
+        if let Some(t) = self.tools.get_mut(ToolId::Ritual.index()) {
+            t.receive(
+                &crate::tools::AppRequest::SendToRitual {
+                    request,
+                    target,
+                    positions: vec![position],
+                },
+                &mut cx,
+            );
+        }
     }
 
     /// `Without sending` in the tutorial's switch question: the tutorial
@@ -178,9 +210,12 @@ impl AppState {
         Some(format!("example :{}", shop.port()))
     }
 
-    /// `example.open`: asks, then restarts into the example project.
+    /// `example.open`: asks, then restarts into the example project; from
+    /// the tutorial's example project into the full one, and the other way
+    /// for the tutorial.
     pub(super) fn example_open(&mut self, tutorial: bool) {
-        if self.in_example() {
+        let other = self.example_full() == Some(tutorial);
+        if self.in_example() && !other {
             if tutorial {
                 self.tutorial_command(crate::tutorial::TutorialCmd::Start);
             } else {
@@ -209,10 +244,16 @@ impl AppState {
         };
         let mut message = Vec::new();
         if tutorial {
-            message.push("The tutorial runs in the example project.".to_owned());
+            message.push(if other {
+                "The tutorial has a smaller example project of its own.".to_owned()
+            } else {
+                "The tutorial runs in the example project.".to_owned()
+            });
         }
         message.push("HEXE restarts into it: a demo shop on this machine.".to_owned());
-        if self.project.name.is_empty() {
+        if other {
+            message.push("This example project and its traffic are discarded.".to_owned());
+        } else if self.project.name.is_empty() {
             message.push("Close it to come back here.".to_owned());
         } else {
             let name = crate::ui::ellipsize(&sanitize_line(&self.project.name), 24);
@@ -224,7 +265,7 @@ impl AppState {
         message.extend(held.into_iter().filter(|h| h != crate::app::TEMPORARY_LOST));
         let keys = self.dialog_keys("restarts");
         let mut d = Dialog::confirm(ToolId::Proxy, title, message, keys, "Restart", false);
-        if tutorial {
+        if tutorial && !other {
             // Here, the chapters that send (Recast, Scan) are skipped.
             d = d.with_extra("Without sending", 'w');
             // QA-2406: the third button says what it does where it appears
@@ -298,6 +339,10 @@ impl AppState {
     /// not run: a toast says why (the engine refuses it as well).
     pub(super) fn example_refuses(&mut self, action: &Action) -> bool {
         if !self.in_example() {
+            return false;
+        }
+        // The full example project's Oracle is in-process.
+        if matches!(action, Action::Oast(_)) && self.example_full() == Some(true) {
             return false;
         }
         use crate::action::ApprenticeCmd;

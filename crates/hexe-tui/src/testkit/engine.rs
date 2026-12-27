@@ -29,8 +29,72 @@ use crate::app::AppState;
 use crate::engine::notice::{self, EngineNotice, ListenerState, Snapshot};
 use crate::engine::{DataPaths, Engine, EngineOptions};
 
-/// How long [`RealEngine::wait_for`] waits before failing the test.
-pub const WAIT: Duration = Duration::from_secs(10);
+/// How long [`RealEngine::wait_for`] and the other waits for an event wait
+/// before failing the test. It ends a hang and measures nothing: a passing
+/// wait returns with the event. With 10 s, a gate on a machine shared with
+/// other builds ran into it (QA-2651, QA-3067).
+pub const WAIT: Duration = Duration::from_secs(60);
+
+/// How often a loop that looks every `every_ms` may look before it gives up:
+/// for [`WAIT`], and for its reason.
+pub const fn polls(every_ms: u64) -> u64 {
+    WAIT.as_secs() * 1000 / every_ms
+}
+
+/// How long a test waits before it takes it that nothing more will come:
+/// `quiet`, and five times that while work on this machine has to wait for the
+/// processor, the disk or memory. The engine's answer takes longer then too,
+/// and a wait that ends before it makes right code look wrong (QA-3102).
+/// Under 100 ms it stays as it is: that is one step of a loop that looks
+/// again. Linux only (`/proc/pressure`); elsewhere it is always `quiet`.
+pub fn quiet_here(quiet: Duration) -> Duration {
+    let busy = |what| {
+        std::fs::read_to_string(format!("/proc/pressure/{what}")).is_ok_and(|text| stalls(&text))
+    };
+    if quiet >= Duration::from_millis(100) && ["cpu", "io", "memory"].into_iter().any(busy) {
+        return quiet * 5;
+    }
+    quiet
+}
+
+/// How long a loop that takes notices until none comes waits for the next one:
+/// [`quiet_here`], but only for a while, then `quiet` again. A run or a job
+/// sends something every 250 ms as long as it goes on, and a loop that waits
+/// longer than that would end only with it.
+pub struct Quiet {
+    quiet: Duration,
+    here: Duration,
+    until: tokio::time::Instant,
+}
+
+impl Quiet {
+    /// For a loop that starts now.
+    pub fn new(quiet: Duration) -> Self {
+        Self::with(quiet, quiet_here(quiet))
+    }
+
+    fn with(quiet: Duration, here: Duration) -> Self {
+        Self {
+            quiet,
+            here,
+            until: tokio::time::Instant::now() + here * 2,
+        }
+    }
+
+    /// The next notice, or `None` when none came.
+    pub async fn next(&self, rx: &mut mpsc::Receiver<EngineNotice>) -> Option<EngineNotice> {
+        let early = tokio::time::Instant::now() < self.until;
+        let wait = if early { self.here } else { self.quiet };
+        tokio::time::timeout(wait, rx.recv()).await.ok().flatten()
+    }
+}
+
+/// Whether a pressure file says that something had to wait for more than a
+/// tenth of the last ten seconds (`some avg10=17.44 avg60=…`).
+fn stalls(text: &str) -> bool {
+    let share = text.split(['=', ' ']).nth(2);
+    share.is_some_and(|s| s.parse::<f32>().is_ok_and(|percent| percent > 10.0))
+}
 
 /// How long a test engine may take to start. `Engine::start` waits for
 /// room for its startup notices, and the test reads nothing until it
@@ -73,6 +137,44 @@ mod start_tests {
     #[tokio::test]
     async fn a_start_that_returns_is_handed_through() {
         assert_eq!(bounded_start(async { 7 }).await, 7);
+    }
+
+    /// QA-3102: a busy machine is told from an idle one, and a file that says
+    /// neither counts as idle.
+    #[test]
+    fn a_busy_machine_is_told_from_an_idle_one() {
+        assert!(stalls(
+            "some avg10=84.66 avg60=72.06 avg300=50.76 total=1\n"
+        ));
+        assert!(!stalls(
+            "some avg10=2.80 avg60=72.06 avg300=50.76 total=1\n"
+        ));
+        assert!(!stalls("") && !stalls("no pressure here"));
+        let step = Duration::from_millis(50);
+        assert_eq!(quiet_here(step), step);
+    }
+
+    /// QA-3102: a run that goes on sends a notice every 250 ms. The longer
+    /// wait of a busy machine ends all the same.
+    #[tokio::test]
+    async fn a_steady_sender_does_not_hold_the_longer_wait() {
+        let (tx, mut rx) = mpsc::channel(8);
+        let sender = tokio::spawn(async move {
+            while tx.send(EngineNotice::HistoryAnnotated).await.is_ok() {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        });
+        let quiet = Quiet::with(Duration::from_millis(20), Duration::from_millis(200));
+        let all = async {
+            let mut seen = 0;
+            while quiet.next(&mut rx).await.is_some() {
+                seen += 1;
+            }
+            seen
+        };
+        let seen = tokio::time::timeout(WAIT, all).await;
+        assert!(seen.is_ok_and(|n| n > 0));
+        sender.abort();
     }
 }
 
@@ -247,6 +349,7 @@ impl RealEngine {
             hooks_file: None,
             intrusive_checks: false,
             apprentice: Default::default(),
+            upstream: Default::default(),
             example: None,
         }
     }

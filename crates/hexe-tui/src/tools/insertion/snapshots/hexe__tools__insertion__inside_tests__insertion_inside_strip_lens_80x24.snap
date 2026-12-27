@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Recast ▾ 1 GET /account  shop.test                                             
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list 
 ━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 GET /account?q=1 HTTP/1.1           │                                       
   2 Host: shop.test                     │                                       

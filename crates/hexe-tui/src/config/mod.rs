@@ -108,6 +108,91 @@ pub struct Config {
     pub broken_sources: Sources,
 }
 
+/// What the state of `[scanner] active_checks` rests on (FIRSTRUN): HEXE
+/// turns checks that send requests on only for a value the user, or the
+/// setup they already had, clearly gave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActiveBasis {
+    /// The key is in `config.toml`: its value.
+    File,
+    /// No key, and a setup from before the key existed (the statement was
+    /// acknowledged, or the setup card answered): on, as it always was.
+    Existing,
+    /// No config directory: nothing could be asked or remembered; the
+    /// default applies.
+    NoDirectory,
+    /// No key and nobody was asked yet (a new user, also one whose first
+    /// start was cut short): off until the setup card is answered.
+    Unanswered,
+    /// `config.toml` did not load, so what it says is unknown: off.
+    Broken,
+}
+
+impl Config {
+    /// True if `config.toml` did not load and runs on its defaults.
+    pub fn config_file_broken(&self) -> bool {
+        self.broken.iter().any(|e| {
+            e.path()
+                .and_then(Path::file_name)
+                .is_none_or(|n| n == CONFIG_FILE)
+        })
+    }
+
+    /// Whether checks that send requests are on, and what that rests on.
+    /// A missing key is "on" only for a setup that had no such key.
+    pub fn active_checks_basis(&self) -> (bool, ActiveBasis) {
+        if self.config_file_broken() {
+            return (false, ActiveBasis::Broken);
+        }
+        let value = self.settings.scanner.active_checks;
+        let in_file = self
+            .sources
+            .config
+            .as_deref()
+            .is_some_and(|text| edit::raw_value(text, &["scanner"], "active_checks").is_some());
+        if in_file {
+            return (value, ActiveBasis::File);
+        }
+        if self.dir.as_os_str().is_empty() {
+            return (value, ActiveBasis::NoDirectory);
+        }
+        let startup = self.settings.startup;
+        if startup.walkthrough_seen || startup.setup_seen {
+            (true, ActiveBasis::Existing)
+        } else {
+            (false, ActiveBasis::Unanswered)
+        }
+    }
+
+    /// The upstream proxy setting for the engine. Fail closed: when
+    /// `config.toml` did not load at the start and sets one, or could not
+    /// even be read, only loopback targets are reached until it loads.
+    pub fn upstream(&self) -> hexe_core::net::UpstreamConfig {
+        let mut c = self.settings.upstream_proxy.to_core();
+        c.blocked = match &self.broken_sources.config {
+            Some(text) => text
+                .lines()
+                .any(|l| !l.trim_start().starts_with('#') && l.contains("upstream_proxy")),
+            None => self.config_file_broken(),
+        };
+        c
+    }
+
+    /// [`Self::upstream`] for an engine that runs with `now`. A `config.toml`
+    /// that is gone, is empty (cut short by an editor or a full disk) or does
+    /// not load, does not say "no proxy": while one is in use everything but
+    /// loopback is refused until the file is back.
+    pub fn upstream_after(
+        &self,
+        now: &hexe_core::net::UpstreamConfig,
+    ) -> hexe_core::net::UpstreamConfig {
+        let mut c = self.upstream();
+        let text = self.sources.config.as_deref().unwrap_or_default();
+        c.blocked |= text.trim().is_empty() && now.is_active();
+        c
+    }
+}
+
 /// A non-fatal problem found while loading.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigWarning {
@@ -115,6 +200,18 @@ pub struct ConfigWarning {
     pub file: PathBuf,
     /// What is wrong, for a toast or the log.
     pub message: String,
+}
+
+/// QA-3068: `payload_domain` set for a backend that does not use it.
+const PAYLOAD_DOMAIN_UNUSED: &str =
+    "[oracle] payload_domain is ignored: only the hexe-oracle backend uses it";
+
+impl ConfigWarning {
+    /// Whether it only says that a good value has no effect right now:
+    /// shown like any warning, but no reason to refuse an edit.
+    pub fn is_notice(&self) -> bool {
+        self.message == PAYLOAD_DOMAIN_UNUSED
+    }
 }
 
 impl fmt::Display for ConfigWarning {
@@ -395,6 +492,12 @@ pub fn from_sources(dir: &Path, sources: &Sources) -> Result<Config, ConfigError
         None => default_settings()?,
     };
     for message in check_payload_domain(&mut settings.oracle) {
+        warnings.push(ConfigWarning {
+            file: config_path.clone(),
+            message,
+        });
+    }
+    for message in settings.upstream_proxy.problems() {
         warnings.push(ConfigWarning {
             file: config_path.clone(),
             message,
@@ -733,9 +836,7 @@ fn check_payload_domain(oracle: &mut OracleConfig) -> Vec<String> {
     let mut out = Vec::new();
     match oracle.backend {
         OracleSel::Builtin(OracleBackend::HexeOracle | OracleBackend::None) => {}
-        _ => out.push(
-            "[oracle] payload_domain is ignored: only the hexe-oracle backend uses it".to_owned(),
-        ),
+        _ => out.push(PAYLOAD_DOMAIN_UNUSED.to_owned()),
     }
     oracle.payload_domain = Some(name);
     out

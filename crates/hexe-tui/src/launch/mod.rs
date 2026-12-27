@@ -11,12 +11,14 @@
 //! pure [`files::render`], so both are tested without spawning anything.
 //!
 //! Order: `--term`, then `[launch] terminal`, then the first of
-//! [`DETECT_ORDER`] found on `PATH` (Ghostty on Linux only for now). With
+//! [`DETECT_ORDER`] found on `PATH` (Ghostty and Konsole not on macOS). With
 //! nothing found the caller prints [`NOT_FOUND_HINT`] and runs HEXE in the
 //! current terminal. A HEXE started by `hexe launch` carries
 //! `HEXE_LAUNCHED=1`; `hexe launch` inside it never opens another window.
 
 pub mod files;
+pub mod konsole;
+pub mod konsole_install;
 
 use std::ffi::{OsStr, OsString};
 use std::fmt;
@@ -37,14 +39,19 @@ pub const GHOSTTY_APP_ID: &str = "io.hexe.Hexe";
 pub const WINDOW_TITLE: &str = "HEXE";
 
 /// The `[launch] terminal` values, for messages.
-pub const TERMINAL_VALUES: &str = "auto, kitty, wezterm or ghostty";
+pub const TERMINAL_VALUES: &str = "auto, kitty, wezterm, ghostty or konsole";
 
 /// The one-line hint when no supported terminal is installed.
 pub const NOT_FOUND_HINT: &str =
-    "hexe: launch: no supported terminal found (kitty, ghostty, wezterm); running here instead";
+    "hexe: launch: no supported terminal found (kitty, ghostty, wezterm, konsole); running here instead";
 
 /// Detection order on `PATH`.
-pub const DETECT_ORDER: [Terminal; 3] = [Terminal::Kitty, Terminal::Ghostty, Terminal::Wezterm];
+pub const DETECT_ORDER: [Terminal; 4] = [
+    Terminal::Kitty,
+    Terminal::Ghostty,
+    Terminal::Wezterm,
+    Terminal::Konsole,
+];
 
 /// True when this process was started by `hexe launch`.
 pub fn launched() -> bool {
@@ -65,6 +72,8 @@ pub enum Terminal {
     Wezterm,
     /// Ghostty (Linux only for now).
     Ghostty,
+    /// Konsole (not on macOS).
+    Konsole,
 }
 
 impl Terminal {
@@ -74,6 +83,7 @@ impl Terminal {
             Self::Kitty => "kitty",
             Self::Wezterm => "wezterm",
             Self::Ghostty => "ghostty",
+            Self::Konsole => "konsole",
         }
     }
 
@@ -83,6 +93,7 @@ impl Terminal {
             "kitty" => Some(Self::Kitty),
             "wezterm" => Some(Self::Wezterm),
             "ghostty" => Some(Self::Ghostty),
+            "konsole" => Some(Self::Konsole),
             _ => None,
         }
     }
@@ -94,7 +105,7 @@ impl Terminal {
 
     /// Whether `hexe launch` opens it on `os`.
     pub fn supported_on(self, os: Os) -> bool {
-        !(self == Self::Ghostty && os == Os::Mac)
+        !(matches!(self, Self::Ghostty | Self::Konsole) && os == Os::Mac)
     }
 }
 
@@ -159,8 +170,8 @@ impl Os {
 /// Why `hexe launch` cannot open a window.
 #[derive(Debug)]
 pub enum LaunchError {
-    /// Ghostty was asked for on macOS.
-    GhosttyOnMacOs,
+    /// This terminal was asked for on macOS.
+    NotOnMacOs(Terminal),
     /// The terminal asked for is not on `PATH` (`from` says who asked).
     NotInstalled(Terminal, &'static str),
     /// No cache or config directory (no home directory).
@@ -193,8 +204,11 @@ impl fmt::Display for LaunchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         use crate::cli::{safe_path, safe_text};
         match self {
-            Self::GhosttyOnMacOs => {
-                f.write_str("ghostty is not supported on macOS yet; use --term kitty or wezterm")
+            Self::NotOnMacOs(t) => {
+                write!(
+                    f,
+                    "{t} is not supported on macOS yet; use --term kitty or wezterm"
+                )
             }
             Self::NotInstalled(t, from) => {
                 write!(f, "{t} ({from}) was not found on PATH")
@@ -250,7 +264,7 @@ pub enum Choice {
 
 /// Picks the terminal: `flag`, then `config`, then [`DETECT_ORDER`] on
 /// `PATH` (`lookup` finds a program). An explicit choice that is not
-/// installed (or Ghostty on macOS) is an error, not a silent fallback.
+/// installed (or Ghostty or Konsole on macOS) is an error, not a silent fallback.
 pub fn choose(
     flag: Option<Terminal>,
     config: Option<Terminal>,
@@ -262,7 +276,7 @@ pub fn choose(
         .or_else(|| config.map(|t| (t, "[launch] terminal")));
     if let Some((t, from)) = explicit {
         if !t.supported_on(os) {
-            return Err(LaunchError::GhosttyOnMacOs);
+            return Err(LaunchError::NotOnMacOs(t));
         }
         return match lookup(t.binary()) {
             Some(p) => Ok(Choice::Use(t, p)),
@@ -326,7 +340,8 @@ pub struct LaunchCommand {
 }
 
 /// Builds the command that opens `term` (at `program`) running `plan`.
-/// Pure: nothing is looked up or spawned.
+/// Nothing is looked up or spawned; only Konsole's command reads the
+/// environment (the search paths it extends).
 pub fn command(term: Terminal, program: PathBuf, plan: &Plan) -> LaunchCommand {
     let s = |a: &str| OsString::from(a);
     let config = plan.config_file.clone().into_os_string();
@@ -374,6 +389,7 @@ pub fn command(term: Terminal, program: PathBuf, plan: &Plan) -> LaunchCommand {
             ]);
             v
         }
+        Terminal::Konsole => return konsole::command(program, plan, |k| std::env::var_os(k)),
     };
     args.push(plan.exe.clone().into_os_string());
     args.extend(plan.args.iter().cloned());
@@ -493,8 +509,11 @@ pub fn run(
     let dir = files::term_dir().ok_or(LaunchError::NoDirectory)?;
     let local_dir = hexe_config_dir.ok_or(LaunchError::NoDirectory)?;
     let style = files::StylePaths::from_env(local_dir, |k| std::env::var_os(k));
-    let text = files::render(term, user_style, &style)?;
-    let config_file = files::write(&dir, term, &text)?;
+    let config_file = if term == Terminal::Konsole {
+        konsole::write(&dir, &style.local(term), |k| std::env::var_os(k))?
+    } else {
+        files::write(&dir, term, &files::render(term, user_style, &style)?)?
+    };
     let exe = std::env::current_exe().map_err(LaunchError::NoExe)?;
     let plan = Plan {
         exe,

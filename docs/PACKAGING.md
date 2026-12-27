@@ -81,7 +81,7 @@ Keep the `.TH` version line in step with the crate version on a release.
 ## Desktop entry
 
 `crates/hexe-tui/assets/hexe.desktop` runs `hexe launch` (HEXE in its own
-kitty, Ghostty or WezTerm window, see the README) with `StartupWMClass=hexe`.
+kitty, Ghostty, WezTerm or Konsole window, see the README) with `StartupWMClass=hexe`.
 Ghostty's window has the app id `io.hexe.Hexe` (GTK refuses a bare `hexe`)
 and the X11 instance name `hexe`.
 

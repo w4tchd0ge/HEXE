@@ -4,16 +4,16 @@ expression: "a.styled_at(Depth::C16)"
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-80 border@surface_raised u
- Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
-    · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
-   #▼ Method Host             Path                            Status  Size
-    · 3-74 border b
-   20 GET    www.example.com  /                                  200  1740
-    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-74 border
-▸  19 GET    www.example.com  /search?q=hexe                     200  1703
-    · 0-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
-   18 GET    api.example.com  /static/app.js                     500  1666
-    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-74 border
+ Traffic ▾ proxy ▾   / filter…    2xx  3xx  4xx  5xx   static  scope   20 flows
+    · 0-1 @surface r | 1-9 border@surface br | 9-11 border@surface | 11-17 border@surface bu | 17-21 border@surface | 21-23 border@surface b | 23-71 border@surface | 71-74 border@surface b | 74-80 border@surface
+   #▼ Method│Host            │Path                            Status│ Size│Type│
+    · 3-80 border b
+   20 GET    www.example.com  /                                  200  1740 html
+    · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-79 border
+▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html
+    · 0-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-79 border
+   18 GET    api.example.com  /static/app.js                     500  1666 js
+    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-77 border
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-2 border_focus@surface | 2-8 accent@surface b | 8-80 border_focus@surface
   Go                  Act on #19          Find                App
@@ -22,7 +22,7 @@ expression: "a.styled_at(Depth::C16)"
     · 0-2 @surface | 2-3 accent@surface bu | 3-16 text@surface | 16-20 text_muted@surface | 20-22 text@surface br | 22-23 text@surface bur | 23-40 text@surface br | 40-42 @surface | 42-44 accent@surface bu | 44-80 text@surface
   Held           0    ritual              ; search bodies     bench          0
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-23 text@surface | 23-24 accent@surface bu | 24-42 text@surface | 42-44 accent@surface bu | 44-62 text@surface | 62-63 accent@surface bu | 63-77 text@surface | 77-80 text_disabled@surface
-  Map            0    scan points         . pivot             l dashboard
+  Map            0    scan points         . pivot             l messages
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-23 text@surface | 23-24 accent@surface bu | 24-42 text@surface | 42-44 accent@surface bu | 44-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
   Findings            z cast…  on text    go to id…           extensions
     · 0-2 @surface | 2-3 accent@surface bu | 3-22 text_muted@surface | 22-24 text_disabled@surface u | 24-42 text_disabled@surface | 42-43 accent@surface bu | 43-62 text@surface | 62-63 accent@surface bu | 63-80 text@surface

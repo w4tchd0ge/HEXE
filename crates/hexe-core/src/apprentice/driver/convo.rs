@@ -19,7 +19,7 @@
 
 use crate::apprentice::handoff::{self, MAX_ABOUT, MAX_PROMPT};
 
-use super::wire::Message;
+use super::wire::{Message, SystemText, ToolText, UserText};
 
 /// Earlier exchanges kept in the context. The note's proposal (§13 q4).
 pub const MAX_EARLIER: usize = 6;
@@ -160,7 +160,7 @@ pub fn memory_messages(block: &MemoryBlock) -> [Message; 2] {
         },
         Message::Tool {
             call_id: MEMORY_CALL_ID.into(),
-            content: result.to_string(),
+            content: ToolText::plain(result.to_string()),
         },
     ]
 }
@@ -281,7 +281,9 @@ fn find_share(s: &str) -> Option<usize> {
 /// [`EARLIER_REFUSED`]); then the prose, scrubbed, when there is any. `n`
 /// keeps the synthetic call ids unique across the replayed exchanges.
 fn earlier_messages(n: usize, e: &Earlier) -> Vec<Message> {
-    let mut out = vec![Message::User(handoff::clamp(&e.prompt, MAX_PROMPT))];
+    let mut out = vec![Message::User(UserText::plain(handoff::clamp(
+        &e.prompt, MAX_PROMPT,
+    )))];
     let calls: Vec<(String, &EarlierCall)> = e
         .calls
         .iter()
@@ -313,7 +315,7 @@ fn earlier_messages(n: usize, e: &Earlier) -> Vec<Message> {
         for (id, c) in &calls {
             out.push(Message::Tool {
                 call_id: id.clone(),
-                content: if c.ok { EARLIER_OK } else { EARLIER_REFUSED }.to_owned(),
+                content: ToolText::plain(if c.ok { EARLIER_OK } else { EARLIER_REFUSED }),
             });
         }
     }
@@ -331,7 +333,7 @@ fn earlier_messages(n: usize, e: &Earlier) -> Vec<Message> {
 /// [`MAX_EARLIER`], oldest dropped first while over `budget` bytes), the
 /// current user message, then this exchange's assistant and tool messages.
 pub fn build(
-    system: &str,
+    system: &SystemText,
     earlier: &[Earlier],
     user: &str,
     current: &[Message],
@@ -343,7 +345,7 @@ pub fn build(
 /// [`build`] keeping at most `max_earlier` earlier exchanges
 /// (`[apprentice] context_exchanges`) instead of [`MAX_EARLIER`].
 pub fn build_with(
-    system: &str,
+    system: &SystemText,
     earlier: &[Earlier],
     user: &str,
     current: &[Message],
@@ -358,7 +360,7 @@ pub fn build_with(
 /// like the system prompt and the current prompt it counts against the
 /// budget first, so the oldest history goes first (§4.5).
 pub fn build_full(
-    system: &str,
+    system: &SystemText,
     earlier: &[Earlier],
     prelude: &[Message],
     user: &str,
@@ -367,8 +369,8 @@ pub fn build_full(
     max_earlier: usize,
 ) -> Vec<Message> {
     let fixed = [
-        Message::System(system.to_owned()),
-        Message::User(user.to_owned()),
+        Message::System(system.clone()),
+        Message::User(UserText::plain(user)),
     ];
     let mut used: usize = fixed.iter().map(Message::wire_len).sum::<usize>()
         + prelude.iter().map(Message::wire_len).sum::<usize>()
@@ -452,23 +454,35 @@ mod tests {
     #[test]
     fn keeps_at_most_six_earlier_and_drops_oldest_over_budget() {
         let many: Vec<Earlier> = (0..10).map(|n| earlier(n, 10)).collect();
-        let msgs = build("sys", &many, "now", &[], DEFAULT_CONTEXT_BYTES);
+        let msgs = build(
+            &SystemText::fixed("sys"),
+            &many,
+            "now",
+            &[],
+            DEFAULT_CONTEXT_BYTES,
+        );
         // Per exchange: prompt, call turn, one result, prose.
         assert_eq!(msgs.len(), 1 + 4 * MAX_EARLIER + 1);
-        assert_eq!(msgs[1], Message::User("prompt 4".into()));
-        assert_eq!(msgs.last(), Some(&Message::User("now".into())));
+        assert_eq!(msgs[1], Message::User(UserText::plain("prompt 4")));
+        assert_eq!(msgs.last(), Some(&Message::User(UserText::plain("now"))));
 
         let big: Vec<Earlier> = (0..6).map(|n| earlier(n, MAX_EARLIER_PROSE)).collect();
-        let msgs = build("sys", &big, "now", &[], 5 * 1024);
+        let msgs = build(&SystemText::fixed("sys"), &big, "now", &[], 5 * 1024);
         let prompts: Vec<&Message> = msgs
             .iter()
-            .filter(|m| matches!(m, Message::User(p) if p.starts_with("prompt")))
+            .filter(|m| matches!(m, Message::User(p) if p.as_str().starts_with("prompt")))
             .collect();
         assert_eq!(prompts.len(), 2, "only the newest that fit");
-        assert_eq!(prompts[1], &Message::User("prompt 5".into()));
+        assert_eq!(prompts[1], &Message::User(UserText::plain("prompt 5")));
 
         // Over budget with nothing earlier: system and prompt are still sent.
-        let msgs = build(&"s".repeat(10_000), &big, &"u".repeat(10_000), &[], 1024);
+        let msgs = build(
+            &SystemText::fixed("s".repeat(10_000).leak()),
+            &big,
+            &"u".repeat(10_000),
+            &[],
+            1024,
+        );
         assert_eq!(msgs.len(), 2);
     }
 
@@ -493,7 +507,7 @@ mod tests {
             msgs[2],
             Message::Tool {
                 call_id: "hexe_earlier_3_0".into(),
-                content: EARLIER_OK.into(),
+                content: ToolText::plain(EARLIER_OK),
             }
         );
         let Message::Assistant { content, .. } = &msgs[3] else {
@@ -534,7 +548,14 @@ mod tests {
                 ],
             })
             .collect();
-        let msgs = build_with("sys", &many, "now", &[], DEFAULT_CONTEXT_BYTES, 6);
+        let msgs = build_with(
+            &SystemText::fixed("sys"),
+            &many,
+            "now",
+            &[],
+            DEFAULT_CONTEXT_BYTES,
+            6,
+        );
         let mut calls = 0;
         let mut replayed = 0;
         for m in &msgs {
@@ -566,7 +587,7 @@ mod tests {
                     }
                 }
                 Message::Tool { content, .. } => {
-                    assert!(content == EARLIER_OK || content == EARLIER_REFUSED);
+                    assert!([EARLIER_OK, EARLIER_REFUSED].contains(&content.as_str()));
                     assert_eq!(wire["role"], "tool");
                 }
                 _ => {}

@@ -281,7 +281,17 @@ impl AssetStore {
                 return Ok(None);
             };
             let _announce = Announce::new(&inner);
-            restore_blocking(&inner).map(|()| Some(what))
+            match restore_blocking(&inner) {
+                Ok(()) => Ok(Some(what)),
+                Err(e) => {
+                    // Rolled back, the kept rows are still there: it can
+                    // be tried again, unless something came back.
+                    if !matches!(e, AssetsError::RestoreConflict) {
+                        *lock(&inner.undo) = Some(what);
+                    }
+                    Err(e)
+                }
+            }
         })
         .await
     }
@@ -578,24 +588,114 @@ fn file_rules(tx: &Transaction<'_>, rules: &[RemovedRule], cut: i64) -> AssetsRe
     Ok(())
 }
 
+/// The kept tables whose rows have ids, each with the kept columns that
+/// hold one.
+const UNDO_IDS: &[(&str, &[(&str, &str)])] = &[
+    (
+        "hosts",
+        &[
+            ("host_addresses", "host"),
+            ("host_names", "host"),
+            ("services", "host"),
+            ("jobs", "host"),
+        ],
+    ),
+    (
+        "services",
+        &[
+            ("observations", "service"),
+            ("discovered_urls", "service"),
+            ("tls_results", "service"),
+            ("smb_results", "service"),
+            ("rt_roots", "service"),
+            ("jobs", "service"),
+        ],
+    ),
+    ("observations", &[]),
+    ("discovered_urls", &[]),
+    ("tls_results", &[]),
+    ("smb_results", &[]),
+    (
+        "rt_roots",
+        &[
+            ("rt_access", "root"),
+            ("rt_listings", "root"),
+            ("rt_nodes", "root"),
+            ("rt_downloads", "root"),
+        ],
+    ),
+    (
+        "rt_listings",
+        &[
+            ("rt_nodes", "first_listing"),
+            ("rt_nodes", "last_listing"),
+            ("rt_nodes", "listed"),
+            ("rt_nodes", "baseline_listing"),
+        ],
+    ),
+    (
+        "rt_nodes",
+        &[
+            ("rt_nodes", "parent"),
+            ("rt_listings", "dir"),
+            ("rt_downloads", "node"),
+        ],
+    ),
+    ("rt_downloads", &[]),
+];
+
+/// Gives the kept rows ids nothing else has (RT5). SQLite hands the id of
+/// a deleted last row out again, so what was filed since the removal can
+/// hold the kept rows' ids. A table with such a clash is moved up as a
+/// whole, which keeps its order, and with it every kept column that points
+/// into it.
+fn free_ids(tx: &Transaction<'_>) -> AssetsResult<()> {
+    for (table, refs) in UNDO_IDS {
+        let up: i64 = tx.query_row(
+            &format!(
+                "SELECT CASE WHEN EXISTS (SELECT 1 FROM main.{table}
+                         WHERE id IN (SELECT id FROM temp.undo_{table}))
+                     THEN (SELECT max(id) FROM main.{table}) ELSE 0 END"
+            ),
+            [],
+            |r| r.get(0),
+        )?;
+        if up == 0 {
+            continue;
+        }
+        for (from, col) in *refs {
+            // Only what points at a kept row: a service of a host that was
+            // not removed keeps its host.
+            tx.execute(
+                &format!(
+                    "UPDATE temp.undo_{from} SET {col} = {col} + ?
+                     WHERE {col} IN (SELECT id FROM temp.undo_{table})"
+                ),
+                [up],
+            )?;
+        }
+        tx.execute(&format!("UPDATE temp.undo_{table} SET id = id + ?"), [up])?;
+    }
+    Ok(())
+}
+
 fn restore_blocking(inner: &Inner) -> AssetsResult<()> {
     let mut conn = lock(&inner.conn);
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    // Refused whole when something came back meanwhile: ids and keys of
-    // the kept rows must all be free.
+    // Refused whole when something came back meanwhile: the keys of the
+    // kept rows must all be free. Their ids need not be ([`free_ids`]).
     let clash: i64 = tx.query_row(
-        "SELECT (SELECT count(*) FROM main.hosts WHERE id IN (SELECT id FROM temp.undo_hosts)
-                    OR key IN (SELECT key FROM temp.undo_hosts))
+        "SELECT (SELECT count(*) FROM main.hosts WHERE key IN (SELECT key FROM temp.undo_hosts))
               + (SELECT count(*) FROM main.host_addresses
                  WHERE addr IN (SELECT addr FROM temp.undo_host_addresses))
               + (SELECT count(*) FROM main.services s
-                 WHERE s.id IN (SELECT id FROM temp.undo_services)
-                    OR EXISTS (SELECT 1 FROM temp.undo_services u
-                               WHERE u.host = s.host AND u.proto = s.proto AND u.port = s.port))
+                 WHERE EXISTS (SELECT 1 FROM temp.undo_services u
+                               WHERE u.host NOT IN (SELECT id FROM temp.undo_hosts)
+                                 AND u.host = s.host AND u.proto = s.proto AND u.port = s.port))
               + (SELECT count(*) FROM main.discovered_urls d
-                 WHERE d.id IN (SELECT id FROM temp.undo_discovered_urls)
-                    OR EXISTS (SELECT 1 FROM temp.undo_discovered_urls u
-                               WHERE u.service = d.service AND u.url = d.url))
+                 WHERE EXISTS (SELECT 1 FROM temp.undo_discovered_urls u
+                               WHERE u.service NOT IN (SELECT id FROM temp.undo_services)
+                                 AND u.service = d.service AND u.url = d.url))
               + (SELECT count(*) FROM temp.undo_services u
                  WHERE u.host NOT IN (SELECT id FROM main.hosts)
                    AND u.host NOT IN (SELECT id FROM temp.undo_hosts))
@@ -610,6 +710,7 @@ fn restore_blocking(inner: &Inner) -> AssetsResult<()> {
         forget(&conn);
         return Err(AssetsError::RestoreConflict);
     }
+    free_ids(&tx)?;
     for t in UNDO_TABLES {
         tx.execute_batch(&format!(
             "INSERT INTO main.{t} SELECT * FROM temp.undo_{t};"

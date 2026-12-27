@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/findings/page_tests.rs
+expression: screen
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ ← Places                            / filter │                                                                                                                                              4 findings 
+                                              │ SQL injection in login                                                                                   Copy as Markdown                               
+ Critical                         1 new ·   2 │ F-3 · Critical · CVSS 9.3 · 2026-09-21                                                                                                                  
+   Default credentials on admin        retest │                                                                                                                                                         
+▸  SQL injection in login           2×    new │    Confirm       Not real     Retest     Fixed                                                                   Details…                               
+                                              │                                                                                                                                                         
+ Medium                                     1 │ The `user` parameter is concatenated into SQL.                                                                                                          
+   Reflected XSS in search                  ✓ │ See the evidence.                                                                                                                                       
+                                              │                                                                                                                                                         
+ Info                             1 new ·   1 │─ Note ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────                              
+   Verbose error page leaks sta…          new │ Write what you saw. It is part of the Markdown.                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │─ Places · 2 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────                              
+                                              │▸ POST  api.shop.test/login                                                 500   → Recast   Traffic   Map   whole message                               
+                                              │      1 POST /login HTTP/1.1                           1 SQLSTATE[42000]: syntax error                                                                   
+                                              │      2                                                                                                                                                  
+                                              │      3 user=admin'--                                                                                                                                    
+                                              │                                                                                                                                                         
+                                              │  POST  api.shop.test/reset?u=1                                               –   → Recast   Traffic   Map   whole message                               
+                                              │      1 POST /login HTTP/1.1                             No response was recorded                                                                        
+                                              │      2                                                                                                                                                  
+                                              │      3 user=admin'--                                                                                                                                    
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+                                              │                                                                                                                                                         
+ 1 not real  show                             │                                                                                                                                                         
+                                              │                                                                                                                                                         
+  Apprentice                                0 │                                                                                                                                                         
+  ○ off                                       │                                                                                                                                                         
+ Findings › 2/4 │ Intercept off                                                                                Esc back · s status · ^R recast · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

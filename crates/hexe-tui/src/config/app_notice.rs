@@ -53,6 +53,12 @@ pub(crate) fn config_lines(e: &ConfigError) -> Vec<String> {
     ]
 }
 
+/// The line the dialog adds when `config.toml` is the file that did not
+/// load: active checks are off for the session (FIRSTRUN).
+pub(crate) const ACTIVE_OFF_LINE: &str =
+    "Active checks are off for this session: HEXE cannot read \
+     whether config.toml turns them on. Your setup (in the palette) turns them on until you quit.";
+
 /// Title of the dialog for a damaged project database (QA-2327).
 pub(crate) const HISTORY_TITLE: &str = "Project database was damaged";
 
@@ -109,14 +115,23 @@ impl AppState {
         if self.overlay.is_some() {
             self.start_notice(
                 format!(
-                    "Config: {} · defaults in use · Settings › Problems",
-                    first.short()
+                    "Config: {} · defaults in use{} · Settings › Problems",
+                    first.short(),
+                    if config.config_file_broken() {
+                        ", active checks off"
+                    } else {
+                        ""
+                    }
                 ),
                 ToastLevel::Error,
             );
             return;
         }
         let mut lines = config_lines(&first);
+        if config.config_file_broken() {
+            // FIRSTRUN: what the file says about them cannot be read.
+            lines.push(ACTIVE_OFF_LINE.to_owned());
+        }
         if more > 0 {
             lines.push(format!(
                 "{more} more file{} also on defaults · Settings › Problems lists them",
@@ -182,8 +197,14 @@ impl AppState {
         ) {
             self.overlay = None;
         }
+        // Off after a failed load until the file (or the card) says on.
+        let held = if self.active_off_for_broken_config() {
+            " · active checks stay off (Your setup)"
+        } else {
+            ""
+        };
         self.toast(
-            format!("{} loads again · applied", names.join(", ")),
+            format!("{} loads again · applied{held}", names.join(", ")),
             ToastLevel::Success,
         );
     }

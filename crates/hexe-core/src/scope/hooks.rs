@@ -211,6 +211,17 @@ impl ProxyHooks for ScopeHooks {
         self.inner.on_response(ctx, request, response)
     }
 
+    fn on_response_streamed(
+        &self,
+        ctx: &ExchangeContext,
+        request: &HttpMessage,
+        response: &HttpMessage,
+    ) {
+        if !self.bypassed().remove(&ctx.id) {
+            self.inner.on_response_streamed(ctx, request, response);
+        }
+    }
+
     fn on_connect(&self, ctx: &ConnectContext) -> ConnectDecision {
         let in_scope = self.scope.get().connect_in_scope(&ctx.host, ctx.port);
         // Agent cage: an out-of-scope CONNECT is refused outright — never

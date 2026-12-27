@@ -23,12 +23,13 @@ use hexe_core::EngineEvent;
 use rustls::pki_types::ServerName;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, Notify};
 use tokio_rustls::{TlsAcceptor, TlsConnector};
 use x509_parser::extensions::GeneralName;
 use x509_parser::prelude::*;
 
-const WAIT: Duration = Duration::from_secs(10);
+/// The longest wait for an answer or an event: it only ends a hang.
+const WAIT: Duration = Duration::from_secs(60);
 
 // ---- origin servers ----------------------------------------------------
 
@@ -204,12 +205,15 @@ async fn start_proxy(
 ) -> (ProxyHandle, mpsc::UnboundedReceiver<EngineEvent>) {
     let mut config = ProxyConfig {
         listen: "127.0.0.1:0".parse().unwrap(),
+        // Far longer than any wait here: what only this timeout would end is a
+        // hang, and a test must see it as one.
+        idle_timeout: WAIT * 10,
         ..ProxyConfig::default()
     };
     config.client.tls = UpstreamTls::Verify {
         extra_roots: vec![pki.origin.cert_der().clone()],
     };
-    config.client.connect_timeout = Duration::from_secs(3);
+    config.client.connect_timeout = WAIT;
     tweak(&mut config);
     let (tx, rx) = mpsc::unbounded_channel();
     let handle = ProxyServer::start(config, pki.hexe.clone(), hooks, tx)
@@ -721,11 +725,11 @@ async fn on_request_can_modify_drop_and_respond() {
 #[tokio::test]
 async fn upstream_connect_failure_is_502_with_event() {
     let pki = pki();
-    let dead = TcpListener::bind("127.0.0.1:0")
-        .await
-        .unwrap()
-        .local_addr()
-        .unwrap();
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let dead = held.local_addr().unwrap();
     let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
     let mut c = connect(proxy.local_addr()).await;
     c.write_all(format!("GET http://127.0.0.1:{}/ HTTP/1.1\r\n\r\n", dead.port()).as_bytes())
@@ -966,14 +970,13 @@ impl ProxyHooks for TunnelAll {
 /// first byte to sniff the protocol, so a server-first protocol (SMTP, FTP,
 /// IMAP, MySQL greetings) hung: the client waits for the greeting, the
 /// proxy for the client. The client here only reads; nothing depends on
-/// timing except that the greeting must beat the 60 s idle timeout by far.
+/// timing except that the greeting must beat the idle timeout by far.
 #[tokio::test]
 async fn connect_server_first_greeting_reaches_a_silent_client() {
     let pki = pki();
     let addr = greeting_origin(b"220 ready\r\n").await;
-    let idle = |c: &mut ProxyConfig| c.idle_timeout = Duration::from_secs(60);
-    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), idle).await;
-    let (blind, _blind_rx) = start_proxy(&pki, Arc::new(TunnelAll), idle).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    let (blind, _blind_rx) = start_proxy(&pki, Arc::new(TunnelAll), |_| {}).await;
     for (what, proxy) in [("in scope", &proxy), ("out of scope", &blind)] {
         let mut tcp = tunnel_io(proxy.local_addr(), &addr.to_string()).await;
         let mut banner = [0u8; 11];
@@ -1094,8 +1097,9 @@ async fn unsolicited_101_is_refused() {
     assert_eq!(resp.status_code(), Some(502));
     let e = next_error(&mut rx).await;
     assert!(e.message.contains("without Upgrade"), "{}", e.message);
-    // The connection is closed, not a tunnel.
-    let closed = tokio::time::timeout(WAIT, async {
+    // The connection is closed, not a tunnel. (Half the wait: `c` gives up
+    // reading after a whole one, and that would pass for a close.)
+    let closed = tokio::time::timeout(WAIT / 2, async {
         loop {
             match c.fill().await {
                 Ok(0) | Err(_) => break,
@@ -1193,6 +1197,8 @@ async fn h2_client_through_mitm_to_h1_origin() {
     assert_eq!(x.upstream_protocol, Some(Protocol::Http1));
     assert!(x.request.as_bytes().starts_with(b"POST /x?y=1 HTTP/2\r\n"));
     assert_eq!(x.request.body(), b"payload");
+    // QA-PX-10: the row can say that this is not the text that was sent.
+    assert!(x.wire.downgraded);
 }
 
 #[tokio::test]
@@ -1543,9 +1549,9 @@ async fn slowloris_head_is_cut_off() {
     })
     .await;
     let mut tcp = TcpStream::connect(proxy.local_addr()).await.unwrap();
-    let started = std::time::Instant::now();
     let head = b"GET /cert HTTP/1.1\r\nX-Slow: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     let mut closed = false;
+    let mut sent = 0;
     for b in head.iter() {
         // Each byte arrives well inside the per-read idle timeout.
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -1553,6 +1559,7 @@ async fn slowloris_head_is_cut_off() {
             closed = true;
             break;
         }
+        sent += 1;
         let mut probe = [0u8; 256];
         if let Ok(Ok(0) | Err(_)) =
             tokio::time::timeout(Duration::from_millis(1), tcp.read(&mut probe)).await
@@ -1562,7 +1569,9 @@ async fn slowloris_head_is_cut_off() {
         }
     }
     assert!(closed, "a trickled head must not hold the connection open");
-    assert!(started.elapsed() < Duration::from_secs(4));
+    // Counted in bytes, one per 100 ms at best, not in seconds: the cut comes
+    // about four bytes in, and a loaded machine slows both sides alike.
+    assert!(sent < head.len() / 2, "cut only after {sent} bytes");
     proxy.shutdown().await;
 }
 
@@ -1637,7 +1646,7 @@ async fn misbehaving_hooks_only_affect_their_own_connection() {
     let pki = pki();
     let origin = spawn_origin(None, echo()).await;
     let hooks = Arc::new(Hostile::default());
-    let (proxy, _rx) = start_proxy(&pki, hooks.clone(), |c| {
+    let (proxy, mut rx) = start_proxy(&pki, hooks.clone(), |c| {
         c.shutdown_grace = Duration::from_millis(200);
     })
     .await;
@@ -1654,6 +1663,14 @@ async fn misbehaving_hooks_only_affect_their_own_connection() {
         .unwrap();
     // The panicking connection is dropped, not the proxy.
     assert!(matches!(panicked.fill().await, Ok(0) | Err(_)));
+    // It is reported, not swallowed.
+    let e = next_error(&mut rx).await;
+    assert_eq!(e.kind, ProxyErrorKind::Internal);
+    assert!(
+        e.message.contains("hook panicked on purpose"),
+        "{}",
+        e.message
+    );
 
     let raw = format!("GET http://127.0.0.1:{p}/ok HTTP/1.1\r\nConnection: close\r\n\r\n");
     let (resp, _) = one_shot(proxy.local_addr(), raw.as_bytes(), b"GET").await;
@@ -1745,9 +1762,13 @@ async fn h2_rapid_reset_cannot_pile_up_stream_tasks() {
         }
         stream.send_reset(h2::Reason::CANCEL);
     }
+    // Else the test is vacuous. Then a moment for the rest to pile up.
+    wait_until("a stream reaches the proxy", || {
+        hooks.peak.load(Ordering::SeqCst) > 0
+    })
+    .await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let peak = hooks.peak.load(Ordering::SeqCst);
-    assert!(peak > 0, "no stream reached the proxy: the test is vacuous");
     assert!(peak <= 128, "{peak} stream handlers in flight at once");
     proxy.shutdown().await;
 }
@@ -1920,4 +1941,618 @@ replace = { in = "request", pattern = "hello", with = "HELLO", literal = true }
         assert!(c.fill().await.unwrap() > 0);
     }
     assert_eq!(c.buffer(), b"\x81\x05hello");
+}
+
+// ---- review 2026-12-22 (docs/qa/reviews/2026-12-22-proxy.md) ---------------------------
+
+#[tokio::test]
+async fn a_header_flood_is_an_error_page_not_a_panic() {
+    let pki = pki();
+    let flood: Handler = Arc::new(|_| {
+        let mut r = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n".to_vec();
+        for i in 0..24_600 {
+            r.extend_from_slice(format!("{i:04x}:\r\n").as_bytes());
+        }
+        r.extend_from_slice(b"\r\n");
+        r
+    });
+    let origin = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), flood).await;
+    let (proxy, _rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    let (parts, _) = h2_get_via_proxy(&pki, proxy.local_addr(), origin.addr.port(), "/").await;
+    assert_eq!(parts.status, 502);
+    proxy.shutdown().await;
+}
+
+/// The head limit holds for HTTP/2 servers too: a header list past it fails
+/// the exchange instead of being decoded, stored and converted.
+#[tokio::test]
+async fn an_h2_upstream_header_list_is_limited_like_an_h1_head() {
+    let pki = pki();
+    let tls = origin_tls(&pki, &[ALPN_H2]);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let io = TlsAcceptor::from(tls).accept(tcp).await.unwrap();
+        let mut conn = h2::server::handshake(io).await.unwrap();
+        while let Some(Ok((_req, mut respond))) = conn.accept().await {
+            let mut resp = http::Response::new(());
+            for _ in 0..2_000 {
+                resp.headers_mut().append("a", "b".parse().unwrap());
+            }
+            let _: Result<h2::SendStream<Bytes>, _> = respond.send_response(resp, true);
+        }
+    });
+    let (proxy, _rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.client.max_head = 16 * 1024;
+    })
+    .await;
+    let (parts, _) = h2_get_via_proxy(&pki, proxy.local_addr(), port, "/").await;
+    assert_eq!(parts.status, 502);
+    proxy.shutdown().await;
+}
+
+/// Second line of defence: a panic on an HTTP/2 stream resets that stream.
+/// It is contained (the front end's panic hook then only logs, instead of
+/// ending HEXE), and the connection's other streams go on.
+#[tokio::test]
+async fn a_panic_on_an_h2_stream_is_contained_to_it() {
+    let pki = pki();
+    let origin = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), echo()).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(Hostile::default()), |_| {}).await;
+    let port = origin.addr.port();
+    let mut sender = h2_via_proxy(&pki, proxy.local_addr(), port).await;
+    for (path, ok) in [("panic", false), ("fine", true)] {
+        sender = sender.ready().await.unwrap();
+        let req = http::Request::get(format!("https://localhost:{port}/{path}"))
+            .body(())
+            .unwrap();
+        let (resp, _) = sender.send_request(req, true).unwrap();
+        let resp = tokio::time::timeout(WAIT, resp).await.unwrap();
+        assert_eq!(resp.is_ok_and(|r| r.status() == 200), ok, "{path}");
+    }
+    let e = next_error(&mut rx).await;
+    assert_eq!(e.kind, ProxyErrorKind::Internal);
+    assert_eq!(e.target.unwrap().port, port);
+    proxy.shutdown().await;
+}
+
+/// An origin that answers `GET /` and keeps the connection, then takes the
+/// next request and closes without an answer: it may have acted on it.
+/// Every later connection answers everything. Returns its port and every
+/// request line it read.
+async fn origin_that_hangs_up_on_the_second() -> (u16, Arc<Mutex<Vec<String>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = seen.clone();
+    tokio::spawn(async move {
+        let mut first = true;
+        while let Ok((tcp, _)) = listener.accept().await {
+            let log = log.clone();
+            let hang_up = std::mem::replace(&mut first, false);
+            tokio::spawn(async move {
+                let mut c = BufConn::new(Box::new(tcp) as BoxIo, None);
+                let mut n = 0;
+                while let Ok(head) = h1::read_head(&mut c, 1 << 16, true).await {
+                    let line = String::from_utf8_lossy(&head);
+                    let line = line.lines().next().unwrap_or_default().to_owned();
+                    log.lock().unwrap().push(line);
+                    n += 1;
+                    if hang_up && n == 2 {
+                        return;
+                    }
+                    let ok = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+                    c.write_all(ok).await.unwrap();
+                }
+            });
+        }
+    });
+    (port, seen)
+}
+
+/// QA-PX-4: a request the server may have acted on is not sent again unless
+/// its method only reads, and then the exchange says so.
+#[tokio::test]
+async fn only_a_safe_request_is_sent_twice_and_the_exchange_says_so() {
+    let pki = pki();
+    for (method, status, times) in [("POST", 502, 1), ("DELETE", 502, 1), ("GET", 200, 2)] {
+        let (port, seen) = origin_that_hangs_up_on_the_second().await;
+        let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+        let mut c = connect(proxy.local_addr()).await;
+        let raw = |method: &str, path: &str| {
+            format!(
+                "{method} http://127.0.0.1:{port}{path} HTTP/1.1\r\nHost: h\r\n\
+                 Content-Length: 0\r\n\r\n"
+            )
+        };
+        c.write_all(raw("GET", "/").as_bytes()).await.unwrap();
+        let resp = read_response(&mut c, b"GET").await;
+        assert_eq!(resp.status_code(), Some(200));
+        assert!(!next_exchange(&mut rx).await.wire.resent);
+        c.write_all(raw(method, "/act").as_bytes()).await.unwrap();
+        let resp = read_response(&mut c, method.as_bytes()).await;
+        assert_eq!(resp.status_code(), Some(status), "{method}");
+        let acts = seen
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|l| l.contains("/act"))
+            .count();
+        assert_eq!(acts, times, "{method}");
+        if times == 2 {
+            assert!(next_exchange(&mut rx).await.wire.resent);
+        } else {
+            assert!(!next_error(&mut rx).await.wire.resent);
+        }
+        proxy.shutdown().await;
+    }
+}
+
+/// A connection the server closed while idle is replaced before anything is
+/// sent on it, so an unsafe request still gets through, once.
+#[tokio::test]
+async fn a_connection_closed_while_idle_is_replaced_before_use() {
+    let pki = pki();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            let mut c = BufConn::new(Box::new(tcp) as BoxIo, None);
+            if h1::read_head(&mut c, 1 << 16, true).await.is_ok() {
+                // Keep-alive by its head, closed all the same.
+                let _ = c
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+                    .await;
+            }
+        }
+    });
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    let mut c = connect(proxy.local_addr()).await;
+    for method in ["GET", "POST"] {
+        let raw = format!(
+            "{method} http://127.0.0.1:{port}/ HTTP/1.1\r\nHost: h\r\nContent-Length: 0\r\n\r\n"
+        );
+        c.write_all(raw.as_bytes()).await.unwrap();
+        let resp = read_response(&mut c, method.as_bytes()).await;
+        assert_eq!(resp.status_code(), Some(200), "{method}");
+        assert!(!next_exchange(&mut rx).await.wire.resent);
+        // Let the origin's FIN arrive.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    proxy.shutdown().await;
+}
+
+/// QA-PX-5: whatever a server sent of its response is recorded, cut or
+/// malformed, while the client still gets the error page.
+#[tokio::test]
+async fn a_response_cut_short_is_recorded_as_received() {
+    let pki = pki();
+    for cut in [
+        // The body ends early.
+        &b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nhalf"[..],
+        // Broken chunk framing.
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\nab\r\nzz\r\n",
+        // A head no HTTP/1 client could use.
+        b"HTTP/1.1 2x0 Odd\r\nConnection: close\r\n\r\n",
+    ] {
+        let origin = spawn_raw_origin(cut).await;
+        let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+        let raw = format!("GET http://{origin}/ HTTP/1.1\r\nHost: h\r\n\r\n");
+        let (resp, _) = one_shot(proxy.local_addr(), raw.as_bytes(), b"GET").await;
+        assert_eq!(resp.status_code(), Some(502));
+        let e = next_error(&mut rx).await;
+        assert_eq!(e.response.as_ref().unwrap().as_bytes(), cut);
+        let row = hexe_core::history::NewEntry::from_proxy_error(
+            e,
+            std::time::SystemTime::now(),
+        )
+        .unwrap();
+        assert!(row.response.is_some() && row.response_truncated);
+        proxy.shutdown().await;
+    }
+}
+
+/// Answers every connection's first request with `answer` and closes.
+async fn spawn_raw_origin(answer: &'static [u8]) -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            let mut c = BufConn::new(Box::new(tcp) as BoxIo, None);
+            if h1::read_head(&mut c, 1 << 16, true).await.is_ok() {
+                let _ = c.write_all(answer).await;
+                c.shutdown().await;
+            }
+        }
+    });
+    addr
+}
+
+/// A response HTTP/2 cannot carry is not lost with the error page.
+#[tokio::test]
+async fn a_response_h2_cannot_carry_is_recorded() {
+    let pki = pki();
+    let odd = b"HTTP/1.1 200 OK\r\nX-Odd: a\x01b\r\nContent-Length: 2\r\n\r\nhi";
+    let origin = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), fixed(odd)).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    let (parts, _) = h2_get_via_proxy(&pki, proxy.local_addr(), origin.addr.port(), "/").await;
+    assert_eq!(parts.status, 502);
+    let e = next_error(&mut rx).await;
+    assert_eq!(e.response.unwrap().as_bytes(), &odd[..]);
+    proxy.shutdown().await;
+}
+
+/// Parks every response for good, and tells when it has one.
+#[derive(Default)]
+struct HoldResponses(Notify);
+
+impl ProxyHooks for HoldResponses {
+    fn on_response<'a>(
+        &'a self,
+        _ctx: &'a ExchangeContext,
+        _request: &'a HttpMessage,
+        _response: HttpMessage,
+    ) -> BoxFuture<'a, hexe_core::proxy::ResponseDecision> {
+        self.0.notify_one();
+        Box::pin(std::future::pending())
+    }
+}
+
+/// A response held for intercept is kept when its client gives up.
+#[tokio::test]
+async fn a_held_response_is_recorded_when_the_client_leaves() {
+    let pki = pki();
+    let origin = spawn_origin(None, echo()).await;
+    let hooks = Arc::new(HoldResponses::default());
+    let (proxy, mut rx) = start_proxy(&pki, hooks.clone(), |_| {}).await;
+    let mut c = connect(proxy.local_addr()).await;
+    let raw = format!("GET http://{}/ HTTP/1.1\r\nHost: h\r\n\r\n", origin.addr);
+    c.write_all(raw.as_bytes()).await.unwrap();
+    tokio::time::timeout(WAIT, hooks.0.notified())
+        .await
+        .expect("the answer reaches the hook");
+    drop(c);
+    let e = next_error(&mut rx).await;
+    assert_eq!(e.kind, ProxyErrorKind::ClientGone);
+    assert_eq!(e.response.unwrap().status_code(), Some(200));
+    proxy.shutdown().await;
+}
+
+/// A server that reads one request per connection and never answers; the
+/// counter says how many it has read.
+async fn spawn_mute_origin(tls: Option<Arc<rustls::ServerConfig>>) -> (u16, Arc<AtomicUsize>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let seen = Arc::new(AtomicUsize::new(0));
+    let count = seen.clone();
+    tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            let (tls, count) = (tls.clone(), count.clone());
+            tokio::spawn(async move {
+                let io: BoxIo = match tls {
+                    Some(tls) => Box::new(TlsAcceptor::from(tls).accept(tcp).await.unwrap()),
+                    None => Box::new(tcp),
+                };
+                let mut c = BufConn::new(io, None);
+                h1::read_head(&mut c, 1 << 16, true).await.unwrap();
+                count.fetch_add(1, Ordering::SeqCst);
+                std::future::pending::<()>().await;
+            });
+        }
+    });
+    (port, seen)
+}
+
+/// QA-PX-6: what reached the server has an end reported, even when the
+/// client is gone before the exchange was announced as pending.
+#[tokio::test]
+async fn a_sent_request_is_reported_when_the_client_leaves_at_once() {
+    let pki = pki();
+    let (port, seen) = spawn_mute_origin(Some(origin_tls(&pki, &[ALPN_HTTP11]))).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.pending_after = Some(Duration::from_secs(60)); // never announced here
+    })
+    .await;
+    let sender = h2_via_proxy(&pki, proxy.local_addr(), port).await;
+    let mut sender = sender.ready().await.unwrap();
+    let req = http::Request::post(format!("https://localhost:{port}/delete"))
+        .body(())
+        .unwrap();
+    let (resp, stream) = sender.send_request(req, true).unwrap();
+    wait_until("the origin has the request", || {
+        seen.load(Ordering::SeqCst) == 1
+    })
+    .await;
+    drop((resp, stream, sender)); // the client closes the connection
+    let e = next_error(&mut rx).await;
+    assert_eq!(e.kind, ProxyErrorKind::ClientGone);
+    assert!(e.request.unwrap().as_bytes().starts_with(b"POST /delete"));
+    proxy.shutdown().await;
+}
+
+/// A shutdown leaves such a request a pending row, which the next open
+/// closes as interrupted, like one announced before.
+#[tokio::test]
+async fn a_sent_request_gets_a_pending_row_when_the_proxy_stops() {
+    let pki = pki();
+    let (port, seen) = spawn_mute_origin(None).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.pending_after = Some(Duration::from_secs(60));
+        c.shutdown_grace = Duration::from_millis(100);
+    })
+    .await;
+    let mut c = connect(proxy.local_addr()).await;
+    let raw = format!("GET http://127.0.0.1:{port}/ HTTP/1.1\r\nHost: h\r\n\r\n");
+    c.write_all(raw.as_bytes()).await.unwrap();
+    wait_until("the origin has the request", || {
+        seen.load(Ordering::SeqCst) == 1
+    })
+    .await;
+    proxy.shutdown().await;
+    match rx.try_recv() {
+        Ok(EngineEvent::ProxyPending(x)) => assert!(x.response.is_none()),
+        other => panic!("a pending row, got {other:?}"),
+    }
+    assert!(rx.try_recv().is_err(), "one report");
+}
+
+/// An upload its client breaks off is recorded as far as it came.
+#[tokio::test]
+async fn a_request_cut_short_is_recorded_as_incomplete() {
+    let pki = pki();
+    let origin = spawn_origin(None, echo()).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    let mut c = connect(proxy.local_addr()).await;
+    let raw = format!(
+        "POST http://{}/up HTTP/1.1\r\nHost: h\r\nContent-Length: 10\r\n\r\nhalf",
+        origin.addr
+    );
+    c.write_all(raw.as_bytes()).await.unwrap();
+    drop(c);
+    let e = next_error(&mut rx).await;
+    assert_eq!(e.kind, ProxyErrorKind::ClientGone);
+    assert!(e.request_truncated);
+    assert!(e.request.unwrap().as_bytes().ends_with(b"\r\n\r\nhalf"));
+    assert!(origin.seen().is_empty(), "nothing was sent on");
+    proxy.shutdown().await;
+}
+
+/// QA-PX-8: a site whose name resolves to the listener gets none of HEXE's
+/// own pages.
+#[tokio::test]
+async fn own_pages_refuse_a_foreign_host_name() {
+    let pki = pki();
+    let (proxy, _rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    let port = proxy.local_addr().port();
+    for (host, want) in [
+        (format!("Host: evil.example:{port}\r\n"), 403),
+        (format!("Host: hexe.evil.example:{port}\r\n"), 403),
+        (format!("Host: 127.0.0.1:{port}\r\n"), 200),
+        (format!("Host: [::1]:{port}\r\n"), 200),
+        (format!("Host: localhost:{port}\r\n"), 200),
+        ("Host: hexe\r\n".to_owned(), 200),
+        (String::new(), 200),
+    ] {
+        let raw = format!("GET /cert HTTP/1.1\r\n{host}Connection: close\r\n\r\n");
+        let (resp, _) = one_shot(proxy.local_addr(), raw.as_bytes(), b"GET").await;
+        assert_eq!(resp.status_code(), Some(want), "{host}");
+    }
+}
+
+/// QA-PX-11: with verification off a bad certificate is still accepted,
+/// and the exchange says what was wrong with it.
+#[tokio::test]
+async fn an_accepted_bad_certificate_is_noted() {
+    let pki = pki();
+    let origin = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), echo()).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.client.tls = UpstreamTls::InsecureNoVerify;
+    })
+    .await;
+    let port = origin.addr.port();
+    let (parts, _) = h2_get_via_proxy(&pki, proxy.local_addr(), port, "/").await;
+    assert_eq!(parts.status, 200, "still accepted");
+    let x = next_exchange(&mut rx).await;
+    assert_eq!(
+        x.wire.cert_error.as_deref(),
+        Some("certificate from an unknown issuer")
+    );
+    let text = x.wire.to_text().unwrap();
+    assert_eq!(hexe_core::proxy::WireFacts::from_text(&text), x.wire);
+    proxy.shutdown().await;
+
+    // Verified, there is nothing to note.
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |_| {}).await;
+    h2_get_via_proxy(&pki, proxy.local_addr(), port, "/").await;
+    assert_eq!(next_exchange(&mut rx).await.wire.cert_error, None);
+    proxy.shutdown().await;
+}
+
+/// Sends `GET /` on `sender`, with an `x-sum` trailer; returns the body
+/// and the trailers of the answer.
+async fn h2_get_with_trailers(
+    sender: h2::client::SendRequest<Bytes>,
+    port: u16,
+) -> (Bytes, http::HeaderMap) {
+    let mut sender = sender.ready().await.unwrap();
+    let req = http::Request::get(format!("https://localhost:{port}/"))
+        .body(())
+        .unwrap();
+    let (resp, mut stream) = sender.send_request(req, false).unwrap();
+    let mut trailers = http::HeaderMap::new();
+    trailers.insert("x-sum", "7".parse().unwrap());
+    stream.send_trailers(trailers).unwrap();
+    let resp = tokio::time::timeout(WAIT, resp).await.unwrap().unwrap();
+    let mut body = resp.into_body();
+    let mut out = BytesMut::new();
+    while let Some(chunk) = body.data().await {
+        let chunk = chunk.unwrap();
+        let _ = body.flow_control().release_capacity(chunk.len());
+        out.extend_from_slice(&chunk);
+    }
+    (out.freeze(), body.trailers().await.unwrap().unwrap())
+}
+
+/// QA-PX-9: HTTP/2 trailers pass both ways and are kept with the exchange,
+/// for a buffered and for a streamed response.
+#[tokio::test]
+async fn h2_trailers_are_relayed_and_recorded() {
+    let pki = pki();
+    let tls = origin_tls(&pki, &[ALPN_H2]);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            let io = TlsAcceptor::from(tls.clone()).accept(tcp).await.unwrap();
+            let mut conn = h2::server::handshake(io).await.unwrap();
+            tokio::spawn(async move {
+                while let Some(Ok((req, mut respond))) = conn.accept().await {
+                    tokio::spawn(async move {
+                        // Answers with the request's trailers.
+                        let mut body = req.into_body();
+                        while body.data().await.is_some() {}
+                        let mut t = body.trailers().await.unwrap().unwrap_or_default();
+                        t.insert("grpc-status", "0".parse().unwrap());
+                        let mut s = respond
+                            .send_response(http::Response::new(()), false)
+                            .unwrap();
+                        s.send_data(Bytes::from_static(b"01234"), false).unwrap();
+                        s.send_data(Bytes::from_static(b"56789"), false).unwrap();
+                        s.send_trailers(t).unwrap();
+                    });
+                }
+            });
+        }
+    });
+    for max_body in [1000, 3] {
+        let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+            c.max_body = max_body;
+        })
+        .await;
+        let sender = h2_via_proxy(&pki, proxy.local_addr(), port).await;
+        let (body, trailers) = h2_get_with_trailers(sender, port).await;
+        assert_eq!(&body[..], b"0123456789");
+        assert_eq!(trailers.get("x-sum").unwrap(), "7");
+        assert_eq!(trailers.get("grpc-status").unwrap(), "0");
+        let x = next_exchange(&mut rx).await;
+        assert_eq!(x.response_truncated, max_body == 3);
+        assert_eq!(x.wire.request_trailers, ["x-sum: 7"]);
+        assert_eq!(x.wire.response_trailers, ["x-sum: 7", "grpc-status: 0"]);
+        proxy.shutdown().await;
+    }
+}
+
+/// The trailers of a chunked HTTP/1.1 response reach an HTTP/2 client.
+#[tokio::test]
+async fn chunked_trailers_reach_an_h2_client() {
+    let pki = pki();
+    let answer = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n\
+                   5\r\n01234\r\n5\r\n56789\r\n0\r\nX-Sum: 9\r\n\r\n";
+    let origin = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), fixed(answer)).await;
+    let port = origin.addr.port();
+    for max_body in [1000, 3] {
+        let (proxy, _rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+            c.max_body = max_body;
+        })
+        .await;
+        let sender = h2_via_proxy(&pki, proxy.local_addr(), port).await;
+        let (body, trailers) = h2_get_with_trailers(sender, port).await;
+        assert_eq!(&body[..], b"0123456789");
+        assert_eq!(trailers.get("x-sum").unwrap(), "9");
+        proxy.shutdown().await;
+    }
+}
+
+/// QA-PX-7: with the common budget spent, a large response is streamed (the
+/// client gets all of it, the row says truncated) and a small one is still
+/// buffered.
+#[tokio::test]
+async fn bodies_past_the_shared_budget_are_streamed() {
+    let pki = pki();
+    let sized: Handler = Arc::new(|raw| {
+        let n = if raw.as_bytes().starts_with(b"GET /big") {
+            3_000_000
+        } else {
+            1000
+        };
+        let mut r = format!("HTTP/1.1 200 OK\r\nContent-Length: {n}\r\n\r\n").into_bytes();
+        r.resize(r.len() + n, b'x');
+        r
+    });
+    let origin = spawn_origin(None, sized).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.max_buffered = 100_000;
+    })
+    .await;
+    for (path, size) in [("big", 3_000_000), ("small", 1000)] {
+        let raw = format!(
+            "GET http://{}/{path} HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n",
+            origin.addr
+        );
+        let (resp, _) = one_shot(proxy.local_addr(), raw.as_bytes(), b"GET").await;
+        assert_eq!(resp.body().len(), size, "the client gets all of it");
+        assert_eq!(
+            next_exchange(&mut rx).await.response_truncated,
+            path == "big"
+        );
+    }
+    proxy.shutdown().await;
+}
+
+/// Counts the responses that were streamed past the hooks.
+#[derive(Default)]
+struct CountStreamed(AtomicUsize);
+
+impl ProxyHooks for CountStreamed {
+    fn on_response_streamed(
+        &self,
+        _ctx: &ExchangeContext,
+        _request: &HttpMessage,
+        response: &HttpMessage,
+    ) {
+        assert_eq!(response.status_code(), Some(200));
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+/// PROXY-1: with the common budget spent, HTTP/2 keeps the same first MiB of
+/// a body whole as HTTP/1; what is streamed is told to the hooks on both.
+#[tokio::test]
+async fn the_free_part_and_the_streamed_hook_are_the_same_on_h1_and_h2() {
+    let pki = pki();
+    let sized: Handler = Arc::new(|raw| {
+        let n = if String::from_utf8_lossy(raw.as_bytes()).contains("/big") {
+            3_000_000
+        } else {
+            900_000
+        };
+        let mut r = format!("HTTP/1.1 200 OK\r\nContent-Length: {n}\r\n\r\n").into_bytes();
+        r.resize(r.len() + n, b'x');
+        r
+    });
+    let plain = spawn_origin(None, sized.clone()).await;
+    let tls = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), sized).await;
+    let hooks = Arc::new(CountStreamed::default());
+    let (proxy, mut rx) = start_proxy(&pki, hooks.clone(), |c| c.max_buffered = 0).await;
+    for (path, size, streamed) in [("/fits", 900_000, 0), ("/big", 3_000_000, 1)] {
+        let before = hooks.0.load(Ordering::SeqCst);
+        let raw = format!(
+            "GET http://{}{path} HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n",
+            plain.addr
+        );
+        let (resp, _) = one_shot(proxy.local_addr(), raw.as_bytes(), b"GET").await;
+        assert_eq!(resp.body().len(), size, "h1 {path}");
+        let row = next_exchange(&mut rx).await;
+        assert_eq!(row.response_truncated, streamed == 1, "h1 {path}");
+        assert_eq!(hooks.0.load(Ordering::SeqCst), before + streamed);
+
+        let port = tls.addr.port();
+        let (_, body) = h2_get_via_proxy(&pki, proxy.local_addr(), port, path).await;
+        assert_eq!(body.len(), size, "h2 {path}");
+        let row = next_exchange(&mut rx).await;
+        assert_eq!(row.response_truncated, streamed == 1, "h2 {path}");
+        assert_eq!(hooks.0.load(Ordering::SeqCst), before + 2 * streamed);
+    }
+    proxy.shutdown().await;
 }

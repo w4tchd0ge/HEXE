@@ -39,6 +39,11 @@ pub enum CastSaveError {
     /// The target is a symlink or not a regular file.
     #[error("{} is not a regular file", .0.display())]
     NotAFile(PathBuf),
+    /// Its file would be over
+    /// [`MAX_CAST_FILE_BYTES`](super::MAX_CAST_FILE_BYTES), which the
+    /// loader does not read.
+    #[error("the Cast is too large for a file ({} KiB, at most {} KiB)", .0.div_ceil(1024), super::MAX_CAST_FILE_BYTES / 1024)]
+    TooLarge(u64),
     /// The Cast does not serialise (a build-time invariant).
     #[error(transparent)]
     Invalid(#[from] CastError),
@@ -71,6 +76,9 @@ pub fn save(
         return Err(CastSaveError::AbsoluteInProject);
     }
     let bytes = cast.to_toml()?;
+    if bytes.len() as u64 > super::MAX_CAST_FILE_BYTES {
+        return Err(CastSaveError::TooLarge(bytes.len() as u64));
+    }
     if fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(CastSaveError::NotAFile(dir.to_owned()));
     }

@@ -281,7 +281,7 @@ mod tests {
         let running = spawn(&spec).unwrap();
         let pid = running.pid();
         let mut child_pid = None;
-        for _ in 0..100 {
+        for _ in 0..crate::test_clock::polls(20) {
             if let Ok(s) = std::fs::read_to_string(&pidfile) {
                 if let Ok(p) = s.trim().parse::<u32>() {
                     child_pid = Some(p);
@@ -294,7 +294,7 @@ mod tests {
         assert!(alive(pid) && alive(child_pid));
         let status = running.terminate(Duration::from_millis(300)).await;
         assert!(status.is_some(), "reaped");
-        for _ in 0..50 {
+        for _ in 0..crate::test_clock::polls(20) {
             if !alive(child_pid) {
                 break;
             }
@@ -367,7 +367,12 @@ mod tests {
         };
         let mut running = spawn(&spec).unwrap();
         running.wait().await.unwrap();
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        // The reader task takes the last lines after the exit.
+        let last = |r: &Running| r.stderr().tail(1).pop().unwrap_or_default();
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while last(&running) != "l599" && std::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let tail = running.stderr().tail(SCROLLBACK_LINES + 10);
         assert_eq!(tail.len(), SCROLLBACK_LINES);
         assert_eq!(tail.last().map(String::as_str), Some("l599"));
@@ -380,8 +385,11 @@ mod tests {
         })
         .unwrap();
         first.wait().await.unwrap();
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        let line = first.stderr().tail(1).pop().unwrap_or_default();
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while last(&first).is_empty() && std::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let line = last(&first);
         assert_eq!(line, format!("k=none t={}", tmp.path().display()));
     }
 }

@@ -3,10 +3,9 @@ source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
 expression: screen
 ---
  intercept on │ held 3   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤               findings 0 
- Held ▾ proxy 127.0.0.1:8080                                          3 pending 
- [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ] 
-━ ▸ Intercept · response 2 of 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- ← 302 for GET http://example.com/login · from 127.0.0.1:50002 · 22:13:22       
+ Held ▾ http://example.com                                                      
+   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾    
+━ ▸ Response · 302 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
   1 HTTP/1.1 302 Found                                                          
   2 Location: /home                                                             
   3 Content-Length: 0                                                           
@@ -19,10 +18,11 @@ expression: screen
                                                                                 
                                                                                 
                                                                                 
- 58 B │ / find                                                                  
-─ Pending · 3 ──────────────────────────────────────────────────────────────────
-    1 → GET     http://example.com/a                                    22:13:21
- ▸  2 ← 302     http://example.com/login                                22:13:22
-    3 → GET     http://example.com/static/app.js                        22:13:23
                                                                                 
- Held │ Intercept on · 3 pending  1:1       ^Space forward · ^D drop · ^G go to
+                                                                                
+ 58 B │ / find                                                                  
+  GET  /a                                                                1m 30s 
+▸ ← GET  /login                                                             45s 
+  GET  /static/app.js                                                       30s 
+                                                      Passes  [ Forward all 3 ] 
+ Message │ Intercept on · 3 pending  1:1    ^Space forward · ^D drop · ^G go to

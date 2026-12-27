@@ -61,7 +61,7 @@ pub struct OriginAsk {
     /// The checklist's selected row.
     pub selected: usize,
     /// The import prompt, set aside while the checklist is shown.
-    pub prompt: Option<PathPrompt>,
+    pub prompt: Option<Box<PathPrompt>>,
     /// How many origins matched no service in all (more than offered
     /// when capped, QA-405).
     pub total: usize,

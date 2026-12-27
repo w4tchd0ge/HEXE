@@ -470,6 +470,47 @@ fn reset_clears_the_users_filters_and_applies_the_list_again() {
     assert!(p.assets_hidden_on_screen());
 }
 
+/// `reset` and `clear` with nothing to undo leave the rows on screen and ask
+/// the engine for nothing: the tutorial resets the filter before its steps,
+/// and the list was empty ("Loading history…") until the same rows were back.
+#[test]
+fn a_filter_action_that_changes_nothing_reads_nothing() {
+    let all = asset_rows();
+    let fake = Fake::default();
+    let mut p = fresh("", &all, &fake);
+    let toggle = |p: &mut Proxy, t: FilterToggle| {
+        act(p, &fake, Action::History(HistoryAction::Filter(t)));
+    };
+    act(&mut p, &fake, Action::ScrollBottom);
+    serve(&mut p, &fake, &all);
+    let at = p.table.selected_id();
+    assert!(at.is_some());
+    toggle(&mut p, FilterToggle::Reset);
+    assert!(fake.take().is_empty(), "nothing to reset");
+    assert_eq!((shown(&p), p.table.selected_id()), (KEPT.to_vec(), at));
+    // The first `clear` lifts the hide list, the second changes nothing.
+    toggle(&mut p, FilterToggle::Clear);
+    assert!(Fake::counts(&fake.calls.borrow()) > 0);
+    serve(&mut p, &fake, &all);
+    toggle(&mut p, FilterToggle::Clear);
+    assert!(fake.take().is_empty(), "nothing to clear");
+    assert_eq!(shown(&p).len(), all.len());
+    // After a failed read the same action is the way to try again.
+    p.table.requery(Some(&fake));
+    for c in fake.take() {
+        if let Call::Count(request, ..) = c {
+            let result = Err("history database is locked".into());
+            let answer = EngineNotice::HistoryCount { request, result };
+            p.on_notice(&answer, Some(&fake), Instant::now());
+        }
+    }
+    fake.take();
+    toggle(&mut p, FilterToggle::Clear);
+    assert!(Fake::counts(&fake.calls.borrow()) > 0, "asks again");
+    serve(&mut p, &fake, &all);
+    assert_eq!(shown(&p).len(), all.len());
+}
+
 /// The app-level regression for the playtest's finding (the captures
 /// showed `20 flows` and no `assets` chip): a start with **no config
 /// file**, the real engine and the Proxy the app builds itself, in the lens
@@ -513,7 +554,16 @@ async fn a_start_with_no_config_hides_page_assets_in_traffic() {
         assert!(answer.starts_with(b"HTTP/1.1 200"), "{path}");
         app.pump(&mut rig, Duration::from_millis(300)).await;
     }
-    app.pump(&mut rig, Duration::from_millis(600)).await;
+    // All three rows are counted and the list is read again (at once, or
+    // on a tick when they came while it was being read).
+    for _ in 0..crate::testkit::engine::polls(25) {
+        let s = app.screen();
+        if s.contains("2 of 3") && s.contains("/app") && !s.contains("site.css") {
+            break;
+        }
+        app.pump(&mut rig, Duration::from_millis(25)).await;
+        app.tick(25);
+    }
     app.settle();
     let screen = app.screen();
     let line = screen
@@ -521,20 +571,18 @@ async fn a_start_with_no_config_hides_page_assets_in_traffic() {
         .nth(app.below_bar(1))
         .unwrap_or_default()
         .to_owned();
-    assert!(line.contains("● assets"), "{line}\n{screen}");
+    // §19: at 120 columns the switch is on the page, with what it hides.
+    assert!(!line.contains("assets"), "{line}\n{screen}");
     assert!(line.contains("2 of 3"), "{line}\n{screen}");
     assert!(screen.contains("/app"), "{screen}");
     assert!(!screen.contains("site.css"), "{screen}");
     assert!(screen.contains("#▼"), "newest first is marked: {screen}");
-    assert!(
-        screen.contains("assets hides 1: images, media, CSS, fonts, source maps"),
-        "{screen}"
-    );
+    assert!(screen.contains("[x] assets"), "{screen}");
 
-    // By mouse: the chip shows the row again, and the note goes.
-    let (x, y) = app.find_text("● assets");
+    // By mouse: the row shows the assets again.
+    let (x, y) = app.find_text("[x] assets");
     app.click(x + 3, y);
-    app.pump(&mut rig, Duration::from_millis(600)).await;
+    app.wait_for_screen(&mut rig, "site.css").await;
     app.settle();
     let screen = app.screen();
     let line = screen
@@ -542,74 +590,8 @@ async fn a_start_with_no_config_hides_page_assets_in_traffic() {
         .nth(app.below_bar(1))
         .unwrap_or_default()
         .to_owned();
-    assert!(
-        line.contains(" assets") && !line.contains("● assets"),
-        "{line}"
-    );
-    assert!(line.contains(" 3 │") && !line.contains(" of "), "{line}");
+    assert!(screen.contains("[ ] assets"), "{screen}");
+    assert!(line.contains("3 flows") && !line.contains(" of "), "{line}");
     assert!(screen.contains("site.css"), "{screen}");
-    assert!(!screen.contains("assets hides"), "{screen}");
     rig.shutdown(Duration::from_secs(3)).await;
-}
-
-/// QA-2901: the note in words. It has the list's last row from 120
-/// columns, counts what the list alone hides, and is not there below 120
-/// columns, with the list off, or in a short list.
-#[test]
-fn the_lens_list_says_what_assets_hides_from_120_columns() {
-    use ratatui::layout::Rect;
-    let all = asset_rows();
-    let fake = Fake::default();
-    let mut p = fresh("", &all, &fake);
-    let list = Rect::new(0, 2, 62, 36);
-    let note = |p: &Proxy, cols: u16, list: Rect| {
-        super::super::render::hide_note(p, false, cols, list).map(|(text, row, rest)| {
-            assert_eq!((row.y, row.height), (list.y + list.height - 1, 1));
-            assert_eq!(rest.height, list.height - 1);
-            text
-        })
-    };
-    assert_eq!(
-        note(&p, 120, list).as_deref().map(str::trim),
-        Some("assets hides 7: images, media, CSS, fonts, source maps")
-    );
-    assert_eq!(note(&p, 119, list), None, "below 120 columns");
-    assert_eq!(note(&p, 200, Rect::new(0, 2, 62, 9)), None, "a short list");
-    assert_eq!(
-        super::super::render::hide_note(&p, true, 200, list),
-        None,
-        "the empty lines name the classes themselves"
-    );
-    // A narrow list cuts the text, never the list.
-    let cut = note(&p, 120, Rect::new(0, 2, 30, 36)).unwrap_or_default();
-    assert!(
-        crate::ui::width(&cut) <= 29 && cut.ends_with('…'),
-        "{cut:?}"
-    );
-    // Narrowed by hand the count is not the list's: left out.
-    p.table.set_text("/static", Instant::now());
-    p.table.flush_text(Some(&fake));
-    serve(&mut p, &fake, &all);
-    assert_eq!(
-        note(&p, 120, list).as_deref().map(str::trim),
-        Some("assets hides images, media, CSS, fonts, source maps")
-    );
-    act(
-        &mut p,
-        &fake,
-        Action::History(HistoryAction::Filter(FilterToggle::Clear)),
-    );
-    serve(&mut p, &fake, &all);
-    assert_eq!(note(&p, 120, list), None, "the list is off");
-
-    // On screen, lens shell, 120x40: the note is the list's last row.
-    let p = fresh("", &all, &fake);
-    let mut app = App::with_state(state_with(p), 120, 40);
-    app.lens();
-    let screen = app.screen();
-    assert!(
-        screen.contains("assets hides 7: images, media, CSS, fonts, source maps"),
-        "{screen}"
-    );
-    insta::assert_snapshot!("lens_hide_note_120x40", screen);
 }

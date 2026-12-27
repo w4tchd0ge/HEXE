@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
-                 │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
-▸ Traffic     20 │   20 GET    /search?q=shoes&sort=name┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-  Held         0 │   19 GET    /account                 ┃› zzqxv                                                                               ┃
-  Map          0 │   18 GET    /api/v1/orders           ┃No matching actions                                                                   ┃
-  Findings     – │   17 GET    /favicon.ico             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
-  Signals      0 │   16 DELETE /api/v1/users/42                  200   266 ▎    │  5 Cookie: sid=c0ffee1234
-  Jobs         0 │   15 PUT    /api/v1/users/42                  200   266 ▎    │  6 Content-Type: application/json
-                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 ███  │  7 Content-Length: 45
-  Bench          │   13 GET    /admin                            401   216 ▎    │  8
-  Recast       0 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 ▎    │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
-  Ritual       0 │▸● 11 POST   /api/v1/cart                      201   193 ▎    │
-  Scanner      0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │
-                 │    9 GET    /api/v1/users/9001                404   196 ▎    │
-                 │    8 GET    /api/v1/users/1                   403   219 ▎    │
-                 │    7 GET    /api/v1/users/42                  200   266 ▎    │
-                 │    6 GET    /search?q=hexe&sort=name&page=1   200  2844 ███  │
-                 │    5 GET    /account                          200   441 ▌    │
-                 │    4 POST   /login                            302   217 ▎    │
-                 │    2 GET    /static/app.js                    200  3784 ████ │
-                 │    1 GET    /                                 200   481 ▌    │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │ 245 B │ / find
-                 │                                                              │─ Response ──────────────────────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
-                 │                                                              │  1 HTTP/1.1 201 Created
-                 │                                                              │  2 Server: shopd/2.4
-                 │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                 │                                                              │  4 Content-Type: application/json
-                 │                                                              │  5 Content-Length: 24
-                 │                                                              │  6
-                 │                                                              │  7 {"ok": true, "items": 3}
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 156 B · 56 ms │ / find
+ ← Places       Traffic │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC            → Recast ^R   → Ritual M-I   ● mark h   coupon applied twice? c
+ all  proxy  sockets    │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
+                        │   20 GET    /search?q=shoes&so┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ Hosts                1 │   19 GET    /account          ┃› zzqxv                                                                               ┃
+▸all                    │   18 GET    /api/v1/orders    ┃No matching actions                                                                   ┃131.0
+ 127.0.0.1           19 │   17 GET    /favicon.ico      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
+                        │   16 DELETE /api/v1/users/42                  200   266 json │  5 Cookie: sid=c0ffee1234
+ Status                 │   15 PUT    /api/v1/users/42                  200   266 json │  6 Content-Type: application/json
+ [ ] 2xx             13 │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 html │  7 Content-Length: 45
+ [ ] 3xx              1 │   13 GET    /admin                            401   216 html │  8
+ [ ] 4xx              4 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 text │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+ [ ] 5xx              1 │▸● 11 POST   /api/v1/cart                      201   193 json │
+                        │   10 GET    /api/v1/orders                    200  2299 json │
+ Marks                  │    9 GET    /api/v1/users/9001                404   196 json │
+ [ ] ● marked         2 │    8 GET    /api/v1/users/1                   403   219 json │
+ [ ] with a note      1 │    7 GET    /api/v1/users/42                  200   266 json │
+                        │    6 GET    /search?q=hexe&sort=name&page=1   200  2844 html │
+ Hide                   │    5 GET    /account                          200   441 html │
+ [x] assets             │    4 POST   /login                            302   217 -    │
+ [ ] static             │    2 GET    /static/app.js                    200  3784 js   │
+ [ ] out of scope       │    1 GET    /                                 200   481 html │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │ 245 B │ / find
+                        │                                                              │─ Response ───────────────────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
+                        │                                                              │  1 HTTP/1.1 201 Created
+                        │                                                              │  2 Server: shopd/2.4
+                        │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                        │                                                              │  4 Content-Type: application/json
+                        │                                                              │  5 Content-Length: 24
+                        │                                                              │  6
+                        │                                                              │  7 {"ok": true, "items": 3}
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+  Apprentice          0 │                                                              │
+  ○ off                 │                                                              │ 156 B · 56 ms │ / find
  Traffic › Command palette │ Intercept off                                                                                                                                        Enter run · Esc close

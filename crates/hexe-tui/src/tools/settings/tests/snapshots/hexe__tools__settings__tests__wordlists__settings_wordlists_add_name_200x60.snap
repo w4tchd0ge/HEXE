@@ -8,16 +8,17 @@ expression: app.screen()
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│━ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │   Proxy                  │   common                   /nonexistent/seclists/Discovery/Web-Content/common.txt ! not found                                                             
-  Held         0 │   Scope                  │   raft-small-directories   /nonexistent/raft-small-directories.txt ! not found                                                                            
-  Map          0 │   Browser                │ ▸ name [▏                                            ]                                                                                                    
-  Findings     – │   Display                │                                                                                                                                                           
-  Signals      0 │   Mouse                  │                                                                                                                                                           
-  Jobs         0 │   Clipboard              │                                                                                                                                                           
-                 │   Render                 │                                                                                                                                                           
-  Bench          │   Oracle                 │                                                                                                                                                           
-  Recast       0 │   Apprentice             │                                                                                                                                                           
-  Ritual       0 │   Scanner                │                                                                                                                                                           
-  Scanner      0 │   Jobs                   │                                                                                                                                                           
+  Held         0 │   Upstream proxy         │   raft-small-directories   /nonexistent/raft-small-directories.txt ! not found                                                                            
+  Map          0 │   Scope                  │ ▸ name [▏                                            ]                                                                                                    
+  Findings     – │   Browser                │                                                                                                                                                           
+  Signals      0 │   Display                │                                                                                                                                                           
+  Jobs         0 │   Mouse                  │                                                                                                                                                           
+                 │   Clipboard              │                                                                                                                                                           
+  Bench          │   Render                 │                                                                                                                                                           
+  Recast       0 │   Oracle                 │                                                                                                                                                           
+  Ritual       0 │   Apprentice             │                                                                                                                                                           
+  Scanner      0 │   Scanner                │                                                                                                                                                           
+                 │   Jobs                   │                                                                                                                                                           
                  │   Findings               │                                                                                                                                                           
                  │   Target                 │                                                                                                                                                           
                  │ ▸ Wordlists            2 │                                                                                                                                                           
@@ -31,7 +32,6 @@ expression: app.screen()
                  │     Actions              │                                                                                                                                                           
                  │     Project              │                                                                                                                                                           
                  │   Files                  │                                                                                                                                                           
-                 │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           

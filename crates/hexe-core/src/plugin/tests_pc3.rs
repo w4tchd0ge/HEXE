@@ -8,6 +8,7 @@ use proptest::prelude::*;
 use super::command::{clean_text, MAX_COMMAND_HINT, MAX_COMMAND_TITLE};
 use super::rhai_bridge::{load_rhai, Budget};
 use super::surface::{MenuContext, MenuSurface, Selection};
+use super::tests::unhurried;
 use super::view::{ViewEffect, ViewModel, ViewResponse, MAX_EFFECTS};
 use super::{
     is_budget_fault, valid_command_id, ApiVersion, CommandDecl, CommandError, CommandProvider,
@@ -342,7 +343,7 @@ fn run_command(id, cx) {
 "#;
 
 fn script(id: &str, source: &str) -> Arc<dyn Plugin> {
-    load_rhai(meta(id), source, Budget::default()).expect("the script compiles")
+    load_rhai(meta(id), source, unhurried()).expect("the script compiles")
 }
 
 #[test]

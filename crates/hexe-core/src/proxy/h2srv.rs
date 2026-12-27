@@ -15,15 +15,19 @@ use bytes::{Bytes, BytesMut};
 use h2::client::SendRequest;
 use h2::server::SendResponse;
 use h2::{Reason, RecvStream, SendStream};
+use http::HeaderMap;
 use tokio::sync::Mutex;
 use tokio::task::JoinSet;
 
-use super::events::{ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange};
+use super::budget::BodyCharge;
+use super::events::{ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange, WireFacts};
 use super::hooks::{ExchangeContext, RequestDecision, ResponseDecision};
+use super::session::{as_received, not_relayed, safe_to_repeat, tail_of};
 use super::Shared;
 use crate::http::HttpMessage;
 use crate::net::client::{
-    h2_recv_limited, h2_round_trip, h2_send_all, read_h1_response_head, Wire,
+    h2_recv_into, h2_round_trip, h2_send_all, h2_send_end, h2_trailers, read_h1_response_head,
+    HeadError, Wire,
 };
 use crate::net::h1::BodyReader;
 use crate::net::io::{BoxIo, BufConn};
@@ -102,7 +106,10 @@ pub(super) async fn serve(shared: Arc<Shared>, io: BoxIo, peer: SocketAddr, targ
                     peer,
                     target: target.clone(),
                 };
-                streams.spawn(ctx.handle(req, respond));
+                // Dropping `respond` in a panic resets the stream.
+                let work = ctx.handle(req, respond);
+                let target = Some(target.clone());
+                streams.spawn(super::contained(shared.clone(), peer, target, work));
             }
         }
     }
@@ -118,7 +125,9 @@ struct UpstreamCache {
 
 enum UpState {
     /// The server speaks h2: multiplex every stream over this connection.
-    H2(SendRequest<Bytes>, Option<TlsInfo>),
+    /// The last field is the state of the upstream setting it was opened
+    /// under.
+    H2(SendRequest<Bytes>, Option<TlsInfo>, u64),
     /// The server only speaks HTTP/1.1: one connection per stream.
     H1,
 }
@@ -134,8 +143,12 @@ type FreshTimings = (Option<Duration>, Option<Duration>);
 impl UpstreamCache {
     async fn acquire(&self, shared: &Shared, target: &Target) -> Result<Up, NetError> {
         let mut state = self.state.lock().await;
+        let generation = shared.client.upstream_generation();
         match &*state {
-            Some(UpState::H2(sender, tls)) => {
+            // The upstream proxy setting changed: a new connection, on
+            // which the server may speak something else.
+            Some(UpState::H2(_, _, opened)) if *opened != generation => *state = None,
+            Some(UpState::H2(sender, tls, _)) => {
                 return Ok(Up::H2(sender.clone(), tls.clone(), (None, None)));
             }
             Some(UpState::H1) => {
@@ -151,7 +164,7 @@ impl UpstreamCache {
         match &conn.wire {
             Wire::H2(sender) => {
                 let tls = conn.tls().cloned();
-                *state = Some(UpState::H2(sender.clone(), tls.clone()));
+                *state = Some(UpState::H2(sender.clone(), tls.clone(), generation));
                 Ok(Up::H2(sender.clone(), tls, t))
             }
             Wire::H1(_) => {
@@ -174,17 +187,23 @@ fn bodiless(method: &[u8], status: u16) -> bool {
         || (100..200).contains(&status)
 }
 
-/// Sends a complete response message as HTTP/2.
+/// Sends a complete response message as HTTP/2, with `trailers` (or those
+/// of its chunked body).
 async fn send_message(
     respond: &mut SendResponse<Bytes>,
     msg: &HttpMessage,
     method: &[u8],
+    trailers: Option<HeaderMap>,
 ) -> Result<(), NetError> {
     let no_body = bodiless(method, msg.status_code().unwrap_or(200));
     let (parts, body) = h2conv::response_parts(msg, no_body)?;
-    let mut stream = respond.send_response(parts, body.is_empty())?;
-    if !body.is_empty() {
-        h2_send_all(&mut stream, body, true).await?;
+    let trailers = trailers
+        .or_else(|| h2conv::chunked_trailers(msg))
+        .filter(|_| !no_body);
+    let ends = body.is_empty() && trailers.is_none();
+    let mut stream = respond.send_response(parts, ends)?;
+    if !ends {
+        h2_send_end(&mut stream, body, trailers).await?;
     }
     Ok(())
 }
@@ -206,6 +225,8 @@ struct Collected {
     /// The de-chunked payload read so far.
     data: Bytes,
     complete: bool,
+    /// The trailers of a complete HTTP/2 response.
+    trailers: Option<HeaderMap>,
 }
 
 struct StreamCtx {
@@ -228,8 +249,11 @@ impl StreamCtx {
             client_addr: Some(self.peer),
             target: Some(self.target.clone()),
             request: request.cloned(),
+            request_truncated: false,
+            response: None,
             kind,
             message,
+            wire: WireFacts::default(),
         }
     }
 
@@ -263,11 +287,14 @@ impl StreamCtx {
     async fn fail_with(
         &self,
         respond: &mut SendResponse<Bytes>,
-        error: ProxyErrorEvent,
+        mut error: ProxyErrorEvent,
         cause: Option<&NetError>,
     ) {
+        if let Some(e) = cause {
+            error.wire.note_failure(e);
+        }
         let page = super::pages::error_page(&self.shared.config.pages, &error, cause);
-        if send_message(respond, &page, b"GET").await.is_err() {
+        if send_message(respond, &page, b"GET", None).await.is_err() {
             respond.send_reset(Reason::INTERNAL_ERROR);
         }
         self.shared.emit_error(error);
@@ -288,16 +315,39 @@ impl StreamCtx {
             self.fail(&mut respond, e).await;
             return;
         }
-        let (body_bytes, complete) =
-            match h2_recv_limited(&mut body, cfg.max_body, cfg.idle_timeout).await {
-                Ok(x) => x,
-                Err(e) => {
-                    tracing::debug!(error = %e, "client h2 request body failed");
-                    respond.send_reset(Reason::CANCEL);
-                    return;
-                }
-            };
-        let request = h2conv::request_from_parts(&parts, &body_bytes);
+        let mut data = BytesMut::new();
+        let mut trailers = None;
+        let mut read = h2_recv_into(
+            &mut body,
+            |n| n <= cfg.max_body,
+            cfg.idle_timeout,
+            &mut data,
+        )
+        .await;
+        if matches!(read, Ok(true)) {
+            match h2_trailers(&mut body, cfg.idle_timeout).await {
+                Ok(t) => trailers = t,
+                Err(e) => read = Err(e),
+            }
+        }
+        let request = h2conv::request_from_parts(&parts, &data);
+        drop(data);
+        let complete = match read {
+            Ok(complete) => complete,
+            Err(e) => {
+                tracing::debug!(error = %e, "client h2 request body failed");
+                respond.send_reset(Reason::CANCEL);
+                let mut ev = self.error_event(
+                    None,
+                    Some(&request),
+                    ProxyErrorKind::ClientGone,
+                    format!("not forwarded · {e}"),
+                );
+                ev.request_truncated = true;
+                self.shared.emit_error(ev);
+                return;
+            }
+        };
         let mut ctx = ExchangeContext {
             id: self.shared.next_id(),
             client_addr: self.peer,
@@ -311,12 +361,13 @@ impl StreamCtx {
                 "request body exceeds the {} byte in-memory limit",
                 cfg.max_body
             );
-            let e = self.error_event(
+            let mut e = self.error_event(
                 Some(&ctx),
                 Some(&request),
                 ProxyErrorKind::BodyTooLarge,
                 msg,
             );
+            e.request_truncated = true;
             self.fail(&mut respond, e).await;
             return;
         }
@@ -338,6 +389,10 @@ impl StreamCtx {
             listener_port: self.shared.listener_tag(),
             request_original: None,
             rewritten_by: Vec::new(),
+            wire: WireFacts {
+                request_trailers: h2conv::trailer_lines(trailers.as_ref()),
+                ..WireFacts::default()
+            },
         };
         // MR: match and replace on the HTTP/1-form message, before scope
         // and the intercept hold (as for HTTP/1).
@@ -372,7 +427,10 @@ impl StreamCtx {
             }
             RequestDecision::Respond(resp) => {
                 let method = rec.request.method().unwrap_or(b"GET").to_vec();
-                if send_message(&mut respond, &resp, &method).await.is_err() {
+                if send_message(&mut respond, &resp, &method, None)
+                    .await
+                    .is_err()
+                {
                     respond.send_reset(Reason::INTERNAL_ERROR);
                 }
                 rec.outcome = ExchangeOutcome::RespondedByHook;
@@ -384,18 +442,22 @@ impl StreamCtx {
         rec.request = request.clone();
         let method = request.method().unwrap_or(b"GET").to_vec();
         // On its way (CQ-5), as for HTTP/1.
+        rec.wire.via = self.shared.client.via_label(&self.target);
         let _upstream = self.shared.went_upstream(&rec, hook_started.elapsed());
 
-        let (source, timings, tls) = match self.send_upstream(&request).await {
+        let sent = self.send_upstream(&request, trailers, &mut rec.wire).await;
+        let (source, timings, tls) = match sent {
             Ok(x) => x,
-            Err(e) => {
+            Err(HeadError { error: e, received }) => {
                 let kind = ProxyErrorKind::from_net(&e);
-                let ev = self.error_event(
+                let mut ev = self.error_event(
                     Some(&ctx),
                     Some(&request),
                     kind,
                     format!("{}: {e}", self.target),
                 );
+                ev.wire = rec.wire;
+                ev.response = as_received(received);
                 self.fail_with(&mut respond, ev, Some(&e)).await;
                 return;
             }
@@ -404,30 +466,43 @@ impl StreamCtx {
             Source::H2(..) => Protocol::Http2,
             Source::H1 { .. } => Protocol::Http1,
         });
+        rec.wire.note_tls(tls.as_ref());
         rec.tls = tls;
         rec.timings = timings;
 
-        let (collected, mut source) = match self.collect(source).await {
+        // Held until this exchange is over.
+        let mut charge = self.shared.body_budget.open();
+        let (collected, mut source) = match self.collect(source, &mut charge).await {
             Ok(x) => x,
-            Err(e) => {
+            Err(failed) => {
+                let (e, cut) = *failed;
                 let kind = ProxyErrorKind::from_net(&e);
-                let ev = self.error_event(
+                let mut ev = self.error_event(
                     Some(&ctx),
                     Some(&request),
                     kind,
                     format!("{}: {e}", self.target),
                 );
+                ev.wire = rec.wire;
+                ev.response = Some(cut);
                 self.fail_with(&mut respond, ev, Some(&e)).await;
                 return;
             }
         };
         if collected.complete {
+            rec.wire.response_trailers = h2conv::trailer_lines(collected.trailers.as_ref());
+            // Kept for the row should it not reach the client.
+            let received = collected.response.clone();
             let hook = self
                 .shared
                 .hooks
                 .on_response(&ctx, &request, collected.response);
             let Some(decision) = self.await_hook(&mut respond, hook).await else {
                 tracing::debug!(id = %ctx.id, "stream gone while the response hook was pending");
+                let mut ev = not_relayed(&ctx, &request, &self.shared);
+                ev.wire = rec.wire;
+                ev.response = Some(received);
+                self.shared.emit_error(ev);
                 return;
             };
             match decision {
@@ -436,13 +511,17 @@ impl StreamCtx {
                     rec.outcome = ExchangeOutcome::ResponseDropped;
                 }
                 ResponseDecision::Forward(resp) => {
-                    if let Err(e) = send_message(&mut respond, &resp, &method).await {
-                        let ev = self.error_event(
+                    if let Err(e) =
+                        send_message(&mut respond, &resp, &method, collected.trailers).await
+                    {
+                        let mut ev = self.error_event(
                             Some(&ctx),
                             Some(&request),
                             ProxyErrorKind::UpstreamProtocol,
                             format!("cannot relay response as HTTP/2: {e}"),
                         );
+                        ev.wire = rec.wire;
+                        ev.response = Some(resp);
                         self.fail(&mut respond, ev).await;
                         return;
                     }
@@ -450,13 +529,19 @@ impl StreamCtx {
                 }
             }
         } else {
+            self.shared
+                .hooks
+                .on_response_streamed(&ctx, &request, &collected.response);
             rec.response_truncated = true;
-            if let Err(e) = self
+            match self
                 .stream_rest(&mut respond, &collected, &mut source, &method)
                 .await
             {
-                tracing::debug!(error = %e, "streaming h2 response failed");
-                respond.send_reset(Reason::INTERNAL_ERROR);
+                Ok(t) => rec.wire.response_trailers = h2conv::trailer_lines(t.as_ref()),
+                Err(e) => {
+                    tracing::debug!(error = %e, "streaming h2 response failed");
+                    respond.send_reset(Reason::INTERNAL_ERROR);
+                }
             }
             rec.response = Some(collected.response);
         }
@@ -465,23 +550,52 @@ impl StreamCtx {
     }
 
     /// Sends `request` upstream and returns the response head + body source.
+    /// A second send is noted in `wire`.
     async fn send_upstream(
         &self,
         request: &HttpMessage,
-    ) -> Result<(Source, Timings, Option<TlsInfo>), NetError> {
+        trailers: Option<HeaderMap>,
+        wire: &mut WireFacts,
+    ) -> Result<(Source, Timings, Option<TlsInfo>), HeadError> {
         let cfg = &self.shared.config;
-        let mut retried = false;
+        let mut reconnected = false;
+        let repeatable = safe_to_repeat(request.method().unwrap_or_default());
         loop {
-            let up = self.upstream.acquire(&self.shared, &self.target).await?;
+            let up = self
+                .upstream
+                .acquire(&self.shared, &self.target)
+                .await
+                .map_err(HeadError::silent)?;
             match up {
                 Up::H2(sender, tls, (connect, tls_time)) => {
                     let (parts, body) = h2conv::request_parts(
                         request,
                         self.target.scheme,
                         &self.target.authority(),
-                    )?;
+                    )
+                    .map_err(HeadError::silent)?;
+                    // A shared connection that is over by now (GOAWAY while
+                    // idle) is replaced before anything is sent on it.
+                    let sender = match sender.ready().await {
+                        Ok(s) => s,
+                        Err(e) if !reconnected && (e.is_go_away() || e.is_io()) => {
+                            self.upstream.invalidate().await;
+                            reconnected = true;
+                            continue;
+                        }
+                        Err(e) => return Err(HeadError::silent(e.into())),
+                    };
+                    let _sending = cfg.client.watch.begin(request.as_bytes());
                     let sent = Instant::now();
-                    match h2_round_trip(sender, parts, body, cfg.client.read_timeout).await {
+                    match h2_round_trip(
+                        sender,
+                        parts,
+                        body,
+                        trailers.clone(),
+                        cfg.client.read_timeout,
+                    )
+                    .await
+                    {
                         Ok(resp) => {
                             let timings = Timings {
                                 connect,
@@ -492,29 +606,40 @@ impl StreamCtx {
                             let (parts, recv) = resp.into_parts();
                             return Ok((Source::H2(parts, recv), timings, tls));
                         }
-                        // The shared connection may have gone away (GOAWAY,
-                        // reset): reconnect once.
-                        Err(NetError::H2(e)) if !retried && (e.is_go_away() || e.is_io()) => {
+                        // The connection went away with the request on it
+                        // and no answer: the server may have acted on it, so
+                        // only a safe one is sent again, once.
+                        Err(NetError::H2(e))
+                            if !wire.resent && repeatable && (e.is_go_away() || e.is_io()) =>
+                        {
                             self.upstream.invalidate().await;
-                            retried = true;
+                            wire.resent = true;
                         }
-                        Err(e) => return Err(e),
+                        Err(e) => return Err(HeadError::silent(e)),
                     }
                 }
                 Up::H1(mut conn, (connect, tls_time)) => {
                     let h1_request = h2conv::downgrade_request(request);
                     let Wire::H1(up) = &mut conn.wire else {
-                        return Err(NetError::InvalidH2("expected an HTTP/1 upstream".into()));
+                        return Err(HeadError::silent(NetError::InvalidH2(
+                            "expected an HTTP/1 upstream".into(),
+                        )));
                     };
+                    wire.downgraded = h2conv::is_h2(request);
+                    // `connect` opened a tunnel: the bytes go as they are.
+                    let _sending = cfg.client.watch.begin(request.as_bytes());
                     up.write_all(h1_request.as_bytes())
                         .await
-                        .map_err(NetError::Io)?;
+                        .map_err(|e| HeadError::silent(NetError::Io(e)))?;
                     let method = h1_request.method().unwrap_or(b"GET");
                     let head = read_h1_response_head(up, method, cfg.max_head).await?;
                     if head.head.status_code() == Some(101) {
-                        return Err(NetError::InvalidH2(
-                            "upstream switched protocols on an HTTP/2 stream".into(),
-                        ));
+                        return Err(HeadError {
+                            error: NetError::InvalidH2(
+                                "upstream switched protocols on an HTTP/2 stream".into(),
+                            ),
+                            received: head.head.into_bytes(),
+                        });
                     }
                     let timings = Timings {
                         connect,
@@ -538,19 +663,45 @@ impl StreamCtx {
         }
     }
 
-    /// Reads the response body up to the in-memory limit.
-    async fn collect(&self, source: Source) -> Result<(Collected, Source), NetError> {
+    /// Reads the response body up to the in-memory limit. An error comes
+    /// with the response as far as it was received.
+    async fn collect(
+        &self,
+        source: Source,
+        charge: &mut BodyCharge,
+    ) -> Result<(Collected, Source), Box<(NetError, HttpMessage)>> {
         let cfg = &self.shared.config;
+        // The payload and the recorded message are two copies.
+        let mut fits = |n: usize| n <= cfg.max_body && charge.covers(n, 2);
         match source {
             Source::H2(parts, mut recv) => {
-                let (data, complete) =
-                    h2_recv_limited(&mut recv, cfg.max_body, cfg.client.read_timeout).await?;
+                let mut data = BytesMut::new();
+                let timeout = cfg.client.read_timeout;
+                let mut trailers = None;
+                let mut read = h2_recv_into(&mut recv, &mut fits, timeout, &mut data).await;
+                if matches!(read, Ok(true)) {
+                    match h2_trailers(&mut recv, timeout).await {
+                        Ok(t) => trailers = t,
+                        Err(e) => read = Err(e),
+                    }
+                }
                 let response = h2conv::response_from_parts(&parts, &data);
+                let complete = match read {
+                    Ok(complete) => complete,
+                    Err(e) => return Err(Box::new((e, response))),
+                };
+                // Only a body that goes on is relayed from here.
+                let data = if complete {
+                    Bytes::new()
+                } else {
+                    data.freeze()
+                };
                 Ok((
                     Collected {
                         response,
                         data,
                         complete,
+                        trailers,
                     },
                     Source::H2(parts, recv),
                 ))
@@ -564,10 +715,23 @@ impl StreamCtx {
                 let mut data = BytesMut::new();
                 let head_len = raw.len();
                 if let Wire::H1(up) = &mut conn.wire {
-                    while let Some(piece) = reader.next(up).await? {
+                    loop {
+                        let piece = match reader.next(up).await {
+                            Ok(Some(piece)) => piece,
+                            Ok(None) => break,
+                            Err(e) => {
+                                raw.extend_from_slice(tail_of(up.buffer()));
+                                return Err(Box::new((
+                                    e.into(),
+                                    HttpMessage::response(raw.freeze()),
+                                )));
+                            }
+                        };
                         raw.extend_from_slice(&piece.raw);
                         data.extend_from_slice(&piece.data);
-                        if raw.len() - head_len > cfg.max_body && !reader.is_done() {
+                        // Trailers are bounded, and belong together.
+                        let ending = reader.is_done() || reader.in_trailers();
+                        if !fits(raw.len() - head_len) && !ending {
                             break;
                         }
                     }
@@ -578,6 +742,8 @@ impl StreamCtx {
                         response: HttpMessage::response(raw.freeze()),
                         data: data.freeze(),
                         complete,
+                        // In `response`, whose body is raw.
+                        trailers: None,
                     },
                     Source::H1 { conn, head, reader },
                 ))
@@ -586,13 +752,14 @@ impl StreamCtx {
     }
 
     /// Sends the head and the collected prefix, then relays the rest.
+    /// Returns the trailers, which are relayed too.
     async fn stream_rest(
         &self,
         respond: &mut SendResponse<Bytes>,
         collected: &Collected,
         source: &mut Source,
         method: &[u8],
-    ) -> Result<(), NetError> {
+    ) -> Result<Option<HeaderMap>, NetError> {
         let head = match source {
             Source::H2(parts, _) => h2conv::response_from_parts(parts, b""),
             Source::H1 { head, .. } => head.clone(),
@@ -604,13 +771,13 @@ impl StreamCtx {
             h2_send_all(&mut stream, collected.data.clone(), false).await?;
         }
         let read_timeout = self.shared.config.client.read_timeout;
-        match source {
+        let trailers = match source {
             Source::H2(_, recv) => loop {
                 let next = tokio::time::timeout(read_timeout, recv.data())
                     .await
                     .map_err(|_| NetError::Timeout("reading body"))?;
                 match next {
-                    None => break,
+                    None => break h2_trailers(recv, read_timeout).await?,
                     Some(chunk) => {
                         let chunk = chunk?;
                         let _ = recv.flow_control().release_capacity(chunk.len());
@@ -618,26 +785,35 @@ impl StreamCtx {
                     }
                 }
             },
-            Source::H1 { conn, reader, .. } => {
-                if let Wire::H1(up) = &mut conn.wire {
-                    relay_h1_to_h2(up, reader, &mut stream).await?;
-                }
-            }
-        }
-        stream.send_data(Bytes::new(), true)?;
-        Ok(())
+            Source::H1 { conn, reader, .. } => match &mut conn.wire {
+                Wire::H1(up) => relay_h1_to_h2(up, reader, &mut stream).await?,
+                Wire::H2(_) => None,
+            },
+        };
+        h2_send_end(&mut stream, Bytes::new(), trailers.clone()).await?;
+        Ok(trailers)
     }
 }
 
+/// Relays the rest of an HTTP/1.1 body; returns its trailers, not yet sent.
 async fn relay_h1_to_h2(
     up: &mut BufConn<BoxIo>,
     reader: &mut BodyReader,
     stream: &mut SendStream<Bytes>,
-) -> Result<(), NetError> {
-    while let Some(piece) = reader.next(up).await? {
+) -> Result<Option<HeaderMap>, NetError> {
+    // The end of a chunked body from its last chunk on.
+    let mut end = BytesMut::from(&b"0\r\n"[..]);
+    loop {
+        let trailer = reader.in_trailers();
+        let Some(piece) = reader.next(up).await? else {
+            break;
+        };
+        if trailer {
+            end.extend_from_slice(&piece.raw);
+        }
         if !piece.data.is_empty() {
             h2_send_all(stream, piece.data, false).await?;
         }
     }
-    Ok(())
+    Ok(h2conv::trailer_fields(&end))
 }

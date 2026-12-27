@@ -18,18 +18,17 @@ expression: app.styled()
     · 4-6 text | 9-20 text_muted | 21-35 text | 36-46 text_muted | 51-79 text | 79-80 text_muted
     #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/sock…█
     · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 45-46 warn | 51-79 text | 79-80 text_muted
-    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…█
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 45-46 warn | 51-79 text | 79-80 text_muted
-    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…█
-    · 4-6 text | 9-25 text_muted | 31-35 text | 36-44 text_muted | 45-46 warn b | 51-79 text | 79-80 text_muted
+    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/sock…│
+    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 45-46 warn | 51-79 text | 79-80 border
+    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/sock…│
+    · 4-6 text | 9-25 text_muted | 31-35 text | 36-44 text_muted | 45-46 warn b | 51-79 text | 79-80 border
     #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/sock…│
-    · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-79 text | 79-80 border
-    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/sock…│
     · 4-6 text | 9-20 text_muted | 21-35 text | 36-44 text_muted | 51-79 text | 79-80 border
 ─ Message #1 → server · text · 14 B ────────────────────────────────────────────
     · 0-1 border | 2-35 text_muted | 36-80 border
  {"op":"hello"}
     · 1-15 plain
+
 
 
 

@@ -6,9 +6,10 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Mouse · [mouse] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy           █│   Double-click      400 ms                        50–2000 
-   Scope           █│ ▸ Scroll lines    • [0▏                          ]  1–100 
-   Browser         █│                  0 is out of range 1..=100                
-   Display         █│   Hover highlight   [x] on                                
+   Upstream proxy  █│ ▸ Scroll lines    • [0▏                          ]  1–100 
+   Scope           █│                  0 is out of range 1..=100                
+   Browser         █│   Hover highlight   [x] on                                
+   Display         █│                                                           
  ▸ Mouse         •1█│                                                           
    Clipboard       █│                                                           
    Render          █│                                                           
@@ -20,9 +21,8 @@ expression: app.screen()
    Target          █│                                                           
    Wordlists       █│                                                           
    Startup         █│                                                           
-     Tutorial      █│                                                           
-   Logging         █│                                                           
-   Keymap           │ [mouse] scroll_lines ─────────────────────────────────────
- ── read-only ──    │ Lines scrolled per mouse-wheel notch                      
-   Editors          │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
+     Tutorial       │                                                           
+   Logging          │ [mouse] scroll_lines ─────────────────────────────────────
+   Keymap           │ Lines scrolled per mouse-wheel notch                      
+ ── read-only ──    │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
  Settings │ Intercept off     Enter save · Esc cancel · ^P palette · M-; menu

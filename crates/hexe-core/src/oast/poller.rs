@@ -44,10 +44,11 @@ use std::time::{Duration, SystemTime};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
+use super::responses::{LinkResponse, Stale};
 use super::store::{OastStore, OastStoreError, PayloadRecord};
 use super::{
-    BackendStatus, Interaction, OastBackend, OastClient, OastError, Payload, PayloadOptions,
-    ServerLocation,
+    BackendStatus, ClientState, Interaction, OastBackend, OastClient, OastError, Payload,
+    PayloadId, PayloadOptions, ServerLocation,
 };
 use crate::EngineEvent;
 
@@ -154,6 +155,8 @@ pub enum PollerStartError {
 
 enum Cmd {
     PollNow,
+    /// The links' responses changed (K10): the next contact is now.
+    Responses,
     Reset(oneshot::Sender<Result<Option<ServerLocation>, OastError>>),
     Shutdown,
 }
@@ -188,16 +191,20 @@ impl Shared {
     /// Writes `records` to the store in the background, tracked so that
     /// shutdown waits for it. Never blocks; a failure is logged.
     fn record_in_background(&self, records: Vec<PayloadRecord>) {
-        let Ok(rt) = tokio::runtime::Handle::try_current() else {
-            tracing::warn!(target: "hexe::oast", "no runtime; payloads not recorded");
-            return;
-        };
         let store = self.store.clone();
-        let write = rt.spawn(async move {
+        self.write_in_background(async move {
             if let Err(e) = store.record_payloads(records).await {
                 tracing::warn!(target: "hexe::oast", error = %e, "payloads not recorded");
             }
         });
+    }
+
+    fn write_in_background(&self, write: impl std::future::Future<Output = ()> + Send + 'static) {
+        let Ok(rt) = tokio::runtime::Handle::try_current() else {
+            tracing::warn!(target: "hexe::oast", "no runtime; nothing recorded");
+            return;
+        };
+        let write = rt.spawn(write);
         let mut writes = lock(&self.writes);
         writes.retain(|w| !w.is_finished());
         writes.push(write);
@@ -239,6 +246,7 @@ impl PollerHandle {
             OastError::Unreachable("the oracle client is not registered yet".into())
         })?;
         let payload = client.generate_payload(custom_data, opts)?;
+        self.shared.store.known_clients().learn(payload.id());
         let record = PayloadRecord {
             payload: payload.clone(),
             created: SystemTime::now(),
@@ -259,7 +267,9 @@ impl PollerHandle {
         let client = self.shared.client().ok_or_else(|| {
             OastError::Unreachable("the oracle client is not registered yet".into())
         })?;
-        client.generate_payload(custom_data, opts)
+        let payload = client.generate_payload(custom_data, opts)?;
+        self.shared.store.known_clients().learn(payload.id());
+        Ok(payload)
     }
 
     /// Records `records` in the store in the background, in one
@@ -269,6 +279,40 @@ impl PollerHandle {
             return;
         }
         self.shared.record_in_background(records);
+    }
+
+    /// Has link `id` answer `response` (`None`: the default one): written to
+    /// the project in the background and sent at once. `seen` is the state
+    /// the user looked at ([`ResponseBook::set`](super::responses::ResponseBook::set)).
+    pub fn set_response(
+        &self,
+        id: &PayloadId,
+        response: Option<LinkResponse>,
+        seen: u64,
+    ) -> Result<u64, Stale> {
+        let rev = self.shared.store.responses().set(id, response, seen)?;
+        self.write_responses();
+        Ok(rev)
+    }
+
+    /// Ends link `id`'s conflict with the server's response.
+    pub fn take_servers_response(&self, id: &PayloadId) {
+        self.shared.store.responses().take_servers(id);
+        self.write_responses();
+    }
+
+    /// Compares the links' responses with the server's now.
+    pub fn check_responses(&self) {
+        self.shared.store.responses().look_again();
+        let _ = self.cmds.send(Cmd::Responses);
+    }
+
+    fn write_responses(&self) {
+        let (store, cmds) = (self.shared.store.clone(), self.cmds.clone());
+        self.shared.write_in_background(async move {
+            store.write_responses().await;
+            let _ = cmds.send(Cmd::Responses);
+        });
     }
 
     /// Polls now instead of waiting for the next tick.
@@ -331,7 +375,21 @@ impl OastPoller {
         config: PollerConfig,
         events: mpsc::UnboundedSender<EngineEvent>,
     ) -> Result<Self, PollerStartError> {
-        let client = match store.load_client().await? {
+        let saved = store.load_client().await?;
+        Self::start_with(backend, store, config, events, saved).await
+    }
+
+    /// [`Self::start`] with the saved client the caller has loaded and
+    /// checked. The client file is not read again: what was checked is what
+    /// runs, whatever the file holds by now.
+    pub async fn start_with(
+        backend: Arc<dyn OastBackend>,
+        store: OastStore,
+        config: PollerConfig,
+        events: mpsc::UnboundedSender<EngineEvent>,
+        saved: Option<ClientState>,
+    ) -> Result<Self, PollerStartError> {
+        let client = match saved {
             Some(state) => Some(Arc::<dyn OastClient>::from(
                 backend
                     .restore_client(state)
@@ -445,6 +503,11 @@ impl Task {
         let mut requested = false;
         loop {
             let (ok, new, error) = self.tick().await;
+            if let Some(client) = self.shared.client() {
+                let store = &self.shared.store;
+                store.responses().sync(client.as_ref(), ok).await;
+                store.write_responses().await;
+            }
             failures = if ok { 0 } else { failures.saturating_add(1) };
             let delay = self.config.delay(failures);
             {
@@ -488,6 +551,7 @@ impl Task {
                         }
                     }
                 }
+                Some(Cmd::Responses) => {}
                 Some(Cmd::Reset(reply)) => {
                     let result = self.reset().await;
                     let _ = reply.send(result);

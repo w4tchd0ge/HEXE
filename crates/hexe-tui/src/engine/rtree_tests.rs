@@ -13,7 +13,7 @@ use hexe_core::actions::ActionRegistry;
 use hexe_core::assets::{Host, Service};
 use hexe_core::jobs::JobId;
 use hexe_core::project::{OpenMode, Project};
-use hexe_core::rtree::browse::Needs;
+use hexe_core::rtree::browse::{Login, Needs, Place};
 use hexe_core::rtree::store::Filter;
 use hexe_core::scope::{Scope, ScopeRule};
 use tokio::sync::mpsc;
@@ -77,6 +77,7 @@ fn options(paths: DataPaths) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }
@@ -142,6 +143,16 @@ struct Rig {
 impl Rig {
     fn h(&self) -> EngineHandle {
         self.engine.handle()
+    }
+
+    fn place(&self, share: &str) -> Place {
+        Place {
+            host: self.host.id,
+            address: std::net::Ipv4Addr::new(127, 0, 0, 3).into(),
+            port: 445,
+            kind: hexe_core::rtree::RootKind::SmbShare,
+            root: share.to_owned(),
+        }
     }
 
     fn ask(&self, share: &str, want: Want) -> Ask {
@@ -261,21 +272,12 @@ async fn a_share_is_confirmed_once_listed_by_folder_and_read_from_the_store() ->
     let refused = rtree(&mut t.rx, r).await.unwrap_err();
     assert!(refused.contains("not confirmed"), "{refused}");
     assert_eq!(t.runs(), 0);
-    assert_eq!(
-        h.rtree()
-            .granted(t.host.id, hexe_core::rtree::RootKind::SmbShare, "Finance$"),
-        None
-    );
+    assert_eq!(h.rtree().granted(&t.place("Finance$")), None);
 
     // Confirmed: one job, and the folder is in the store.
     t.run(p, true).await?;
     assert_eq!(t.runs(), 1);
-    assert_eq!(
-        h.rtree()
-            .granted(t.host.id, hexe_core::rtree::RootKind::SmbShare, "finance$")
-            .as_deref(),
-        Some("guest")
-    );
+    assert_eq!(h.rtree().granted(&t.place("finance$")), Some(Login::Guest));
     let r = h.rtree().roots(Some(t.smb.id));
     let RtreeReply::Roots { roots, .. } = rtree(&mut t.rx, r).await? else {
         return Err("roots".into());
@@ -337,7 +339,10 @@ async fn a_share_is_confirmed_once_listed_by_folder_and_read_from_the_store() ->
     // A download asks although the share was confirmed, and is kept under
     // the project's evidence folder with its hash.
     t.run(p, true).await?;
-    let get = Want::Get(vec!["Backups".into(), "passwords.kdbx".into()]);
+    let get = Want::Get {
+        path: vec!["Backups".into(), "passwords.kdbx".into()],
+        size: Some(12),
+    };
     let p = t.prepare(t.ask("Finance$", get)).await?;
     assert_eq!(p.needs(), Needs::Confirm);
     let r = h.rtree().submit(p.clone(), false);
@@ -360,6 +365,27 @@ async fn a_share_is_confirmed_once_listed_by_folder_and_read_from_the_store() ->
     Ok(())
 }
 
+/// TOOLS-1: the Map is left right after a confirm, before the submit's task
+/// has run at all (one thread, so the order is fixed): the run still goes,
+/// but its grant does not outlive the leave.
+#[tokio::test]
+async fn a_leave_before_the_submit_task_runs_drops_its_grant() -> R {
+    let mut t = rig().await?;
+    let h = t.h();
+    h.set_scope(in_scope()?);
+    let p = t.prepare(t.ask("Finance$", Want::List(Vec::new()))).await?;
+    assert_eq!(p.needs(), Needs::Confirm);
+    let r = h.rtree().submit(p, true);
+    h.rtree().leave(None);
+    let RtreeReply::Submitted { job, .. } = rtree(&mut t.rx, r).await? else {
+        return Err("not submitted".into());
+    };
+    assert_eq!(h.rtree().granted(&t.place("Finance$")), None);
+    finished(&mut t.rx, job).await?;
+    t.engine.shutdown(SHUTDOWN_BOUND).await;
+    Ok(())
+}
+
 /// Scope comes first: out of scope asks for this run only and grants
 /// nothing; a host the scope excludes never runs, confirmed or not, also
 /// when the exclusion came after the confirm was shown.
@@ -372,11 +398,7 @@ async fn scope_is_checked_before_the_grant_and_again_at_submit() -> R {
     let p = t.prepare(t.ask("Finance$", Want::List(Vec::new()))).await?;
     assert_eq!(p.needs(), Needs::ScopeOverride);
     t.run(p, true).await?;
-    assert_eq!(
-        h.rtree()
-            .granted(t.host.id, hexe_core::rtree::RootKind::SmbShare, "Finance$"),
-        None
-    );
+    assert_eq!(h.rtree().granted(&t.place("Finance$")), None);
     let p = t.prepare(t.ask("Finance$", Want::List(Vec::new()))).await?;
     assert_eq!(p.needs(), Needs::ScopeOverride);
     assert_eq!(t.runs(), 1);
@@ -389,6 +411,7 @@ async fn scope_is_checked_before_the_grant_and_again_at_submit() -> R {
     h.set_scope(in_scope()?.exclude(ScopeRule::host("127.0.0.3")?));
     let r = h.rtree().submit(p, true);
     assert!(rtree(&mut t.rx, r).await.is_err());
+    assert_eq!(h.rtree().granted(&t.place("Finance$")), None);
     // Excluded: refused at prepare.
     let r = h.rtree().prepare(t.ask("Finance$", Want::List(Vec::new())));
     let why = rtree(&mut t.rx, r).await.unwrap_err();
@@ -396,6 +419,30 @@ async fn scope_is_checked_before_the_grant_and_again_at_submit() -> R {
     assert_eq!(t.runs(), 1);
 
     t.engine.shutdown(SHUTDOWN_BOUND).await;
+    Ok(())
+}
+
+/// RT1: job directories are made under the data directory, not in a system
+/// temp dir that may be RAM; `[jobs] temp_dir` still wins.
+#[test]
+fn job_directories_are_made_under_the_data_directory() -> R {
+    let dir = tempfile::tempdir()?;
+    let none = hexe_core::jobs::JobsConfig::default();
+    let own = super::jobs_config(&none, Some(dir.path()));
+    assert_eq!(own.temp_dir, Some(dir.path().join("jobs")));
+    assert_eq!(
+        std::fs::metadata(dir.path().join("jobs"))?
+            .permissions()
+            .mode()
+            & 0o777,
+        0o700
+    );
+    let set = hexe_core::jobs::JobsConfig {
+        temp_dir: Some("/elsewhere".into()),
+        ..none
+    };
+    let kept = super::jobs_config(&set, Some(dir.path()));
+    assert_eq!(kept.temp_dir, Some("/elsewhere".into()));
     Ok(())
 }
 

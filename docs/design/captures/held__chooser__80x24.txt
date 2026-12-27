@@ -1,0 +1,24 @@
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+ Held ▾ proxy 127.0.0.1:8080
+ Intercept is off  Tick what should stop here                    ▶ Stop these
+
+ Stop  What the browser asked for                                          seen
+▸[x]   GET    /api/poll                     example.com                      31
+ [x]   GET    /api/cart                     example.com                       2
+
+ [x] anything new  [ ] every response  [ ] socket messages  [ ] static files
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Held │ Intercept off         ^T intercept · ^G go to · ^P palette · M-; menu

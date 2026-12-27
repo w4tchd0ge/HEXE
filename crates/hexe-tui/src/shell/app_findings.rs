@@ -26,9 +26,15 @@ use crate::tools::ToolCx;
 
 impl AppState {
     /// The screen row of the context line: the first below the top bar's
-    /// panel ([`top_panel::rows`]) on the screen last drawn.
+    /// panel ([`top_panel::rows`]), and the waiting line while it shows, on
+    /// the screen last drawn.
     pub(crate) fn context_row(&self) -> u16 {
-        top_panel::rows(self.screen.map_or(0, |r| r.height))
+        self.context_row_at(self.screen.map_or(0, |r| r.height))
+    }
+
+    /// [`Self::context_row`] on a screen `height` rows high.
+    pub(crate) fn context_row_at(&self, height: u16) -> u16 {
+        top_panel::rows(height).saturating_add(self.waiting_rows())
     }
 
     /// Where an overlay is placed on the screen last drawn
@@ -109,6 +115,7 @@ impl AppState {
             rules: self.rules_on(),
             rules_waiting: self.rules_waiting(),
             ext: self.engine.as_ref().map_or(0, |e| e.browser_ext_loaded()),
+            upstream: self.upstream_state(),
         }
     }
 
@@ -121,6 +128,12 @@ impl AppState {
             }
             e.hooks().active_proxy_rules().count()
         })
+    }
+
+    /// An upstream proxy can be used, and whether the last try failed.
+    fn upstream_state(&self) -> Option<bool> {
+        let up = self.engine.as_ref()?.upstream();
+        up.is_active().then(|| up.is_failing())
     }
 
     /// The project's proxy rules waiting for consent that are on (MR
@@ -147,6 +160,11 @@ impl AppState {
         let ext = self.engine.as_ref().map_or(0, |e| e.browser_ext_loaded());
         if self.stats.shown.ext != ext {
             self.stats.shown.ext = ext;
+            self.dirty = true;
+        }
+        let upstream = self.upstream_state();
+        if self.stats.shown.upstream != upstream {
+            self.stats.shown.upstream = upstream;
             self.dirty = true;
         }
     }
@@ -492,6 +510,7 @@ impl AppState {
         let why = match m.current() {
             None => Some("No finding selected"),
             Some(r) if r.evidence.is_none() => Some("This finding has no evidence request"),
+            Some(r) if r.third_party => Some(crate::tools::scanner::THIRD_PARTY_NOT_SENT),
             Some(_) if m.evidence.record().is_some() => None,
             Some(_) if m.evidence.loading() => Some("The evidence is still loading · try again"),
             Some(_) => Some("That request is no longer in history"),

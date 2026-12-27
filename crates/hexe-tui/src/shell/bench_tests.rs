@@ -16,6 +16,9 @@ use crate::tools::ToolId;
 fn fresh() -> App {
     let mut app = App::sized(160, 40);
     app.lens();
+    // The bench stands on the places page.
+    app.act(Action::History(crate::action::HistoryAction::Places))
+        .settle();
     app
 }
 
@@ -178,13 +181,17 @@ fn a_hint_click_creates_the_first_item_which_replaces_the_empty_state() {
         app.click(x, y);
         assert_eq!(app.state.bench_total(), 1, "{tool:?}");
         let screen = app.screen();
-        assert!(!screen.contains("is empty"), "{screen}");
-        // Recast lists its item on the left bar; `← Places` puts the
-        // places back.
-        if tool == ToolId::Recast {
-            assert!(screen.contains("1 tab"), "{screen}");
-            app.act(Action::RecastList(crate::action::ListCmd::Places));
-        }
+        let d = super::bench::descriptor(tool).expect("entry");
+        assert!(!screen.contains(d.empty_title.as_ref()), "{screen}");
+        // Recast lists its item on the left bar and Ritual outlines its
+        // attack there; `← Places` puts the places back.
+        let (page, places) = if tool == ToolId::Recast {
+            ("1 tab", Action::RecastList(crate::action::ListCmd::Places))
+        } else {
+            ("+ Add point", Action::Ritual(RitualCmd::Places))
+        };
+        assert!(screen.contains(page), "{screen}");
+        app.act(places);
         let screen = app.screen();
         let row = format!("▸ {:<12} 1 ", tool.title());
         assert!(rail_rows(&app).contains(&row), "{row:?}\n{screen}");
@@ -206,7 +213,9 @@ fn the_hint_key_does_what_the_click_does() {
             }
             want
         });
-        assert!(!app.screen().contains("is empty"), "{}", app.screen());
+        let d = super::bench::descriptor(tool).expect("entry");
+        let screen = app.screen();
+        assert!(!screen.contains(d.empty_title.as_ref()), "{screen}");
     }
 }
 

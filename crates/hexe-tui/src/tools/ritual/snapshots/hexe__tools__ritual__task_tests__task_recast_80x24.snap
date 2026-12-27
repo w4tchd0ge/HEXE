@@ -1,11 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
+assertion_line: 45
 expression: masked(&app.screen())
 ---
  intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00 
  Recast ▾ 1 GET /?q=x  2 GET /?q=%2D  http 127.0.0.1:#####                      
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list 
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────
   1 GET /?q=%2D HTTP/1.1                │                                       
   2 Host: shop.test                     │                                       
   3                                     │                                       

@@ -83,7 +83,7 @@ The default keymap, with comments, is built into HEXE. No command prints it: rea
 
 ## Local override files
 
-There is no second `config.toml` that overrides the first. The only override files next to `config.toml` are for [hexe launch](/docs/guides/workspace/launch): `kitty.local.conf`, `wezterm.local.lua` or `ghostty.local.conf`, loaded last into the terminal window HEXE opens. A project can also carry its own render settings, which Settings › Files lists as the project layer.
+There is no second `config.toml` that overrides the first. The only override files next to `config.toml` are for [hexe launch](/docs/guides/workspace/launch): `kitty.local.conf`, `wezterm.local.lua`, `ghostty.local.conf` or `konsole.local.profile`, loaded last into the terminal window HEXE opens. A project can also carry its own render settings, which Settings › Files lists as the project layer.
 
 ## The window title
 

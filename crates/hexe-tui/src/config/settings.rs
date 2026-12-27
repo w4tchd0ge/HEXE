@@ -26,6 +26,8 @@ pub struct Settings {
     pub editors: EditorsConfig,
     /// `[proxy]`
     pub proxy: ProxyConfig,
+    /// `[upstream_proxy]`: the proxy HEXE itself uses.
+    pub upstream_proxy: UpstreamProxyConfig,
     /// `[logging]`
     pub logging: LoggingConfig,
     /// `[startup]`: what hexe opens when started without a project flag.
@@ -186,6 +188,8 @@ pub struct LayoutEntry {
     pub orientation: Option<String>,
     /// Per-pane percentages (one per pane); normalised to sum 100 on apply.
     pub ratio: Option<Vec<u16>>,
+    /// Column widths the user set (`host 40, title 30`; Traffic's lists).
+    pub columns: Option<String>,
     /// The table's format version (absent: 1).
     pub version: Option<i64>,
     /// The persisted tree (`panels.md` 11.1 grammar), for a tree-backed
@@ -212,6 +216,9 @@ impl LayoutEntry {
             match (key.as_str(), value) {
                 ("orientation", toml::Value::String(s)) => out.orientation = Some(s.clone()),
                 ("tree", toml::Value::String(s)) => out.tree = Some(s.clone()),
+                ("columns", toml::Value::String(s)) if s.len() <= 512 => {
+                    out.columns = Some(s.clone());
+                }
                 ("version", toml::Value::Integer(v)) => out.version = Some(*v),
                 ("rail_hidden", toml::Value::Boolean(b)) if path == "layout.shell" => {
                     out.rail_hidden = Some(*b);
@@ -230,7 +237,7 @@ impl LayoutEntry {
                     let view = LayoutEntry::read(&at, t, depth + 1, problems);
                     out.views.insert(key.clone(), view);
                 }
-                ("orientation" | "tree" | "version" | "ratio", _) => {
+                ("orientation" | "tree" | "version" | "ratio" | "columns", _) => {
                     problems.push(format!("`{at}` ignored: wrong type"));
                 }
                 ("rail_hidden", _) if path == "layout.shell" => {
@@ -539,6 +546,73 @@ pub struct ProxyConfig {
     pub history_hide: hexe_core::history::HideSet,
 }
 
+/// `[upstream_proxy]` (`docs/ux/upstream-proxy.md`): kept as written, so
+/// one bad value blocks what it decides and not the whole file.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(default)]
+pub struct UpstreamProxyConfig {
+    /// For `http` targets; empty: direct.
+    pub http: String,
+    /// For `https` targets; empty: direct.
+    pub https: String,
+    /// The first that matches comes before those two.
+    pub rules: Vec<String>,
+    /// Let the proxy resolve names whose address HEXE would have checked.
+    pub allow_unchecked_names: bool,
+}
+
+impl UpstreamProxyConfig {
+    /// What the engine reads.
+    pub fn to_core(&self) -> hexe_core::net::UpstreamConfig {
+        hexe_core::net::UpstreamConfig::read(
+            &self.http,
+            &self.https,
+            &self.rules,
+            self.allow_unchecked_names,
+        )
+    }
+
+    /// What is wrong with the values, each message starting with its key.
+    /// Repeats no address: one may hold a password. Whether a proxy is one of
+    /// HEXE's own listeners is not known here: only what really listens
+    /// counts, and that is checked when the proxy is dialled.
+    pub fn problems(&self) -> Vec<String> {
+        use hexe_core::net::upstream::{UpstreamRule, Way, MAX_RULES};
+        let read = |way: Way| match way {
+            Way::Unreadable(why) => Some(format!("{why} · these requests are refused")),
+            _ => None,
+        };
+        let mut out = Vec::new();
+        for (key, text) in [("http", &self.http), ("https", &self.https)] {
+            out.extend(read(Way::read(text)).map(|why| format!("[upstream_proxy] {key}: {why}")));
+        }
+        for (i, rule) in self.rules.iter().enumerate() {
+            let why = match rule.parse::<UpstreamRule>() {
+                Ok(r) => read(r.way),
+                Err(e) => Some(format!("{e} · what no earlier rule matches is refused")),
+            };
+            out.extend(why.map(|w| format!("[upstream_proxy] rules: rule {}: {w}", i + 1)));
+        }
+        if self.rules.len() > MAX_RULES {
+            out.push(format!(
+                "[upstream_proxy] rules: more than {MAX_RULES} · what they do not match is refused"
+            ));
+        }
+        out
+    }
+
+    /// True if some `https` target may go through a proxy.
+    pub fn may_proxy_https(&self) -> bool {
+        let is_proxy = |way: &str| !way.is_empty() && !way.eq_ignore_ascii_case("direct");
+        is_proxy(self.https.trim())
+            || self
+                .rules
+                .iter()
+                .filter_map(|r| r.split_whitespace().last())
+                .any(is_proxy)
+    }
+}
+
 /// `[proxy] history_hide`: a list of class names, each one known.
 fn history_hide<'de, D: Deserializer<'de>>(d: D) -> Result<hexe_core::history::HideSet, D::Error> {
     use hexe_core::history::{HideClass, HideSet};
@@ -654,7 +728,7 @@ pub struct JobsSettings {
     /// Output lines kept per job in the live pane (100..=100000).
     #[serde(deserialize_with = "scrollback_lines")]
     pub scrollback_lines: u64,
-    /// Where job directories are made (default: the system temp dir).
+    /// Where job directories are made (default: `jobs` in the data directory).
     pub temp_dir: Option<String>,
 }
 
@@ -782,6 +856,9 @@ pub struct StartupConfig {
     /// The first start's "Your terminal" step was answered or skipped (Q9):
     /// it is not shown again (`terminal.choose` reopens it).
     pub terminal_seen: bool,
+    /// The first start's "Your setup" card was answered or closed
+    /// (FIRSTRUN): it is not shown again (`setup.open` reopens it).
+    pub setup_seen: bool,
 }
 
 /// Which Oracle (OAST) backend to use.
@@ -1412,11 +1489,17 @@ impl LaunchConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct ScannerConfig {
+    /// Offer and run checks that send requests (FIRSTRUN). Off, HEXE offers
+    /// and starts no active check anywhere. A missing key means on (as
+    /// before 0.4.2); the first-start card writes `false` for a new user.
+    pub active_checks: bool,
     /// Offer and run checks whose class is `intrusive` (they change state on
-    /// the target or can lock an account). Off by default.
+    /// the target or can lock an account). Off by default; needs
+    /// `active_checks`.
     pub intrusive_checks: bool,
-    /// Run the passive checks over recorded, in-scope traffic (zero
-    /// requests). On by default.
+    /// Run the passive checks over recorded, in-scope traffic, and
+    /// `referer-leakage` also over requests an in-scope page made to a host
+    /// out of scope (zero requests). On by default.
     pub passive: bool,
     /// Origins the project trusts: `cors-reflected-origin` stays quiet when
     /// the reflected origin is one of them (`https://partner.test`).
@@ -1426,6 +1509,7 @@ pub struct ScannerConfig {
 impl Default for ScannerConfig {
     fn default() -> Self {
         Self {
+            active_checks: true,
             intrusive_checks: false,
             passive: true,
             trusted_origins: Vec::new(),
@@ -1448,15 +1532,36 @@ pub struct TransmutationsConfig {
     /// decision 4: on, since every new command is confirmed anyway). Only
     /// `config.toml` sets it, never a project or a recipe.
     pub process_steps: bool,
+    /// The operations the Transmuter lists first, by id, in this order. An
+    /// id no operation has (a plugin that is not loaded) is skipped.
+    pub favourites: Vec<String>,
     /// `[transmutations.python]` (PT-L2.2).
     pub python: PythonStepsConfig,
 }
+
+/// The favourites a new install starts with: what turns up in tokens,
+/// parameters and cookies, decodes before encodes.
+const DEFAULT_FAVOURITES: [&str; 12] = [
+    "url-decode",
+    "base64-decode",
+    "hex-decode",
+    "html-decode",
+    "jwt-decode",
+    "json-beautify",
+    "gzip-decode",
+    "url-encode",
+    "base64-encode",
+    "hex-encode",
+    "find-replace",
+    "sha256",
+];
 
 impl Default for TransmutationsConfig {
     fn default() -> Self {
         Self {
             plugin_ops_outside_workbench: false,
             process_steps: true,
+            favourites: DEFAULT_FAVOURITES.map(str::to_owned).to_vec(),
             python: PythonStepsConfig::default(),
         }
     }

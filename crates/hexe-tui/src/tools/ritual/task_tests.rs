@@ -103,7 +103,7 @@ async fn the_canonical_task_at_80x24() {
         .await;
     app.tick(1_100);
     app.keys("tab enter");
-    app.wait_for_screen(&mut rig, "256/256 finished").await;
+    app.wait_for_screen(&mut rig, "✓ 256 of 256").await;
     app.pump(&mut rig, Duration::from_millis(200)).await;
     assert_eq!(shop.served.load(Ordering::SeqCst), 257);
 
@@ -133,8 +133,12 @@ async fn the_canonical_task_at_80x24() {
         .map(|r| String::from_utf8_lossy(&r.payloads[0]).into_owned())
         .unwrap();
     assert_eq!(payload, "%2D", "the first outlier at stable times");
+    // One message fits: the request, then the response again.
+    app.act(Action::Message(crate::action::MessageCmd::Request));
     app.wait_for_screen(&mut rig, &format!("GET /?q={payload} HTTP/1.1"))
         .await;
+    app.act(Action::Message(crate::action::MessageCmd::Response));
+    ritual(&mut app).focus_pane(0);
     app.tick(30_000);
     let screen = app.screen();
     assert!(screen.contains(&format!("{payload} ")), "in view: {screen}");
@@ -144,7 +148,10 @@ async fn the_canonical_task_at_80x24() {
     for want in ["o outlier", "b vs baseline"] {
         assert!(bar.contains(want), "{want}: {bar}");
     }
-    assert!(screen.contains("differs"), "the Δ word: {screen}");
+    assert!(
+        screen.contains("differs"),
+        "the difference's word: {screen}"
+    );
     snapshot(&app, "task_results");
     // The selected outlier keeps `▌` and bold without colour.
     let plain = masked(&app.styled_at(Depth::None));
@@ -211,7 +218,7 @@ async fn send_to_recast_keeps_the_rows_target_after_the_tab_target_changed() {
         .await;
     app.tick(1_100);
     app.keys("tab enter");
-    app.wait_for_screen(&mut rig, "256/256 finished").await;
+    app.wait_for_screen(&mut rig, "✓ 256 of 256").await;
     app.pump(&mut rig, Duration::from_millis(200)).await;
     // A plain row, selected without loading it; then the target bar edited.
     let pos = {

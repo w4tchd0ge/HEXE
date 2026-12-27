@@ -41,15 +41,22 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use rusqlite::{params, params_from_iter, Connection, OpenFlags, Row, TransactionBehavior};
+use rusqlite::{
+    params, params_from_iter, Connection, OpenFlags, OptionalExtension, Row, TransactionBehavior,
+};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 mod correlate;
 mod extra;
+mod planted;
+mod responses;
 pub use correlate::{PayloadHit, MAX_HIT_IDS, MAX_HIT_ROWS};
 pub use extra::PayloadSummary;
+pub use planted::Ends;
 
+use super::planted::KnownClients;
+use super::responses::ResponseBook;
 use super::{
     ClientState, CustomDataPlacement, Interaction, InteractionId, InteractionKind, Payload,
     PayloadId, ServerLocation,
@@ -108,6 +115,10 @@ const MIGRATIONS: &[&str] = &[
     // v2: where a payload carries its custom data (K2 live fixes). NULL
     // (rows written by v1) is the default, `suffix`.
     "ALTER TABLE payloads ADD COLUMN placement TEXT;",
+    // v3: which request carried which payload (the Signals view).
+    planted::MIGRATION,
+    // v4: what the user set each payload's link to answer (K10).
+    responses::MIGRATION,
 ];
 
 /// Errors of the OAST store.
@@ -132,6 +143,15 @@ pub enum OastStoreError {
         path: PathBuf,
         /// What is wrong, without secret material.
         reason: String,
+    },
+    /// Something in the store's folder is a link, not a plain file or
+    /// folder, or somebody else's: it is neither used nor changed.
+    #[error("{what}; hexe does not use it ({})", path.display())]
+    Refused {
+        /// The file or directory.
+        path: PathBuf,
+        /// Which part, and what is wrong with it (`oast/ is a link`).
+        what: String,
     },
     /// The database file belongs to something else or a newer hexe.
     #[error("{} is not a hexe oracle database this version can use", path.display())]
@@ -180,6 +200,7 @@ impl StoredInteraction {
     pub fn summary(&self) -> InteractionSummary {
         let i = &self.interaction;
         InteractionSummary {
+            no_server_time: i.no_server_time,
             seq: self.seq,
             id: i.id.clone(),
             kind: i.kind,
@@ -225,6 +246,8 @@ pub struct InteractionSummary {
     pub client_port: u16,
     /// The server's timestamp (its clock).
     pub server_at: SystemTime,
+    /// The server gave none: `server_at` is a stand-in.
+    pub no_server_time: bool,
     /// When hexe received it (local clock).
     pub received_at: SystemTime,
     /// The server that recorded it.
@@ -370,7 +393,17 @@ struct Inner {
     dir: Option<PathBuf>,
     /// The client state of an in-memory store.
     memory_client: Mutex<Option<ClientState>>,
+    /// Told of each client written to `dir`.
+    client_saved: Mutex<Option<ClientSaved>>,
+    /// The clients whose payload ids are looked for in sent requests.
+    clients: KnownClients,
+    /// What the links answer, and what the server confirmed.
+    responses: ResponseBook,
 }
+
+/// Called with each client HEXE made and wrote to the project folder
+/// ([`OastStore::on_client_saved`]), on a blocking thread.
+pub type ClientSaved = Arc<dyn Fn(&ClientState) + Send + Sync>;
 
 impl fmt::Debug for OastStore {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -399,17 +432,24 @@ impl OastStore {
     }
 
     fn open_dir(dir: PathBuf) -> StoreResult<Self> {
-        ensure_private_dir(&dir).map_err(|source| OastStoreError::Io {
+        // The folder may come from somebody else: every part of the store is
+        // checked before anything is created or its mode changed (ORACLE-1).
+        ensure_private_dir(&dir)?;
+        for name in DB_FILES {
+            check_real(&dir.join(name), &format!("{OAST_DIR}/{name}"), false)?;
+        }
+        ensure_private_file(&dir.join(DB_FILE), &format!("{OAST_DIR}/{DB_FILE}"))?;
+        // SQLite's own check refuses a link anywhere in the path, and the
+        // user may well reach their projects through one: resolve the
+        // folder, which is a real one by now.
+        let real = fs::canonicalize(&dir).map_err(|source| OastStoreError::Io {
             path: dir.clone(),
             source,
         })?;
-        let db = dir.join(DB_FILE);
-        ensure_private_file(&db).map_err(|source| OastStoreError::Io {
-            path: db.clone(),
-            source,
-        })?;
+        let db = real.join(DB_FILE);
         let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
             | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_NOFOLLOW
             | OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let mut conn = Connection::open_with_flags(&db, flags)?;
         conn.busy_timeout(Duration::from_secs(5))?;
@@ -423,13 +463,48 @@ impl OastStore {
     }
 
     fn from_parts(conn: Connection, dir: Option<PathBuf>) -> Self {
+        let clients = KnownClients::default();
+        match planted::correlations(&conn) {
+            Ok(ids) => clients.learn_all(ids),
+            Err(e) => {
+                tracing::warn!(target: "hexe::oast", error = %e, "old payloads not looked for");
+            }
+        }
+        let responses = ResponseBook::default();
+        match responses::rows(&conn) {
+            Ok(rows) => responses.load(rows),
+            Err(e) => {
+                tracing::warn!(target: "hexe::oast", error = %e, "saved responses not readable");
+            }
+        }
         Self {
             inner: Arc::new(Inner {
                 conn: Mutex::new(conn),
                 dir,
                 memory_client: Mutex::new(None),
+                client_saved: Mutex::new(None),
+                clients,
+                responses,
             }),
         }
+    }
+
+    /// Has `saved` called after each [`Self::save_client`] that wrote the
+    /// client file, before that call returns: the caller remembers outside
+    /// the project folder which clients were made here (QA-3105). An
+    /// in-memory store never calls it.
+    pub fn on_client_saved(&self, saved: ClientSaved) {
+        *lock(&self.inner.client_saved) = Some(saved);
+    }
+
+    /// The Oracle clients whose payloads are looked for in sent requests.
+    pub(crate) fn known_clients(&self) -> &KnownClients {
+        &self.inner.clients
+    }
+
+    /// What the links of this project's payloads answer.
+    pub fn responses(&self) -> &ResponseBook {
+        &self.inner.responses
     }
 
     /// The `oast/` directory, or `None` for an in-memory store.
@@ -459,7 +534,14 @@ impl OastStore {
         let inner = Arc::clone(&self.inner);
         let state = state.clone();
         run_blocking(move || match &inner.dir {
-            Some(dir) => write_client_file(dir, &state),
+            Some(dir) => {
+                write_client_file(dir, &state)?;
+                let saved = lock(&inner.client_saved).clone();
+                if let Some(saved) = saved {
+                    saved(&state);
+                }
+                Ok(())
+            }
             None => {
                 *lock(&inner.memory_client) = Some(state);
                 Ok(())
@@ -517,6 +599,8 @@ impl OastStore {
                      (id, kind, payload_id, server_us, received_us, body) \
                      VALUES (?, ?, ?, ?, ?, ?)",
                 )?;
+                let mut stored =
+                    tx.prepare_cached("SELECT EXISTS (SELECT 1 FROM interactions WHERE id = ?)")?;
                 for (interaction, received_at) in batch.iter() {
                     let body = serde_json::to_string(interaction)
                         .map_err(|e| OastStoreError::Db(format!("encoding interaction: {e}")))?;
@@ -534,6 +618,14 @@ impl OastStore {
                             received_at: from_micros(to_micros(*received_at)),
                             interaction: interaction.clone(),
                         });
+                    } else if !stored
+                        .query_row([interaction.id.as_str()], |r| r.get::<_, bool>(0))?
+                    {
+                        // Not a duplicate: the table itself refuses rows
+                        // (a changed schema). Never lose a hit silently.
+                        return Err(OastStoreError::Db(
+                            "an interaction was not stored".to_owned(),
+                        ));
                     }
                 }
             }
@@ -594,6 +686,51 @@ impl OastStore {
                 |r| r.get(0),
             )?;
             Ok(u64::try_from(n).unwrap_or(0))
+        })
+        .await
+    }
+
+    /// The newest interaction's arrival number (0: none yet).
+    pub async fn newest_seq(&self) -> StoreResult<i64> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || {
+            let conn = lock(&inner.conn);
+            let n = conn.query_row("SELECT COALESCE(MAX(seq), 0) FROM interactions", [], |r| {
+                r.get(0)
+            })?;
+            Ok(n)
+        })
+        .await
+    }
+
+    /// How many payloads were called back by interactions that arrived
+    /// after number `after` and up to `upto`, and the newest of those
+    /// interactions. Arrival numbers, not times: the server's clock can be
+    /// wrong.
+    pub async fn called_back(
+        &self,
+        after: i64,
+        upto: i64,
+    ) -> StoreResult<(u64, Option<StoredInteraction>)> {
+        let inner = Arc::clone(&self.inner);
+        run_blocking(move || {
+            let conn = lock(&inner.conn);
+            let n: i64 = conn.query_row(
+                "SELECT COUNT(DISTINCT payload_id) FROM interactions \
+                 WHERE seq > ?1 AND seq <= ?2",
+                params![after, upto],
+                |r| r.get(0),
+            )?;
+            let newest = conn
+                .query_row(
+                    "SELECT seq, received_us, body FROM interactions \
+                     WHERE seq > ?1 AND seq <= ?2 ORDER BY seq DESC LIMIT 1",
+                    params![after, upto],
+                    raw_row,
+                )
+                .optional()?
+                .and_then(decode_row);
+            Ok((u64::try_from(n).unwrap_or(0), newest))
         })
         .await
     }
@@ -692,6 +829,18 @@ fn migrate(conn: &mut Connection, path: &Path) -> StoreResult<()> {
     let fresh = app == 0 && version == 0;
     let known = i64::try_from(MIGRATIONS.len()).unwrap_or(i64::MAX);
     if (!fresh && app != APPLICATION_ID) || version > known {
+        return Err(OastStoreError::Foreign {
+            path: path.to_path_buf(),
+        });
+    }
+    // HEXE makes neither here. In a received project a trigger could drop
+    // every new hit without a word (ORACLE-2).
+    let code: i64 = tx.query_row(
+        "SELECT count(*) FROM sqlite_master WHERE type IN ('trigger', 'view')",
+        [],
+        |r| r.get(0),
+    )?;
+    if code > 0 {
         return Err(OastStoreError::Foreign {
             path: path.to_path_buf(),
         });
@@ -830,6 +979,11 @@ fn sanitize_line(s: &str) -> String {
         .collect()
 }
 
+/// `s` as one line of at most `max` chars, without spoofing characters.
+pub(crate) fn one_line(s: &str, max: usize) -> String {
+    cap_chars(&sanitize_line(s), max)
+}
+
 /// `s` cut to `max` chars plus `…`.
 fn cap_chars(s: &str, max: usize) -> String {
     match s.char_indices().nth(max) {
@@ -876,27 +1030,109 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Creates `dir` (and parents) and makes `dir` itself owner-only (0700 on
-/// unix), also when it already existed: it is ours and holds a credential.
-pub(crate) fn ensure_private_dir(dir: &Path) -> io::Result<()> {
-    // The project helper: it never re-creates a vanished open project
-    // folder (CQ-1).
-    crate::project::fsutil::create_private_dir_all(dir)?;
-    restrict(dir, 0o700)
+/// The database and what SQLite keeps beside it.
+const DB_FILES: [&str; 4] = [
+    DB_FILE,
+    "oast.sqlite-wal",
+    "oast.sqlite-shm",
+    "oast.sqlite-journal",
+];
+
+/// Refuses `path` when something is there that a received project folder
+/// must not hand hexe: a link (it can lead anywhere the user can write), a
+/// thing of another kind, or, for the folder, one of another user. Nothing
+/// there is fine. `shown` names it to the user.
+fn check_real(path: &Path, shown: &str, dir: bool) -> StoreResult<()> {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(source) => {
+            return Err(OastStoreError::Io {
+                path: path.to_path_buf(),
+                source,
+            })
+        }
+    };
+    let kind = meta.file_type();
+    let why = if kind.is_symlink() {
+        "is a link"
+    } else if dir && !kind.is_dir() {
+        "is not a folder"
+    } else if !dir && !kind.is_file() {
+        "is not a regular file"
+    } else if dir && !owned_by_user(&meta) {
+        "belongs to another user"
+    } else {
+        return Ok(());
+    };
+    Err(OastStoreError::Refused {
+        path: path.to_path_buf(),
+        what: format!("{shown} {why}"),
+    })
 }
 
-/// Creates `path` empty with mode 0600 if missing; tightens an existing
-/// file to 0600.
-fn ensure_private_file(path: &Path) -> io::Result<()> {
-    let mut opts = fs::OpenOptions::new();
-    opts.write(true).create(true).truncate(false);
+#[allow(unused_variables)]
+fn owned_by_user(meta: &fs::Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        meta.uid() == rustix::process::geteuid().as_raw()
+    }
+    #[cfg(not(unix))]
+    true
+}
+
+/// Opens `path` without following a link at its end, nor waiting on a FIFO.
+fn open_no_follow(opts: &mut fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
+        let flags = rustix::fs::OFlags::NONBLOCK | rustix::fs::OFlags::NOFOLLOW;
+        // The flags are small positive bits; `as` keeps them exact.
+        opts.mode(0o600).custom_flags(flags.bits() as i32);
     }
-    drop(opts.open(path)?);
-    restrict(path, 0o600)
+    opts.open(path)
+}
+
+/// Creates `dir` owner-only, or tightens the one that is there. A link in
+/// its place is refused, never followed ([`check_real`]).
+fn ensure_private_dir(dir: &Path) -> StoreResult<()> {
+    let shown = format!("{OAST_DIR}/");
+    check_real(dir, &shown, true)?;
+    let made = || -> io::Result<()> {
+        // The project helper: it never re-creates a vanished open project
+        // folder (CQ-1).
+        crate::project::fsutil::create_private_dir_all(dir)?;
+        #[cfg(unix)]
+        restrict_open(
+            &open_no_follow(fs::OpenOptions::new().read(true), dir)?,
+            dir,
+            0o700,
+        )?;
+        Ok(())
+    };
+    made().map_err(|source| refused_or_io(dir, &shown, true, source))
+}
+
+/// Creates the database file empty with mode 0600 if missing; tightens an
+/// existing one to 0600. A link in its place is refused, never followed.
+fn ensure_private_file(path: &Path, shown: &str) -> StoreResult<()> {
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(false);
+    open_no_follow(&mut opts, path)
+        .and_then(|file| restrict_open(&file, path, 0o600))
+        .map_err(|source| refused_or_io(path, shown, false, source))
+}
+
+/// Why making or opening `path` failed: put there after the first check, or
+/// an ordinary failure.
+fn refused_or_io(path: &Path, shown: &str, dir: bool, source: io::Error) -> OastStoreError {
+    check_real(path, shown, dir)
+        .err()
+        .unwrap_or_else(|| OastStoreError::Io {
+            path: path.to_path_buf(),
+            source,
+        })
 }
 
 /// Sets `mode` on `path` if its group/other bits are wider (unix only).
@@ -1008,7 +1244,7 @@ fn write_client_file(dir: &Path, state: &ClientState) -> StoreResult<()> {
         let path = path.to_path_buf();
         move |source: io::Error| OastStoreError::Io { path, source }
     };
-    ensure_private_dir(dir).map_err(io_err(dir))?;
+    ensure_private_dir(dir)?;
     let path = dir.join(CLIENT_FILE);
     let tmp = dir.join(client_tmp_name());
     let envelope = ClientFile {
@@ -1112,6 +1348,7 @@ mod tests {
         at: SystemTime,
     ) -> Interaction {
         Interaction {
+            no_server_time: false,
             id: InteractionId::new(id),
             kind,
             at,
@@ -1268,6 +1505,36 @@ mod tests {
         let one = store.get(first[0].seq).await.unwrap().unwrap();
         assert_eq!(one.interaction.id.as_str(), "i9");
         assert!(store.get(OastSeq(9999)).await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn called_back_counts_payloads_by_arrival_not_by_clock() {
+        let store = OastStore::open_in_memory().await.unwrap();
+        assert_eq!(store.newest_seq().await.unwrap(), 0);
+        let (a, b) = (payload(None), payload(None));
+        // The server's clock is years off, before and after ours.
+        store
+            .insert_interactions(vec![
+                (interaction("1", &a, InteractionKind::Dns, secs(1)), secs(9)),
+                (
+                    interaction("2", &a, InteractionKind::Http, secs(1)),
+                    secs(9),
+                ),
+                (
+                    interaction("3", &b, InteractionKind::Dns, secs(4_000_000_000)),
+                    secs(9),
+                ),
+            ])
+            .await
+            .unwrap();
+        let newest = store.newest_seq().await.unwrap();
+        let (n, last) = store.called_back(0, newest).await.unwrap();
+        assert_eq!(n, 2, "two payloads, three hits");
+        assert_eq!(last.unwrap().seq, OastSeq(newest));
+        let (n, last) = store.called_back(newest, newest).await.unwrap();
+        assert_eq!((n, last.is_none()), (0, true));
+        // Hits that arrive later are not in the count.
+        assert_eq!(store.called_back(0, newest - 1).await.unwrap().0, 1);
     }
 
     #[tokio::test]
@@ -1460,6 +1727,77 @@ mod tests {
         assert_eq!(old.payload.custom_data(), Some("old"));
     }
 
+    /// A v2 file with one payload and one interaction on it.
+    fn v2_file(dir: &Path, id: &PayloadId) {
+        let c = Connection::open(dir.join(DB_FILE)).unwrap();
+        c.pragma_update(None, "application_id", APPLICATION_ID)
+            .unwrap();
+        c.execute_batch(MIGRATIONS[0]).unwrap();
+        c.execute_batch(MIGRATIONS[1]).unwrap();
+        c.pragma_update(None, "user_version", 2).unwrap();
+        c.execute(
+            "INSERT INTO payloads (id, custom_data, server, created_us, note, placement) \
+             VALUES (?, 'old', 'oast.test', 7, 'Recast #3', 'suffix')",
+            [id.as_str()],
+        )
+        .unwrap();
+        let p = Payload::new(id.clone(), Some("old"), None).unwrap();
+        let hit = interaction("i1", &p, InteractionKind::Dns, secs(9));
+        c.execute(
+            "INSERT INTO interactions (id, kind, payload_id, server_us, received_us, body) \
+             VALUES ('i1', 'dns', ?, 9000000, 9000000, ?)",
+            [id.as_str(), &serde_json::to_string(&hit).unwrap()],
+        )
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_v2_file_gets_the_links_table_and_keeps_its_rows() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = payload(None);
+        v2_file(dir.path(), p.id());
+        let store = OastStore::open(dir.path()).await.unwrap();
+        let rows = store.payload_summaries(0, 0).await.unwrap();
+        assert_eq!((rows.len(), rows[0].hits), (1, 1));
+        assert_eq!(rows[0].record.note.as_deref(), Some("Recast #3"));
+        assert_eq!(store.query(OastQuery::all()).await.unwrap().len(), 1);
+        assert!(store.plantings().await.unwrap().is_empty());
+        let totals = store.planted_totals().await.unwrap();
+        assert_eq!(totals.dropped, 0);
+        assert!(totals.since.is_some(), "the view can say since when");
+    }
+
+    #[tokio::test]
+    async fn an_interrupted_migration_leaves_the_v2_file_as_it_was() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = payload(None);
+        v2_file(dir.path(), p.id());
+        // The migration fails halfway: `planted` is made, then the insert
+        // into a table of other columns fails, so all of it rolls back.
+        let c = Connection::open(dir.path().join(DB_FILE)).unwrap();
+        c.execute_batch("CREATE TABLE settings (other TEXT)")
+            .unwrap();
+        assert!(OastStore::open(dir.path()).await.is_err());
+        let version: i64 = c
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 2);
+        let n: i64 = c
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM payloads) + (SELECT COUNT(*) FROM interactions)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 2);
+        assert!(c.prepare("SELECT 1 FROM planted").is_err(), "rolled back");
+        // Once the obstacle is gone it goes through.
+        c.execute_batch("DROP TABLE settings").unwrap();
+        drop(c);
+        let store = OastStore::open(dir.path()).await.unwrap();
+        assert_eq!(store.payload_count().await.unwrap(), 1);
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     async fn files_are_owner_only() {
@@ -1539,6 +1877,108 @@ mod tests {
         assert_eq!(fs::read(&victim).unwrap(), valid);
         assert_eq!(mode(&client), 0o600);
         assert_eq!(store.load_client().await.unwrap(), Some(other));
+    }
+
+    /// ORACLE-1: a received project's `oast/` or database can be a link. It
+    /// is refused before anything is created or has its mode changed.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn oast_store_refuses_linked_dir_and_db() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let tmp = tempfile::tempdir().unwrap();
+        let refused = |r: StoreResult<OastStore>, want: &str| match r {
+            Err(OastStoreError::Refused { what, .. }) => assert_eq!(what, want),
+            other => panic!("{want}: {other:?}"),
+        };
+
+        // The folder: a link to somebody's 0755 directory.
+        let victim = tmp.path().join("victim");
+        fs::create_dir(&victim).unwrap();
+        fs::set_permissions(&victim, fs::Permissions::from_mode(0o755)).unwrap();
+        let linked = tmp.path().join("a").join(OAST_DIR);
+        fs::create_dir(tmp.path().join("a")).unwrap();
+        symlink(&victim, &linked).unwrap();
+        refused(OastStore::open(&linked).await, "oast/ is a link");
+        assert_eq!(mode(&victim), 0o755);
+        assert_eq!(fs::read_dir(&victim).unwrap().count(), 0);
+
+        // Each database file: a link to nothing, and to a 0644 text file.
+        let text = tmp.path().join("text");
+        fs::write(&text, "mine").unwrap();
+        fs::set_permissions(&text, fs::Permissions::from_mode(0o644)).unwrap();
+        let missing = tmp.path().join("missing");
+        for (n, name) in DB_FILES.into_iter().enumerate() {
+            for target in [&missing, &text] {
+                let oast = tmp.path().join(format!("p{n}")).join(OAST_DIR);
+                fs::create_dir_all(&oast).unwrap();
+                let link = oast.join(name);
+                symlink(target, &link).unwrap();
+                refused(
+                    OastStore::open(&oast).await,
+                    &format!("oast/{name} is a link"),
+                );
+                assert!(!missing.exists(), "{name}");
+                assert_eq!(mode(&text), 0o644, "{name}");
+                assert_eq!(fs::read_to_string(&text).unwrap(), "mine", "{name}");
+                assert_eq!(fs::read_dir(&oast).unwrap().count(), 1, "{name}");
+                fs::remove_file(&link).unwrap();
+            }
+        }
+
+        // The folder swapped for a link later: a new client is not saved
+        // through it.
+        let oast = tmp.path().join("later").join(OAST_DIR);
+        let store = OastStore::open(&oast).await.unwrap();
+        fs::rename(&oast, tmp.path().join("aside")).unwrap();
+        symlink(&victim, &oast).unwrap();
+        assert!(store.save_client(&interactsh_state()).await.is_err());
+        assert_eq!(fs::read_dir(&victim).unwrap().count(), 0);
+    }
+
+    /// The user's own link above the project (a linked home or work folder)
+    /// is no reason to refuse it.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_project_reached_through_a_link_opens() {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir(tmp.path().join("disk")).unwrap();
+        std::os::unix::fs::symlink(tmp.path().join("disk"), tmp.path().join("work")).unwrap();
+        let oast = tmp.path().join("work/acme").join(OAST_DIR);
+        drop(OastStore::open(&oast).await.unwrap());
+        assert!(tmp.path().join("disk/acme/oast").join(DB_FILE).is_file());
+    }
+
+    /// ORACLE-2: a received database must not hide hits: not with a trigger,
+    /// and not with a table that ignores rows.
+    #[tokio::test]
+    async fn a_database_that_would_hide_hits_is_noticed() {
+        let p = payload(None);
+        let hit = |id: &str| (interaction(id, &p, InteractionKind::Dns, secs(1)), secs(1));
+        let dir = tempfile::tempdir().unwrap();
+        drop(OastStore::open(dir.path()).await.unwrap());
+        let sql = |text: &str| {
+            Connection::open(dir.path().join(DB_FILE))
+                .unwrap()
+                .execute_batch(text)
+                .unwrap();
+        };
+        sql("CREATE TRIGGER t BEFORE INSERT ON interactions
+             BEGIN SELECT RAISE(IGNORE); END;");
+        assert!(matches!(
+            OastStore::open(dir.path()).await.unwrap_err(),
+            OastStoreError::Foreign { .. }
+        ));
+        sql("DROP TRIGGER t; CREATE UNIQUE INDEX u ON interactions(kind);");
+        let store = OastStore::open(dir.path()).await.unwrap();
+        let first = store.insert_interactions(vec![hit("one")]).await.unwrap();
+        assert_eq!(first.len(), 1);
+        // A real duplicate stays silent, a dropped hit does not.
+        assert!(store
+            .insert_interactions(vec![hit("one")])
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(store.insert_interactions(vec![hit("two")]).await.is_err());
     }
 
     /// QA K4: a database written by a newer hexe (higher user_version) is

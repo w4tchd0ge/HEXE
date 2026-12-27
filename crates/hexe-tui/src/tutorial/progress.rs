@@ -53,6 +53,9 @@ pub struct Progress {
     pub tips: BTreeMap<String, TipMemory>,
     /// Practice tasks done (Q8).
     pub practice_done: Vec<String>,
+    /// The "New · Your setup" toast was shown (FIRSTRUN): a user who had
+    /// HEXE before the card existed gets it once.
+    pub setup_hint: bool,
 }
 
 /// How the file read.
@@ -241,9 +244,11 @@ impl Writer {
                         if let Some(dir) = path.parent() {
                             let _ = std::fs::create_dir_all(dir);
                         }
-                        if let Err(e) =
-                            hexe_core::project::fsutil::write_atomic(&path, text.as_bytes())
-                        {
+                        if let Err(e) = hexe_core::project::fsutil::write_bounded(
+                            &path,
+                            text.as_bytes(),
+                            MAX_BYTES,
+                        ) {
                             tracing::warn!("tutorial progress not saved: {e}");
                         }
                     }

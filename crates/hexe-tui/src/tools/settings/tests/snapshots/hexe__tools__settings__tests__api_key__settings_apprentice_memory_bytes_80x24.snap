@@ -6,23 +6,23 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Apprentice · [apprentice] ━━━━━ ↑ 5 above · ↓ 10 more ━
    Proxy           █│   Model endpoint    • http…4/v1                          │
-   Scope           █│   Model             • qwen                       model id│
-   Browser         █│   [ Test connection ]                                    │
-   Display         █│   Allow remote        [ ] off                        asks█
-   Mouse           █│   Allow plain http    [ ] off                        asks█
-   Clipboard       █│   CA file             unset · none               path.pem█
-   Render          █│   Use API key       • [x] on                             █
-   Oracle          █│   API key           • set                        keychain█
- ▸ Apprentice    •3█│   Answer time         120 s                       10–1800█
-   Scanner         █│   Idle timeout        30 s                          5–600█
-   Jobs            █│   Rounds per answer   8                              1–32█
-   Findings        █│   Answer size         16384 B                 4096–262144█
-   Target          █│   Tool result size    8192 B                  2048–262144│
-   Wordlists       █│   Earlier exchanges   6                              0–64│
-   Startup         █│   Context size        32768 B                8192–2097152│
-     Tutorial      █│   Project memory      [on]  review  off            1 of 3│
-   Logging         █│ ▸ Memory per prompt   8192 B                     0–262144│
-   Keymap           │ [apprentice] memory_context_bytes ────────────────────────
- ── read-only ──    │ MEMORY.md bytes sent with each prompt                     
-   Editors          │ Default 8192 · not in config.toml · applies now           
+   Upstream proxy  █│   Model             • qwen                       model id│
+   Scope           █│   [ Test connection ]                                    │
+   Browser         █│   Allow remote        [ ] off                        asks█
+   Display         █│   Allow plain http    [ ] off                        asks█
+   Mouse           █│   CA file             unset · none               path.pem█
+   Clipboard       █│   Use API key       • [x] on                             █
+   Render          █│   API key           • set                        keychain█
+   Oracle          █│   Answer time         120 s                       10–1800█
+ ▸ Apprentice    •3█│   Idle timeout        30 s                          5–600█
+   Scanner         █│   Rounds per answer   8                              1–32█
+   Jobs            █│   Answer size         16384 B                 4096–262144█
+   Findings        █│   Tool result size    8192 B                  2048–262144│
+   Target          █│   Earlier exchanges   6                              0–64│
+   Wordlists       █│   Context size        32768 B                8192–2097152│
+   Startup         █│   Project memory      [on]  review  off            1 of 3│
+     Tutorial       │ ▸ Memory per prompt   8192 B                     0–262144│
+   Logging          │ [apprentice] memory_context_bytes ────────────────────────
+   Keymap           │ MEMORY.md bytes sent with each prompt                     
+ ── read-only ──    │ Default 8192 · not in config.toml · applies now           
  Settings │ Intercept off      Right more · Left less · ^P palette · M-; menu

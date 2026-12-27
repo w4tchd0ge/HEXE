@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
+assertion_line: 1891
 expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
@@ -8,10 +9,10 @@ expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
     · 0-100 default
  ← Places                        │ Recast ▾ shop.test
     · 1-2 default b | 3-34 default | 34-35 r | 35-42 default br | 42-53 default
-                                 │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off
-    · 33-34 default | 35-37 r | 37-52 default br | 54-55 default | 57-58 r | 58-64 default br | 66-90 default
- / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
-    · 1-35 default | 36-45 default b | 46-88 default | 90-93 default bu | 95-100 default
+                                 │   ▶ Cast    ‹   1 200   ›  POST ▾  redirects off  → Ritual
+    · 33-34 default | 35-37 r | 37-45 default br | 47-48 default | 50-51 r | 51-57 default br | 59-93 default
+ / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
+    · 1-35 default | 36-45 default b | 46-80 default | 82-85 default bu | 87-100 default
  1 tab · shop.test               │  1 POST /api/login HTTP/1.1
     · 1-37 default | 38-42 default b | 43-62 default
 ▸ 1 POST   /api/login        200 │  2 Host: shop.test
@@ -36,8 +37,8 @@ expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
     · 33-34 default
                                  │ 144 B │ / find
     · 33-49 default
-                                 │─ Response ──────────────────────────────── raw  decoded  render ─
-    · 33-77 default | 78-81 default bu | 83-100 default
+                                 │─ Response ──────────────────────── raw  decoded  pretty  render ─
+    · 33-69 default | 70-73 default bu | 75-100 default
                                  │  1 HTTP/1.1 200 OK
     · 33-46 default | 47-50 default b | 51-53 default
                                  │  2 Content-Type: application/json

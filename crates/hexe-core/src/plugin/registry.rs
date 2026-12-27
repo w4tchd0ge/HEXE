@@ -1060,6 +1060,21 @@ impl PluginRegistry {
             .collect()
     }
 
+    /// The id and name of each enabled passive-check surface, in
+    /// registration order (the first-start card's check list).
+    pub fn passive_check_names(&self) -> Vec<(String, String)> {
+        let inner = self.lock();
+        inner
+            .passive
+            .iter()
+            .filter(|s| !inner.disabled.contains(&s.plugin_id))
+            .map(|s| {
+                let meta = s.item.meta();
+                (meta.id.clone(), meta.name.clone())
+            })
+            .collect()
+    }
+
     /// Collects declared context-menu items from every enabled contributor.
     ///
     /// Items are tagged with their plugin id so [`invoke_menu`](Self::invoke_menu)

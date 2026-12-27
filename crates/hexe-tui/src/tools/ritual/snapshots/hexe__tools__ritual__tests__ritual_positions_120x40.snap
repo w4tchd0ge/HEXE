@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Ritual ▾ 1 POST /login?q=abc ↻  +                                                                            3 results 
- Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K 
- Target https://a.test:443                                                                                      ^L edit 
-━ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Combinations ────────────────────
-  1 POST /login?q=abc HTTP/1.1                                          │  Attack ‹ Combinations ›                      
-  2 Host: a.test                                                        │  Encode payloads ‹ default ›                  
-  3 Cookie: s=1                                                         │  [Add point] [Clear points] [Auto points]     
-  4 Content-Type: application/x-www-form-urlencoded                     │  1 user body param · encode ‹ URL (form) ›    
-  5 Content-Length: 15                                                  │  2 pass body param · encode ‹ URL (form) ›    
-  6                                                                     │                                               
-  7 user=al&pass=pw                                                     │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
- 141 B │ / find                                                         │                                               
+ ← Places                         │ Ritual ▾ a.test                                                           3 results 
+                                  │━ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━━━━━━━━━━│─ Point 1 · user ────────────────────────
+ POST /login                      │  1 POST /login?q=abc HTTP/1.1             │  Place        body param · line 7       
+                                  │  2 Host: a.test                           │  Encode       ‹ URL (form) ›            
+ Points                           │  3 Cookie: s=1                            │                                         
+▸ 1 user                  2 items │  4 Content-Type: application/x-www-form-ur│  Payloads     ‹ Simple list ›           
+  2 pass               3 payloads │    lencoded                               │               admin                     
+  + Add point   Auto points       │  5 Content-Length: 15                     │               root                      
+                                  │  6                                        │  + Add item · or paste lines here       
+ Run                              │  7 user=al&pass=pw                        │               ✕ Clear 2 items           
+  Attack             Combinations │                                           │                                         
+  Checks             grep Welcome │                                           │  Then         Add suffix "!"            
+  Options       8 at once · delay │                                           │               + ‹ Add prefix ›          
+                                  │                                           │                                         
+  ‖ Pause   ■ Cancel              │                                           │  Goes in as   "admin%21" → "root%21"    
+ █████░░░░░  3 of 6               │                                           │                                         
+  Results ›                     3 │                                           │  Sends        6 requests                
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+  Apprentice                    0 │                                           │                                         
+  ○ off                           │ 141 B │ / find                            │                                         
  Ritual │ Intercept off  7:8   M-A add point · M-Right view · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

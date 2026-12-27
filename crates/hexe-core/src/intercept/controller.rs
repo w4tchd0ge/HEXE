@@ -7,10 +7,10 @@
 //! `InterceptResolved` on the event channel and exactly one party (a
 //! command, the timeout, or the drop guard) resolves each item.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::oneshot;
@@ -18,7 +18,8 @@ use tokio::sync::oneshot;
 use super::rules::{url, AlwaysInScope, CompiledRules, InterceptRules, RuleError, RuleInput};
 use super::{
     update_forward_length, InterceptAction, InterceptConfig, InterceptError, InterceptId,
-    InterceptKind, InterceptSummary, LengthUpdate, ScopeCheck,
+    InterceptKind, InterceptSummary, LengthUpdate, Pass, PassId, PassRule, RequestKind, ScopeCheck,
+    SeenKind,
 };
 use crate::http::{HttpMessage, MessageKind};
 use crate::proxy::{
@@ -33,6 +34,20 @@ use crate::EngineEvent;
 /// past this many the oldest are forgotten.
 const MAX_REMEMBERED_EXCHANGES: usize = 4096;
 
+/// Shown when a response the rules hold was too large to hold.
+const NOT_HELD: &str = "Large response sent on, not held · see Traffic";
+
+/// Least time between two [`NOT_HELD`] notices, so a flood of large
+/// responses gives one.
+const NOT_HELD_EVERY: Duration = Duration::from_secs(60);
+
+/// Most kinds of request remembered for [`InterceptHandle::seen_kinds`]; the
+/// one not seen for longest makes room.
+const MAX_SEEN_KINDS: usize = 200;
+
+/// Most pass rules at a time.
+const MAX_PASSES: usize = 100;
+
 /// The user's verdict on a parked item.
 #[derive(Debug)]
 enum Verdict {
@@ -44,7 +59,24 @@ enum Verdict {
 struct Pending {
     summary: InterceptSummary,
     message: HttpMessage,
+    /// The request a parked response answers, as it was sent.
+    request: Option<HttpMessage>,
     reply: oneshot::Sender<Verdict>,
+}
+
+/// What is remembered of a parked request until its response arrives.
+#[derive(Debug, Clone)]
+struct Origin {
+    since: SystemTime,
+    kind: RequestKind,
+}
+
+/// How often and how recently a kind of request was seen.
+#[derive(Debug, Clone, Copy)]
+struct Seen {
+    count: u64,
+    /// [`State::tally`] at its last request.
+    last: u64,
 }
 
 struct State {
@@ -64,10 +96,72 @@ struct State {
     queue: BTreeMap<InterceptId, Pending>,
     /// Exchanges whose request was parked and whose response has not been
     /// evaluated yet.
-    intercepted: BTreeSet<ExchangeId>,
+    intercepted: BTreeMap<ExchangeId, Origin>,
+    /// Exchanges whose response stops whatever [`State::responses`] says
+    /// ([`InterceptHandle::forward_with`]). Cleared when intercept goes off.
+    stop_response: BTreeSet<ExchangeId>,
+    /// What passes although intercept is on, in the order it was added.
+    passes: Vec<Pass>,
+    next_pass: u64,
+    /// The kinds that stop, when only those do (`None`: new ones too).
+    only: Option<BTreeSet<RequestKind>>,
+    /// Requests that passed because their kind was not in [`State::only`].
+    passed_new: u64,
+    /// Requests the rules let pass (static files, by default).
+    passed_by_rules: u64,
+    /// The kinds of request seen lately.
+    seen: HashMap<RequestKind, Seen>,
+    /// Requests counted into [`State::seen`].
+    tally: u64,
+    /// When [`NOT_HELD`] was last said.
+    not_held_said: Option<Instant>,
 }
 
 impl State {
+    /// Counts a request of `kind` among those seen.
+    fn note_seen(&mut self, kind: &RequestKind) {
+        self.tally += 1;
+        let last = self.tally;
+        if let Some(seen) = self.seen.get_mut(kind) {
+            seen.count += 1;
+            seen.last = last;
+            return;
+        }
+        if self.seen.len() >= MAX_SEEN_KINDS {
+            let oldest = self.seen.iter().min_by_key(|(_, s)| s.last);
+            if let Some(k) = oldest.map(|(k, _)| k.clone()) {
+                self.seen.remove(&k);
+            }
+        }
+        self.seen.insert(kind.clone(), Seen { count: 1, last });
+    }
+
+    /// True if messages of `kind` stop, as far as the user's choice of
+    /// kinds goes.
+    fn stops(&self, kind: &RequestKind) -> bool {
+        !self.passes.iter().any(|p| p.rule.matches(kind)) && self.chosen(kind)
+    }
+
+    /// True unless only chosen kinds stop and this is not one. The choice
+    /// is about requests: socket messages have switches of their own
+    /// ([`State::ws_to_server`]), and are never among the kinds seen.
+    fn chosen(&self, kind: &RequestKind) -> bool {
+        kind.ws || self.only.as_ref().is_none_or(|only| only.contains(kind))
+    }
+
+    /// [`Self::stops`], counting the message where it passes.
+    fn stops_counting(&mut self, kind: &RequestKind) -> bool {
+        if let Some(p) = self.passes.iter_mut().find(|p| p.rule.matches(kind)) {
+            p.passed += 1;
+            return false;
+        }
+        let stops = self.chosen(kind);
+        if !stops {
+            self.passed_new += 1;
+        }
+        stops
+    }
+
     /// True if items of `kind` are intercepted when intercept is on.
     fn switched_on(&self, kind: InterceptKind) -> bool {
         match kind {
@@ -146,35 +240,29 @@ impl Shared {
         }
         if !enabled {
             self.release_all_locked(st);
+            st.stop_response.clear();
         }
     }
 
-    /// Parks `message` until a verdict, the timeout, or cancellation (then
-    /// the returned future is dropped and [`ParkGuard`] cleans up). Returns
+    /// Parks `item` until a verdict, the timeout, or cancellation (then the
+    /// returned future is dropped and [`ParkGuard`] cleans up). Returns
     /// `None` if intercept was switched off in the meantime.
     async fn park(
         self: &Arc<Self>,
-        kind: InterceptKind,
-        ctx: &ExchangeContext,
-        request: &HttpMessage,
-        message: HttpMessage,
-    ) -> Option<Verdict> {
-        let summary = |id| summarize(id, kind, ctx, request, &message);
-        self.park_with(kind, ctx.id, summary, message.clone()).await
-    }
-
-    /// [`Self::park`] with the queue row built by `summary`.
-    async fn park_with(
-        self: &Arc<Self>,
-        kind: InterceptKind,
-        exchange: ExchangeId,
+        item: Item,
         summary: impl FnOnce(InterceptId) -> InterceptSummary,
-        message: HttpMessage,
     ) -> Option<Verdict> {
+        let Item {
+            kind,
+            exchange,
+            message,
+            request,
+            marked,
+        } = item;
         let (tx, mut rx) = oneshot::channel();
         let (id, timeout) = {
             let mut st = self.lock();
-            let switched_on = st.switched_on(kind);
+            let switched_on = marked || st.switched_on(kind);
             // Re-checked under the lock: a concurrent "intercept off" must
             // not leave a late item behind.
             if !st.enabled || !switched_on {
@@ -184,7 +272,11 @@ impl Shared {
             st.next_id += 1;
             let summary = summary(id);
             if kind == InterceptKind::Request {
-                st.intercepted.insert(exchange);
+                let origin = Origin {
+                    since: summary.since,
+                    kind: summary.request_kind.clone(),
+                };
+                st.intercepted.insert(exchange, origin);
                 while st.intercepted.len() > MAX_REMEMBERED_EXCHANGES {
                     st.intercepted.pop_first();
                 }
@@ -199,6 +291,7 @@ impl Shared {
                 Pending {
                     summary,
                     message: message.clone(),
+                    request,
                     reply: tx,
                 },
             );
@@ -237,6 +330,17 @@ impl Shared {
     }
 }
 
+/// What [`Shared::park`] parks.
+struct Item {
+    kind: InterceptKind,
+    exchange: ExchangeId,
+    message: HttpMessage,
+    /// The request a response answers.
+    request: Option<HttpMessage>,
+    /// The user asked for this response: it parks although responses do not.
+    marked: bool,
+}
+
 /// Removes a parked item whose hook future was dropped (client gone or proxy
 /// shut down) and reports it.
 struct ParkGuard {
@@ -253,6 +357,7 @@ impl Drop for ParkGuard {
         }
         let mut st = self.shared.lock();
         st.intercepted.remove(&self.exchange);
+        st.stop_response.remove(&self.exchange);
         if st.queue.remove(&self.id).is_some() {
             self.shared.emit(EngineEvent::InterceptResolved {
                 id: self.id,
@@ -268,6 +373,7 @@ fn summarize(
     ctx: &ExchangeContext,
     request: &HttpMessage,
     message: &HttpMessage,
+    origin: Origin,
 ) -> InterceptSummary {
     InterceptSummary {
         id,
@@ -287,6 +393,8 @@ fn summarize(
         },
         length: message.len(),
         queued_at: SystemTime::now(),
+        since: origin.since,
+        request_kind: origin.kind,
         rewritten_by: ctx.rewritten_by.clone(),
     }
 }
@@ -328,7 +436,16 @@ impl InterceptController {
             scope: Arc::new(AlwaysInScope),
             next_id: 1,
             queue: BTreeMap::new(),
-            intercepted: BTreeSet::new(),
+            intercepted: BTreeMap::new(),
+            stop_response: BTreeSet::new(),
+            passes: Vec::new(),
+            next_pass: 1,
+            only: None,
+            passed_new: 0,
+            passed_by_rules: 0,
+            seen: HashMap::new(),
+            tally: 0,
+            not_held_said: None,
         };
         Ok(Self {
             inner,
@@ -353,12 +470,52 @@ impl InterceptController {
         }
     }
 
-    /// Snapshot of what rule evaluation needs, or `None` if `kind` is not
-    /// being intercepted right now.
-    fn snapshot(&self, kind: InterceptKind) -> Option<(Arc<CompiledRules>, Arc<dyn ScopeCheck>)> {
+    /// Snapshot of what rule evaluation needs.
+    fn snapshot(&self) -> (Arc<CompiledRules>, Arc<dyn ScopeCheck>) {
         let st = self.shared.lock();
-        let on = st.enabled && st.switched_on(kind);
-        on.then(|| (st.rules.clone(), st.scope.clone()))
+        (st.rules.clone(), st.scope.clone())
+    }
+
+    /// Whether `response` is one to hold: when its exchange began and the
+    /// kind it belongs to, and whether the user asked for this one
+    /// ([`InterceptHandle::forward_with`]). Forgets the exchange: ask once.
+    fn holds_response(
+        &self,
+        ctx: &ExchangeContext,
+        request: &HttpMessage,
+        response: &HttpMessage,
+    ) -> Option<(Origin, bool)> {
+        let (origin, marked, on) = {
+            let mut st = self.shared.lock();
+            (
+                st.intercepted.remove(&ctx.id),
+                st.stop_response.remove(&ctx.id) && st.enabled,
+                st.enabled && st.switched_on(InterceptKind::Response),
+            )
+        };
+        if !marked && !on {
+            return None;
+        }
+        let request_intercepted = origin.is_some();
+        let origin = origin.unwrap_or_else(|| Origin {
+            since: SystemTime::now(),
+            kind: RequestKind::of(&ctx.target, request),
+        });
+        // The user asked for this one: no rule lets it pass.
+        if !marked {
+            let (rules, scope) = self.snapshot();
+            let input = RuleInput {
+                target: &ctx.target,
+                request,
+                response: Some(response),
+                request_intercepted,
+                scope: &scope,
+            };
+            if !rules.intercept_response(&input) || !self.shared.lock().stops(&origin.kind) {
+                return None;
+            }
+        }
+        Some((origin, marked))
     }
 
     /// True if this controller parks WebSocket messages going `dir` on the
@@ -387,23 +544,47 @@ impl ProxyHooks for InterceptController {
                 RequestDecision::Forward(m) => m,
                 other => return other,
             };
-            let Some((rules, scope)) = self.snapshot(InterceptKind::Request) else {
-                return RequestDecision::Forward(request);
-            };
-            let input = RuleInput {
+            let (rules, scope) = self.snapshot();
+            // The rules may search a path or ask the scope: not under the
+            // lock.
+            let wanted = rules.intercept_request(&RuleInput {
                 target: &ctx.target,
                 request: &request,
                 response: None,
                 request_intercepted: false,
                 scope: &scope,
+            });
+            let kind = RequestKind::of(&ctx.target, &request);
+            let stops = {
+                let mut st = self.shared.lock();
+                // Counted with intercept off too: the choice of what should
+                // stop is made from what was seen before.
+                if wanted {
+                    st.note_seen(&kind);
+                } else {
+                    st.passed_by_rules += 1;
+                }
+                wanted
+                    && st.enabled
+                    && st.switched_on(InterceptKind::Request)
+                    && st.stops_counting(&kind)
             };
-            if !rules.intercept_request(&input) {
+            if !stops {
                 return RequestDecision::Forward(request);
             }
-            let parked = self
-                .shared
-                .park(InterceptKind::Request, ctx, &request, request.clone())
-                .await;
+            let item = Item {
+                kind: InterceptKind::Request,
+                exchange: ctx.id,
+                message: request.clone(),
+                request: None,
+                marked: false,
+            };
+            let origin = Origin {
+                since: SystemTime::now(),
+                kind,
+            };
+            let row = |id| summarize(id, InterceptKind::Request, ctx, &request, &request, origin);
+            let parked = self.shared.park(item, row).await;
             match parked {
                 None => RequestDecision::Forward(request),
                 Some(Verdict::Forward(m)) => RequestDecision::Forward(m),
@@ -423,30 +604,48 @@ impl ProxyHooks for InterceptController {
                 ResponseDecision::Forward(m) => m,
                 other => return other,
             };
-            let request_intercepted = self.shared.lock().intercepted.remove(&ctx.id);
-            let Some((rules, scope)) = self.snapshot(InterceptKind::Response) else {
+            let Some((origin, marked)) = self.holds_response(ctx, request, &response) else {
                 return ResponseDecision::Forward(response);
             };
-            let input = RuleInput {
-                target: &ctx.target,
-                request,
-                response: Some(&response),
-                request_intercepted,
-                scope: &scope,
+            let item = Item {
+                kind: InterceptKind::Response,
+                exchange: ctx.id,
+                message: response.clone(),
+                request: Some(request.clone()),
+                marked,
             };
-            if !rules.intercept_response(&input) {
-                return ResponseDecision::Forward(response);
-            }
-            let parked = self
-                .shared
-                .park(InterceptKind::Response, ctx, request, response.clone())
-                .await;
+            let row = |id| summarize(id, InterceptKind::Response, ctx, request, &response, origin);
+            let parked = self.shared.park(item, row).await;
             match parked {
                 None => ResponseDecision::Forward(response),
                 Some(Verdict::Forward(m)) => ResponseDecision::Forward(m),
                 Some(Verdict::Drop) => ResponseDecision::Drop,
             }
         })
+    }
+
+    fn on_response_streamed(
+        &self,
+        ctx: &ExchangeContext,
+        request: &HttpMessage,
+        response: &HttpMessage,
+    ) {
+        self.inner.on_response_streamed(ctx, request, response);
+        let Some((_, marked)) = self.holds_response(ctx, request, response) else {
+            return;
+        };
+        let now = Instant::now();
+        let mut st = self.shared.lock();
+        // One the user asked for is said each time.
+        if !marked
+            && st
+                .not_held_said
+                .is_some_and(|at| now.saturating_duration_since(at) < NOT_HELD_EVERY)
+        {
+            return;
+        }
+        st.not_held_said = Some(now);
+        self.shared.emit(EngineEvent::Notice(NOT_HELD.to_owned()));
     }
 
     fn on_connect(&self, ctx: &ConnectContext) -> ConnectDecision {
@@ -513,6 +712,11 @@ impl ProxyHooks for InterceptController {
                 return unchanged(edited, payload);
             }
             let kind = ws_kind(dir);
+            let request_kind = RequestKind::of_socket(&ctx.exchange.target, &ctx.request);
+            if !self.shared.lock().stops_counting(&request_kind) {
+                return unchanged(edited, payload);
+            }
+            let now = SystemTime::now();
             let shown = HttpMessage::new(MessageKind::Request, payload.clone());
             let opcode = message.opcode.name();
             let length = payload.len();
@@ -527,14 +731,19 @@ impl ProxyHooks for InterceptController {
                 target: ctx.exchange.target.clone(),
                 status: None,
                 length,
-                queued_at: SystemTime::now(),
+                queued_at: now,
+                since: now,
+                request_kind,
                 rewritten_by: Vec::new(),
             };
-            match self
-                .shared
-                .park_with(kind, ctx.exchange.id, summary, shown)
-                .await
-            {
+            let item = Item {
+                kind,
+                exchange: ctx.exchange.id,
+                message: shown,
+                request: None,
+                marked: false,
+            };
+            match self.shared.park(item, summary).await {
                 None => unchanged(edited, payload),
                 Some(Verdict::Forward(m)) if m.as_bytes() == &payload[..] => {
                     unchanged(edited, payload)
@@ -686,11 +895,38 @@ impl InterceptHandle {
         id: InterceptId,
         edited: Option<HttpMessage>,
     ) -> Result<Option<LengthUpdate>, InterceptError> {
+        self.forward_with(id, edited, false)
+    }
+
+    /// Forwards item `id` like [`forward_reporting`](Self::forward_reporting)
+    /// and, with `stop_response` on a request, parks the response to it when
+    /// it arrives, whatever the response switch and the rules say. Turning
+    /// intercept off takes that back. A response too large to buffer is
+    /// streamed to the client and never stops.
+    pub fn forward_with(
+        &self,
+        id: InterceptId,
+        edited: Option<HttpMessage>,
+        stop_response: bool,
+    ) -> Result<Option<LengthUpdate>, InterceptError> {
         let mut st = self.shared.lock();
+        let exchange = st
+            .queue
+            .get(&id)
+            .filter(|p| p.summary.kind == InterceptKind::Request)
+            .map(|p| p.summary.exchange_id);
         // An empty WebSocket message is valid; an empty HTTP message is not.
         let ws = st.queue.get(&id).is_some_and(|p| p.summary.kind.is_ws());
         if !ws && edited.as_ref().is_some_and(HttpMessage::is_empty) {
             return Err(InterceptError::EmptyEdit(id));
+        }
+        // Before the request leaves: its response may be quick. An item in
+        // the queue is always resolved below.
+        if let Some(exchange) = exchange.filter(|_| stop_response) {
+            st.stop_response.insert(exchange);
+            while st.stop_response.len() > MAX_REMEMBERED_EXCHANGES {
+                st.stop_response.pop_first();
+            }
         }
         let fix_length = st.update_content_length && !ws;
         let mut update = None;
@@ -746,6 +982,114 @@ impl InterceptHandle {
         } else {
             Err(InterceptError::NotQueued(id))
         }
+    }
+
+    /// The request that the parked response `id` answers, as it was sent.
+    pub fn request_of(&self, id: InterceptId) -> Option<HttpMessage> {
+        self.shared.lock().queue.get(&id)?.request.clone()
+    }
+
+    /// Lets what `rule` matches pass from now on, until
+    /// [`remove_pass`](Self::remove_pass) or the end of the session. What is
+    /// queued stays queued. A rule that stands already keeps its id.
+    pub fn add_pass(&self, rule: PassRule) -> Result<PassId, InterceptError> {
+        let mut st = self.shared.lock();
+        if let Some(p) = st.passes.iter().find(|p| p.rule == rule) {
+            return Ok(p.id);
+        }
+        if st.passes.len() >= MAX_PASSES {
+            return Err(InterceptError::TooManyPasses(MAX_PASSES));
+        }
+        let id = PassId(st.next_pass);
+        st.next_pass += 1;
+        st.passes.push(Pass {
+            id,
+            rule,
+            passed: 0,
+        });
+        Ok(id)
+    }
+
+    /// Takes a pass rule back. False if it was gone.
+    pub fn remove_pass(&self, id: PassId) -> bool {
+        let mut st = self.shared.lock();
+        let before = st.passes.len();
+        st.passes.retain(|p| p.id != id);
+        st.passes.len() != before
+    }
+
+    /// The pass rules in force, oldest first.
+    pub fn passes(&self) -> Vec<Pass> {
+        self.shared.lock().passes.clone()
+    }
+
+    /// The kinds of request seen lately, the most recent first (bounded).
+    /// Requests the rules let pass are not among them.
+    pub fn seen_kinds(&self) -> Vec<SeenKind> {
+        let st = self.shared.lock();
+        let mut seen: Vec<(&RequestKind, &Seen)> = st.seen.iter().collect();
+        seen.sort_by_key(|(_, s)| std::cmp::Reverse(s.last));
+        seen.into_iter()
+            .map(|(kind, s)| SeenKind {
+                kind: kind.clone(),
+                count: s.count,
+                stops: st.stops(kind),
+            })
+            .collect()
+    }
+
+    /// Makes requests of `kind` stop although new kinds pass
+    /// ([`set_stops_new`](Self::set_stops_new)). Pass rules stay in force.
+    pub fn stop_kind(&self, kind: RequestKind) {
+        if let Some(only) = self.shared.lock().only.as_mut() {
+            if only.len() < 2 * MAX_SEEN_KINDS {
+                only.insert(kind);
+            }
+        }
+    }
+
+    /// Whether kinds nobody chose yet stop (the default).
+    pub fn stops_new(&self) -> bool {
+        self.shared.lock().only.is_none()
+    }
+
+    /// With `false`, only the kinds of request seen so far keep stopping
+    /// (those of what is queued among them), and every other one passes;
+    /// `true` makes everything stop again that no rule lets pass. Messages
+    /// of a WebSocket are not affected: they have their own switch.
+    pub fn set_stops_new(&self, on: bool) {
+        let mut st = self.shared.lock();
+        if on {
+            st.only = None;
+        } else if st.only.is_none() {
+            // A flood of kinds may have pushed one that waits out of `seen`.
+            let queued = st.queue.values().map(|p| &p.summary.request_kind);
+            let only = st.seen.keys().chain(queued).filter(|k| !k.ws);
+            let only = only.cloned().collect();
+            st.only = Some(only);
+        }
+    }
+
+    /// Requests that passed because their kind was new
+    /// ([`set_stops_new`](Self::set_stops_new)).
+    pub fn passed_new(&self) -> u64 {
+        self.shared.lock().passed_new
+    }
+
+    /// Requests the rules let pass so far; with the default rules, static
+    /// files.
+    pub fn passed_by_rules(&self) -> u64 {
+        self.shared.lock().passed_by_rules
+    }
+
+    /// Whether requests for static files pass.
+    pub fn static_files_pass(&self) -> bool {
+        self.shared.lock().rules.source().static_files_pass()
+    }
+
+    /// Lets requests for static files pass, or makes them stop.
+    pub fn set_static_files_pass(&self, pass: bool) -> Result<(), RuleError> {
+        self.set_rules(self.rules().with_static_files_passing(pass))
     }
 
     /// Forwards everything queued unmodified and turns intercept off
@@ -819,7 +1163,7 @@ mod tests {
     }
 
     async fn wait_queued(h: &InterceptHandle, n: usize) -> Vec<InterceptSummary> {
-        for _ in 0..500 {
+        for _ in 0..crate::test_clock::polls(2) {
             let p = h.pending();
             if p.len() >= n {
                 return p;
@@ -975,6 +1319,73 @@ mod tests {
         h.drop(p[0].id).unwrap();
         assert_eq!(task.await.unwrap(), ResponseDecision::Drop);
         assert!(h.shared.lock().intercepted.is_empty());
+    }
+
+    /// PROXY-1: a response the rules would have held, streamed past them, is
+    /// said; a flood of them once. Nothing is said when it would not have
+    /// been held.
+    #[test]
+    fn a_response_streamed_past_intercept_is_said_once() {
+        let resp = HttpMessage::response(b"HTTP/1.1 200 OK\r\n\r\nxx".to_vec());
+        let req = get("/big");
+        let holds_all = || InterceptConfig {
+            responses: true,
+            rules: InterceptRules::match_all(),
+            ..on()
+        };
+        let notices = |config: InterceptConfig, flood: u64| {
+            let (c, _h, mut rx) = controller(config);
+            for id in 0..flood {
+                c.on_response_streamed(&ctx(id), &req, &resp);
+            }
+            let mut said = 0;
+            while let Ok(e) = rx.try_recv() {
+                assert!(matches!(&e, EngineEvent::Notice(t) if t == NOT_HELD));
+                said += 1;
+            }
+            said
+        };
+        assert_eq!(notices(holds_all(), 200), 1);
+        let off = InterceptConfig {
+            enabled: false,
+            ..holds_all()
+        };
+        assert_eq!(notices(off, 3), 0);
+        let requests_only = InterceptConfig {
+            responses: false,
+            ..holds_all()
+        };
+        assert_eq!(notices(requests_only, 3), 0);
+        // The default rule: only when the request was held, and it was not.
+        let by_request = InterceptConfig {
+            responses: true,
+            ..on()
+        };
+        assert_eq!(notices(by_request, 3), 0);
+    }
+
+    /// The same decision as for a held response: a kind that passes says
+    /// nothing, and one whose response the user asked for always does.
+    #[test]
+    fn a_streamed_response_is_said_by_kind_and_by_mark() {
+        let resp = HttpMessage::response(b"HTTP/1.1 200 OK\r\n\r\nxx".to_vec());
+        let req = get("/big");
+        let (c, h, mut rx) = controller(InterceptConfig {
+            responses: true,
+            rules: InterceptRules::match_all(),
+            ..on()
+        });
+        let kind = RequestKind::of(&ctx(1).target, &req);
+        let pass = h.add_pass(PassRule::Kind(kind));
+        assert!(pass.is_ok());
+        c.on_response_streamed(&ctx(1), &req, &resp);
+        assert!(rx.try_recv().is_err(), "it would have passed");
+        for id in [2, 3] {
+            h.shared.lock().stop_response.insert(ExchangeId(id));
+            c.on_response_streamed(&ctx(id), &req, &resp);
+            assert!(matches!(rx.try_recv(), Ok(EngineEvent::Notice(t)) if t == NOT_HELD));
+        }
+        assert!(h.shared.lock().stop_response.is_empty());
     }
 
     #[tokio::test]
@@ -1152,9 +1563,9 @@ mod tests {
         }
         let st = h.shared.lock();
         assert_eq!(st.intercepted.len(), MAX_REMEMBERED_EXCHANGES);
-        assert!(!st.intercepted.contains(&ExchangeId(0)));
-        assert!(!st.intercepted.contains(&ExchangeId(9)));
-        assert!(st.intercepted.contains(&ExchangeId(10)));
-        assert!(st.intercepted.contains(&ExchangeId(n - 1)));
+        assert!(!st.intercepted.contains_key(&ExchangeId(0)));
+        assert!(!st.intercepted.contains_key(&ExchangeId(9)));
+        assert!(st.intercepted.contains_key(&ExchangeId(10)));
+        assert!(st.intercepted.contains_key(&ExchangeId(n - 1)));
     }
 }

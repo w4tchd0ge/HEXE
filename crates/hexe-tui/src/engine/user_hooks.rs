@@ -756,7 +756,7 @@ mod tests {
 
     async fn wait_for_file(path: &Path, want: &str) -> String {
         let mut text = String::new();
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             text = std::fs::read_to_string(path).unwrap_or_default();
             if text.contains(want) {
                 break;
@@ -1000,7 +1000,7 @@ mod tests {
         std::fs::write(scripts.join("s.rhai"), "fn post_receive(ex) { [] }").expect("write");
         let before = handle.hooks_reloads();
         handle.hooks_reload();
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             if handle.hooks_reloads() > before {
                 break;
             }
@@ -1229,7 +1229,7 @@ mod tests {
         let mut rig = engine_on(&project, &data).await;
         let proxy = rig.proxy_addr().await;
         let handle = rig.engine.handle();
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             if handle.hooks().has_enabled_proxy_rule() {
                 break;
             }

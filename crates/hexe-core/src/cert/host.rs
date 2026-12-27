@@ -131,6 +131,8 @@ fn validate_label(label: &str) -> Result<(), HostError> {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::*;
     use std::net::Ipv4Addr;
 
@@ -234,5 +236,17 @@ mod tests {
         assert_eq!(name.len(), 253);
         assert!(LeafHost::parse(&name).is_ok());
         assert!(LeafHost::parse(&format!("{name}.")).is_ok());
+    }
+
+    proptest! {
+        /// The host comes from a CONNECT line or an SNI value.
+        #[test]
+        fn hostile_hosts_never_panic_and_normalise_once(
+            host in prop_oneof![any::<String>(), "[\\[\\]:a-fA-F0-9._-]{0,40}"],
+        ) {
+            if let Ok(h) = LeafHost::parse(&host) {
+                prop_assert_eq!(LeafHost::parse(&h.to_string()), Ok(h));
+            }
+        }
     }
 }

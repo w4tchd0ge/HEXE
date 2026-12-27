@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use hexe_core::http::HttpMessage;
+use hexe_core::http::{HttpMessage, Span};
 use hexe_core::net::Scheme;
 use hexe_core::recast::{
     HistoryItem, ProtocolPreference, RecastError, RecastSet, RecastTab, RedirectPolicy, TabId,
@@ -27,8 +27,8 @@ use crate::keymap::chord::Key;
 use crate::keymap::{Context, Mods};
 use crate::toast::ToastLevel;
 use crate::tools::cast_settings::{
-    follows, wants_h2, Dialog, EditDialog, Picker, Preview, RowAct, Sel, Side, Subject,
-    QUICK_DECODE,
+    follows, wants_h2, Dialog, EditDialog, Picker, Preview, RowAct, Sel, Side, Subject, ValueAt,
+    ValueEdit, QUICK_DECODE,
 };
 use crate::tools::{AppRequest, Handled, Hint, PaneSet, ToolCx};
 
@@ -44,6 +44,12 @@ pub(super) const HINTS: &[Hint] = &[
         "transmute",
     ),
     Hint::new(Action::CastSettings(CastSettingsCmd::Back), "back"),
+];
+
+/// Status-bar hints while a value is edited in its row.
+pub(super) const VALUE_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "apply"),
+    Hint::new(Action::Cancel, "cancel"),
 ];
 
 /// True when the shown attempt is a `3xx` the user may follow by hand: it
@@ -202,12 +208,16 @@ impl Recast {
             if matches!(action, Action::Quit | Action::CommandPalette) {
                 return Some(Handled::No);
             }
-            self.dialog_action(action, cx);
-            return Some(Handled::Yes);
+            // A value edited in its row had the action first
+            // ([`Self::value_step`]).
+            if self.settings.value_edit().is_none() {
+                self.dialog_action(action, cx);
+                return Some(Handled::Yes);
+            }
         }
         match action {
             Action::RecastFollowRedirect => {
-                self.follow_redirect(None, cx);
+                self.follow_redirect(None, None, cx);
                 Some(Handled::Yes)
             }
             Action::CastSettings(cmd) => Some(self.settings_cmd(*cmd, cx)),
@@ -302,17 +312,30 @@ impl Recast {
                     .and_then(|i| rows.get(i))
                     .and_then(|r| r.act.clone());
                 if let Some(act) = act {
-                    return self.run_row(view, act, cx);
+                    let done = self.run_row(view, act, cx);
+                    self.edit_value(cx, false);
+                    return done;
                 }
             }
             CastSettingsCmd::Row(i) => {
                 let (view, rows) = self.settings_rows();
-                if let Some(act) = rows.get(i).and_then(|r| r.act.clone()) {
+                if let Some(row) = rows.get(i) {
+                    let Some(act) = row.act.clone() else {
+                        return Handled::Yes;
+                    };
+                    // A first click selects the bytes, one on the selected
+                    // row edits its value.
+                    let again = self.selects(&act);
                     self.settings.put_cursor(&rows, i);
                     self.settings.focused = self.settings.open;
-                    return self.run_row(view, act, cx);
+                    let done = self.run_row(view, act, cx);
+                    if again {
+                        self.edit_value(cx, false);
+                    }
+                    return done;
                 }
             }
+            CastSettingsCmd::EditValue => self.edit_value(cx, true),
             CastSettingsCmd::EditDecoded => self.refusable(cx, Self::open_edit),
             CastSettingsCmd::Transmute => self.refusable(cx, Self::open_transmute),
             CastSettingsCmd::CopyDecoded => self.refusable(cx, Self::copy_decoded),
@@ -360,11 +383,237 @@ impl Recast {
                 Handled::Instead(Action::Insertion(InsertionCmd::Toggle))
             }
             RowAct::Run(Action::RecastFollowRedirect) => {
-                self.follow_redirect(None, cx);
+                self.follow_redirect(None, None, cx);
                 Handled::Yes
             }
             RowAct::Run(Action::CastSettings(cmd)) => self.settings_cmd(cmd, cx),
             RowAct::Run(other) => Handled::Instead(other),
+        }
+    }
+
+    // ---- a value in its row (P-DE-13) ----------------------------------------
+
+    /// True when `act` selects what the request pane has selected already.
+    fn selects(&self, act: &RowAct) -> bool {
+        let selected = self.active_ui().and_then(|(_, ui)| ui.request.selection());
+        matches!(act, RowAct::Select(Side::Request, span) if selected == Some(*span))
+    }
+
+    /// Opens the field of the value in the cursor's row. `asked`: the
+    /// command itself ran, so a row without a value says so.
+    fn edit_value(&mut self, cx: &mut ToolCx, asked: bool) {
+        if !self.settings.open {
+            self.settings.toggle();
+            self.sync_settings(cx);
+        }
+        let (view, rows) = self.settings_rows();
+        let at = self
+            .settings
+            .cursor_row(&rows)
+            .and_then(|i| rows.get(i))
+            .and_then(|r| r.value.clone());
+        let Some(at) = at else {
+            if asked {
+                cx.toast("Pick a value in Cast Settings first", ToastLevel::Info);
+            }
+            return;
+        };
+        let origin = self.dialog_origin();
+        let Some((_, ui)) = self.active_ui() else {
+            return;
+        };
+        match value_edit(ui.request.message(), at, origin) {
+            Ok(edit) => {
+                self.settings.dialog = Some(Dialog::Value(edit));
+                self.settings.focused = true;
+                self.settings.hold(view);
+            }
+            Err(why) => cx.toast(why, ToastLevel::Info),
+        }
+    }
+
+    /// The field of a value edited in its row takes `action` before
+    /// anything else in Recast. `None`: it is not the field's. The value is
+    /// written then and the rows are those of the request as it is now, so
+    /// what runs next (another row, a cast, a group cast) works on what the
+    /// screen says.
+    pub(super) fn value_step(&mut self, action: &Action, cx: &mut ToolCx) -> Option<Handled> {
+        self.settings.value_edit()?;
+        if self.modal.is_some() || self.target_edit.is_some() {
+            return None;
+        }
+        if matches!(action, Action::Quit | Action::CommandPalette) {
+            return Some(Handled::No);
+        }
+        let pressed = self.pressed_row(action);
+        let taken = self.value_action(action);
+        self.sync_settings(cx);
+        if !taken {
+            // The rows may have moved under the press: it is for the row
+            // the user saw, not for what has its number now.
+            let act = pressed.map(|(act, moved)| self.after_edit(act, moved))?;
+            let (_, rows) = self.settings_rows();
+            let i = rows.iter().position(|r| r.act.as_ref() == Some(&act));
+            return Some(i.map_or(Handled::Yes, |i| {
+                self.settings_cmd(CastSettingsCmd::Row(i), cx)
+            }));
+        }
+        // The reason stands under the row, which may be scrolled away: a
+        // command it held up says it aloud too.
+        let at_row = matches!(
+            action,
+            Action::Key(_)
+                | Action::Confirm
+                | Action::CastSettings(
+                    CastSettingsCmd::Apply | CastSettingsCmd::RowNext | CastSettingsCmd::RowPrev
+                )
+        );
+        let refused = self.settings.value_edit().and_then(|e| e.error.clone());
+        if let Some(why) = refused.filter(|_| !at_row) {
+            cx.toast(format!("Value not written · {why}"), ToastLevel::Warn);
+        }
+        Some(Handled::Yes)
+    }
+
+    /// The row a press names while a value is being edited, with the span
+    /// that value has and the request's length now ([`Self::after_edit`]).
+    fn pressed_row(&self, action: &Action) -> Option<(RowAct, (Span, usize))> {
+        let Action::CastSettings(CastSettingsCmd::Row(i)) = action else {
+            return None;
+        };
+        let edited = self.settings.value_edit()?.at.span;
+        let (_, ui) = self.active_ui()?;
+        let act = self.settings_rows().1.get(*i)?.act.clone()?;
+        Some((act, (edited, ui.request.message().len())))
+    }
+
+    /// `act` as its row has it once the value at `edited` was written into
+    /// a request that was `before` bytes long: what stood behind the value
+    /// moved, what held it grew or shrank.
+    fn after_edit(&self, act: RowAct, (edited, before): (Span, usize)) -> RowAct {
+        let RowAct::Select(Side::Request, s) = act else {
+            return act;
+        };
+        let now = self
+            .active_ui()
+            .map_or(before, |(_, ui)| ui.request.message().len());
+        let moved = |at: usize| (at + now).saturating_sub(before);
+        let start = if s.start >= edited.end && s.start > edited.start {
+            moved(s.start)
+        } else {
+            s.start
+        };
+        let end = if s.end >= edited.end {
+            moved(s.end)
+        } else {
+            s.end
+        };
+        RowAct::Select(Side::Request, Span::new(start, end.max(start)))
+    }
+
+    /// Writes a value still in its field, for something outside Recast that
+    /// reads the request next; a refusal is said aloud.
+    pub(super) fn settle_value(&mut self, cx: &mut ToolCx) -> bool {
+        let done = self.leave_value();
+        self.sync_settings(cx);
+        let why = self.settings.value_edit().and_then(|e| e.error.clone());
+        if let Some(why) = why.filter(|_| !done) {
+            cx.toast(format!("Value not written · {why}"), ToastLevel::Warn);
+        }
+        done
+    }
+
+    /// Another tab is about to be shown: a value still in its field is
+    /// written to the tab it belongs to. One that is refused is dropped with
+    /// its reason; its field would hold the keys with no row to show it.
+    pub(super) fn close_value(&mut self, cx: &mut ToolCx) {
+        if self.settings.value_edit().is_some() && !self.settle_value(cx) {
+            self.settings.dialog = None;
+        }
+    }
+
+    /// True when `cmd` is a press on the row being edited (its field is part
+    /// of the row) or asks for the field that is open.
+    fn on_open_field(&self, cmd: CastSettingsCmd) -> bool {
+        match cmd {
+            CastSettingsCmd::EditValue | CastSettingsCmd::Activate => true,
+            CastSettingsCmd::Row(i) => {
+                let (_, rows) = self.settings_rows();
+                rows.get(i).is_some_and(|r| r.input.is_some())
+            }
+            _ => false,
+        }
+    }
+
+    /// An action while a value is edited in its row; false when it is not
+    /// the field's: the value is written back then and the action runs (a
+    /// cast sends what the row says).
+    fn value_action(&mut self, action: &Action) -> bool {
+        if matches!(action, Action::CastSettings(cmd) if self.on_open_field(*cmd)) {
+            return true;
+        }
+        let Some(Dialog::Value(edit)) = &mut self.settings.dialog else {
+            return false;
+        };
+        match action {
+            Action::Cancel | Action::CastSettings(CastSettingsCmd::Back) => {
+                self.settings.dialog = None;
+                return true;
+            }
+            Action::CastSettings(CastSettingsCmd::Apply) => {
+                let _ = self.leave_value();
+                return true;
+            }
+            // The arrows stay in the field; the pane may scroll under it.
+            Action::CastSettings(CastSettingsCmd::RowNext | CastSettingsCmd::RowPrev) => {
+                return true;
+            }
+            Action::ScrollUp | Action::ScrollDown | Action::PageUp | Action::PageDown => {
+                return false;
+            }
+            _ => {}
+        }
+        match edit.input.handle(action) {
+            InputOutcome::Commit => {
+                let _ = self.leave_value();
+                true
+            }
+            InputOutcome::Cancel => {
+                self.settings.dialog = None;
+                true
+            }
+            InputOutcome::Edited => {
+                edit.error = None;
+                true
+            }
+            // A key the field does not know does nothing.
+            InputOutcome::Ignored if matches!(action, Action::Key(_)) => true,
+            InputOutcome::Ignored => !self.leave_value(),
+        }
+    }
+
+    /// Writes the value being edited back over its bytes (one undo step; an
+    /// unchanged one writes nothing) and closes its field. False when it
+    /// was refused: the field stays and says why.
+    pub(super) fn leave_value(&mut self) -> bool {
+        let Some(edit) = self.settings.value_edit().cloned() else {
+            return true;
+        };
+        let done = match edit.bytes() {
+            None => Ok(()),
+            Some(bytes) => self.replace_request_span(edit.origin, edit.at.span, &edit.raw, &bytes),
+        };
+        match done {
+            Ok(()) => {
+                self.settings.dialog = None;
+                true
+            }
+            Err(why) => {
+                if let Some(Dialog::Value(e)) = &mut self.settings.dialog {
+                    e.error = Some(why);
+                }
+                false
+            }
         }
     }
 
@@ -426,12 +675,15 @@ impl Recast {
     }
 
     /// `[ Follow redirect ]`: the shown `3xx`'s next hop as a new attempt,
-    /// after the scope check (nothing is sent for an out-of-scope hop).
+    /// after the scope check: while manual enforcement is on, an
+    /// out-of-scope hop asks as a cast does (`accepted` is the yes for that
+    /// target) and an excluded one is refused; off, both are refused.
     /// A hop to another host or an internal address asks first, naming the
     /// address (QA-1849); `consent` is the yes to that question.
     pub(super) fn follow_redirect(
         &mut self,
         consent: Option<hexe_core::recast::HopConsent>,
+        accepted: Option<hexe_core::net::Target>,
         cx: &mut ToolCx,
     ) {
         let Some(id) = self.set.active_id() else {
@@ -443,10 +695,20 @@ impl Recast {
             return;
         };
         let scope = self.redirect_scope(cx);
+        let enforced = self.enforced(cx);
+        // What the check refused: the hop's target, and the exclude rule.
+        let mut refused = None;
         let allow = |t: &hexe_core::net::Target, r: &HttpMessage| {
-            scope
-                .as_ref()
-                .is_none_or(|s| s.request_in_scope_or_everything(t, r))
+            let Some(s) = &scope else {
+                return true;
+            };
+            let rule = s.excluding_rule(t, r);
+            let ok = rule.is_none()
+                && (s.request_in_scope_or_everything(t, r) || accepted.as_ref() == Some(t));
+            if !ok {
+                refused = Some((t.clone(), rule.map(crate::tools::target::scope::rule_text)));
+            }
+            ok
         };
         match engine.follow_redirect(&mut self.set, id, allow, consent.as_ref()) {
             Ok(_) => {
@@ -454,11 +716,22 @@ impl Recast {
                     ui.cancelling = false;
                 }
             }
-            Err(RecastError::OutOfScope(t)) => cx.toast(
-                display_text(&format!("Not followed · out of scope: {t}"), TOAST_CELLS),
-                ToastLevel::Warn,
-            ),
-            Err(RecastError::RedirectNeedsConfirm(risk)) => self.ask_follow(id, &risk, cx),
+            Err(RecastError::OutOfScope(t)) => match refused {
+                Some((target, None)) if enforced => {
+                    self.ask_follow_out_of_scope(id, target, consent, cx);
+                }
+                Some((_, Some(rule))) if enforced => cx.toast(
+                    display_text(&format!("Not followed · excluded by {rule}"), TOAST_CELLS),
+                    ToastLevel::Warn,
+                ),
+                _ => cx.toast(
+                    display_text(&format!("Not followed · out of scope: {t}"), TOAST_CELLS),
+                    ToastLevel::Warn,
+                ),
+            },
+            Err(RecastError::RedirectNeedsConfirm(risk)) => {
+                self.ask_follow(id, &risk, accepted, cx);
+            }
             Err(RecastError::NoRedirect(_)) => cx.toast(
                 "Nothing to follow · the shown attempt is not a redirect",
                 ToastLevel::Info,
@@ -507,25 +780,53 @@ impl Recast {
 
     /// `Follow redirect?` (QA-1849): names where the hop goes and why it
     /// asks; `[ Cancel ]` is the default. The yes covers this hop's target
-    /// (and the address named), once.
+    /// (and the address named), once. `accepted` is the out-of-scope
+    /// target already accepted for this hop.
     pub(super) fn ask_follow(
         &mut self,
         tab: TabId,
         risk: &hexe_core::recast::HopRisk,
+        accepted: Option<hexe_core::net::Target>,
         cx: &mut ToolCx,
     ) {
         let dialog = follow_confirm(risk);
-        self.asked
-            .ask(&dialog, super::Asked::FollowRedirect(tab, risk.consent()));
+        self.asked.ask(
+            &dialog,
+            super::Asked::FollowRedirect(tab, risk.consent(), accepted),
+        );
         cx.request(AppRequest::Confirm(Box::new(dialog)));
     }
 
-    /// The answer to `Follow redirect?`: follows only when the same tab is
-    /// still shown and still shows that hop.
+    /// `<host> is out of scope` for a redirect followed by hand; `consent`
+    /// is kept for the follow after the answer.
+    fn ask_follow_out_of_scope(
+        &mut self,
+        tab: TabId,
+        target: hexe_core::net::Target,
+        consent: Option<hexe_core::recast::HopConsent>,
+        cx: &mut ToolCx,
+    ) {
+        let dialog = crate::scope_gate::ask(
+            crate::dialog::Purpose::Tool(crate::tools::ToolId::Recast),
+            &target.authority(),
+            crate::scope_gate::Send::Follow,
+        );
+        self.asked.ask(
+            &dialog,
+            super::Asked::FollowOutOfScope(tab, target, consent),
+        );
+        cx.request(AppRequest::Confirm(Box::new(dialog)));
+    }
+
+    /// The answer to `Follow redirect?` or to the scope question: follows
+    /// only when the same tab is still shown and still shows a hop to
+    /// `target`.
     pub(super) fn follow_confirmed(
         &mut self,
         tab: TabId,
-        consent: hexe_core::recast::HopConsent,
+        target: &hexe_core::net::Target,
+        consent: Option<hexe_core::recast::HopConsent>,
+        accepted: Option<hexe_core::net::Target>,
         cx: &mut ToolCx,
     ) {
         let same = self.set.active_id() == Some(tab)
@@ -533,9 +834,9 @@ impl Recast {
                 .set
                 .tab(tab)
                 .and_then(RecastTab::next_redirect)
-                .is_some_and(|h| h.target == consent.target);
+                .is_some_and(|h| h.target == *target);
         if same {
-            self.follow_redirect(Some(consent), cx);
+            self.follow_redirect(consent, accepted, cx);
         } else {
             cx.toast("Not followed · the shown attempt changed", ToastLevel::Info);
         }
@@ -783,6 +1084,8 @@ impl Recast {
                     }
                 }
             }
+            // Its own actions ([`Self::value_action`]).
+            Dialog::Value(_) => {}
         }
     }
 
@@ -865,6 +1168,33 @@ impl Recast {
     }
 }
 
+/// The edit of the value `at` in `msg`, or why it cannot be edited in a
+/// one-line field.
+fn value_edit(
+    msg: &HttpMessage,
+    at: ValueAt,
+    origin: crate::tools::cast_settings::Origin,
+) -> Result<ValueEdit, &'static str> {
+    let raw = msg.span_bytes(at.span).to_vec();
+    let Ok(before) = String::from_utf8(at.place.read(&raw)) else {
+        return Err("The value is not text · edit it in the request");
+    };
+    if raw.len() > sel::MAX_EDIT || before.chars().count() > MAX_INPUT_CHARS {
+        return Err("Too long for a row · edit it in the request");
+    }
+    if before.chars().any(char::is_control) {
+        return Err("Has control characters · edit it in the request");
+    }
+    Ok(ValueEdit {
+        at,
+        raw,
+        input: LineInput::selected(&before),
+        before,
+        error: None,
+        origin,
+    })
+}
+
 /// What a key or click in the Transmute… picker asks for next.
 enum Next {
     /// Nothing more (the pick moved).
@@ -945,7 +1275,22 @@ fn picker_step(p: &mut Picker, action: &Action) -> Next {
 /// `Follow redirect?` for a hop that needs a yes (QA-1849): where it goes
 /// and why, `[ Cancel ]` the default.
 pub(crate) fn follow_confirm(risk: &hexe_core::recast::HopRisk) -> crate::dialog::Dialog {
+    use crate::ui::target_text::{fit_target, WRAPPED};
     use hexe_core::recast::HopRisk;
+    // As the risk reads (`HopRisk`'s `Display`), with only the host cut.
+    let to = fit_target(&risk.target().to_string(), WRAPPED);
+    let hop = match risk {
+        HopRisk::Internal {
+            target,
+            address,
+            kind,
+            ..
+        } if *address != target.host => {
+            format!("{to} resolves to {} ({kind})", fit_target(address, 48))
+        }
+        HopRisk::Internal { kind, .. } => format!("{to} is {kind}"),
+        _ => format!("{to} is another host"),
+    };
     let why = match risk {
         HopRisk::OtherHost { .. } => "Another host than the one you cast to.",
         _ => "An internal address: never followed without a yes.",
@@ -954,7 +1299,7 @@ pub(crate) fn follow_confirm(risk: &hexe_core::recast::HopRisk) -> crate::dialog
         crate::tools::ToolId::Recast,
         "Follow redirect?",
         vec![
-            display_text(&risk.to_string(), 60),
+            hop,
             why.to_owned(),
             "Nothing is sent unless you follow.".to_owned(),
         ],
@@ -962,4 +1307,5 @@ pub(crate) fn follow_confirm(risk: &hexe_core::recast::HopRisk) -> crate::dialog
         "Follow",
         Action::RecastFollowRedirect,
     )
+    .wrapping()
 }

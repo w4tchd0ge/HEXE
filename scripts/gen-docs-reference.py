@@ -180,6 +180,14 @@ def config() -> str:
         "Where the file lives and how changes apply: [Configuration files](/docs/guides/workspace/config-files).",
         "",
     ]
+    # An array written over several lines is one value.
+    joined: list[str] = []
+    for line in lines:
+        if joined and re.match(r"^[A-Za-z_][A-Za-z0-9_-]*\s*=\s*\[[^\]]*$", joined[-1]):
+            joined[-1] = re.sub(r",?\s*\]$", "]", re.sub(r"\[ ", "[", f"{joined[-1]} {line.strip()}"))
+        else:
+            joined.append(line)
+    lines = joined
     # Skip the file header (everything before the first section).
     i = next((n for n, line in enumerate(lines) if SECTION.match(line) and not line.startswith("#")), 0)
     doc: list[str] = []

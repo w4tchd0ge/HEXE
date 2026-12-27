@@ -193,6 +193,34 @@ impl InterceptRules {
         }
     }
 
+    /// The default rule that lets static files pass, if it is in the list.
+    fn static_rule(&self) -> Option<usize> {
+        self.request.iter().position(|r| {
+            r.negate
+                && matches!(&r.condition, Condition::Match { field: Field::Path, op: MatchOp::Regex, pattern }
+                    if pattern == STATIC_ASSET_PATTERN)
+        })
+    }
+
+    /// Whether requests for static files pass ([`STATIC_ASSET_PATTERN`]).
+    pub fn static_files_pass(&self) -> bool {
+        self.static_rule()
+            .and_then(|i| self.request.get(i))
+            .is_some_and(|r| r.enabled)
+    }
+
+    /// These rules with static files passing or not; the other rules stay.
+    pub fn with_static_files_passing(mut self, pass: bool) -> Self {
+        match self.static_rule().and_then(|i| self.request.get_mut(i)) {
+            Some(rule) => rule.enabled = pass,
+            None if pass => self.request.push(
+                InterceptRule::field(Field::Path, MatchOp::Regex, STATIC_ASSET_PATTERN).negated(),
+            ),
+            None => {}
+        }
+        self
+    }
+
     /// Validates and compiles every rule.
     pub fn compile(&self) -> Result<CompiledRules, RuleError> {
         Ok(CompiledRules {

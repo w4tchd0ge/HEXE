@@ -16,29 +16,6 @@ use crate::hit::{HitMap, HitTarget};
 use crate::tree::{Tree, TreeBuilder};
 use crate::ui::roles::{Actions, Part};
 
-/// Marks the column headers of the table at `path` (keys from the root's
-/// child) `HIDDEN` where `keep(column index)` is false: the layout's
-/// choice for a width; the tree keeps them (§18).
-pub(crate) fn hide_columns(
-    root: &mut NodeSpec,
-    path: &[hexe_core::tree::NodeKey],
-    keep: impl Fn(usize) -> bool,
-) {
-    let header = crate::ui::roles::table::header_key();
-    let mut at = root;
-    for key in path.iter().chain(std::iter::once(&header)) {
-        let Some(next) = at.children.iter_mut().find(|c| c.key == *key) else {
-            return;
-        };
-        at = next;
-    }
-    for (i, h) in at.children.iter_mut().enumerate() {
-        if !keep(i) {
-            h.state |= hexe_core::tree::NodeState::HIDDEN;
-        }
-    }
-}
-
 /// The frame's tree and its resolve table.
 pub(crate) struct Nodes {
     tree: Tree,

@@ -215,6 +215,9 @@ impl Editor {
         if self.in_hex(p) {
             return p;
         }
+        if let Some(gap) = self.pretty.map().and_then(|m| m.gap_at(p)) {
+            return gap.start;
+        }
         if buf.get(p) == Some(&b'\n') {
             return if p > 0 && buf.get(p - 1) == Some(&b'\r') {
                 p - 1
@@ -233,6 +236,9 @@ impl Editor {
         }
         if self.in_hex(c) {
             return c + 1;
+        }
+        if let Some(gap) = self.pretty.map().and_then(|m| m.gap_at(c)) {
+            return gap.end;
         }
         match (buf.get(c), buf.get(c + 1)) {
             (Some(b'\r'), Some(b'\n')) => c + 2,
@@ -343,6 +349,10 @@ impl Editor {
         let lay = self.layout();
         let line = lay.line_of(self.cursor);
         let end = match lay.text_line(line) {
+            // The end of a line the pretty view broke is the start of the
+            // next: the caret stays before the last glyph, a selection
+            // takes it.
+            Some(l) if !extend && self.ends_soft(&l) => self.prev_boundary(l.content.end),
             Some(l) => l.content.end,
             None => {
                 let r = lay.row_of(self.cursor);
@@ -354,6 +364,14 @@ impl Editor {
             }
         };
         self.motion(end, extend)
+    }
+
+    /// True when `l` ends at a break the pretty view added.
+    fn ends_soft(&self, l: &hexe_core::http::Line) -> bool {
+        l.ending.is_empty()
+            && !l.content.is_empty()
+            && l.content.end < self.msg.len()
+            && self.pretty.map().is_some_and(|m| l.content.end >= m.base())
     }
 
     /// Scrolls the view by `rows` without moving the caret.
@@ -407,7 +425,7 @@ impl Editor {
 
     /// True if typing at `offset` goes into the head.
     fn in_head(&self, offset: usize) -> bool {
-        self.msg.region_at(offset) != Region::Body
+        !self.opts.plain_breaks && self.msg.region_at(offset) != Region::Body
     }
 
     /// The line ending of the head (CRLF unless the head uses LF).
@@ -417,11 +435,15 @@ impl Editor {
 
     /// The body's own line ending (its first one); the head's if it has none.
     fn body_eol(&self) -> &'static [u8] {
-        let body = self.msg.body();
+        let (body, none) = if self.opts.plain_breaks {
+            (self.msg.as_bytes(), LineEnding::Lf.as_bytes())
+        } else {
+            (self.msg.body(), self.head_eol())
+        };
         match body.iter().position(|b| *b == b'\n') {
             Some(i) if i > 0 && body.get(i - 1) == Some(&b'\r') => LineEnding::Crlf.as_bytes(),
             Some(_) => LineEnding::Lf.as_bytes(),
-            None => self.head_eol(),
+            None => none,
         }
     }
 
@@ -683,6 +705,11 @@ impl Editor {
         if !self.opts.wrap {
             x += self.hcol;
         }
+        // A drag past the end of a line the pretty view broke takes all of
+        // it.
+        if clamp && r.soft && x >= lay.row_width(&r) {
+            return Some(r.end);
+        }
         Some(lay.offset_at_x(&r, x))
     }
 
@@ -727,6 +754,9 @@ impl Editor {
         let span = if self.in_hex(off) {
             let r = self.layout().row_of(off);
             Some(Span::new(r.start, r.end))
+        } else if self.pretty.map().is_some_and(|m| off >= m.base()) {
+            let lay = self.layout();
+            lay.text_line(lay.line_of(off)).map(|l| l.content)
         } else if self.opts.mode != super::ViewMode::Http {
             self.plain_line_at(off)
         } else {
@@ -895,6 +925,29 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // K10: a response body is not a head, though it has no empty line.
+    #[test]
+    fn plain_breaks_are_the_texts_own() {
+        let typed = |text: &str, plain_breaks| {
+            let msg = hexe_core::http::HttpMessage::response(text.to_owned());
+            let mut ed = Editor::new(msg).with_options(crate::editor::EditorOptions {
+                mode: crate::editor::ViewMode::Text,
+                plain_breaks,
+                ..crate::editor::EditorOptions::default()
+            });
+            ed.set_cursor(text.len());
+            ed.handle(&Action::Key(KeyChord::new(
+                crate::keymap::Mods::NONE,
+                Key::Enter,
+            )));
+            ed.handle(&Action::Paste("x\r\ny\nz\rq".to_owned()));
+            String::from_utf8_lossy(ed.message().as_bytes()).into_owned()
+        };
+        assert_eq!(typed("a", true), "a\nx\r\ny\nz\nq");
+        assert_eq!(typed("a\r\nb", true), "a\r\nb\r\nx\r\ny\nz\r\nq");
+        assert_eq!(typed("a", false), "a\r\nx\r\ny\r\nz\r\nq");
+    }
 
     #[test]
     fn paste_normalises_head_and_keeps_body() {

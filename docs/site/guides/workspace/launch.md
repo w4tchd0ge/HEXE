@@ -11,10 +11,10 @@ You will start HEXE in a terminal window that HEXE configures itself, so the ter
 
 ## Before you start
 
-- For `hexe launch`: kitty, WezTerm or Ghostty installed (Ghostty on Linux only). Without one, HEXE simply runs in the current terminal.
+- For `hexe launch`: kitty, WezTerm, Ghostty or Konsole installed (Ghostty and Konsole not on macOS). Without one, HEXE simply runs in the current terminal.
 
 :::caution[Experimental]
-This is not finished. What works today: `hexe launch` builds the command line and the terminal configuration for kitty, WezTerm and Ghostty and both are tested byte for byte, but opening the window has not yet been tried in every real terminal. If the window does not appear, start `hexe` directly.
+This is not finished. What works today: `hexe launch` builds the command line and the terminal configuration for kitty, WezTerm and Ghostty and both are tested byte for byte, but only the Konsole window has been tried in the real terminal so far. If the window does not appear, start `hexe` directly.
 :::
 
 ## Steps: open HEXE with hexe launch
@@ -25,7 +25,7 @@ This is not finished. What works today: `hexe launch` builds the command line an
    hexe launch
    ```
 
-   HEXE picks the terminal in this order: `--term`, then `[launch] terminal` in `config.toml`, then the first of kitty, Ghostty and WezTerm found on your `PATH`. It opens a window titled `HEXE` with HEXE inside.
+   HEXE picks the terminal in this order: `--term`, then `[launch] terminal` in `config.toml`, then the first of kitty, Ghostty, WezTerm and Konsole found on your `PATH`. It opens a window titled `HEXE` with HEXE inside.
 
    ![Terminal output of hexe --help, showing the usage line "hexe launch [--term kitty|wezterm|ghostty] [--no-user-style] [-- OPTIONS]" and the description of launch, --term and --no-user-style.](../../assets/shots/cfg-launch-help.svg)
 
@@ -35,7 +35,7 @@ This is not finished. What works today: `hexe launch` builds the command line an
    hexe launch --term wezterm
    ```
 
-   Or set it once in `config.toml` (`"auto"`, `"kitty"`, `"wezterm"` or `"ghostty"`):
+   Or set it once in `config.toml` (`"auto"`, `"kitty"`, `"wezterm"`, `"ghostty"` or `"konsole"`):
 
    ```toml
    [launch]
@@ -53,12 +53,12 @@ This is not finished. What works today: `hexe launch` builds the command line an
 4. If no supported terminal is installed, HEXE prints this line on stderr and runs in the terminal you are in:
 
    ```text
-   hexe: launch: no supported terminal found (kitty, ghostty, wezterm); running here instead
+   hexe: launch: no supported terminal found (kitty, ghostty, wezterm, konsole); running here instead
    ```
 
 ## What the launched window changes
 
-HEXE writes a terminal configuration into its cache directory (`~/.cache/hexe/term/` on Linux) on every start: `kitty.conf`, `wezterm.lua` or `ghostty.conf`. It includes your own terminal configuration (colours, font) first, then clears the terminal's shortcuts and mouse actions. The only shortcut it keeps is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, paste.
+HEXE writes a terminal configuration into its cache directory (`~/.cache/hexe/term/` on Linux) on every start: `kitty.conf`, `wezterm.lua` or `ghostty.conf`. It includes your own terminal configuration (colours, font) first, then clears the terminal's shortcuts and mouse actions. The only shortcut it keeps is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, paste. Konsole works a little differently: see [Konsole](/docs/guides/workspace/konsole).
 
 ![The first lines of HEXE's bundled kitty settings: clear_all_shortcuts yes, clear_all_mouse_actions yes, macos_option_as_alt yes, confirm_os_window_close 0, enable_audio_bell no, with comments explaining each.](../../assets/shots/cfg-launch-kitty.svg)
 
@@ -96,6 +96,7 @@ HEXE runs in a window where every chord reaches it, and its help, palette and hi
 
 ## Next
 
+- [Konsole](/docs/guides/workspace/konsole)
 - [Rebind a key](/docs/guides/workspace/keymap)
 - [Command-line options](/docs/reference/cli)
 

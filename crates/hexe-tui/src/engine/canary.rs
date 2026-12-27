@@ -15,7 +15,7 @@ use hexe_core::canary::sightings::SightingStore;
 use hexe_core::canary::{Canary, CanaryEngine, CanaryError, CanaryId, MatchForm};
 use hexe_core::history::{HistoryQuery, HistoryStore, SortColumn, SortDir, ToolSource};
 use hexe_core::oast::{OastQuery, PayloadId};
-use hexe_core::project::fsutil::create_private_dir_all;
+use hexe_core::project::fsutil::{create_private_dir_all, quarantine};
 
 use super::{DataPaths, EngineHandle, EngineNotice, Inner, NoticeTx, RequestId};
 
@@ -23,19 +23,28 @@ use super::{DataPaths, EngineHandle, EngineNotice, Inner, NoticeTx, RequestId};
 const OWN_LOADS: u32 = 256;
 
 /// Builds the canary matcher from the project's `canary.toml` (empty if there is
-/// none or it cannot be read).
+/// none or it cannot be read; an unreadable file is set aside, so the next save
+/// does not write over it, CRASHFILES-7).
 pub(super) async fn open_canary(paths: Option<&DataPaths>, ui: &NoticeTx) -> CanaryEngine {
     let Some(path) = paths.map(DataPaths::canary_file) else {
         return CanaryEngine::new();
     };
-    let loaded = tokio::task::spawn_blocking(move || hexe_core::canary::load(&path)).await;
+    let loaded = tokio::task::spawn_blocking(move || {
+        hexe_core::canary::load(&path).map_err(|e| (e, quarantine(&path).ok()))
+    })
+    .await;
     match loaded {
         Ok(Ok(canaries)) => CanaryEngine::with_canaries(canaries),
-        Ok(Err(e)) => {
-            tracing::warn!(error = %e, "canary.toml unreadable; starting with no canaries");
-            ui.deliver(EngineNotice::Warning(
-                "canary.toml unreadable · starting with no canaries".to_owned(),
-            ))
+        Ok(Err((e, set_aside))) => {
+            tracing::warn!(error = %e, ?set_aside, "canary.toml unreadable; starting with no canaries");
+            let name = set_aside
+                .as_deref()
+                .and_then(std::path::Path::file_name)
+                .map(|n| n.to_string_lossy().into_owned());
+            ui.deliver(EngineNotice::Warning(match name {
+                Some(name) => format!("canary.toml unreadable · set aside as {name} · no canaries"),
+                None => "canary.toml unreadable · starting with no canaries".to_owned(),
+            }))
             .await;
             CanaryEngine::new()
         }
@@ -83,6 +92,13 @@ impl EngineHandle {
         self.inner.canary.add_canary(canary.clone());
         persist(&self.inner);
         Ok(canary)
+    }
+
+    /// Watches `canary` and persists the set (the example project's fixed
+    /// token; everything else mints its own with [`Self::canary_create`]).
+    pub(super) fn canary_add(&self, canary: Canary) {
+        self.inner.canary.add_canary(canary);
+        persist(&self.inner);
     }
 
     /// Deletes a canary (and its hits and sightings) and persists.
@@ -246,16 +262,18 @@ fn persist(inner: &Arc<Inner>) {
             if let Some(dir) = path.parent() {
                 create_private_dir_all(dir).map_err(|e| e.to_string())?;
             }
+            // One that does not load (it could not be set aside at the
+            // start) is never written over.
+            hexe_core::canary::load(&path)
+                .map_err(|e| format!("the file there does not load ({e})"))?;
             hexe_core::canary::save(&path, &canaries).map_err(|e| e.to_string())
         })
         .await
         .unwrap_or_else(|e| Err(e.to_string()));
         if let Err(e) = result {
             tracing::warn!(error = %e, "canary.toml not saved");
-            ui.deliver(EngineNotice::Error(
-                "canary.toml not saved · see log".to_owned(),
-            ))
-            .await;
+            ui.deliver(EngineNotice::Error(format!("canary.toml not saved · {e}")))
+                .await;
         }
     });
 }

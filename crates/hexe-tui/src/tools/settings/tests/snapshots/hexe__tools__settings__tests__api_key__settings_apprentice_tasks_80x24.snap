@@ -6,23 +6,23 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Apprentice · [apprentice] ━━━━━━ ↑ 6 above · ↓ 9 more ━
    Proxy           █│   Model             • qwen                       model id│
-   Scope           █│   [ Test connection ]                                    │
-   Browser         █│   Allow remote        [ ] off                        asks│
-   Display         █│   Allow plain http    [ ] off                        asks█
-   Mouse           █│   CA file             unset · none               path.pem█
-   Clipboard       █│   Use API key       • [x] on                             █
-   Render          █│   API key           • set                        keychain█
-   Oracle          █│   Answer time         120 s                       10–1800█
- ▸ Apprentice    •3█│   Idle timeout        30 s                          5–600█
-   Scanner         █│   Rounds per answer   8                              1–32█
-   Jobs            █│   Answer size         16384 B                 4096–262144█
-   Findings        █│   Tool result size    8192 B                  2048–262144█
-   Target          █│   Earlier exchanges   6                              0–64│
-   Wordlists       █│   Context size        32768 B                8192–2097152│
-   Startup         █│   Project memory      [on]  review  off            1 of 3│
-     Tutorial      █│   Memory per prompt   8192 B                     0–262144│
-   Logging         █│ ▸ Open tasks          2                               0–8│
-   Keymap           │ [apprentice] max_tasks ───────────────────────────────────
- ── read-only ──    │ Task threads open at once; 0 turns tasks off              
-   Editors          │ Default 2 · not in config.toml · applies now              
+   Upstream proxy  █│   [ Test connection ]                                    │
+   Scope           █│   Allow remote        [ ] off                        asks│
+   Browser         █│   Allow plain http    [ ] off                        asks█
+   Display         █│   CA file             unset · none               path.pem█
+   Mouse           █│   Use API key       • [x] on                             █
+   Clipboard       █│   API key           • set                        keychain█
+   Render          █│   Answer time         120 s                       10–1800█
+   Oracle          █│   Idle timeout        30 s                          5–600█
+ ▸ Apprentice    •3█│   Rounds per answer   8                              1–32█
+   Scanner         █│   Answer size         16384 B                 4096–262144█
+   Jobs            █│   Tool result size    8192 B                  2048–262144█
+   Findings        █│   Earlier exchanges   6                              0–64│
+   Target          █│   Context size        32768 B                8192–2097152│
+   Wordlists       █│   Project memory      [on]  review  off            1 of 3│
+   Startup         █│   Memory per prompt   8192 B                     0–262144│
+     Tutorial       │ ▸ Open tasks          2                               0–8│
+   Logging          │ [apprentice] max_tasks ───────────────────────────────────
+   Keymap           │ Task threads open at once; 0 turns tasks off              
+ ── read-only ──    │ Default 2 · not in config.toml · applies now              
  Settings │ Intercept off      Right more · Left less · ^P palette · M-; menu

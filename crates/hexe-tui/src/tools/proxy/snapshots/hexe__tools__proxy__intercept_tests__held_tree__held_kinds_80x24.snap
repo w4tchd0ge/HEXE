@@ -1,0 +1,29 @@
+---
+source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
+assertion_line: 4042
+expression: screen
+---
+ intercept on │ held 4   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤               findings 0 
+ Held ▾ http://example.com                                                      
+   ▶ Forward    [ ] stop its response  [ Drop ]                        → Recast 
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+  1 GET /api/poll?t=1 HTTP/1.1                                                  
+  2 Host: example.com                                                           
+  3 User-Agent: hexe-test                                                       
+  4                                                                             
+  5                                                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ 72 B │ / find                                                                  
+  GET  /api/poll                                                      3  1m 30s 
+▸   GET  /api/poll?t=1                                                   1m 30s 
+    GET  /api/poll?t=3                                                      30s 
+    GET  /api/poll?t=4                                                      22s 
+  GET  /api/cart                                                            45s 
+ [ Forward these 3 ]  Let this kind pass  [ Drop 3 ]  Passes  [ Forward all 4 ] 
+ Message │ Intercept on · 4 pending  1:1    ^Space forward · ^D drop · ^G go to

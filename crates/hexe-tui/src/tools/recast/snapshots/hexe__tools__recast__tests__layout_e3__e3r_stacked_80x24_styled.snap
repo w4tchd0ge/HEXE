@@ -1,15 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/recast/layout_tests.rs
+assertion_line: 102
 expression: app.styled()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Recast ▾ 1 GET /search  http 127.0.0.1:9000
     · 0-1 @accent | 1-8 accent_fg@accent b | 8-9 text_muted@surface | 9-10 @selection | 10-24 selection_fg@selection b | 24-25 @surface | 25-80 text@surface
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list
-    · 1-3 @accent | 3-18 accent_fg@accent b | 20-50 text | 56-79 text_muted
-━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
-    · 0-1 border_focus | 2-11 accent b | 12-62 border_focus | 63-68 text_muted | 69-70 @selection | 70-74 selection_fg@selection b | 75-78 text_muted | 79-80 border_focus
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list
+    · 1-3 @accent | 3-11 accent_fg@accent b | 13-43 text | 49-79 text_muted
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
+    · 0-1 border_focus | 2-11 accent b | 12-54 border_focus | 55-60 text_muted | 61-62 @selection | 62-66 selection_fg@selection b | 67-78 text_muted | 79-80 border_focus
   1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1
     · 2-3 text | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-30 http.query_value | 30-31 http.delimiter | 31-35 http.query_name | 35-36 http.delimiter | 36-41 http.query_value | 42-50 http.version
   2 Host: 127.0.0.1:9000

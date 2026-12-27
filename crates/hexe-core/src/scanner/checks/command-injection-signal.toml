@@ -1,0 +1,113 @@
+# OS command injection signal (SR3, roadmap §5 M3, WSTG-INPV-12, CWE-78). The
+# active member of the command-injection family; the aggressive,
+# metacharacter-heavy variants live in `command-injection-intrusive.toml`.
+#
+# WORKING, NON-DESTRUCTIVE DETECTION PROBES SHIP IN-BOX (SR3 payload policy,
+# user decision 2026-12-26; docs/design/decisions.md; spec
+# docs/design/scanner/checks/command-injection-signal.md). This supersedes the
+# earlier "benign shapes only" build (2026-12-22). The in-box probes are the
+# canonical command-injection detection shapes every mainstream scanner ships:
+#   - TIME: `sleep 5` behind a shell separator (`;`, `|`, `$()`; more via an
+#           `@file`). A vulnerable shell runs the sleep and the response is
+#           delayed; the `time` matcher judges it against the calibrated
+#           baseline. The grade is FIRM (not certain): the engine's x2 scale
+#           corroboration (`scale_probe`) runs only on the inline judging path,
+#           which an OAST-using check bypasses (every payload is deferred for
+#           out-of-band collection). The out-of-band callback is the path to a
+#           certain grade here; `time-delay` is the scale-corroborated time
+#           check. See the design record's "Engine limitation" note.
+#   - OOB:  `curl`/`wget`/`dig`/`nslookup` of the operator's OWN Oracle host
+#           (`{{oast.host}}`/`{{oast.url}}`, one minted label per line). A
+#           lookup or fetch from the target confirms execution; the `callback`
+#           matcher judges it on the `dns`+`http` channels.
+#   - LEAD: shell/parser error text new versus the baseline (`new_only`
+#           signature), confidence-capped to tentative — a corroborator, never
+#           a finding on its own.
+# These are NON-DESTRUCTIVE by construction: `sleep` makes the target wait, the
+# OOB shapes do nothing but a DNS lookup / HTTP fetch of a host under the
+# operator's own Oracle. No resource-exhaustion, file-destruction or reverse
+# shells. Users may still point `payloads` at an `@file` for more shapes.
+#
+# TIME-BASED + OAST, STARTED DELIBERATELY. Like `time-delay`, this check is NOT
+# wired into any default-on profile (plan R4: no on-by-default built-in profile
+# contains a time-based check; each costs seconds and loads the target). It is
+# not in `injection-signals.profile.toml`. Start it from the insertion
+# dropdown. The OOB leg needs an `[oracle]` backend; without one that leg sends
+# nothing and the run is inconclusive, never "safe".
+#
+# DETECTION: mode = "any" over the three legs above. A lone `diff` channel is
+# NOT shipped (in an any-of expression it reads WAF block pages, sporadic 500s
+# and another family's error page as injection, the reason
+# `ldap-injection-signal` requires signature AND diff under mode = "all"); the
+# boolean channel stays with `boolean-differential`'s user-pointed pair.
+[check]
+id = "command-injection-signal"
+name = "OS command interpreted from input"
+kind = "single"
+severity = "high"
+tags = ["injection", "command", "time", "oast", "out-of-band"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "; sleep 5",
+  "| sleep 5",
+  "$(sleep 5)",
+  "; curl {{oast.url}}",
+  "; wget {{oast.url}}",
+  "`dig {{oast.host}}`",
+  "$(nslookup {{oast.host}})",
+]
+description = "A shape sent at this input made the server wait (a `sleep` behind a shell separator), or made the server look up or fetch a host name planted in the value at the operator's own Oracle, or answered with operating-system shell parser error text the original page did not show: the input may reach a command the server runs."
+verify = "A delay must follow the time you ask for (send `sleep 10`: the response should take about twice as long; a slow endpoint or a rate limit does not scale). An out-of-band hit must come from the target's own resolver or address (open it in Oracle). Error text alone is a lead: confirm the delay or the callback follows the command syntax, not the characters."
+remediation = "Do not build operating-system commands from input; pass arguments as an argv list to an exec API (never a shell string), avoid the shell entirely where you can, and validate the value against what the field expects."
+references = ["CWE-78"]
+
+# Suggested (listed first) where a command-ish field name holds: cmd, exec,
+# command, run, ping, host, ip, target, domain, file, path … Hints only order
+# the list; they never hide the check.
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:cmd|command|exec|run|ping|host|hostname|ip|addr|target|domain|url|file|path|dir|name|arg|args|option|opt)(?:[_\-.\]]|$))|[a-z0-9](?:Cmd|Command|Exec|Run|Ping|Host|Ip|Addr|Target|Domain|File|Path|Dir|Arg)(?:[A-Z]|$)'
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "time"
+  threshold_ms = 5000
+  samples = 3
+  max_confidence = 0.85      # time leg is firm here (no scale corroboration in an OAST check); the callback carries certainty
+  [[check.detect.of]]
+  type = "callback"
+  channels = ["dns", "http"]
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # text the original page already shows is not news
+  max_confidence = 0.5       # shell error text alone: a tentative lead, never a finding on its own
+  weight = 0.6
+  case_insensitive = true
+  patterns = [
+    "sh: 1:",
+    "/bin/sh:",
+    "syntax error near unexpected token",
+    "command not found",
+    "Unterminated quoted string",
+    { pattern = "(?:shell|command).{0,40}(?:failed|error|unexpected|not found)", weight = 0.3 },
+  ]
+
+# No `[check.scale]`: the E9 x2 scale corroboration (`scale_probe`) runs only on
+# the inline judging path, and a check that uses OAST defers every payload for
+# out-of-band collection, so the scale probe would never fire here. The time leg
+# is therefore firm; the out-of-band callback below is the path to certain. The
+# scale-corroborated time check is `time-delay`.
+
+# A callback is the confirmation: a DNS lookup or HTTP fetch of the planted
+# Oracle host from the target is certain command execution.
+[[check.raise]]
+confidence = 0.95
+  [check.raise.if]
+  type = "callback"
+  channels = ["dns", "http"]
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 30
+oast_wait_secs = 10

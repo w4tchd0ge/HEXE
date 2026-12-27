@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
+assertion_line: 763
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
-                                    │   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾  redirects off       
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+                                    │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual    
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
  4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
   1 GET    /login                   │    HTTP/1.1                              │                                        
   2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │                                        
@@ -17,18 +18,18 @@ expression: screen
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
-                                    │                                          │                                        
                                ┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
                                ┃                                                        ┃                               
                                ┃             3 of 3 items are out of scope:             ┃                               
                                ┃                http://127.0.0.1:9000/login             ┃                               
                                ┃               http://127.0.0.1:9000/account            ┃                               
-                               ┃               http://127.0.0.1:9000/search             ┃    No response yet            
-                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃s after you send the request   
+                               ┃               http://127.0.0.1:9000/search             ┃                               
+                               ┃   Nothing is sent unless you cast anyway; only these,  ┃    No response yet            
+                               ┃                        as shown.                       ┃s after you send the request   
+                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃                               
                                ┃                                                        ┃                               
                                ┃              [ Cast anyway ]   [ Cancel ]              ┃                               
                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

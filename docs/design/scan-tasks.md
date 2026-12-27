@@ -74,7 +74,7 @@ impl Check {
 
 ## 4. Rerun and Rerun with changes
 
-- **Rerun** builds a `ScanRequest` from the task's spec unchanged, with `parent = Some(task.scan_id)` and a fresh `scan_id`. It shows no form and goes straight to the scope pre-check (section 5).
+- **Rerun** builds a `ScanRequest` from the task's spec unchanged, with `parent = Some(task.scan_id)` and a fresh `scan_id`. It shows no form. Since [JB] (2026-12-22) it asks first (the check, the target, at most how many requests), then goes to the scope pre-check (section 5).
 - **Rerun with changes…** opens mock 4's form, filled from the spec. Every field edits a copy of the spec:
 
 | Field | Changes | New request built how |
@@ -92,6 +92,7 @@ impl Check {
 
 - The **UI pre-checks** with the scope as it is now (`EngineHandle::scope`, `url_status`) to fill the form's `Target … in scope | out of scope`. `[ Run ]` is disabled while the target is out of scope, and the reason is shown.
 - The **runner gates every probe** as today (`with_scope`, `runner.rs:160`), reading the live `SharedScope`. A scope change between the press and the send is caught there and ends as `Rejected` with the runner's reason.
+- **Changed by [JB], 2026-12-22:** a rerun asks first (`docs/ux/jobs.md` §12.4). For a first scan the line below still holds.
 - No confirm is added. A quick scan does not confirm today, and the brief asks for "the usual scope check".
 
 ## 6. Open its requests in Traffic

@@ -470,6 +470,7 @@ fn time_scaled_scales_only_time_members() {
 
 fn synthetic_interaction(token: &str) -> Interaction {
     Interaction {
+        no_server_time: false,
         id: InteractionId::new("int-1"),
         kind: InteractionKind::Dns,
         at: SystemTime::UNIX_EPOCH,

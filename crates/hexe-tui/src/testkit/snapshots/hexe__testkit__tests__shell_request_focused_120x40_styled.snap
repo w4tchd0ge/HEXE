@@ -8,77 +8,77 @@ expression: app.styled()
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
     · 0-120 surface_raised
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
-                                                         │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    · 57-58 border | 58-59 border_focus | 60-69 accent b | 70-120 border_focus
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │                      No request selected
-    · 57-58 border | 80-99 text b
-                                                         │                     Select one in Traffic
-    · 57-58 border | 79-100 text_muted
-                                                         │                 Ctrl+R Recast · Alt+I Ritual
-    · 57-58 border | 75-81 key b | 82-90 text_muted | 91-96 key b | 97-103 text_muted
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                     No traffic yet                      │
-    · 21-35 text_muted b | 57-58 border
-          Point your browser at 127.0.0.1:8080           │
-    · 10-46 text_muted | 57-58 border
-  Get the CA certificate at http://127.0.0.1:8080/cert   │─ Response ───────────────────────────────────────────────────
-    · 2-54 text_muted | 57-59 border | 60-68 text_muted | 69-120 border
-                Ctrl+T toggles intercept                 │
-    · 16-22 key b | 23-40 text_muted | 57-58 border
-      Select a row · . pivots to every next action       │
-    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │                     No response selected
-    · 57-58 border | 79-99 text_muted b
-                                                         │                     Select one in Traffic
-    · 57-58 border | 79-100 text_muted
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
+ ← Places     Traffic │ / filter…
+    · 1-2 accent b | 3-9 text | 14-21 text b | 22-23 border | 23-24 @surface | 24-26 key@surface b | 26-120 text_disabled@surface
+ all  proxy  sockets  │
+    · 1-4 text_muted | 5-6 @selection | 6-12 selection_fg@selection b | 13-20 text_muted | 22-23 border
+                      │
+    · 22-23 border
+ Hosts                │
+    · 1-6 text_muted b | 22-23 border
+▸all                  │
+    · 0-1 text_muted | 1-4 text b | 22-23 border
+                      │
+    · 22-23 border
+ Status               │
+    · 1-7 text_muted b | 22-23 border
+ [ ] 2xx              │                                         No traffic yet
+    · 1-4 text | 5-8 ok | 22-23 border | 64-78 text_muted b
+ [ ] 3xx              │                                     [ Open HEXE's browser ]
+    · 1-4 text | 5-8 info | 22-23 border | 60-83 accent b
+ [ ] 4xx              │                               or point your own at 127.0.0.1:8080
+    · 1-4 text | 5-8 warn | 22-23 border | 54-89 text_muted
+ [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert
+    · 1-4 text | 5-8 danger | 22-23 border | 52-91 text_muted
+                      │                                    CA file: not created yet
+    · 22-23 border | 59-83 text_muted
+ Marks                │
+    · 1-6 text_muted b | 22-23 border
+ [ ] ● marked         │
+    · 1-4 text | 5-6 highlight.red | 7-13 text | 22-23 border
+ [ ] with a note      │
+    · 1-16 text | 22-23 border
+                      │
+    · 22-23 border
+ Hide                 │
+    · 1-5 text_muted b | 22-23 border
+ [ ] static           │
+    · 1-11 text | 22-23 border
+ [ ] out of scope     │
+    · 1-17 text | 22-23 border
+                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response ─────────────────────────────────────
+    · 22-23 border | 23-24 border_focus | 25-34 accent b | 35-71 border_focus | 71-73 border | 74-82 text_muted | 83-120 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │               No request selected              │
+    · 22-23 border | 38-57 text b | 71-72 border
+                      │              Select one in Traffic             │              No response selected
+    · 22-23 border | 37-58 text_muted | 71-72 border | 86-106 text_muted b
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
+    · 22-23 border | 33-39 key b | 40-48 text_muted | 49-54 key b | 55-61 text_muted | 71-72 border | 86-107 text_muted
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+                      │                                                │
+    · 22-72 border
+  Apprentice        0 │                                                │
+    · 2-12 text | 20-21 text_disabled | 22-72 border
+  ○ off               │                                                │
+    · 2-7 text_muted | 22-72 border
  Request │ Intercept off   ^R recast · M-I ritual · Esc back · M-V views · F8 mode · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-9 text@surface | 9-27 text_muted@surface | 27-30 key@surface b | 30-37 text@surface | 37-39 border@surface | 39-43 key@surface b | 43-50 text@surface | 50-52 border@surface | 52-56 key@surface b | 56-61 text@surface | 61-63 border@surface | 63-67 key@surface b | 67-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

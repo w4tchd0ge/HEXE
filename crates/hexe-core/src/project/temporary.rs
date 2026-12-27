@@ -322,6 +322,8 @@ pub fn save_as(
     if !target.parent().is_some_and(Path::is_dir) {
         return Err(ProjectError::NoParent(target));
     }
+    // What the user allowed for it, looked up by the folder it is in now.
+    let old_key = crate::actions::ProjectKey::for_dir(project.dir());
     match fs::rename(&from, &target) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
@@ -342,6 +344,16 @@ pub fn save_as(
     let trust = crate::project::trust::ProjectTrustStore::in_data_dir(data_dir);
     if let Err(e) = trust.trust_created(&dir) {
         tracing::warn!(dir = %target.display(), error = %e, "saved project not recorded as trusted");
+    }
+    // What the user allowed for it on this machine moves along (QA-3105):
+    // without it their own Oracle identity would look like somebody else's.
+    let consent = crate::project::consent::ConsentStore::in_data_dir(data_dir);
+    let carried = match (old_key, crate::actions::ProjectKey::for_dir(&dir)) {
+        (Ok(old), Ok(new)) => consent.carry(&old, &new).map_err(|e| e.to_string()),
+        (Err(e), _) | (_, Err(e)) => Err(e),
+    };
+    if let Err(e) = carried {
+        tracing::warn!(dir = %target.display(), error = %e, "saved project asks again for what was allowed");
     }
     Ok(target)
 }
@@ -628,6 +640,38 @@ mod tests {
         Ok(())
     }
 
+    /// Review of QA-3105: the saved project lost what the user had allowed
+    /// for it, so their own Oracle identity was taken for a foreign one.
+    #[test]
+    fn save_as_takes_the_consent_along_and_a_copy_does_not() -> R {
+        use crate::actions::ProjectKey;
+        use crate::project::consent::ConsentStore;
+        let data = tempfile::tempdir()?;
+        std::fs::create_dir_all(data.path().join("projects"))?;
+        let consent = ConsentStore::in_data_dir(data.path());
+        let p = create(data.path())?;
+        let from = p.dir().path().to_path_buf();
+        let old = ProjectKey::for_dir(p.dir())?;
+        consent.grant(&old, &[("oracle-client".into(), "mine".into())])?;
+        // A copy made outside hexe has nothing, before and after.
+        let copy = data.path().join("projects/copy");
+        copy_project(&from, &copy)?;
+        let copied = ProjectKey::for_dir(&ProjectDir::new(copy))?;
+        let target = data.path().join("projects/acme");
+        save_as(&p, data.path(), &target, "acme")?;
+        let new = ProjectKey::for_dir(&ProjectDir::new(target))?;
+        assert!(consent.load(&new).allows("oracle-client", "mine"));
+        assert!(consent.load(&copied).is_empty());
+        assert!(consent.load(&old).is_empty());
+        // Nothing recorded here: nothing is made up.
+        let q = create(data.path())?;
+        let bare = data.path().join("projects/bare");
+        save_as(&q, data.path(), &bare, "bare")?;
+        let bare = ProjectKey::for_dir(&ProjectDir::new(bare))?;
+        assert!(consent.load(&bare).is_empty());
+        Ok(())
+    }
+
     #[test]
     fn save_as_refuses_an_existing_target_and_a_real_project() -> R {
         let data = tempfile::tempdir()?;
@@ -672,6 +716,31 @@ mod tests {
             Err(ProjectError::Exists(_))
         ));
         assert!(to.join("project.toml").is_file());
+        Ok(())
+    }
+
+    /// A project copied to another file system keeps what the wire told of
+    /// a request.
+    #[tokio::test]
+    async fn a_copy_keeps_the_mark_of_a_refused_request() -> R {
+        use crate::history::{HistoryStore, NewEntry, StoreOptions, ToolSource};
+        let data = tempfile::tempdir()?;
+        let p = create(data.path())?;
+        let store = HistoryStore::open(p.dir().history_db(), StoreOptions::default()).await?;
+        let mut entry = NewEntry::new(
+            ToolSource::Recast,
+            crate::net::Target::new(crate::net::Scheme::Http, "shop.test", 80),
+            crate::http::HttpMessage::request("GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n"),
+            None,
+        );
+        entry.wire.refused = true;
+        let id = store.insert(vec![entry]).await?[0].id;
+        drop(store);
+        let to = data.path().join("copy");
+        copy_project(p.dir().path(), &to)?;
+        let db = ProjectDir::new(to).history_db();
+        let copy = HistoryStore::open(db, StoreOptions::default()).await?;
+        assert_eq!(copy.refused_rows(vec![id]).await?, [id].into());
         Ok(())
     }
 }

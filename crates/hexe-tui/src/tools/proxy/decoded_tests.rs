@@ -41,6 +41,8 @@ fn app_with(response: Vec<u8>, w: u16, h: u16) -> App {
     });
     let mut app = App::with_state(state_with(p), w, h);
     app.lens();
+    // The whole width for the exchange (§19's page takes 22 cells).
+    app.act(Action::History(HistoryAction::Places)).settle();
     app.keys("enter").settle();
     app
 }
@@ -64,7 +66,7 @@ fn the_switch_shows_the_decoded_body_and_says_it_is_a_view() {
     let wire = gz_response();
     let mut app = app_with(wire.clone(), 120, 40);
     assert!(
-        app.screen().contains("raw  decoded  hex"),
+        app.screen().contains("raw  decoded  pretty  hex"),
         "{}",
         app.screen()
     );
@@ -153,5 +155,96 @@ fn the_view_fits_80x24_and_the_peek_refuses_it() {
     assert!(
         t == crate::tools::decoded::PEEK_TOAST || t == crate::tools::decoded::NO_VIEW_TOAST,
         "{t}"
+    );
+}
+
+/// P-DE-8: `view.pretty` undoes the coding, draws the JSON indented and
+/// marks it as a view; the stored bytes stay; again is raw.
+#[tokio::test]
+async fn the_pretty_view_indents_a_coded_response_and_keeps_its_bytes() {
+    let wire = gz_response();
+    let mut app = app_with(wire.clone(), 120, 40);
+    app.act(Action::Intercept(crate::action::InterceptCmd::PaneView {
+        response: true,
+        view: ViewCmd::Pretty,
+    }));
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("pretty view"), "{screen}");
+    let alone = |l: &str| l.contains("  \"items\": 3,") && !l.contains("decoded-marker");
+    assert!(screen.lines().any(alone), "{screen}");
+    assert_eq!(stored(&app), wire);
+    app.act(Action::View(ViewCmd::Pretty));
+    app.settle();
+    assert!(!app.screen().contains("decoded-marker"), "raw again");
+}
+
+/// #11 with `response`, its exchange open on the response.
+fn opened(response: Vec<u8>) -> Proxy {
+    let all = rows_11();
+    let (_, mut p) = proxy_over(&all, 10, true);
+    p.show_record_for_test(HistoryRecord {
+        summary: all[10].clone(),
+        request: HttpMessage::request(CART_REQUEST.as_bytes().to_vec()),
+        response: Some(HttpMessage::response(response)),
+        request_original: None,
+    });
+    p.traffic.exchange = true;
+    p.panes.set_focus(RESPONSE);
+    p
+}
+
+fn json_response(numbers: usize) -> Vec<u8> {
+    let body = format!("[{}1]", "1234567,".repeat(numbers));
+    format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )
+    .into_bytes()
+}
+
+/// PLAYTESTFIX-5: over 256 KiB the pretty view is given the whole message,
+/// worked out in the background; raw goes back to the first 256 KiB.
+#[tokio::test]
+async fn a_large_response_is_pretty_in_traffic() {
+    use crate::tools::Lifecycle;
+    let wire = json_response(40_000);
+    assert!(wire.len() > VIEW_LIMIT);
+    let mut p = opened(wire.clone());
+    let mut cx = ToolCx::at(None, Instant::now());
+    let shown = |p: &Proxy| {
+        let ed = p.loaded.as_ref().and_then(|l| l.response.as_ref()).unwrap();
+        (ed.message().len(), ed.pretty_shown(), ed.pretty_miss())
+    };
+    assert!(p.view_cmd(ViewCmd::Pretty, &mut cx));
+    // The UI thread did not lay it out.
+    assert_eq!(shown(&p), (wire.len(), false, None));
+    for _ in 0..500 {
+        if shown(&p).1 {
+            break;
+        }
+        assert!(p.deadline().is_some(), "asks to be ticked");
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        p.on_tick(Instant::now(), &mut cx);
+    }
+    assert_eq!(shown(&p), (wire.len(), true, None));
+    assert!(p.view_cmd(ViewCmd::Raw, &mut cx));
+    assert_eq!(shown(&p), (VIEW_LIMIT, false, None));
+}
+
+/// PLAYTESTFIX-5: over the pretty view's own limit the reason names what
+/// HEXE shows, not the body.
+#[test]
+fn a_response_over_the_pretty_limit_says_only_a_part_is_shown() {
+    let mut p = opened(json_response(PRETTY_LIMIT / 8 + 10));
+    let mut cx = ToolCx::at(None, Instant::now());
+    assert!(p.view_cmd(ViewCmd::Pretty, &mut cx));
+    let ed = p.loaded.as_ref().and_then(|l| l.response.as_ref()).unwrap();
+    assert_eq!(ed.message().len(), VIEW_LIMIT);
+    assert_eq!(
+        ed.pretty_miss()
+            .map(crate::editor::PrettyMiss::text)
+            .as_deref(),
+        Some("Not pretty · only the first 256 KiB are shown here")
     );
 }

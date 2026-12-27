@@ -920,7 +920,7 @@ fn send_to_transmuter_from_recast_takes_the_selection_or_everything() {
 #[test]
 fn send_to_transmuter_with_no_editor_says_so() {
     let mut app = App::sized(80, 24);
-    app.act(Action::SelectTab(TabId(0)));
+    app.act(Action::SelectTab(ToolId::Extensions.tab()));
     app.act(Action::SendToTransmuter);
     assert_eq!(app.toast(), "Nothing to send · select text in a message");
 }
@@ -1012,4 +1012,58 @@ async fn a_large_input_runs_on_the_engine_not_the_ui_thread() {
     )
     .await;
     rig.shutdown(Duration::from_secs(5)).await;
+}
+
+// ---- find and replace (PT042-A P6) ------------------------------------------------
+
+fn tool(app: &App) -> &Transmuter {
+    app.state
+        .tools
+        .get(ToolId::Transmuter.index())
+        .and_then(|t| t.as_any())
+        .and_then(|a| a.downcast_ref::<Transmuter>())
+        .unwrap_or_else(|| panic!("no Transmuter"))
+}
+
+/// Ctrl+F in a panel opens the message role's bar there; replace is an edit
+/// (the chain below runs again, one undo takes it back) and hex is read.
+#[test]
+fn a_panel_has_find_and_replace() {
+    let mut app = App::sized(120, 40);
+    app.act(Action::SelectTab(ToolId::Transmuter.tab()))
+        .act(Action::Transmuter(TransmuterCmd::ShowPanels))
+        .settle();
+    app.type_text("one two one");
+    app.act(Action::Transmuter(TransmuterCmd::Apply(B64_ENCODE)))
+        .settle();
+    app.act(Action::Transmuter(TransmuterCmd::On {
+        panel: 0,
+        cmd: PanelCmd::Focus,
+    }));
+    app.keys("ctrl+f")
+        .type_text("one")
+        .keys("tab")
+        .type_text("1");
+    assert!(
+        app.screen().contains("1/2") || app.screen().contains("2/2"),
+        "{}",
+        app.screen()
+    );
+    assert_eq!(app.chain(), [Context::TextInput, Context::Transmuter]);
+    assert_screen!(app, "transmuter_find");
+    let (x, y) = app.find_text(" All ");
+    app.click(x + 1, y).settle();
+    assert_eq!(tool(&app).panels[0].bytes(), b"1 two 1");
+    assert_eq!(tool(&app).panels[1].bytes(), b"MSB0d28gMQ==");
+    app.keys("esc ctrl+z").settle();
+    assert_eq!(tool(&app).panels[0].bytes(), b"one two one");
+    // The output's bar is its own; hex is find only.
+    app.act(Action::Transmuter(TransmuterCmd::On {
+        panel: 1,
+        cmd: PanelCmd::View(PanelView::Hex),
+    }));
+    app.keys("ctrl+f").type_text("d");
+    assert!(tool(&app).panels[1].typing());
+    assert!(!tool(&app).panels[0].find().open());
+    assert!(!app.screen().contains("replace with"), "{}", app.screen());
 }

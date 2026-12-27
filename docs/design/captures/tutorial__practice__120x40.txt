@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
-                                                         │─ Request ────────────────────────────────────────────────────
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │                      No request selected
-                         ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓affic
-                         ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃I Ritual
-                         ┃                                                                    ┃
-                         ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
-                         ┃  [ ] Read an account you should not                      [ Hint ]  ┃
-                         ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
-                         ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
-                     No t┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
-          Point your brow┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
-  Get the CA certificate ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────
-                Ctrl+T to┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
-      Select a row · . pi┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
-                         ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
-                         ┃                                                                    ┃
-                         ┃  [ Close ]                                                         ┃
-                         ┃                                                                    ┃
-                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                                                         │                     No response selected
-                                                         │                     Select one in Traffic
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
+ ← Places     Traffic │ / filter…
+ all  proxy  sockets  │
+                      │
+ Hosts                │
+▸all                  │
+                      │
+ Status               │
+ [ ] 2xx              │                                         No traffic yet
+ [ ] 3xx              │                                     [ Open HEXE's browser ]
+ [ ] 4xx              │  ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓
+ [ ] 5xx              │  ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
+                      │  ┃                                                                    ┃
+ Marks                │  ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
+ [ ] ● marked         │  ┃  [ ] Read an account you should not                      [ Hint ]  ┃
+ [ ] with a note      │  ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+                      │  ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+ Hide                 │  ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+ [ ] static           │  ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+ [ ] out of scope     │  ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
+                      │─ ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃─────────────────────────
+                      │  ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
+                      │  ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
+                      │  ┃                                                                    ┃
+                      │  ┃  [ Close ]                                                         ┃
+                      │  ┃                                                                    ┃
+                      │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                      │               No request selected              │
+                      │              Select one in Traffic             │              No response selected
+                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │                                                │
  Practice │ example project                                                                      Enter hint · Esc close

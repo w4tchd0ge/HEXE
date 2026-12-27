@@ -84,8 +84,12 @@ fn unix_row(msg: &str, max_name: usize) -> Option<Entry> {
         .ok()
         .filter(|_| kind == EntryKind::File);
     let tail = r.trim();
-    // A symlink shows `name -> target`; keep the name.
-    let name = tail.split(" -> ").next().unwrap_or(tail).trim();
+    // A symlink shows `name -> target`; keep the name. Any other name may
+    // hold the arrow itself.
+    let name = match kind {
+        EntryKind::Unknown => tail.split(" -> ").next().unwrap_or(tail).trim(),
+        _ => tail,
+    };
     (dots(name) || valid_segment(name, max_name)).then(|| Entry {
         name: name.to_owned(),
         kind: if kind == EntryKind::Unknown {
@@ -176,12 +180,14 @@ pub fn parse_nxc_ftp_ls(
             break;
         }
         let line = strip_ansi(raw.trim_end_matches('\r'));
-        let Some(p) = split_prefix_for(&line, "ftp") else {
+        let ours =
+            split_prefix_for(&line, "ftp").filter(|p| p.host == ask.host && p.port == ask.port);
+        let Some(p) = ours else {
+            // RT4: inside the list every line has nxc's prefix; any other
+            // is the rest of a name with a line break.
+            cut |= listing && !line.trim().is_empty();
             continue;
         };
-        if p.host != ask.host || p.port != ask.port {
-            continue;
-        }
         let msg = p.msg;
         if let Some(rest) = msg.strip_prefix("[-]") {
             if ftp_denied(rest) {
@@ -360,8 +366,42 @@ mod tests {
         assert_eq!(l.entries[1].size, Some(51200));
     }
 
+    /// RT4: a file name with a line break forges a row for a folder. The
+    /// real row is then the second of its name, so the listing is partial.
+    #[test]
+    fn a_forged_row_never_leaves_the_listing_complete() {
+        let o = out(&[
+            "-rw-r--r--   1 ftp ftp        1 Dec 24  2025 a",
+            "-rw-r--r--   1 ftp ftp        1 Dec 24  2025 Payroll",
+            "drwxr-xr-x   2 ftp ftp     4096 Dec 25 10:00 Payroll",
+        ]);
+        let l = parse_nxc_ftp_ls(&o, &ask(&[]), &NxcDirLimits::default()).unwrap();
+        assert_eq!((l.outcome, l.refused), (Outcome::Partial, 1));
+        let mut o = out(&["-rw-r--r--   1 ftp ftp        1 Dec 24  2025 a"]);
+        o.extend_from_slice(b"rest of the name\n");
+        let l = parse_nxc_ftp_ls(&o, &ask(&[]), &NxcDirLimits::default()).unwrap();
+        assert_eq!(l.outcome, Outcome::Partial);
+    }
+
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(400))]
+        /// Random bytes spliced into a real list, so they reach the rows.
+        #[test]
+        fn spliced_bytes_never_panic_and_never_pass_as_complete(
+            bytes in proptest::collection::vec(any::<u8>(), 1..512),
+        ) {
+            let mut o = out(&["-rw-r--r--   1 ftp ftp        1 Dec 24  2025 a"]);
+            o.extend_from_slice(&bytes);
+            let l = parse_nxc_ftp_ls(&o, &ask(&["d"]), &NxcDirLimits::default()).unwrap();
+            for e in &l.entries {
+                prop_assert!(valid_segment(&e.name, crate::rtree::MAX_NAME));
+            }
+            if l.outcome == Outcome::Complete {
+                // Only blank output adds nothing.
+                prop_assert_eq!(l.entries.len(), 1);
+            }
+        }
+
         #[test]
         fn never_panics_and_names_are_one_segment(bytes in proptest::collection::vec(any::<u8>(), 0..4096)) {
             let l = parse_nxc_ftp_ls(&bytes, &ask(&["d"]), &NxcDirLimits::default()).unwrap();
@@ -370,5 +410,15 @@ mod tests {
                 prop_assert!(valid_segment(&e.name, crate::rtree::MAX_NAME));
             }
         }
+    }
+
+    /// CRASHTOOLS-7: only a symlink's row has a ` -> target`; a file may
+    /// have the arrow in its name, and cutting it names another file.
+    #[test]
+    fn an_arrow_in_a_file_name_is_part_of_the_name() {
+        let o = out(&["-rw-r--r--   1 ftp ftp        5 Dec 24  2025 a -> b.txt"]);
+        let l = parse_nxc_ftp_ls(&o, &ask(&[]), &NxcDirLimits::default()).unwrap();
+        let names: Vec<_> = l.entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["a -> b.txt"]);
     }
 }

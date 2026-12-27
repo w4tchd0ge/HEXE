@@ -14,6 +14,7 @@ use crate::tools::recast::group_actions::GroupCmd;
 use crate::tools::ritual::actions::RitualView;
 use crate::tools::scry::actions::ScryCmd;
 use crate::tools::transmuter::actions::TransmuterCmd;
+use crate::tools::transmuter::recipe::cmd::{Click, RecipeCmd, StepPart};
 use crate::tools::{AppRequest, CompareSource, ToolId};
 
 /// The shop's cart request.
@@ -162,6 +163,44 @@ fn transmuter_chain(app: &mut App) {
     app.act(Action::Transmuter(TransmuterCmd::SmartDecode));
 }
 
+/// The recipe view with a cookie that is still URL-encoded: step 1 fails,
+/// step 2 has not run.
+fn transmuter_recipe(app: &mut App) {
+    app.act(Action::SelectTab(ToolId::Transmuter.tab()));
+    app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
+    app.request(AppRequest::SendToTransmuter {
+        bytes: b"eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3D".to_vec(),
+        from_transmuter: false,
+    });
+    for op in ["base64-decode", "hex-decode"] {
+        app.act(recipe(RecipeCmd::Add(op)));
+    }
+    quiet(app);
+}
+
+/// The same mended: every step shows what it made.
+fn transmuter_recipe_ready(app: &mut App) {
+    transmuter_recipe(app);
+    app.act(recipe(RecipeCmd::DeleteStep));
+    app.act(recipe(RecipeCmd::Add("url-decode")));
+    app.act(recipe(RecipeCmd::MoveUp));
+    app.act(recipe(RecipeCmd::Click(Click::Step {
+        step: 1,
+        part: StepPart::Grip,
+    })));
+    app.act(recipe(RecipeCmd::Add("json-beautify")));
+    quiet(app);
+}
+
+fn transmuter_recipe_empty(app: &mut App) {
+    app.act(Action::SelectTab(ToolId::Transmuter.tab()));
+    app.act(Action::Transmuter(TransmuterCmd::ShowRecipe));
+}
+
+fn recipe(c: RecipeCmd) -> Action {
+    Action::Transmuter(TransmuterCmd::Recipe(c))
+}
+
 fn send_compare(app: &mut App, text: &str, label: &str) {
     app.request(AppRequest::SendToScry(CompareSource {
         bytes: HttpMessage::response(text.as_bytes().to_vec()),
@@ -254,6 +293,24 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("transmuter", "empty", "transmuter", transmuter_empty),
         sc("transmuter", "input", "transmuter", transmuter_input),
         sc("transmuter", "smart-decode", "transmuter", transmuter_chain),
+        sc(
+            "transmuter",
+            "recipe-empty",
+            "transmuter-recipe",
+            transmuter_recipe_empty,
+        ),
+        sc(
+            "transmuter",
+            "recipe-broken",
+            "transmuter-recipe",
+            transmuter_recipe,
+        ),
+        sc(
+            "transmuter",
+            "recipe",
+            "transmuter-recipe",
+            transmuter_recipe_ready,
+        ),
         sc("scry", "empty", "scry", scry_empty),
         sc("scry", "two-items", "scry", scry_two),
     ]

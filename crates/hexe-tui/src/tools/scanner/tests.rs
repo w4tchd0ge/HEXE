@@ -183,6 +183,28 @@ fn a_rejection_reason_shows_in_the_detail() {
     assert!(text.contains("out of scope"));
 }
 
+/// A refused proxy login holds a scan up: it is still a running task, says
+/// why, and goes back to running. One that has ended stays ended.
+#[test]
+fn a_scan_held_up_by_the_proxy_login_says_so() {
+    let mut tool = populated();
+    let paused = ScanUpdate::Paused("it refused the login".to_owned());
+    for id in [1, 2] {
+        tool.apply_scan(id, &paused);
+    }
+    assert!(!matches!(tool.tasks()[0].state, TaskState::Paused(_)));
+    let task = &tool.tasks()[1];
+    assert_eq!(task.state.word(), "paused");
+    let reason = super::render::task_reason(task);
+    assert_eq!(
+        reason,
+        Some(("Scan paused", "it refused the login".to_owned()))
+    );
+    assert!(super::render::tasks_title(&tool).contains("1 running"));
+    tool.apply_scan(2, &ScanUpdate::Resumed);
+    assert_eq!(tool.tasks()[1].state, TaskState::Running);
+}
+
 #[test]
 fn a_rejection_before_start_still_lists_the_scan() {
     let mut tool = Scanner::default();
@@ -438,6 +460,7 @@ fn summary(id: i64, status: u16) -> HistorySummary {
         session_id: None,
         listener_port: None,
         rewritten_by: None,
+        wire: Default::default(),
     }
 }
 

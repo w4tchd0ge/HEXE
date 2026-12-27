@@ -836,7 +836,9 @@ fn a_second_approve_never_claims_nothing_was_sent() {
 fn only_the_focused_card_shows_the_marker() {
     let mut app = open(120, 40, two_cards_state());
     assert_screen!(app, "window_two_cards");
-    let marks = |app: &App| app.screen().matches('▸').count();
+    // (`▸all` is the picked host of the page behind it.)
+    let marks =
+        |app: &App| app.screen().matches('▸').count() - app.screen().matches("▸all").count();
     assert_eq!(marks(&app), 1);
     // The newest card that needs the user has focus (§3.3): the recipe.
     assert!(app.screen().contains("▸ Recipe"), "{}", app.screen());
@@ -1627,7 +1629,7 @@ mod engine {
     }
 
     async fn wait_for(app: &mut App, rig: &mut RealEngine, mut f: impl FnMut(&App) -> bool) {
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
         while !f(app) {
             assert!(
                 tokio::time::Instant::now() < deadline,
@@ -1811,7 +1813,8 @@ mod engine {
             HandoffState::Denied(DenyReason::WindowHidden)
         );
         assert!(
-            app.toast().contains("Window hidden · denied POST http://"),
+            app.toast().contains("Window hidden · denied POST ")
+                && app.toast().contains("127.0.0.1:"),
             "{}",
             app.toast()
         );

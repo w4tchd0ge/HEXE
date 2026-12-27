@@ -11,7 +11,8 @@ use tokio::net::TcpListener;
 
 use hexe_core::oast::{BackendStatus, OastBackend, PayloadOptions};
 use hexe_core::plugin::fetch::{
-    FetchError, FetchPolicy, FetchRequest, FetchResolver, Fetcher, OwnListeners, ScopeCheck,
+    FetchError, FetchLog, FetchPolicy, FetchRequest, FetchResolver, Fetcher, OwnListeners,
+    ScopeCheck,
 };
 use hexe_core::plugin::rhai_bridge::{load_rhai_with, Budget};
 use hexe_core::plugin::{
@@ -161,7 +162,13 @@ fn loaded(url: &str, granted: Vec<Capability>) -> (PluginRegistry, PluginHost) {
             vec!["loop".to_owned()],
         ),
     );
-    let plugin = load_rhai_with(meta(), &script(url), Budget::default(), None).unwrap();
+    // Time to spare: a busy machine must not stop a call that is about
+    // something else.
+    let budget = Budget {
+        max_time: Duration::from_secs(20),
+        ..Budget::default()
+    };
+    let plugin = load_rhai_with(meta(), &script(url), budget, None).unwrap();
     let mut host = PluginHost::new(registry.clone());
     host.load(plugin).unwrap();
     (registry, host)
@@ -316,7 +323,7 @@ async fn the_rate_cap_holds_per_plugin() {
     }
     assert_eq!(fetcher.check(&req), Err(FetchError::RateLimited));
     // Another host name is never reached around the grant.
-    let other = FetchRequest::from_parts("GET", "http://localhost:9/", vec![], vec![]).unwrap();
+    let other = FetchRequest::from_parts("GET", "https://localhost:9/", vec![], vec![]).unwrap();
     assert!(matches!(
         fetcher.check(&other),
         Err(FetchError::NotGranted { .. })
@@ -340,6 +347,79 @@ async fn a_redirect_is_handed_back_and_never_followed() {
         elsewhere.seen.lock().unwrap().is_empty(),
         "the redirect was followed"
     );
+}
+
+/// QA-3018: a granted host is not reached over plain `http://`, not even a
+/// name that resolves to loopback; nothing is sent and the log says why.
+#[tokio::test]
+async fn plain_http_to_a_granted_name_is_refused_before_anything_is_sent() {
+    let srv = server(Poll::Lines(Vec::new())).await;
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&log);
+    let fetcher =
+        named_fetcher(FetchPolicy::new(out_of_scope()).with_resolver(resolving_to(&["127.0.0.1"])))
+            .with_observer(Some(Arc::new(move |l: &FetchLog| {
+                sink.lock().unwrap().push(l.outcome.clone());
+            })));
+    let req = FetchRequest::from_parts(
+        "GET",
+        &format!("http://oast.test:{}/poll?id=x", port_of(&srv.url)),
+        vec![("Authorization".into(), "Bearer t".into())],
+        vec![],
+    )
+    .unwrap();
+    let err = fetcher.fetch(&req).await.unwrap_err();
+    assert_eq!(err, FetchError::PlainHttp("oast.test".to_owned()));
+    assert!(err.is_refusal());
+    assert!(srv.seen.lock().unwrap().is_empty(), "nothing was sent");
+    let said = log.lock().unwrap().clone();
+    assert!(
+        matches!(&said[..], [Err(why)] if why.contains("https only")),
+        "{said:?}"
+    );
+}
+
+/// QA-3017: a granted host the user has not agreed to is refused, and
+/// nothing is sent, until the agreement covers it.
+#[tokio::test]
+async fn a_granted_host_waits_for_the_users_agreement() {
+    let srv = server(Poll::Lines(Vec::new())).await;
+    let agreed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let seen = Arc::clone(&agreed);
+    let fetcher = named_fetcher(FetchPolicy::new(out_of_scope()).with_agreed_hosts(Arc::new(
+        move |_| seen.load(std::sync::atomic::Ordering::SeqCst),
+    )));
+    let req =
+        FetchRequest::from_parts("GET", &format!("{}/poll?id=x", srv.url), vec![], vec![]).unwrap();
+    let err = fetcher.fetch(&req).await.unwrap_err();
+    assert_eq!(err, FetchError::NotAgreed("127.0.0.1".to_owned()));
+    assert!(err.is_refusal());
+    assert!(srv.seen.lock().unwrap().is_empty(), "nothing was sent");
+    agreed.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(fetcher.fetch(&req).await.unwrap().status, 200);
+}
+
+/// QA-3018: a redirect to `http://` is handed back, and the request a script
+/// would build from it is refused like any other.
+#[tokio::test]
+async fn a_redirect_down_to_http_is_neither_followed_nor_fetchable() {
+    let srv = server(Poll::Redirect("http://oast.test/poll?id=x".into())).await;
+    let fetcher = named_fetcher(FetchPolicy::new(out_of_scope()));
+    let first =
+        FetchRequest::from_parts("GET", &format!("{}/poll?id=x", srv.url), vec![], vec![]).unwrap();
+    let reply = fetcher.fetch(&first).await.unwrap();
+    assert_eq!(reply.status, 302);
+    let to = &reply
+        .headers
+        .iter()
+        .find(|(n, _)| n == "location")
+        .unwrap()
+        .1;
+    let next = FetchRequest::from_parts("GET", to, vec![], vec![]).unwrap();
+    assert!(matches!(
+        fetcher.fetch(&next).await,
+        Err(FetchError::PlainHttp(_))
+    ));
 }
 
 #[tokio::test]
@@ -393,7 +473,7 @@ async fn a_granted_name_resolving_to_this_machine_or_a_private_net_is_refused() 
     let port = port_of(&srv.url);
     let named = FetchRequest::from_parts(
         "GET",
-        &format!("http://oast.test:{port}/poll?id=x"),
+        &format!("https://oast.test:{port}/poll?id=x"),
         vec![],
         vec![],
     )
@@ -436,7 +516,7 @@ async fn an_in_scope_ip_behind_a_granted_name_is_refused() {
     let in_scope: ScopeCheck = Arc::new(|h| h == "203.0.113.9");
     let fetcher =
         named_fetcher(FetchPolicy::new(in_scope).with_resolver(resolving_to(&["203.0.113.9"])));
-    let req = FetchRequest::from_parts("GET", "http://oast.test/", vec![], vec![]).unwrap();
+    let req = FetchRequest::from_parts("GET", "https://oast.test/", vec![], vec![]).unwrap();
     let err = fetcher.fetch(&req).await.unwrap_err();
     assert!(err.to_string().contains("in scope · use send"), "{err}");
 }

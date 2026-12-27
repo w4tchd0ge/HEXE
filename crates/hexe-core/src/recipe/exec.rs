@@ -32,7 +32,9 @@ use super::compile::{Body, Kind, Node, Step};
 use super::process::ProcessRuntime;
 use super::profile::Budgets;
 use super::registers::{substitute, Registers, Slot, Unresolved, MAX_REGISTER_BYTES};
-use super::run::{BlockRun, BranchStats, StepReport, StepState, MAX_BLOCK_RUNS};
+use super::run::{
+    BlockRun, BranchStats, StepReport, StepState, StepValue, MAX_BLOCK_RUNS, MAX_VALUE,
+};
 
 /// Work charged for building a step from register references, besides the
 /// length of its arguments.
@@ -252,6 +254,25 @@ impl<'a> Exec<'a> {
             r.runs = r.runs.saturating_add(1);
         }
         self.show(index);
+    }
+
+    /// Keeps the start of what step `index` just made ([`StepValue`]).
+    /// Inside a block the first branch that got through stays, so the row
+    /// does not show whichever branch happened to run last.
+    fn keep_value(&mut self, index: usize, out: &[u8]) {
+        let in_block = !self.path.is_empty();
+        let Some(r) = self.reports.get_mut(index) else {
+            return;
+        };
+        if in_block && r.value.is_some() {
+            return;
+        }
+        let v = r.value.get_or_insert_with(StepValue::default);
+        v.head.clear();
+        v.head
+            .extend_from_slice(out.get(..MAX_VALUE).unwrap_or(out));
+        v.len = out.len();
+        v.branch.clone_from(&self.path);
     }
 
     /// A failure at step `index` was kept or dropped by its fork: the run
@@ -550,6 +571,7 @@ impl<'a> Exec<'a> {
                 });
                 let (out, warning) = out.map_err(|e| self.fail(index, e))?;
                 self.ran(index, out.len(), warning);
+                self.keep_value(index, &out);
                 *data = out;
                 Ok(Next::Continue)
             }
@@ -780,6 +802,7 @@ impl<'a> Exec<'a> {
                 f
             })?;
             self.ran(opener, out.len(), None);
+            self.keep_value(opener, &out);
             return Ok(out);
         }
 
@@ -857,6 +880,7 @@ impl<'a> Exec<'a> {
             out.len(),
             (failed > 0).then_some("some branches failed"),
         );
+        self.keep_value(opener, &out);
         if let Some(r) = self.reports.get_mut(opener) {
             let stats = r.branches.get_or_insert(BranchStats {
                 total: 0,

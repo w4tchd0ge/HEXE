@@ -826,6 +826,34 @@ fn the_third_column_form_records_no_request_response_gutter() {
     );
 }
 
+/// Resize panes from Response starts on the divider between it and Cast
+/// Settings, which is Recast's own and not in its layout tree.
+#[test]
+fn resize_panes_starts_on_the_cast_settings_divider() {
+    let mut app = lens_at(tab_of(SEARCH), 120, 40);
+    app.keys("shift+f7");
+    let r = rc_mut(&mut app);
+    r.settings.focused = false;
+    r.panes.set_focus(1);
+    app.settle();
+    assert!(
+        app.state.gutters.iter().any(|(b, _)| *b == 1),
+        "{}",
+        app.screen()
+    );
+    app.act(Action::Shell(
+        crate::shell::quick_menu::ShellCmd::ResizePanes,
+    ));
+    assert!(
+        matches!(
+            app.state.mode,
+            Some(crate::shell::quick_menu::ShellMode::Resize { boundary: 1, .. })
+        ),
+        "{:?}",
+        app.state.mode
+    );
+}
+
 /// Whether the Cast Settings rule is a third column: two `│` inside the
 /// Recast area, after the rail's own when the rail is drawn.
 fn third_column(app: &App, rail: bool) -> bool {
@@ -894,7 +922,7 @@ async fn off_a_3xx_offers_follow_redirect_one_hop_per_click() {
         super::settings::follow_offered(active(&r)),
         "off: the click is offered"
     );
-    let buttons = super::bar::buttons(&r, true, None, None, true);
+    let buttons = super::bar::buttons(&r, true, true);
     assert!(buttons
         .iter()
         .any(|b| b.action == Action::RecastFollowRedirect));
@@ -926,8 +954,104 @@ async fn off_a_3xx_offers_follow_redirect_one_hop_per_click() {
     assert_eq!(conns.load(Ordering::SeqCst), 2);
 }
 
+/// The confirm `r` asked for through `c`.
+fn confirm_of(c: &mut ToolCx) -> crate::dialog::Dialog {
+    let asked = c.take_requests().into_iter().find_map(|q| match q {
+        AppRequest::Confirm(d) => Some(*d),
+        _ => None,
+    });
+    match asked {
+        Some(d) => d,
+        None => panic!("no confirm"),
+    }
+}
+
+/// A cast to `/start`, which redirects to another port of the same host;
+/// the scope names the first port only. The second origin's connections
+/// are counted.
+async fn at_a_hop_out_of_scope() -> (
+    Recast,
+    mpsc::UnboundedReceiver<RecastEvent>,
+    Arc<AtomicUsize>,
+) {
+    let (other, conns) = redirect_origin("/unused").await;
+    let to: &'static str = Box::leak(format!("http://{other}/x").into_boxed_str());
+    let (addr, _) = redirect_origin(to).await;
+    let (mut r, mut rx) = wired();
+    let rule = hexe_core::scope::ScopeRule::host("127.0.0.1")
+        .and_then(|r| r.with_ports(&addr.port().to_string()));
+    let rule = match rule {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    r.test_scope = Some(hexe_core::scope::Scope::new().include(rule));
+    start_tab(&mut r, addr.port());
+    r.handle(&Action::CastRequest, &mut cx());
+    settle(&mut r, &mut rx).await;
+    (r, rx, conns)
+}
+
+/// Following by hand asks the scope question first: Cancel sends nothing,
+/// `Send once` and `Turn enforcement off` follow the hop.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_out_of_scope_hop_is_refused_with_nothing_sent() {
+async fn a_hop_out_of_scope_asks_the_scope_question() {
+    for turn_off in [false, true] {
+        let (mut r, mut rx, conns) = at_a_hop_out_of_scope().await;
+        let mut c = cx();
+        r.handle(&Action::RecastFollowRedirect, &mut c);
+        let d = confirm_of(&mut c);
+        assert!(d.title.contains("is out of scope"), "{}", d.title);
+        assert_eq!(d.selected, crate::dialog::Button::Cancel, "Cancel default");
+        r.on_dialog(d.id, false, &mut cx());
+        assert!(!active(&r).is_sending());
+        assert_eq!(conns.load(Ordering::SeqCst), 0, "nothing sent");
+
+        let mut c = cx();
+        r.handle(&Action::RecastFollowRedirect, &mut c);
+        let d = confirm_of(&mut c);
+        if turn_off {
+            r.on_dialog_extra(d.id, crate::scope_gate::TURN_OFF_BUTTON, &mut cx());
+        } else {
+            r.on_dialog(d.id, true, &mut cx());
+        }
+        settle(&mut r, &mut rx).await;
+        assert_eq!(active(&r).history().len(), 2, "a new attempt");
+        assert_eq!(conns.load(Ordering::SeqCst), 1);
+    }
+}
+
+/// An excluded hop is refused by hand without a question; with
+/// enforcement off an out-of-scope hop is refused as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_excluded_hop_is_refused_without_a_question() {
+    let (mut r, _rx, conns) = at_a_hop_out_of_scope().await;
+    let scope = r.test_scope.clone();
+    r.test_enforced = Some(false);
+    let mut c = cx();
+    r.handle(&Action::RecastFollowRedirect, &mut c);
+    let said = toasts(&c.take_requests());
+    assert!(said.iter().any(|t| t.contains("out of scope")), "{said:?}");
+
+    let rule = match hexe_core::scope::ScopeRule::default().with_path("/x") {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    r.test_scope = scope.map(|s| s.exclude(rule));
+    r.test_enforced = Some(true);
+    let mut c = cx();
+    r.handle(&Action::RecastFollowRedirect, &mut c);
+    let asked = c.take_requests();
+    assert!(!asked.iter().any(|q| matches!(q, AppRequest::Confirm(_))));
+    let said = toasts(&asked);
+    assert!(said.iter().any(|t| t.contains("excluded by")), "{said:?}");
+    assert!(!active(&r).is_sending());
+    assert_eq!(conns.load(Ordering::SeqCst), 0);
+}
+
+/// Out of scope and another host: the scope question first, then the
+/// question about the address; nothing is sent before both.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hop_out_of_scope_to_another_host_asks_both_questions() {
     let (addr, conns) = redirect_origin("http://elsewhere.invalid/x").await;
     let (mut r, mut rx) = wired();
     let rule = match hexe_core::scope::ScopeRule::host("127.0.0.1") {
@@ -941,12 +1065,50 @@ async fn an_out_of_scope_hop_is_refused_with_nothing_sent() {
     assert_eq!(conns.load(Ordering::SeqCst), 1);
     let mut c = cx();
     r.handle(&Action::RecastFollowRedirect, &mut c);
-    let said = toasts(&c.take_requests());
-    assert!(said.iter().any(|t| t.contains("out of scope")), "{said:?}");
+    let d = confirm_of(&mut c);
+    assert!(d.title.contains("is out of scope"), "{}", d.title);
+    let mut c = cx();
+    r.on_dialog(d.id, true, &mut c);
+    assert_eq!(confirm_of(&mut c).title, "Follow redirect?");
     assert!(!active(&r).is_sending(), "nothing in flight");
     assert_eq!(active(&r).history().len(), 1);
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(conns.load(Ordering::SeqCst), 1, "zero requests sent");
+}
+
+/// `line` with the value of a response's `Time   12 ms` row masked as `# ms`;
+/// what follows stays in place.
+fn mask_time_row(line: &str) -> String {
+    let masked = || {
+        let at = line.find("  Time  ")? + "  Time  ".len();
+        let (head, value) = line.split_at(at);
+        let blanks = value.len() - value.trim_start().len();
+        let (blanks, value) = value.split_at(blanks);
+        let digits = value.bytes().take_while(u8::is_ascii_digit).count();
+        let rest = value.get(digits..)?.strip_prefix(" ms")?;
+        let pad = if rest.is_empty() {
+            0
+        } else {
+            digits.checked_sub(1)?
+        };
+        Some(format!("{head}{blanks}# ms{}{rest}", " ".repeat(pad)))
+    };
+    masked().unwrap_or_else(|| line.to_owned())
+}
+
+#[test]
+fn a_slow_answers_time_row_masks_like_a_fast_ones() {
+    let want = "│   Time        # ms     │";
+    assert_eq!(mask_time_row("│   Time        3 ms     │"), want);
+    assert_eq!(mask_time_row("│   Time        123 ms   │"), want);
+    assert_eq!(
+        mask_time_row("│   Time        12 ms"),
+        "│   Time        # ms"
+    );
+    assert_eq!(
+        mask_time_row("│   Size        12 B"),
+        "│   Size        12 B"
+    );
 }
 
 /// QA-1849: a hop to an internal address (here the cloud metadata one)
@@ -982,29 +1144,12 @@ async fn a_hop_to_an_internal_address_asks_first_naming_it() {
     // Through the app: the 3xx offers [ Follow redirect ] (the bar and the
     // response view's Redirect row) and the confirm. The origin's port is
     // random: masked so the snapshots are stable.
-    // The port and the loopback timing vary: masked so the snapshots are
-    // stable (`… · 0 ms` → `… · N ms`, digits only before ` ms`).
+    // The loopback timing varies too, also in its number of digits: both
+    // places that show it are masked to one width.
     let port = addr.port().to_string();
     let mask = |s: String| {
-        let s = s.replace(&port, "PORT_");
-        let mut out = String::with_capacity(s.len());
-        let mut digits = String::new();
-        let mut rest = s.as_str();
-        while let Some(c) = rest.chars().next() {
-            rest = &rest[c.len_utf8()..];
-            if c.is_ascii_digit() {
-                digits.push(c);
-                continue;
-            }
-            if !digits.is_empty() {
-                let ms = c == ' ' && rest.starts_with("ms");
-                out.push_str(if ms { "N" } else { &digits });
-                digits.clear();
-            }
-            out.push(c);
-        }
-        out.push_str(&digits);
-        out
+        let s = crate::tools::ritual::qc3_tests::mask_times(&s.replace(&port, "PORT_"));
+        s.lines().map(mask_time_row).collect::<Vec<_>>().join("\n")
     };
     let mut app = lens_at(r, 120, 40);
     app.keys("shift+f7");
@@ -1112,4 +1257,341 @@ fn a_refused_edit_decoded_from_the_palette_opens_nothing() {
     assert!(!rc(&app).settings.open, "a refusal opens nothing");
     assert!(rc(&app).settings.dialog.is_none());
     assert_eq!(request_bytes(rc(&app)), before);
+}
+
+/// CRASHSCREEN-1: the target chooses the redirect's host, so the confirm
+/// must show who owns it (its last labels) and, for a name that resolves
+/// to an internal address, that address: a cut at the right hides both.
+#[test]
+fn the_follow_confirm_keeps_the_owner_of_a_long_host_and_its_address() {
+    use hexe_core::recast::HopRisk;
+    let screen_of = |risk: &HopRisk| {
+        let mut app = App::sized(120, 40);
+        let d = crate::tools::recast::settings::follow_confirm(risk);
+        app.request(AppRequest::Confirm(Box::new(d)));
+        app.screen()
+    };
+    let to = Target::new(
+        Scheme::Https,
+        "accounts.trusted.example.session-7f3a9c2e41b8d605.login.evil.test",
+        443,
+    );
+    let other = screen_of(&HopRisk::OtherHost { target: to.clone() });
+    assert!(other.contains("Follow redirect?"), "{other}");
+    assert!(other.contains("evil.test"), "{other}");
+    let internal = screen_of(&HopRisk::Internal {
+        target: to,
+        address: "10.0.0.5".to_owned(),
+        ip: Some(std::net::IpAddr::from([10, 0, 0, 5])),
+        kind: "loopback or private network",
+    });
+    assert!(internal.contains("evil.test"), "{internal}");
+    assert!(internal.contains("10.0.0.5"), "{internal}");
+}
+
+/// P-DE-13: opens Cast Settings on `raw`, clicks the row that reads `row`
+/// twice, types `typed` over its value and presses Enter; the request.
+fn edit_row(raw: &str, row: &str, typed: &str) -> (App, String) {
+    let mut app = lens_at(tab_of(raw), 160, 45);
+    click_text(&mut app, "Cast Settings");
+    click_text(&mut app, row);
+    assert!(app.screen().contains("[ Edit value ]"), "{}", app.screen());
+    click_text(&mut app, row);
+    assert!(rc(&app).settings.value_edit().is_some(), "{}", app.screen());
+    app.type_text(typed);
+    app.keys("enter");
+    let sent = String::from_utf8_lossy(&request_bytes(rc(&app))).into_owned();
+    (app, sent)
+}
+
+/// A value is edited where it is listed: encoded as its place needs, over
+/// its own bytes only, as one undo step.
+#[test]
+fn a_value_is_edited_in_its_row() {
+    let post = |ct: &str, body: &str| {
+        format!(
+            "POST /p?a=1&b=x+y%2c1&c= HTTP/1.1\r\nHost: h.test\r\nCookie: sid=c0; t=1\r\nX-Id:  7\r\nContent-Type: {ct}\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        )
+    };
+    let form = post("application/x-www-form-urlencoded", "user=al&pass=s3c");
+    let json = post("application/json", r#"{"n": 17, "s": "old"}"#);
+    for (raw, row, typed, was, now) in [
+        (&form, "b = x y,1", "x&y #", "b=x+y%2c1", "b=x%26y%20%23"),
+        (&form, "sid = c0", "a b;c", "sid=c0;", "sid=a b%3Bc;"),
+        (&form, "X-Id: 7", "../8 %41", "X-Id:  7", "X-Id:  ../8 %41"),
+        (&form, "pass = s3c", "p&q=1", "pass=s3c", "pass=p%26q%3D1"),
+        (&json, "= old", "a\"b", r#""old""#, r#""a\"b""#),
+        (&json, "= 17", "-17", "17", "-17"),
+    ] {
+        let (mut app, sent) = edit_row(raw, row, typed);
+        assert_eq!(sent, raw.replacen(was, now, 1), "{row}");
+        assert!(rc(&app).settings.dialog.is_none(), "{}", app.screen());
+        // One undo step takes it back.
+        let r = rc_mut(&mut app);
+        let id = r.set.active_id().unwrap();
+        r.tabs.get_mut(&id).unwrap().request.undo();
+        assert_eq!(request_bytes(r), raw.as_bytes(), "{row}");
+    }
+}
+
+/// By keyboard: Enter on the row edits, Esc leaves the request alone, and
+/// an unchanged value writes nothing.
+#[test]
+fn a_value_edit_by_keyboard_cancels_and_keeps_an_unchanged_value() {
+    let mut app = lens_at(tab_of(SEARCH), 160, 45);
+    click_text(&mut app, "Cast Settings");
+    let before = request_bytes(rc(&app));
+    app.act(Action::CastSettings(CastSettingsCmd::ViewRequest));
+    rc_mut(&mut app).settings.focused = true;
+    app.keys("down enter");
+    let edit = rc(&app).settings.value_edit().expect("a field").clone();
+    assert_eq!(edit.before, "price");
+    app.type_text("name");
+    app.keys("esc");
+    assert_eq!(request_bytes(rc(&app)), before);
+    assert!(rc(&app).settings.dialog.is_none());
+    app.keys("enter enter");
+    assert_eq!(request_bytes(rc(&app)), before);
+    assert_eq!(rc(&app).settings_edits, 0, "nothing was written");
+}
+
+/// Leaving the field for another action writes the value first, so what
+/// runs sees what the row says.
+#[test]
+fn leaving_a_value_field_writes_it_back() {
+    let mut app = lens_at(tab_of(SEARCH), 160, 45);
+    click_text(&mut app, "Cast Settings");
+    click_text(&mut app, "sort = price");
+    click_text(&mut app, "sort = price");
+    app.type_text("name");
+    app.act(Action::CastSettings(CastSettingsCmd::ViewOptions));
+    let sent = String::from_utf8_lossy(&request_bytes(rc(&app))).into_owned();
+    assert!(sent.contains("&sort=name HTTP/1.1"), "{sent}");
+    assert!(app.screen().contains("HTTP version"), "{}", app.screen());
+}
+
+/// A header folded over two lines cannot be edited in one: it says so.
+#[test]
+fn a_value_that_does_not_fit_a_row_is_refused() {
+    let raw = "GET / HTTP/1.1\r\nHost: h.test\r\nX-Long: a\r\n b\r\n\r\n";
+    let mut app = lens_at(tab_of(raw), 160, 45);
+    click_text(&mut app, "Cast Settings");
+    click_text(&mut app, "a\\x0d");
+    app.act(Action::CastSettings(CastSettingsCmd::EditValue));
+    assert!(
+        app.toast().contains("control characters"),
+        "{}",
+        app.toast()
+    );
+    assert_eq!(request_bytes(rc(&app)), raw.as_bytes());
+}
+
+/// What the request editor has selected.
+fn selected(app: &App) -> String {
+    let ui = active_ui(rc(app));
+    let span = ui.request.selection().expect("a selection");
+    ui.request.message().span_text(span).into_owned()
+}
+
+/// Opens the field of the value in `row` (a click selects it, one more
+/// edits it) with `typed` over the old value, not written yet.
+fn typing(raw: &str, row: &str, typed: &str) -> App {
+    let mut app = lens_at(tab_of(raw), 160, 45);
+    click_text(&mut app, "Cast Settings");
+    click_text(&mut app, row);
+    click_text(&mut app, row);
+    assert!(rc(&app).settings.value_edit().is_some(), "{}", app.screen());
+    app.type_text(typed);
+    app
+}
+
+/// PLAYTESTFIX-1: a click on another row writes the value first and then
+/// selects that row's bytes where they are now.
+#[test]
+fn leaving_a_field_for_another_row_selects_that_rows_bytes() {
+    for typed in ["x", "a much longer value than before"] {
+        let mut app = typing(SEARCH, "q = <script>", typed);
+        click_text(&mut app, "sort = price");
+        assert_eq!(selected(&app), "price", "{typed}");
+        let sent = String::from_utf8_lossy(&request_bytes(rc(&app))).into_owned();
+        let q = typed.replace(' ', "%20");
+        assert_eq!(sent, SEARCH.replacen("%3Cscript%3E", &q, 1));
+        // The row that holds the edited value: the header around a cookie.
+        let mut app = typing(SEARCH, "sid = c0ffee1234", "7");
+        let r = rc(&app);
+        let subject = settings::subject_of(&r.set, &r.tabs, &r.panes, false);
+        let rows = r.settings.rows(View::Request, &subject, None, None);
+        let header = rows
+            .iter()
+            .position(|w| w.cells.first().is_some_and(|c| c.text == "Cookie"))
+            .expect("the header's row");
+        app.act(Action::CastSettings(CastSettingsCmd::Row(header)));
+        assert_eq!(selected(&app), "sid=7");
+    }
+}
+
+/// PLAYTESTFIX-1: a press on the row being edited, and the edit command
+/// again, stay in the field; what is written then is the whole new value
+/// over the old one's bytes.
+#[test]
+fn a_press_in_the_open_field_stays_in_it() {
+    let mut app = typing(SEARCH, "sort = price", "a-longer-name");
+    click_text(&mut app, "sort = ");
+    app.act(Action::CastSettings(CastSettingsCmd::EditValue));
+    let edit = rc(&app).settings.value_edit().expect("still open");
+    assert_eq!(edit.input.text(), "a-longer-name");
+    assert_eq!(request_bytes(rc(&app)), SEARCH.as_bytes(), "not written");
+    app.keys("enter");
+    assert_eq!(
+        String::from_utf8_lossy(&request_bytes(rc(&app))),
+        SEARCH.replacen("price", "a-longer-name", 1)
+    );
+}
+
+/// PLAYTESTFIX-2 and -10: a save holds the value still in its field and the
+/// length of the body it has now; with Auto length off the request is saved
+/// as written and the prompt says that the length is off.
+#[test]
+fn a_save_takes_the_value_in_the_field_and_a_length_that_fits() {
+    let raw = "POST /p HTTP/1.1\r\nHost: h.test\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 16\r\n\r\nuser=al&note=abc";
+    for auto in [true, false] {
+        let mut app = typing(raw, "note = abc", "longer");
+        if !auto {
+            let r = rc_mut(&mut app);
+            r.set
+                .active_mut()
+                .unwrap()
+                .options_mut()
+                .update_content_length = false;
+        }
+        app.act(Action::Save(crate::menu::SAVE_REQUEST));
+        let job = app.state.save.as_ref().expect("a save");
+        let saved = String::from_utf8_lossy(job.message().as_bytes()).into_owned();
+        assert!(saved.ends_with("user=al&note=longer"), "{saved}");
+        let length = if auto { "19" } else { "16" };
+        assert!(
+            saved.contains(&format!("Content-Length: {length}\r\n")),
+            "{saved}"
+        );
+        let note = match &app.state.overlay {
+            Some(crate::app::Overlay::GoToId(p)) => p.error.clone().unwrap_or_default(),
+            _ => panic!("no prompt: {}", app.screen()),
+        };
+        assert_eq!(
+            note.contains(crate::app::save_file::LENGTH_NOTE),
+            !auto,
+            "{note}"
+        );
+        assert!(!note.contains("https"), "{note}");
+    }
+}
+
+/// PLAYTESTFIX-9: a tab that opens from outside takes no field with it: the
+/// value is in the tab it was typed in, and the keys and a cast work.
+#[test]
+fn a_tab_opened_from_outside_writes_the_field_first() {
+    let mut app = typing(SEARCH, "sort = price", "name");
+    let old = rc(&app).set.active_id().unwrap();
+    let mut c = cx();
+    let req = AppRequest::SendToRecast {
+        request: request("/other"),
+        target: target(80),
+    };
+    let r = rc_mut(&mut app);
+    r.receive(&req, &mut c);
+    assert_ne!(r.set.active_id(), Some(old));
+    assert!(r.settings.dialog.is_none());
+    let bytes = r.set.tab(old).unwrap().request().as_bytes().to_vec();
+    assert_eq!(
+        String::from_utf8_lossy(&bytes),
+        SEARCH.replacen("price", "name", 1)
+    );
+}
+
+/// Puts `bytes` over `needle` in the request, as something other than the
+/// open field would.
+fn overwrite(app: &mut App, needle: &[u8], bytes: &[u8]) {
+    let r = rc_mut(app);
+    let span = find(&request_bytes(r), needle);
+    let id = r.set.active_id().unwrap();
+    let ui = r.tabs.get_mut(&id).unwrap();
+    assert_eq!(
+        ui.request.replace_selection(span, bytes),
+        EditorOutcome::Edited
+    );
+    app.state.dirty = true;
+    app.settle();
+}
+
+fn enlarged(app: &App) -> bool {
+    matches!(app.state.overlay, Some(crate::app::Overlay::Field(_)))
+}
+
+/// A refused value stays in its field. With the keys on the rail the larger
+/// editor does not open over it; back in the field it does.
+#[test]
+fn a_refused_value_is_enlarged_only_while_it_has_the_keys() {
+    let mut app = typing(SEARCH, "sort = price", "name");
+    overwrite(&mut app, b"price", b"other");
+    app.keys("enter");
+    let edit = rc(&app).settings.value_edit().expect("still open");
+    assert!(edit.error.is_some(), "{}", app.screen());
+    app.act(Action::Shell(crate::shell::quick_menu::ShellCmd::RailFocus));
+    assert!(app.state.rail_focused());
+    app.act(Action::FieldExpand);
+    assert!(!enlarged(&app), "{}", app.screen());
+    assert_eq!(app.toast(), "Works in a text field");
+    let edit = rc(&app).settings.value_edit().expect("still open");
+    assert_eq!(edit.input.text(), "name");
+    // A press on the request is refused too: the field has the keys again.
+    let (x, y) = app.pane(REQUEST);
+    app.click(x, y);
+    assert!(!app.state.rail_focused());
+    assert!(rc(&app).settings.value_edit().is_some());
+    app.act(Action::FieldExpand);
+    assert!(enlarged(&app), "{}", app.screen());
+}
+
+/// The request changed so that no row holds the refused value any more: the
+/// field is not on screen, so nothing opens larger although Recast still
+/// names it.
+#[test]
+fn a_refused_value_without_a_row_is_not_enlarged() {
+    let mut app = typing(SEARCH, "sort = price", "name");
+    overwrite(&mut app, b"GET", b"POST");
+    app.keys("enter");
+    assert!(
+        rc(&app)
+            .settings
+            .value_edit()
+            .is_some_and(|e| e.error.is_some()),
+        "{}",
+        app.screen()
+    );
+    assert!(rc_mut(&mut app).text_field().is_some(), "still named");
+    app.act(Action::FieldExpand);
+    assert!(!enlarged(&app), "{}", app.screen());
+    assert_eq!(app.toast(), "Works in a text field");
+}
+
+/// Transmute…: its filter is the focused node itself (the list of
+/// operations is not), so it opens larger by its own role.
+#[test]
+fn the_filter_of_transmute_opens_larger() {
+    let mut app = lens_at(tab_of(SEARCH), 120, 40);
+    app.keys("shift+f7");
+    select(&mut app, b"price");
+    click_text(&mut app, "[ Transmute… ]");
+    app.type_text("hex");
+    app.act(Action::FieldExpand);
+    assert!(enlarged(&app), "{}", app.screen());
+    app.type_text("-enc").keys("enter");
+    assert!(!enlarged(&app));
+    match &rc(&app).settings.dialog {
+        Some(crate::tools::cast_settings::Dialog::Transmute(p)) => {
+            assert_eq!(p.filter.text(), "hex-enc")
+        }
+        other => panic!("the dialog stays: {other:?}"),
+    }
 }

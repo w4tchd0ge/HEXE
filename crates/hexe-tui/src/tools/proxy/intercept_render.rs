@@ -1,51 +1,47 @@
-//! Held (the intercept view, B3) drawn from the semantic tree (ST5,
-//! `docs/arch/semantic-tree.md` §16 WP-T5, schema in
-//! `docs/ux/intercept.md` "Tree schema").
+//! Held drawn from the semantic tree (`docs/arch/semantic-tree.md` §16
+//! WP-T5; layout and tree schema in `docs/ux/intercept.md`).
 //!
 //! A frame is [`model`] then [`draw`]: the model is the one place a frame
-//! reads the view's state; it builds the tree (the bar's buttons, the
-//! message being edited, the Pending list), lays it out and derives the
-//! look of each node (a button's colour and its id-carrying target, a
-//! Pending row's line, the info line, the framing caveat) and the editor's
-//! paint payload. [`draw`] reads only the model: the bar from the
-//! `Toolbar` node's children, the message through the rule and the
-//! message role, the list from the `List` node's rows. The same builder,
-//! without a layout, is the dispatcher's tree ([`lens_tree`]).
+//! reads the view's state; it builds the tree ([`build`]), lays it out
+//! ([`rects`]) and derives the looks: the bars' hints, a row's line, the
+//! editors' paint. [`draw`] reads only the model. The same builder, without
+//! a layout, is the dispatcher's tree ([`lens_tree`]). The left bar's page
+//! is [`super::held_page`]; the kinds' rows are drawn here for both.
 //!
 //! **Chain.** The focus path's contexts are the view's pane chain exactly
-//! (pinned in the tests): the message adds `editor` once a message is
-//! loaded, the Pending list `list`, the lens `proxy`.
+//! (pinned in the tests): the messages add `editor` once one is loaded, the
+//! lists `list`, the lens `proxy`.
 //!
 //! **Mouse.** Buttons that send or drop traffic fire on **release** inside
-//! the same button ([`HitTarget::ReleaseButton`] as the node's gesture),
-//! so dragging off cancels. Forward and Drop carry the id of the item
-//! they were drawn for: if the queue moves on between press and release,
-//! the button under the pointer is a different target and nothing fires.
-//! Forward all carries the queue generation and the intercept switch the
-//! state it sets, for the same reason. The nodes offer the bindable
-//! actions (`proxy.forward`, …), so help, the palette and keys are
+//! the same button ([`HitTarget::ReleaseButton`]), so dragging off cancels.
+//! Forward and Drop carry the id of the message they were drawn for, the
+//! buttons for a whole kind the kind and its last message then, Forward all
+//! the last message then: none of them acts on a message the user could not
+//! see, whatever came between press and release. The nodes offer the
+//! bindable actions (`proxy.forward`, …), so help, the palette and keys are
 //! unchanged; nothing here is offered to agents.
 //!
-//! **Origins (§12).** The message summary, the info line and the Pending
-//! rows' text are what a client or server wrote (`Origin::Target`).
+//! **Origins (§12).** Methods, paths, hosts, the message summaries and the
+//! change line are what a client or server wrote (`Origin::Target`).
 
-use std::collections::HashMap;
-
-use hexe_core::intercept::{InterceptKind, InterceptSummary};
+use hexe_core::intercept::{InterceptId, InterceptKind, InterceptSummary};
 use hexe_core::tree::{
     ActionKind, ActionName, ContextName, Count, NodeAction, NodeId, NodeKey, NodeSpec, NodeState,
     Role, TreeText,
 };
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::Paragraph;
+use ratatui::widgets::{Paragraph, Widget as _};
 use ratatui::Frame;
 
 use super::actions::InterceptCmd;
 use super::columns;
+use super::held::{self, LONG_WAIT};
 use super::intercept::{
-    target_note, InterceptView, Loaded, MESSAGE, QUEUE, SLOT_EDITOR, SLOT_QUEUE, WILL_CLOSE,
+    target_note, InterceptView, Loaded, ANSWERS, MEMBERS, MESSAGE, QUEUE, SLOT_ANSWERS,
+    SLOT_EDITOR, SLOT_MEMBERS, SLOT_QUEUE, SLOT_SEEN, SLOT_VIEW, WILL_CLOSE,
 };
 use super::render::empty_state;
 use crate::action::Action;
@@ -53,23 +49,145 @@ use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::Context;
 use crate::theme::Theme;
 use crate::tools::tab::TabId;
-use crate::tools::{border, fill_marked, pane_block, pane_block_marked, Filled, RenderCx};
+use crate::tools::{border, fill_marked, Filled, RenderCx};
 use crate::tree::{Node, Tree, TreeBuilder};
-use crate::ui::roles::{message, Paint, PaintItem, Part};
+use crate::ui::roles::message::pair;
+use crate::ui::roles::toolbar::{self, Hint, Hints, Tone, Weight};
+use crate::ui::roles::{message, rule, Actions, Paint, PaintItem, Part};
 
-/// Toolbar, message pane and Pending pane inside the view's `area`. The
-/// Pending pane is as tall as its rows (at least one) up to a third of the
-/// area.
-pub fn rects(area: Rect, pending: usize) -> [Rect; 3] {
-    let [toolbar, rest] =
-        Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(area);
-    let want = u16::try_from(pending.max(1))
-        .unwrap_or(u16::MAX)
-        .saturating_add(2);
-    let cap = (rest.height / 3).max(3);
-    let [message, queue] =
-        Layout::vertical([Constraint::Fill(1), Constraint::Length(want.min(cap))]).areas(rest);
-    [toolbar, message, queue]
+/// Columns beside the left bar from which a kind's messages stand beside
+/// the shown one instead of under it.
+const BESIDE_MIN: u16 = 130;
+
+/// Where the parts of the view are; a part that is not drawn has no rows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Rects {
+    /// Nothing held: the chooser has the whole area.
+    pub chooser: Rect,
+    /// The kinds list under the message (the left bar has it otherwise).
+    pub kinds: Rect,
+    /// Its verbs.
+    pub kinds_bar: Rect,
+    /// The rule over the members table.
+    pub members_rule: Rect,
+    /// The kind's verbs, by the members table.
+    pub members_bar: Rect,
+    /// The members table's rows.
+    pub members: Rect,
+    /// The line between the members and the message beside them.
+    pub divider: Rect,
+    /// The message's verbs.
+    pub bar: Rect,
+    /// Where the message really goes, when its URL says otherwise.
+    pub note: Rect,
+    /// The request a held response answers, with its rule.
+    pub answers: Rect,
+    /// The message, with its rule.
+    pub message: Rect,
+    /// What the edit changed.
+    pub change: Rect,
+}
+
+/// Cuts `n` rows off the top of `rect`.
+fn take(rect: &mut Rect, n: u16) -> Rect {
+    let n = n.min(rect.height);
+    let top = Rect { height: n, ..*rect };
+    rect.y += n;
+    rect.height -= n;
+    top
+}
+
+/// Cuts `n` rows off the bottom of `rect`.
+fn take_last(rect: &mut Rect, n: u16) -> Rect {
+    let n = n.min(rect.height);
+    rect.height -= n;
+    Rect {
+        y: rect.bottom(),
+        height: n,
+        ..*rect
+    }
+}
+
+/// The view's parts inside `area`; `flat`: the kinds are not on the left
+/// bar. Lists that share the message's column stand under it and their
+/// verbs on the last row, so Forward and Drop, and the verbs of a kind,
+/// keep their rows while the lists grow and shrink. A kind with one message has no table of its own: its row in the
+/// kinds list says all of it.
+pub fn rects(v: &InterceptView, area: Rect, flat: bool) -> Rects {
+    let mut r = Rects::default();
+    let Some(s) = v.current_summary() else {
+        r.chooser = area;
+        return r;
+    };
+    let mut rest = area;
+    let members = v.group().map_or(0, |g| g.ids.len());
+    let quarter = area.height / 4;
+    if flat {
+        let lines = u16::try_from(v.lines(true).len()).unwrap_or(u16::MAX);
+        if v.queue().len() > 1 {
+            r.kinds_bar = take_last(&mut rest, 1);
+        }
+        r.kinds = take_last(&mut rest, lines.min(quarter.clamp(3, 12)));
+    } else if members > 1 {
+        if rest.width >= BESIDE_MIN {
+            let w = (rest.width * 2 / 5).clamp(44, 66);
+            let mut left = Rect { width: w, ..rest };
+            r.divider = Rect {
+                x: rest.x + w,
+                width: 1,
+                ..rest
+            };
+            rest.x += w + 1;
+            rest.width -= w + 1;
+            r.members_rule = take(&mut left, 1);
+            r.members_bar = take(&mut left, 1);
+            take(&mut left, 1);
+            r.members = left;
+        } else {
+            let rows = u16::try_from(members).unwrap_or(u16::MAX);
+            r.members_bar = take_last(&mut rest, 1);
+            r.members = take_last(&mut rest, rows.min(quarter.clamp(3, 10)));
+            r.members_rule = take_last(&mut rest, 1);
+        }
+    }
+    r.bar = take(&mut rest, 1);
+    if target_note(s).is_some() {
+        r.note = take(&mut rest, 1);
+    }
+    let loaded = v.current_loaded();
+    if loaded.is_some_and(|l| l.change.is_some()) && rest.height > 4 {
+        rest.height -= 1;
+        r.change = Rect {
+            y: rest.bottom(),
+            height: 1,
+            ..rest
+        };
+    }
+    r.message = rest;
+    if loaded.is_some_and(|l| l.answers.is_some()) {
+        if !pair::one_fits(false, rest.height) {
+            r.answers = {
+                let rows = rest.height * 9 / 20;
+                take(&mut rest, rows)
+            };
+            r.message = rest;
+        } else if v.shows_request() {
+            r.answers = rest;
+            r.message = Rect { height: 0, ..rest };
+        }
+    }
+    r
+}
+
+/// Each pane's rect, by pane index.
+pub fn pane_rects(v: &InterceptView, area: Rect) -> Vec<Rect> {
+    let r = rects(v, area, v.flat());
+    let message = if r.chooser.area() > 0 {
+        r.chooser
+    } else {
+        r.message
+    };
+    vec![message, r.kinds, r.members, r.answers]
 }
 
 fn slot(s: &'static str) -> NodeKey {
@@ -84,131 +202,424 @@ const LENS: &str = "held";
 pub(crate) struct Ids {
     /// The lens.
     pub lens: NodeId,
-    /// The bar.
+    /// The kinds list under the message.
+    pub kinds: NodeId,
+    /// Its verbs.
+    pub kinds_bar: NodeId,
+    /// The shown kind (its rule, verbs and messages).
+    pub kind: NodeId,
+    /// Its verbs.
+    pub kind_bar: NodeId,
+    /// Its messages.
+    pub members: NodeId,
+    /// The message's verbs.
     pub bar: NodeId,
+    /// The request a held response answers.
+    pub answers: NodeId,
     /// The message view.
     pub message: NodeId,
-    /// The Pending list.
-    pub pending: NodeId,
+    /// What the edit changed.
+    pub change: NodeId,
+    /// Its bar: the switch.
+    pub start: NodeId,
+    /// Its rows.
+    pub seen: NodeId,
+    /// Its other switches.
+    pub also: NodeId,
 }
 
 impl Ids {
     fn new() -> Self {
         let lens = crate::dispatch::root_key();
         let lens = NodeId::root(&lens).child(&slot(LENS));
+        let kind = lens.child(&slot("kind"));
+        let chooser = lens.child(&slot("chooser"));
         Self {
             lens,
+            kinds: lens.child(&slot("kinds")),
+            kinds_bar: lens.child(&slot("kinds-bar")),
+            kind,
+            kind_bar: kind.child(&slot("bar")),
+            members: kind.child(&slot("members")),
             bar: lens.child(&slot("bar")),
+            answers: lens.child(&slot("answers")),
             message: lens.child(&slot("message")),
-            pending: lens.child(&slot("pending")),
+            change: lens.child(&slot("change")),
+            start: chooser.child(&slot("start")),
+            seen: chooser.child(&slot("seen")),
+            also: chooser.child(&slot("also")),
         }
     }
 }
 
-/// One bar button as the view has it now: its key, its label, the
-/// bindable action it stands for, whether it can run, and the target a
-/// press (or release) fires (it carries what it was drawn for).
-struct BarItem {
-    key: &'static str,
-    label: &'static str,
+/// Node actions and the [`Action`]s they run.
+pub(super) type Resolve = Vec<(NodeId, ActionName, Action)>;
+
+/// Offers `action` on node `id`.
+pub(super) fn act(
+    resolve: &mut Resolve,
+    id: NodeId,
     action: Action,
-    live: bool,
-    target: HitTarget,
-    style: fn(&Theme) -> Style,
+    kind: ActionKind,
+) -> NodeAction {
+    let name = action.id();
+    let offer = NodeAction::new(name, action.title(), kind);
+    resolve.push((id, ActionName::new(name), action));
+    offer
 }
 
-/// The bar's buttons in drawing order (left group, then the two right
-/// switches).
-fn bar_items(v: &InterceptView) -> Vec<BarItem> {
-    let current = v.current();
-    let release = |a: Action| HitTarget::ReleaseButton(Box::new(a));
-    // Forward all and the switch carry what they were drawn for (the queue
-    // generation, the state they change), like Forward and Drop carry the
-    // id: a release after the queue or state changed hits another target.
-    let all_live = v.enabled() || !v.queue().is_empty();
-    let on = v.enabled();
-    let responses = v.responses();
-    vec![
-        BarItem {
-            key: "forward",
-            label: "Forward",
-            action: Action::Forward,
-            live: current.is_some(),
-            target: release(Action::Intercept(InterceptCmd::ForwardItem(
-                current.unwrap_or(hexe_core::intercept::InterceptId(0)),
-            ))),
-            style: |t| Style::default().fg(t.accent).add_modifier(Modifier::BOLD),
-        },
-        BarItem {
-            key: "drop",
-            label: "Drop",
-            action: Action::Drop,
-            live: current.is_some(),
-            target: release(Action::Intercept(InterceptCmd::DropItem(
-                current.unwrap_or(hexe_core::intercept::InterceptId(0)),
-            ))),
-            style: |t| Style::default().fg(t.danger).add_modifier(Modifier::BOLD),
-        },
-        BarItem {
-            key: "forward-all",
-            label: "Forward all",
-            action: Action::Intercept(InterceptCmd::ForwardAll),
-            live: all_live,
-            target: release(Action::Intercept(InterceptCmd::ForwardAllAt(
-                v.generation(),
-            ))),
-            style: |t| Style::default().fg(t.text),
-        },
-        BarItem {
-            key: "switch",
-            label: if on {
-                "Intercept is on"
-            } else {
-                "Intercept is off"
-            },
-            action: Action::ToggleIntercept,
-            live: true,
-            target: release(Action::Intercept(InterceptCmd::SetEnabled(!on))),
-            style: if on {
-                |t| Style::default().fg(t.warn).add_modifier(Modifier::BOLD)
-            } else {
-                |t| t.muted()
-            },
-        },
-        BarItem {
-            key: "responses",
-            label: if responses {
-                "Responses on"
-            } else {
-                "Responses off"
-            },
-            action: Action::Intercept(InterceptCmd::ToggleResponses),
-            live: true,
-            target: HitTarget::Button(Box::new(Action::Intercept(InterceptCmd::ToggleResponses))),
-            style: if responses {
-                |t| Style::default().fg(t.text)
-            } else {
-                |t| t.muted()
-            },
-        },
-    ]
+/// A toolbar being built: its node, and how its children draw.
+struct Bar<'a> {
+    id: NodeId,
+    node: NodeSpec,
+    resolve: &'a mut Resolve,
+    hints: &'a mut Hints,
 }
 
-/// Buttons in the left group (the rest are right-aligned).
-const LEFT: usize = 3;
+impl Bar<'_> {
+    fn button(&mut self, key: &'static str, label: &str, cmd: Action, live: bool, hint: Hint) {
+        let id = self.id.child(&slot(key));
+        let kind = if hint.weight == Weight::Wide {
+            ActionKind::Primary
+        } else {
+            ActionKind::Secondary
+        };
+        let mut n = NodeSpec::new(slot(key), Role::Button, TreeText::hexe(label.to_owned()))
+            .action(act(self.resolve, id, cmd, kind));
+        if !live {
+            n = n.state(NodeState::DISABLED);
+        }
+        self.hints.insert(id, hint);
+        self.add(n);
+    }
 
-/// The plain text of a Pending row (the tree's value; the drawn line adds
-/// the cue, the edited mark and the colours).
-fn row_text(s: &InterceptSummary) -> String {
-    let (arrow, what) = arrow_what(s);
-    format!(
-        "{arrow} {what} {} {}",
-        columns::clean(&s.url),
-        columns::clock(s.queued_at)
-    )
+    fn check(&mut self, key: &'static str, label: &str, on: bool, cmd: Action, hint: Hint) {
+        let id = self.id.child(&slot(key));
+        let n = NodeSpec::new(slot(key), Role::CheckBox, TreeText::hexe(label.to_owned()))
+            .value(TreeText::hexe(if on { "on" } else { "off" }))
+            .action(act(self.resolve, id, cmd, ActionKind::Secondary));
+        let hint = Hint {
+            weight: Weight::Flat,
+            text: Some(format!("[{}] {label}", if on { "x" } else { " " })),
+            ..hint
+        };
+        self.hints.insert(id, hint);
+        self.add(n);
+    }
+
+    fn label(&mut self, key: &'static str, name: &'static str, text: TreeText, hint: Hint) {
+        let hint = Hint {
+            text: hint.text.or_else(|| Some(text.text.clone())),
+            ..hint
+        };
+        self.hints.insert(self.id.child(&slot(key)), hint);
+        self.add(NodeSpec::new(slot(key), Role::Label, TreeText::hexe(name)).value(text));
+    }
+
+    fn add(&mut self, n: NodeSpec) {
+        let node = std::mem::replace(
+            &mut self.node,
+            NodeSpec::new(slot("bar"), Role::Toolbar, TreeText::hexe("")),
+        );
+        self.node = node.child(n);
+    }
 }
 
-/// The row's direction arrow and its `what` (method, status, `ws:text`).
+fn icmd(cmd: InterceptCmd) -> Action {
+    Action::Intercept(cmd)
+}
+
+fn release(cmd: InterceptCmd) -> Option<HitTarget> {
+    Some(HitTarget::ReleaseButton(Box::new(icmd(cmd))))
+}
+
+/// The verbs of the shown kind (`Forward these 44`, `Let this kind pass`,
+/// `Drop 44`); with `all` the whole queue's too.
+fn kind_bar(v: &InterceptView, bar: &mut Bar<'_>, all: bool) {
+    let Some(g) = v.group() else { return };
+    let n = v.waiting(&g.ids).count();
+    let dim = v.settling();
+    if let (true, Some(upto)) = (g.ids.len() > 1, g.ids.last().copied()) {
+        let group = g.id;
+        bar.button(
+            "forward-kind",
+            &format!("Forward these {n}"),
+            icmd(InterceptCmd::ForwardKind),
+            n > 0,
+            Hint {
+                shorter: vec![(6, format!("[ Forward {n} ]"))],
+                press: release(InterceptCmd::ForwardKindUpto { group, upto }),
+                dim,
+                ..Hint::default()
+            },
+        );
+        pass_button(v, bar, 4);
+        bar.button(
+            "drop-kind",
+            &format!("Drop {n}"),
+            icmd(InterceptCmd::DropKind),
+            n > 0,
+            Hint {
+                drop: Some(3),
+                tone: Tone::Danger,
+                press: release(InterceptCmd::DropKindUpto { group, upto }),
+                dim,
+                ..Hint::default()
+            },
+        );
+    }
+    if all {
+        bar.button(
+            "passes",
+            "Passes",
+            icmd(InterceptCmd::Passes),
+            true,
+            Hint {
+                weight: Weight::Quiet,
+                drop: Some(1),
+                right: true,
+                ..Hint::default()
+            },
+        );
+        forward_all(v, bar, true);
+    }
+}
+
+/// `Forward all 64`.
+fn forward_all(v: &InterceptView, bar: &mut Bar<'_>, right: bool) {
+    let n = v.waiting_count();
+    let last = v.queue().last().map_or(InterceptId(0), |s| s.id);
+    bar.button(
+        "forward-all",
+        &format!("Forward all {n}"),
+        icmd(InterceptCmd::ForwardAll),
+        n > 0,
+        Hint {
+            right,
+            press: release(InterceptCmd::ForwardAllUpto(last)),
+            dim: v.settling(),
+            ..Hint::default()
+        },
+    );
+}
+
+/// `Let this kind pass`, or `Stop it again` when it does; and `wider`.
+fn pass_button(v: &InterceptView, bar: &mut Bar<'_>, drop: u8) {
+    let Some(g) = v.group() else { return };
+    let passes = v.passing().rule_for(&g.kind).is_some();
+    bar.button(
+        "let-pass",
+        if passes {
+            "Stop this kind again"
+        } else {
+            "Let this kind pass"
+        },
+        icmd(InterceptCmd::LetPass),
+        true,
+        Hint {
+            weight: Weight::Flat,
+            drop: Some(drop),
+            shorter: vec![(
+                drop.saturating_sub(1),
+                if passes { "Stop again" } else { "Let pass" }.to_owned(),
+            )],
+            // For this kind, in the state it was drawn for.
+            press: release(InterceptCmd::LetPassOf {
+                kind: g.id,
+                pass: !passes,
+            }),
+            dim: v.settling(),
+            ..Hint::default()
+        },
+    );
+    if !passes {
+        bar.button(
+            "wider",
+            "wider",
+            icmd(InterceptCmd::LetPassWider),
+            true,
+            Hint {
+                weight: Weight::Quiet,
+                text: Some("wider ▾".to_owned()),
+                drop: Some(0),
+                ..Hint::default()
+            },
+        );
+    }
+}
+
+/// The message's verbs. Drop keeps its cells whatever is shown: what stands
+/// between it and Forward is as wide for a response as for a request.
+fn message_bar(v: &InterceptView, s: &InterceptSummary, bar: &mut Bar<'_>) {
+    let request = s.kind == InterceptKind::Request;
+    let recast = |weight| Hint {
+        weight,
+        right: weight != Weight::Wide,
+        drop: (weight != Weight::Wide).then_some(2),
+        text: Some(if weight == Weight::Wide {
+            "  → Recast  ".to_owned()
+        } else {
+            "→ Recast".to_owned()
+        }),
+        ..Hint::default()
+    };
+    if let Some(why) = v.kept(s.id) {
+        // Nobody waits: the edit can go to Recast, or go.
+        if request {
+            bar.button(
+                "recast",
+                "Recast",
+                Action::SendToRecast,
+                true,
+                recast(Weight::Wide),
+            );
+        }
+        bar.button(
+            "discard",
+            "Discard the edit",
+            icmd(InterceptCmd::DiscardEdit),
+            true,
+            Hint {
+                press: release(InterceptCmd::DiscardItem(s.id)),
+                dim: v.settling(),
+                ..Hint::default()
+            },
+        );
+        bar.label(
+            "why",
+            "Why it left",
+            TreeText::hexe(why.sentence()),
+            Hint {
+                drop: Some(1),
+                ..Hint::default()
+            },
+        );
+        return;
+    }
+    let dim = v.settling();
+    // While the message before the edit is on screen, the button says that
+    // the edit is what goes; in the same cells.
+    let before = v.current_loaded().is_some_and(|l| l.before.is_some());
+    let (label, text) = if before {
+        ("Forward the edit", " ▶ Send edit ")
+    } else {
+        ("Forward", "  ▶ Forward  ")
+    };
+    bar.button(
+        "forward",
+        label,
+        Action::Forward,
+        true,
+        Hint {
+            weight: Weight::Wide,
+            text: Some(text.to_owned()),
+            press: release(InterceptCmd::ForwardItem(s.id)),
+            dim,
+            ..Hint::default()
+        },
+    );
+    if request {
+        bar.check(
+            "stop-response",
+            "stop its response",
+            v.stops_response(s.id),
+            icmd(InterceptCmd::StopResponse),
+            Hint {
+                press: release(InterceptCmd::StopResponseOf {
+                    id: s.id,
+                    on: !v.stops_response(s.id),
+                }),
+                dim,
+                ..Hint::default()
+            },
+        );
+    } else {
+        let what = if s.kind == InterceptKind::Response {
+            "this is the response"
+        } else {
+            "a socket message"
+        };
+        bar.label(
+            "what",
+            "What it is",
+            TreeText::hexe(what),
+            Hint {
+                // As wide as `[ ] stop its response`.
+                text: Some(format!("{what:<21}")),
+                ..Hint::default()
+            },
+        );
+    }
+    bar.button(
+        "drop",
+        "Drop",
+        Action::Drop,
+        true,
+        Hint {
+            tone: Tone::Danger,
+            press: release(InterceptCmd::DropItem(s.id)),
+            dim,
+            ..Hint::default()
+        },
+    );
+    if v.group().is_some_and(|g| g.ids.len() == 1) {
+        pass_button(v, bar, 3);
+    }
+    if request {
+        bar.button(
+            "recast",
+            "Recast",
+            Action::SendToRecast,
+            true,
+            recast(Weight::Flat),
+        );
+    }
+}
+
+/// `1 change · line 10  "price":4200 → 1    before   Undo`; the change is
+/// cut to what `width` leaves.
+fn change_bar(l: &Loaded, width: u16, bar: &mut Bar<'_>) {
+    let Some(change) = &l.change else { return };
+    let head = change.head();
+    let show = if l.before.is_some() {
+        "Show the edit"
+    } else {
+        "Show before"
+    };
+    let used = crate::ui::width(&head) + crate::ui::width(show) + 4 + 4 * toolbar::GAP + 2;
+    bar.label("places", "Changes", TreeText::hexe(head), Hint::default());
+    let text = change.text();
+    let fitted = columns::fit(&text, width.saturating_sub(used));
+    bar.label(
+        "change",
+        "Change",
+        TreeText::target(change.tree_text()),
+        Hint {
+            text: Some(fitted),
+            drop: Some(0),
+            ..Hint::default()
+        },
+    );
+    let quiet = Hint {
+        weight: Weight::Flat,
+        right: true,
+        ..Hint::default()
+    };
+    bar.button(
+        "before",
+        show,
+        icmd(InterceptCmd::ShowBefore),
+        true,
+        Hint {
+            drop: Some(1),
+            spot: true,
+            ..quiet.clone()
+        },
+    );
+    bar.button("undo", "Undo", icmd(InterceptCmd::UndoEdit), true, quiet);
+}
+
+/// A row's direction arrow and its `what` (method, status, `ws:text`).
 fn arrow_what(s: &InterceptSummary) -> (&'static str, String) {
     match s.kind {
         InterceptKind::Request => ("→", columns::clean(&s.method)),
@@ -222,55 +633,573 @@ fn arrow_what(s: &InterceptSummary) -> (&'static str, String) {
     }
 }
 
+/// One line of a list of held messages, as text.
+struct Row {
+    /// Its message, or the first of its group.
+    id: Option<InterceptId>,
+    /// `←` for what comes back from the server.
+    back: bool,
+    /// The method or status.
+    what: String,
+    /// The path.
+    path: String,
+    /// The host, where the list has more than one.
+    host: String,
+    /// How many wait, for a group of more than one.
+    count: Option<usize>,
+    /// How long, or why nobody does any more.
+    wait: String,
+    /// The wait is long.
+    long: bool,
+    edited: bool,
+    /// Listed under its group's line.
+    nested: bool,
+}
+
+impl Row {
+    fn of_message(v: &InterceptView, s: &InterceptSummary, nested: bool) -> Self {
+        let waited = held::waited(s.since, v.clock());
+        let kept = v.kept(s.id);
+        Self {
+            id: Some(s.id),
+            back: held::comes_back(s.kind),
+            what: arrow_what(s).1,
+            path: held::path_of(s),
+            host: String::new(),
+            count: None,
+            wait: kept.map_or_else(|| held::wait_text(waited), |w| w.word().to_owned()),
+            long: kept.is_none() && waited >= LONG_WAIT,
+            edited: v.is_edited(s.id),
+            nested,
+        }
+    }
+
+    fn of_group(v: &InterceptView, g: &held::Group) -> Self {
+        // One message: its own line, so the two never differ.
+        if let [only] = g.ids.as_slice() {
+            if let Some(s) = v.summary(*only) {
+                let mut row = Self::of_message(v, s, false);
+                row.host = host_note(v, g);
+                if s.kind == InterceptKind::Response {
+                    row.what = columns::clean(&s.method);
+                }
+                return row;
+            }
+        }
+        let members = || v.waiting(&g.ids).filter_map(|id| v.summary(id));
+        let oldest = members().map(|s| s.since).min();
+        let waited = oldest.map(|t| held::waited(t, v.clock()));
+        let what = if g.kind.ws { "WS" } else { &g.kind.method };
+        Self {
+            id: g.ids.first().copied(),
+            back: members().next().is_some() && members().all(|s| held::comes_back(s.kind)),
+            what: columns::clean(what),
+            path: columns::clean(&g.kind.path),
+            host: host_note(v, g),
+            count: Some(v.waiting(&g.ids).count()),
+            wait: waited.map_or_else(|| "gave up".to_owned(), held::wait_text),
+            long: waited.is_some_and(|w| w >= LONG_WAIT),
+            edited: g.ids.iter().any(|id| v.is_edited(*id)),
+            nested: false,
+        }
+    }
+
+    /// `GET /api/poll`, `← 200 /api/cart`.
+    fn label(&self) -> String {
+        let back = if self.back { "← " } else { "" };
+        format!("{back}{} {}", self.what, self.path)
+    }
+
+    fn value(&self) -> String {
+        match self.count {
+            Some(n) => format!("{n} waiting, {}", self.wait),
+            None => self.wait.clone(),
+        }
+    }
+
+    /// The row `width` cells wide: marker, `•` for an unsent edit, method,
+    /// path (cut), host (dropped first), count, wait.
+    fn line(&self, selected: bool, keys: bool, width: u16, theme: &Theme) -> Line<'static> {
+        let band = selected && keys;
+        let base = if band {
+            theme.selected()
+        } else {
+            Style::default().fg(theme.text)
+        };
+        let tint = |c| theme.tint(base, c, band);
+        let muted = tint(if band {
+            theme.selection_fg
+        } else {
+            theme.text_muted
+        });
+        let count = self.count.map(|n| format!(" {n}")).unwrap_or_default();
+        let tail = format!(" {:>7} ", self.wait);
+        let indent = if self.nested { "  " } else { "" };
+        let back = if self.back { "← " } else { "" };
+        let what = format!("{indent}{back}{:<4} ", self.what);
+        let right = columns::cells(&count) + columns::cells(&tail);
+        let room = usize::from(width).saturating_sub(2 + right);
+        let what = columns::fit(&what, u16::try_from(room).unwrap_or(u16::MAX));
+        let room = room.saturating_sub(columns::cells(&what));
+        let path = columns::fit(&self.path, u16::try_from(room).unwrap_or(u16::MAX));
+        let left = room.saturating_sub(columns::cells(&path));
+        let host = if self.host.is_empty() || left < 10 {
+            String::new()
+        } else {
+            let fitted = columns::fit(&self.host, u16::try_from(left - 2).unwrap_or(u16::MAX));
+            format!("  {fitted}")
+        };
+        let pad = left.saturating_sub(columns::cells(&host));
+        let bold = base.add_modifier(Modifier::BOLD);
+        let wait = if self.long { tint(theme.warn) } else { muted };
+        Line::from(vec![
+            Span::styled(
+                if selected { "▸" } else { " " },
+                tint(if keys { theme.accent } else { theme.text_muted })
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                if self.edited { "•" } else { " " },
+                tint(theme.warn).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(what, bold),
+            Span::styled(path, if selected { bold } else { base }),
+            Span::styled(host, muted),
+            Span::styled(" ".repeat(pad), base),
+            Span::styled(count, bold),
+            Span::styled(tail, wait),
+        ])
+    }
+}
+
+/// The host of `g`, when the held kinds go to more than one.
+fn host_note(v: &InterceptView, g: &held::Group) -> String {
+    let list = v.groups().list();
+    if list.iter().all(|o| o.kind.origin == g.kind.origin) {
+        String::new()
+    } else {
+        columns::clean(g.kind.host())
+    }
+}
+
+/// The key of group `id`'s row.
+fn kind_key(id: u32) -> NodeKey {
+    NodeKey::Slot(format!("kind-{id}").into())
+}
+
+/// The rows of the kinds list that are on screen: `(line, key, row,
+/// selected)`.
+fn kind_rows(
+    v: &InterceptView,
+    flat: bool,
+    rows: usize,
+) -> (usize, Vec<(usize, NodeKey, Row, bool)>) {
+    let lines = v.lines(flat);
+    let current = v.current_line(&lines);
+    let shown = lines.iter().enumerate().skip(v.queue_top()).take(rows);
+    let out = shown.filter_map(|(i, l)| {
+        let g = v.groups().list().get(l.group)?;
+        let (key, row) = match l.member {
+            Some(id) => (
+                NodeKey::Intercept(id),
+                Row::of_message(v, v.summary(id)?, true),
+            ),
+            None => (kind_key(g.id), Row::of_group(v, g)),
+        };
+        Some((i, key, row, current == Some(i)))
+    });
+    let out = out.collect();
+    (lines.len(), out)
+}
+
+/// The kinds list as a node keyed `key` whose id is `id`. `keys`: it has
+/// the focus.
+pub(super) fn kinds_list(
+    v: &InterceptView,
+    key: NodeKey,
+    id: NodeId,
+    (flat, window): (bool, usize),
+    keys: bool,
+    resolve: &mut Resolve,
+) -> NodeSpec {
+    let (total, rows) = kind_rows(v, flat, window);
+    let mut list = NodeSpec::new(key, Role::List, TreeText::hexe("Stopped"));
+    for down in [true, false] {
+        list = list.action(act(
+            resolve,
+            id,
+            icmd(InterceptCmd::KindsScroll(down)),
+            ActionKind::Navigation,
+        ));
+    }
+    let rows = rows.into_iter().map(|(_, key, row, on)| {
+        let cmd = match (&key, row.id) {
+            (NodeKey::Intercept(id), _) => InterceptCmd::SelectItem(*id),
+            _ => InterceptCmd::SelectKind(
+                row.id
+                    .and_then(|id| v.summary(id))
+                    .and_then(|s| v.groups().position(&s.request_kind))
+                    .and_then(|i| v.groups().list().get(i))
+                    .map_or(0, |g| g.id),
+            ),
+        };
+        (key, row, cmd, on)
+    });
+    finish_list(list, id, total, v.queue_top(), rows, keys, resolve)
+}
+
+/// A list node with its rows, count, state and `list` context.
+fn finish_list(
+    mut list: NodeSpec,
+    id: NodeId,
+    total: usize,
+    top: usize,
+    rows: impl Iterator<Item = (NodeKey, Row, InterceptCmd, bool)>,
+    keys: bool,
+    resolve: &mut Resolve,
+) -> NodeSpec {
+    let mut focused = false;
+    for (key, row, cmd, on) in rows {
+        let rid = id.child(&key);
+        let mut n = NodeSpec::new(key, Role::ListItem, TreeText::target(row.label()))
+            .value(TreeText::hexe(row.value()))
+            .action(act(resolve, rid, icmd(cmd), ActionKind::Primary));
+        let mut notes = Vec::new();
+        if !row.host.is_empty() {
+            notes.push(row.host.clone());
+        }
+        if row.edited {
+            notes.push("edited".to_owned());
+        }
+        if !notes.is_empty() {
+            n = n.description(TreeText::target(notes.join(", ")));
+        }
+        if on {
+            n = n.state(NodeState::SELECTED);
+            if keys {
+                n = n.state(NodeState::FOCUSABLE | NodeState::FOCUSED);
+                focused = true;
+            }
+        }
+        list = list.child(n);
+    }
+    let mut state = NodeState::FOCUSABLE;
+    if keys && !focused {
+        state |= NodeState::FOCUSED;
+    }
+    list.context(ContextName::new(Context::List.name()))
+        .count(Count {
+            total: total as u64,
+            first_shown: top as u64,
+        })
+        .state(state)
+}
+
+/// Draws the kinds list (node `id`) into `rect`, under the message or on the
+/// left bar.
+#[allow(clippy::too_many_arguments)] // a drawing helper's inputs
+pub(super) fn draw_kinds(
+    v: &InterceptView,
+    id: NodeId,
+    flat: bool,
+    keys: bool,
+    tool: TabId,
+    rect: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    hits.note(tool, SLOT_QUEUE, LayoutNote::Area(rect));
+    hits.place_node(rect, id, Part::Body, None);
+    hits.wheel_node(
+        id,
+        icmd(InterceptCmd::KindsScroll(false)),
+        icmd(InterceptCmd::KindsScroll(true)),
+    );
+    let (total, rows) = kind_rows(v, flat, usize::from(rect.height));
+    let rows = rows
+        .into_iter()
+        .map(|(i, key, row, on)| (i as u64, id.child(&key), row, on))
+        .collect();
+    draw_rows(
+        rows,
+        (total, v.queue_top()),
+        (tool, QUEUE),
+        keys,
+        rect,
+        buf,
+        hits,
+        theme,
+    );
+}
+
+/// Draws list rows and the scroll bar over the last column when there are
+/// more: `at` is (rows in all, first shown).
+#[allow(clippy::too_many_arguments)] // a drawing helper's inputs
+fn draw_rows(
+    rows: Vec<(u64, NodeId, Row, bool)>,
+    at: (usize, usize),
+    (tool, pane): (TabId, usize),
+    keys: bool,
+    rect: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let scrolls = at.0 > usize::from(rect.height);
+    for (k, (row_no, id, row, on)) in rows.into_iter().enumerate() {
+        let Ok(k) = u16::try_from(k) else { break };
+        if k >= rect.height {
+            break;
+        }
+        let r = Rect {
+            y: rect.y + k,
+            height: 1,
+            ..rect
+        };
+        let width = r.width.saturating_sub(u16::from(scrolls));
+        row.line(on, keys, width, theme).render(r, buf);
+        hits.place_node(
+            r,
+            id,
+            Part::Body,
+            Some(HitTarget::Row {
+                tool,
+                pane,
+                row: row_no,
+            }),
+        );
+        if on {
+            hits.name(r, crate::tutorial::anchor::Region::SelectedRow);
+        }
+    }
+    crate::ui::kit::scrollbar::pane(
+        rect,
+        (tool, pane),
+        at.0 as u64,
+        at.1 as u64,
+        buf,
+        hits,
+        theme,
+    );
+}
+
 /// One frame's (or the dispatcher's) Held tree.
 pub(crate) struct Built {
     /// The lens subtree.
     pub spec: NodeSpec,
     /// Every node action and the [`Action`] it runs.
-    pub resolve: Vec<(NodeId, ActionName, Action)>,
+    pub resolve: Resolve,
+    /// How the bars' children draw.
+    pub hints: Hints,
     /// Ids.
     pub ids: Ids,
 }
 
-/// Builds the Held tree. `window` is the Pending rows shown (the frame's
-/// rows, or the last frame's for the dispatcher); `show_focus` false
-/// while an overlay owns focus (no node is focused then).
-pub(crate) fn build(v: &InterceptView, window: usize, show_focus: bool) -> Built {
+/// What a frame knows that the state does not.
+#[derive(Clone, Copy)]
+pub(crate) struct Seen<'a> {
+    /// The kinds list stands under the message.
+    pub flat: bool,
+    /// Focus is drawn (no overlay owns it).
+    pub show_focus: bool,
+    /// Why the proxy does not run.
+    pub down: Option<&'a str>,
+    /// Where the parts are (nothing has rows before the first frame).
+    pub rects: Rects,
+}
+
+impl Seen<'_> {
+    /// The rows of a list drawn in `rect`, else what it had last (`or`).
+    fn rows(rect: Rect, or: usize) -> usize {
+        match rect.height {
+            0 => or,
+            h => usize::from(h),
+        }
+    }
+}
+
+/// Builds the Held tree.
+pub(crate) fn build(v: &InterceptView, seen: Seen<'_>) -> Built {
     let ids = Ids::new();
     let mut resolve = Vec::new();
+    let mut hints = Hints::new();
     let focus = v.panes().focus();
-    let on = |pane: usize| show_focus && focus == pane;
+    let on = |pane: usize| seen.show_focus && focus == pane;
+    let toolbar = |key: &'static str, name: &'static str| {
+        NodeSpec::new(slot(key), Role::Toolbar, TreeText::hexe(name))
+    };
 
-    let mut bar = NodeSpec::new(slot("bar"), Role::Toolbar, TreeText::hexe("Held actions"));
-    for (i, b) in bar_items(v).into_iter().enumerate() {
-        let id = ids.bar.child(&slot(b.key));
-        resolve.push((id, ActionName::new(b.action.id()), b.action.clone()));
-        let kind = if i == 0 {
-            ActionKind::Primary
-        } else {
-            ActionKind::Secondary
+    let mut lens = NodeSpec::new(
+        slot(LENS),
+        Role::Lens(std::borrow::Cow::Borrowed(LENS)),
+        TreeText::hexe("Held"),
+    )
+    .value(TreeText::hexe(if v.enabled() { "on" } else { "off" }))
+    .context(ContextName::new(Context::Proxy.name()));
+
+    let Some(s) = v.current_summary() else {
+        let node = chooser(v, &ids, seen, &mut resolve, &mut hints);
+        return Built {
+            spec: lens.child(node),
+            resolve,
+            hints,
+            ids,
         };
-        let mut n = NodeSpec::new(slot(b.key), Role::Button, TreeText::hexe(b.label))
-            .action(NodeAction::new(b.action.id(), b.action.title(), kind));
-        if !b.live {
-            n = n.state(NodeState::DISABLED);
+    };
+
+    if seen.flat {
+        let window = Seen::rows(seen.rects.kinds, v.queue_rows());
+        lens = lens.child(kinds_list(
+            v,
+            slot("kinds"),
+            ids.kinds,
+            (true, window),
+            on(QUEUE),
+            &mut resolve,
+        ));
+        if v.queue().len() > 1 {
+            let mut bar = Bar {
+                id: ids.kinds_bar,
+                node: toolbar("kinds-bar", "Kind actions"),
+                resolve: &mut resolve,
+                hints: &mut hints,
+            };
+            kind_bar(v, &mut bar, true);
+            lens = lens.child(bar.node);
         }
-        bar = bar.child(n);
+    } else if let Some(g) = v.group().filter(|g| g.ids.len() > 1) {
+        let mut bar = Bar {
+            id: ids.kind_bar,
+            node: toolbar("bar", "Kind actions"),
+            resolve: &mut resolve,
+            hints: &mut hints,
+        };
+        kind_bar(v, &mut bar, false);
+        let bar = bar.node;
+        let list = NodeSpec::new(slot("members"), Role::List, TreeText::hexe("Messages"));
+        let top = v.members_top();
+        let rows = g
+            .ids
+            .iter()
+            .skip(top)
+            .take(Seen::rows(seen.rects.members, v.members_rows()));
+        let rows = rows.filter_map(|id| {
+            let row = Row::of_message(v, v.summary(*id)?, false);
+            let shown = v.current() == Some(*id);
+            Some((
+                NodeKey::Intercept(*id),
+                row,
+                InterceptCmd::SelectItem(*id),
+                shown,
+            ))
+        });
+        let list = finish_list(
+            list,
+            ids.members,
+            g.ids.len(),
+            top,
+            rows,
+            on(MEMBERS),
+            &mut resolve,
+        );
+        lens = lens.child(
+            NodeSpec::new(
+                slot("kind"),
+                Role::Region,
+                TreeText::target(columns::clean(&g.kind.to_string())),
+            )
+            .value(TreeText::hexe(format!("{} held", g.ids.len())))
+            .child(bar)
+            .child(list),
+        );
     }
 
+    let mut bar = Bar {
+        id: ids.bar,
+        node: toolbar("bar", "Held actions"),
+        resolve: &mut resolve,
+        hints: &mut hints,
+    };
+    message_bar(v, s, &mut bar);
+    lens = lens.child(bar.node).child(
+        NodeSpec::new(slot("info"), Role::Label, TreeText::hexe("Held message"))
+            .value(TreeText::target(info_text(s))),
+    );
+
     let loaded = v.current_loaded();
-    let role = match v.current_summary().map(|s| s.kind) {
-        Some(InterceptKind::Response | InterceptKind::WsToClient) => Role::ResponseView,
-        _ => Role::RequestView {
-            editable: loaded.is_some_and(|l| !l.too_large),
-        },
+    let r = &seen.rects;
+    let answers = loaded.and_then(|l| l.answers.as_ref());
+    // Before the first frame nothing has a place: both are there then.
+    let laid_out = r.message.height > 0 || r.answers.height > 0;
+    let one = laid_out && answers.is_some() && (r.answers.height == 0 || r.message.height == 0);
+    if let Some(ed) = answers.filter(|_| !laid_out || r.answers.height > 0) {
+        let mut state = NodeState::FOCUSABLE | NodeState::READ_ONLY;
+        if on(ANSWERS) {
+            state |= NodeState::FOCUSED;
+        }
+        let mut n = NodeSpec::new(
+            slot("answers"),
+            Role::RequestView { editable: false },
+            TreeText::hexe("Request · as sent"),
+        )
+        .state(state)
+        .context(ContextName::new(Context::Editor.name()))
+        .value(crate::tools::traffic_view::summary(ed.message()));
+        if one {
+            n = n.child(pair::node(ids.answers, false, &mut resolve));
+        }
+        lens = lens.child(n);
+    }
+    if !laid_out || r.message.height > 0 {
+        let mut node = message_node(v, s, &ids, on(MESSAGE), &mut resolve);
+        if one {
+            node = node.child(pair::node(ids.message, true, &mut resolve));
+        }
+        lens = lens.child(node);
+    }
+    if let Some(l) = loaded.filter(|l| l.change.is_some()) {
+        let mut bar = Bar {
+            id: ids.change,
+            node: toolbar("change", "What the edit changed"),
+            resolve: &mut resolve,
+            hints: &mut hints,
+        };
+        change_bar(l, r.change.width, &mut bar);
+        lens = lens.child(bar.node);
+    }
+    Built {
+        spec: lens,
+        resolve,
+        hints,
+        ids,
+    }
+}
+
+/// The held message's node: its summary, its framing warning, the message
+/// role's bottom bar.
+fn message_node(
+    v: &InterceptView,
+    s: &InterceptSummary,
+    ids: &Ids,
+    focused: bool,
+    resolve: &mut Resolve,
+) -> NodeSpec {
+    let loaded = v.current_loaded();
+    let before = loaded.is_some_and(|l| l.before.is_some());
+    let role = if held::comes_back(s.kind) {
+        Role::ResponseView
+    } else {
+        Role::RequestView {
+            editable: loaded.is_some_and(|l| !l.too_large && !before),
+        }
     };
     let mut state = NodeState::FOCUSABLE;
     // A field of the bottom bar has the keys: the bar's node is the focus.
-    if on(MESSAGE) && !loaded.is_some_and(|l| l.find.typing()) {
+    if focused && !loaded.is_some_and(|l| l.find.typing()) {
         state |= NodeState::FOCUSED;
     }
-    if loaded.is_some_and(|l| l.too_large) {
+    if loaded.is_some_and(|l| l.too_large) || before {
         state |= NodeState::READ_ONLY;
     }
     let mut msg = NodeSpec::new(
@@ -279,91 +1208,261 @@ pub(crate) fn build(v: &InterceptView, window: usize, show_focus: bool) -> Built
         TreeText::hexe(message_title(v)),
     )
     .state(state);
-    if let Some(l) = loaded {
-        msg = msg
-            .context(ContextName::new(Context::Editor.name()))
-            .value(crate::tools::traffic_view::summary(l.current()));
-        if let Some(w) = warning_text(l, None, v.auto_length()) {
-            msg = msg.description(TreeText::hexe(w));
+    let Some(l) = loaded else { return msg };
+    msg = msg
+        .context(ContextName::new(Context::Editor.name()))
+        .value(crate::tools::traffic_view::summary(l.current()));
+    if let Some(w) = warning_text(l, None, v.auto_length()) {
+        msg = msg.description(TreeText::hexe(w));
+    }
+    if !before {
+        let views = v.switch();
+        if !views.is_empty() {
+            msg = msg.child(message::switch_node(ids.message, views, resolve));
         }
-    }
-    if let Some(s) = v.current_summary() {
-        msg = msg.child(
-            NodeSpec::new(slot("info"), Role::Label, TreeText::hexe("Held message"))
-                .value(TreeText::target(info_text(s))),
-        );
-    }
-    if let Some(l) = loaded {
         // The bottom bar (the message role's): find and replace, the size.
-        let response = role == Role::ResponseView;
         for c in message::find::nodes(
             &l.find,
             &l.bar_meta(),
             ids.message,
-            on(MESSAGE),
-            response,
+            focused,
+            role == Role::ResponseView,
             !l.too_large,
-            &mut resolve,
+            resolve,
         ) {
             msg = msg.child(c);
         }
     }
+    msg
+}
 
-    let n = v.queue().len();
-    let mut list = NodeSpec::new(slot("pending"), Role::List, TreeText::hexe("Pending"))
+/// Nothing held: what the browser asked for lately, each kind with a tick
+/// for whether it stops, and the switch.
+fn chooser(
+    v: &InterceptView,
+    ids: &Ids,
+    seen: Seen<'_>,
+    resolve: &mut Resolve,
+    hints: &mut Hints,
+) -> NodeSpec {
+    let keys = seen.show_focus;
+    let on = v.enabled();
+    let headline = match (seen.down, on) {
+        (Some(_), _) => "The proxy is not running",
+        (None, true) => "Intercept is on",
+        (None, false) => "Intercept is off",
+    };
+    let mut node = NodeSpec::new(slot("chooser"), Role::Region, TreeText::hexe("What stops"))
+        .value(TreeText::hexe(headline));
+    let mut bar = Bar {
+        id: ids.start,
+        node: NodeSpec::new(slot("start"), Role::Toolbar, TreeText::hexe("Intercept")),
+        resolve,
+        hints,
+    };
+    let wide = |text: &str| Hint {
+        weight: Weight::Wide,
+        text: Some(format!("  {text}  ")),
+        right: true,
+        ..Hint::default()
+    };
+    if let Some(why) = seen.down {
+        bar.label(
+            "headline",
+            "State",
+            TreeText::hexe(headline),
+            Hint::default(),
+        );
+        bar.label(
+            "why",
+            "Why",
+            TreeText::hexe(columns::clean(why)),
+            Hint {
+                drop: Some(0),
+                ..Hint::default()
+            },
+        );
+        bar.button(
+            "proxy",
+            "Start the proxy",
+            Action::RestartProxy,
+            true,
+            wide("▶ Start the proxy"),
+        );
+    } else {
+        let hint = if v.passing().seen.is_empty() {
+            ""
+        } else if on {
+            "The next of the ticked ones stops here"
+        } else {
+            "Tick what should stop here"
+        };
+        bar.label(
+            "headline",
+            "State",
+            TreeText::hexe(headline),
+            Hint::default(),
+        );
+        if !hint.is_empty() {
+            bar.label(
+                "hint",
+                "Hint",
+                TreeText::hexe(hint),
+                Hint {
+                    drop: Some(0),
+                    ..Hint::default()
+                },
+            );
+        }
+        let label = match (on, v.passing().seen.is_empty()) {
+            (true, _) => "Turn off",
+            (false, true) => "Turn on",
+            (false, false) => "Stop these",
+        };
+        let look = if on {
+            Hint {
+                right: true,
+                ..Hint::default()
+            }
+        } else {
+            wide(&format!("▶ {label}"))
+        };
+        bar.button(
+            "switch",
+            label,
+            Action::ToggleIntercept,
+            true,
+            Hint {
+                press: release(InterceptCmd::SetEnabled(!on)),
+                ..look
+            },
+        );
+    }
+    node = node.child(bar.node);
+
+    let passing = v.passing();
+    let (sel, top) = v.seen_at();
+    if passing.seen.is_empty() {
+        let mut state = NodeState::FOCUSABLE;
+        if keys {
+            state |= NodeState::FOCUSED;
+        }
+        node = node.child(
+            NodeSpec::new(
+                slot("empty"),
+                Role::Status,
+                TreeText::hexe("Nothing seen yet"),
+            )
+            .state(state),
+        );
+    } else {
+        let mut list = NodeSpec::new(
+            slot("seen"),
+            Role::List,
+            TreeText::hexe("What the browser asked for"),
+        )
         .context(ContextName::new(Context::List.name()))
         .count(Count {
-            total: n as u64,
-            first_shown: v.queue_top() as u64,
-        });
-    let current = v.current();
-    let mut row_focused = false;
-    for i in v.queue_top()..v.queue_top().saturating_add(window).min(n) {
-        let Some(s) = v.queue().get(i) else { break };
-        let mut row = NodeSpec::new(
-            NodeKey::Intercept(s.id),
-            Role::ListItem,
-            TreeText::hexe((i + 1).to_string()),
-        )
-        .value(TreeText::target(row_text(s)));
-        if v.is_edited(s.id) {
-            row = row.description(TreeText::hexe("edited"));
-        }
-        if current == Some(s.id) {
-            row = row.state(NodeState::SELECTED);
-            if on(QUEUE) {
-                row = row.state(NodeState::FOCUSABLE | NodeState::FOCUSED);
-                row_focused = true;
+            total: passing.seen.len() as u64,
+            first_shown: top as u64,
+        })
+        .state(NodeState::FOCUSABLE);
+        let window = Seen::rows(seen.rects.chooser, v.seen_rows());
+        for (i, (n, k)) in passing.seen.iter().enumerate().skip(top).take(window) {
+            let key = kind_key(*n);
+            let id = ids.seen.child(&key);
+            let mut row = NodeSpec::new(
+                key,
+                Role::CheckBox,
+                TreeText::target(columns::clean(&k.kind.to_string())),
+            )
+            .value(TreeText::hexe(if k.stops { "on" } else { "off" }))
+            .description(TreeText::target(format!(
+                "{}, seen {}",
+                columns::clean(k.kind.host()),
+                k.count
+            )))
+            .action(act(
+                resolve,
+                id,
+                icmd(InterceptCmd::ToggleSeen(*n)),
+                ActionKind::Primary,
+            ));
+            if i == sel {
+                row = row.state(NodeState::SELECTED);
+                if keys {
+                    row = row.state(NodeState::FOCUSABLE | NodeState::FOCUSED);
+                }
             }
+            list = list.child(row);
         }
-        list = list.child(row);
+        node = node.child(list);
     }
-    let mut state = NodeState::FOCUSABLE;
-    if on(QUEUE) && !row_focused {
-        state |= NodeState::FOCUSED;
-    }
-    list = list.state(state);
 
-    let lens = NodeSpec::new(
-        slot(LENS),
-        Role::Lens(std::borrow::Cow::Borrowed(LENS)),
-        TreeText::hexe("Held"),
-    )
-    .value(TreeText::hexe(if v.enabled() { "on" } else { "off" }))
-    .context(ContextName::new(Context::Proxy.name()))
-    .child(bar)
-    .child(msg)
-    .child(list);
-    Built {
-        spec: lens,
+    let mut bar = Bar {
+        id: ids.also,
+        node: NodeSpec::new(slot("also"), Role::Toolbar, TreeText::hexe("Also stops")),
         resolve,
-        ids,
-    }
+        hints,
+    };
+    let keep = |rank| Hint {
+        drop: Some(rank),
+        ..Hint::default()
+    };
+    bar.check(
+        "new",
+        "anything new",
+        !passing.new_kinds,
+        icmd(InterceptCmd::StopNew),
+        keep(4),
+    );
+    bar.check(
+        "responses",
+        "every response",
+        v.responses(),
+        icmd(InterceptCmd::ToggleResponses),
+        keep(3),
+    );
+    bar.check(
+        "sockets",
+        "socket messages",
+        v.ws_to_server() && v.ws_to_client(),
+        icmd(InterceptCmd::ToggleWs),
+        keep(2),
+    );
+    bar.check(
+        "static",
+        "static files",
+        !passing.statics,
+        icmd(InterceptCmd::StopStatic),
+        keep(1),
+    );
+    bar.button(
+        "passes",
+        "Passes",
+        icmd(InterceptCmd::Passes),
+        true,
+        Hint {
+            weight: Weight::Quiet,
+            right: true,
+            drop: Some(0),
+            ..Hint::default()
+        },
+    );
+    node.child(bar.node)
 }
 
 /// The lens subtree for the dispatcher ([`crate::tools::ToolView::tree`]).
 pub(crate) fn lens_tree(v: &InterceptView) -> crate::dispatch::LensTree {
-    let built = build(v, v.queue_rows(), true);
+    let built = build(
+        v,
+        Seen {
+            flat: v.flat(),
+            show_focus: true,
+            down: v.down(),
+            rects: rects(v, v.area(), v.flat()),
+        },
+    );
     crate::dispatch::LensTree {
         spec: built.spec,
         resolve: built.resolve,
@@ -372,27 +1471,28 @@ pub(crate) fn lens_tree(v: &InterceptView) -> crate::dispatch::LensTree {
 
 /// One Held frame: the tree, its layout and the looks it is drawn with.
 pub(crate) struct Model<'a> {
+    v: &'a InterceptView,
     tree: Tree,
+    resolve: Resolve,
+    hints: Hints,
     ids: Ids,
     index: TabId,
-    rects: [Rect; 3],
-    /// A bar button's style and the target its press fires, by node.
-    bar: HashMap<NodeId, (Style, HitTarget)>,
-    /// The info line over the editor (already fitted).
-    info: Option<Line<'static>>,
+    flat: bool,
+    area: Rect,
+    rects: Rects,
+    /// Where the message really goes, when its URL says otherwise.
+    note: Option<Line<'static>>,
     /// The framing caveat, live key filled in.
     caveats: Vec<String>,
     /// The editor's status (the status line's segment) and its caveat cue.
     status: Option<(crate::editor::EditorStatus, bool)>,
-    /// The editor.
+    /// The editors.
     paint: Paint<'a>,
     /// The bottom bar: what it says, whether the message can be edited,
     /// and whether the current match lies past what the editor shows.
     bar_look: Option<(message::find::Meta, bool, bool)>,
-    /// The message's empty lines (nothing held).
+    /// What is said where nothing was ever seen.
     empty: Vec<Filled>,
-    /// A Pending row's line, by node.
-    rows: HashMap<NodeId, Line<'static>>,
 }
 
 /// The frame's model of `v` in `area` (the body under the context line).
@@ -403,9 +1503,17 @@ pub(crate) fn model<'a>(
     cx: &RenderCx,
 ) -> Model<'a> {
     let theme = cx.theme;
-    let rects = rects(area, v.queue().len());
-    let queue_inner = pane_block("", false, theme).inner(rects[2]);
-    let built = build(v, usize::from(queue_inner.height), cx.show_focus);
+    let flat = !(cx.side_page && v.page_offered());
+    let rects = rects(v, area, flat);
+    let built = build(
+        v,
+        Seen {
+            flat,
+            show_focus: cx.show_focus,
+            down: cx.values.proxy_down,
+            rects,
+        },
+    );
     let root = NodeSpec::new(
         crate::dispatch::root_key(),
         Role::Window,
@@ -415,27 +1523,22 @@ pub(crate) fn model<'a>(
     let tree = TreeBuilder::new().build(root);
     let ids = built.ids;
 
-    let mut bar = HashMap::new();
-    for b in bar_items(v) {
-        let style = if b.live {
-            (b.style)(theme)
-        } else {
-            Style::default().fg(theme.text_disabled)
-        };
-        bar.insert(ids.bar.child(&slot(b.key)), (style, b.target));
-    }
-
     let mut paint = Paint::new();
     let mut bar_look = None;
     let mut caveats = Vec::new();
     let mut status = None;
     if let Some(l) = v.current_loaded() {
-        paint.put(ids.message, PaintItem::Editor(&l.editor));
-        paint.put(
-            ids.message.child(&message::find::bar_key()),
-            PaintItem::Find(&l.find),
-        );
-        bar_look = Some((l.bar_meta(), !l.too_large, l.find.past_view(&l.editor)));
+        paint.put(ids.message, PaintItem::Editor(l.shown()));
+        if let Some(ed) = &l.answers {
+            paint.put(ids.answers, PaintItem::Editor(ed));
+        }
+        if l.before.is_none() {
+            paint.put(
+                ids.message.child(&message::find::bar_key()),
+                PaintItem::Find(&l.find),
+            );
+            bar_look = Some((l.bar_meta(), !l.too_large, l.find.past_view(&l.editor)));
+        }
         let fix =
             cx.labels
                 .compact_preferring(&Action::FixContentLength, &v.pane_chain(MESSAGE), None);
@@ -444,210 +1547,229 @@ pub(crate) fn model<'a>(
         // `!` on its rule; the focused editor's status goes to the status
         // line.
         let caveat = l.warning.is_some() || l.editor.status().hint.is_some();
-        status = Some((l.editor.status(), caveat));
+        let pane = v.panes().focus();
+        let ed = v.shown_editor(pane).unwrap_or(&l.editor);
+        status = Some((ed.status(), caveat));
     }
-    let info = v.current_summary().map(|s| {
-        let inner = pane_block("", false, theme).inner(rects[1]);
-        info_line(s, theme, inner.width.saturating_sub(2))
+    let note = v.current_summary().and_then(target_note).map(|t| {
+        Line::from(vec![
+            Span::styled(" goes to ", theme.muted()),
+            Span::styled(
+                columns::fit(&t, area.width.saturating_sub(10)),
+                Style::default().fg(theme.warn),
+            ),
+        ])
     });
     let chain = v.pane_chain(MESSAGE);
-    let empty = v
-        .empty_lines()
-        .iter()
-        .map(|l| fill_marked(l, &chain, &cx.labels, &cx.values))
-        .collect();
-
-    let mut rows = HashMap::new();
-    let n = v.queue().len();
-    let digits = n.to_string().len();
-    // `ws:binary` needs 9 cells; HTTP-only queues keep the 7-cell column.
-    let what_w = if v.queue().iter().any(|s| s.kind.is_ws()) {
-        9
-    } else {
-        7
+    let empty = match cx.values.proxy_down {
+        Some(why) => super::stopped_lines(why, cx.values.listener, cx.values.ca_path),
+        None => v
+            .empty_lines()
+            .iter()
+            .map(|l| fill_marked(l, &chain, &cx.labels, &cx.values))
+            .collect(),
     };
-    // A3 (QA-2957): a queue that scrolls keeps its last cell for the bar.
-    let scrolls = n > usize::from(queue_inner.height);
-    if let Some(list) = tree.get(ids.pending) {
-        for row in tree.children(list) {
-            let NodeKey::Intercept(id) = row.key else {
-                continue;
-            };
-            let Some(i) = v.queue().iter().position(|s| s.id == id) else {
-                continue;
-            };
-            let Some(s) = v.queue().get(i) else { continue };
-            let r = Rect {
-                height: 1,
-                ..queue_inner
-            };
-            let mut text = super::render::padded(r, theme);
-            if scrolls && text.right() == r.right() {
-                text.width = text.width.saturating_sub(1);
-            }
-            let line = queue_row(
-                s,
-                (i, digits, what_w),
-                row.state.contains(NodeState::SELECTED),
-                row.description.is_some(),
-                text.width,
-                theme,
-            );
-            rows.insert(row.id, line);
-        }
-    }
     Model {
-        bar_look,
+        v,
         tree,
+        resolve: built.resolve,
+        hints: built.hints,
         ids,
         index,
+        flat,
+        area,
         rects,
-        bar,
-        info,
+        note,
         caveats,
         status,
         paint,
+        bar_look,
         empty,
-        rows,
     }
 }
 
 /// Draws the whole view from `m`.
 pub(crate) fn draw(m: &Model, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
-    let [toolbar, message, queue] = m.rects;
-    let index = m.index;
-    hits.push(
-        message,
-        HitTarget::Pane {
-            tool: index,
-            pane: MESSAGE,
-        },
-    );
-    hits.push(
-        queue,
-        HitTarget::Pane {
-            tool: index,
-            pane: QUEUE,
-        },
-    );
-    if let Some(lens) = m.tree.get(m.ids.lens) {
-        hits.place(
-            m.rects.iter().fold(toolbar, |a, r| a.union(*r)),
-            lens.id,
-            Part::Body,
+    let r = &m.rects;
+    let theme = cx.theme;
+    let tool = m.index;
+    hits.note(tool, SLOT_VIEW, LayoutNote::Area(m.area));
+    for (pane, rect) in [
+        (MESSAGE, r.message),
+        (ANSWERS, r.answers),
+        (QUEUE, r.kinds),
+        (MEMBERS, r.members),
+    ] {
+        if rect.area() > 0 {
+            hits.push(rect, HitTarget::Pane { tool, pane });
+        }
+    }
+    hits.place(m.area, m.ids.lens, Part::Body);
+    if r.chooser.area() > 0 {
+        draw_chooser(m, r.chooser, frame, hits, cx);
+        return;
+    }
+    let bar = |id: NodeId, rect: Rect, frame: &mut Frame, hits: &mut HitMap| {
+        if let Some(n) = m.tree.get(id) {
+            let actions = Actions(&m.resolve);
+            toolbar::draw(&m.tree, n, &m.hints, actions, rect, frame, hits, theme);
+        }
+    };
+    let focus = |pane: usize| cx.show_focus && m.v.panes().focus() == pane;
+    if r.kinds.area() > 0 {
+        let keys = focus(QUEUE);
+        let buf = frame.buffer_mut();
+        draw_kinds(
+            m.v,
+            m.ids.kinds,
+            m.flat,
+            keys,
+            tool,
+            r.kinds,
+            buf,
+            hits,
+            theme,
         );
     }
-    if let Some(bar) = m.tree.get(m.ids.bar) {
-        draw_bar(m, bar, toolbar, frame, hits);
+    bar(m.ids.kinds_bar, r.kinds_bar, frame, hits);
+    if let Some(kind) = m.tree.get(m.ids.kind) {
+        let titles = kind_titles(m.v);
+        rule::draw(
+            kind,
+            &titles,
+            &[],
+            false,
+            r.members_rule,
+            frame,
+            hits,
+            theme,
+        );
+        bar(m.ids.kind_bar, r.members_bar, frame, hits);
+        draw_members(m, r.members, focus(MEMBERS), frame, hits, theme);
+        for y in r.divider.y..r.divider.bottom() {
+            if let Some(cell) = frame.buffer_mut().cell_mut((r.divider.x, y)) {
+                cell.set_symbol("│");
+                cell.set_style(Style::default().fg(theme.border));
+            }
+        }
     }
-    if let Some(node) = m.tree.get(m.ids.message) {
-        draw_message(m, node, message, frame, hits, cx);
+    bar(m.ids.bar, r.bar, frame, hits);
+    if let Some(note) = &m.note {
+        frame.render_widget(Paragraph::new(note.clone()), r.note);
     }
-    if let Some(node) = m.tree.get(m.ids.pending) {
-        draw_pending(m, node, queue, frame, hits, cx.theme);
+    if let (Some(n), true) = (m.tree.get(m.ids.answers), r.answers.height > 0) {
+        draw_message(m, n, r.answers, frame, hits, theme);
     }
+    if let (Some(n), true) = (m.tree.get(m.ids.message), r.message.height > 0) {
+        draw_message(m, n, r.message, frame, hits, theme);
+    }
+    bar(m.ids.change, r.change, frame, hits);
 }
 
-/// The bar: the toolbar node's buttons, `[ Label ]` one cell apart, the
-/// first [`LEFT`] from the left, the switches right-aligned. When short of
-/// room, Responses goes first, then Forward all (both stay in the
-/// palette). Each drawn button is placed as its node, its gesture the
-/// target it was drawn for.
-fn draw_bar(m: &Model, bar: &Node, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
-    hits.place(area, bar.id, Part::Body);
-    let kids = m.tree.children(bar);
-    let label = |n: &Node| format!("[ {} ]", n.label.text);
-    let mut left: Vec<&Node> = kids.iter().take(LEFT).collect();
-    let mut right: Vec<&Node> = kids.iter().skip(LEFT).collect();
-    let width = |ns: &[&Node]| -> u16 {
-        ns.iter()
-            .map(|n| u16::try_from(columns::cells(&label(n))).unwrap_or(0) + 1)
-            .sum()
+/// `GET /api/poll · 44 · shop.localhost`, shorter forms after it.
+fn kind_titles(v: &InterceptView) -> Vec<String> {
+    let Some(g) = v.group() else {
+        return Vec::new();
     };
-    let room = area.width.saturating_sub(1);
-    if width(&left) + width(&right) > room {
-        right.pop();
-    }
-    if width(&left) + width(&right) > room {
-        left.pop();
-    }
-    let mut x = area.x + 1;
-    for n in &left {
-        x = draw_button(m, n, &label(n), x, area, frame, hits);
-    }
-    let mut x = (area.x + area.width).saturating_sub(width(&right));
-    for n in &right {
-        x = draw_button(m, n, &label(n), x, area, frame, hits);
-    }
+    let what = columns::clean(&g.kind.to_string());
+    let n = g.ids.len();
+    vec![
+        format!("{what} · {n} · {}", columns::clean(g.kind.host())),
+        format!("{what} · {n}"),
+        format!("{} · {n}", columns::fit(&what, 30)),
+    ]
 }
 
-/// Draws button `n` at column `x` of `row`; returns the next free column.
-fn draw_button(
+/// The messages of the shown kind.
+fn draw_members(
     m: &Model,
-    n: &Node,
-    text: &str,
-    x: u16,
-    row: Rect,
+    rect: Rect,
+    keys: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
-) -> u16 {
-    let w = u16::try_from(columns::cells(text)).unwrap_or(0);
-    let end = row.x + row.width;
-    if x >= end {
-        return x;
-    }
-    let r = Rect::new(x, row.y, w.min(end - x), 1);
-    let (style, target) = match m.bar.get(&n.id) {
-        Some((s, t)) => (*s, Some(t.clone())),
-        None => (Style::default(), None),
-    };
-    frame.render_widget(Paragraph::new(Span::styled(text.to_owned(), style)), r);
-    let gesture = target.filter(|_| !n.state.contains(NodeState::DISABLED));
-    hits.place_node(r, n.id, Part::Body, gesture);
-    x.saturating_add(w).saturating_add(1)
+    theme: &Theme,
+) {
+    let v = m.v;
+    let Some(g) = v.group() else { return };
+    hits.note(m.index, SLOT_MEMBERS, LayoutNote::Area(rect));
+    hits.place(rect, m.ids.members, Part::Body);
+    let top = v.members_top();
+    let rows = g
+        .ids
+        .iter()
+        .enumerate()
+        .skip(top)
+        .take(usize::from(rect.height));
+    let rows = rows
+        .filter_map(|(i, id)| {
+            let row = Row::of_message(v, v.summary(*id)?, false);
+            let node = m.ids.members.child(&NodeKey::Intercept(*id));
+            Some((i as u64, node, row, v.current() == Some(*id)))
+        })
+        .collect();
+    draw_rows(
+        rows,
+        (g.ids.len(), top),
+        (m.index, MEMBERS),
+        keys,
+        rect,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
 }
 
-/// The message pane: its rule (the node's label, the caveat's `!`), the
-/// info line, the editor (the node's payload) and the framing caveat on
-/// the rule; the empty lines when nothing is held.
+/// A message pane: its rule (the node's label, the caveat's `!`, the
+/// `Request  Response` switch where one of them fits), the editor (the
+/// node's payload), the bottom bar and the framing caveat on the rule.
 fn draw_message(
     m: &Model,
     node: &Node,
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
-    cx: &RenderCx,
+    theme: &Theme,
 ) {
-    let theme = cx.theme;
+    let held = node.id == m.ids.message;
     let focused = node.state.contains(NodeState::FOCUSED);
-    let caveat = m.status.as_ref().is_some_and(|(_, c)| *c);
-    let block = pane_block_marked(&node.label.text, focused, caveat, theme);
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    hits.place(Rect { height: 1, ..rect }, node.id, Part::Header);
-    let Some(info) = &m.info else {
-        empty_state(&m.empty, inner, frame, theme);
-        return;
+    let caveat = held && m.status.as_ref().is_some_and(|(_, c)| *c);
+    let switch = node.id.child(&pair::key());
+    let one = m.tree.get(switch).is_some();
+    let name = |label: &str| match one {
+        true => pair::title(label),
+        false => label.to_owned(),
     };
-    if inner.height == 0 || inner.width < 3 {
-        return;
+    let warning = m.caveats.first().filter(|_| held);
+    // While the pretty view is on its switch is the way back: it keeps its
+    // cells, and the title gives up its mark for it (the lit item says it).
+    let lit = held
+        && m.v
+            .current_loaded()
+            .is_some_and(|l| l.shown().pretty_shown());
+    let keep = if lit { SWITCH_CELLS } else { 0 };
+    let fact = warning.map_or(0, |w| {
+        crate::ui::width(w.split(" · ").next().unwrap_or(w)).saturating_add(4)
+    });
+    let fits = |title: &str| {
+        let cells = crate::ui::width(title).saturating_add(5);
+        cells.saturating_add(keep).saturating_add(fact) <= rect.width
+    };
+    let mut title = name(&node.label.text);
+    if lit && !fits(&title) {
+        let short = name(&node.label.text.replacen(PRETTY_MARK, "", 1));
+        if fits(&short) {
+            title = short;
+        }
     }
-    let info_rect = Rect {
-        x: inner.x + 1,
-        width: inner.width - 2,
-        height: 1,
-        ..inner
-    };
-    frame.render_widget(Paragraph::new(info.clone()), info_rect);
-    let body = Rect {
-        y: inner.y + 1,
-        height: inner.height - 1,
-        ..inner
-    };
-    let Some((status, _)) = &m.status else {
+    let body = rule::draw(node, &[title], &[], caveat, rect, frame, hits, theme);
+    if one {
+        let actions = Actions(&m.resolve);
+        pair::draw(&m.tree, switch, &actions, focused, rect, frame, hits, theme);
+    }
+    if message::editor(node, &m.paint).is_none() {
         empty_state(&["Loading the message…".to_owned()], body, frame, theme);
         return;
-    };
+    }
     // The bottom bar takes the last row (two while a replace row shows).
     let bar = node.id.child(&message::find::bar_key());
     let body = match (m.paint.get(bar), m.bar_look) {
@@ -655,7 +1777,7 @@ fn draw_message(
             let look = message::find::Look {
                 meta,
                 editable,
-                response: node.role == Role::ResponseView,
+                side: (node.role == Role::ResponseView).into(),
                 focused: message::bar_focused(&m.tree, node),
                 past_view,
             };
@@ -666,136 +1788,161 @@ fn draw_message(
     if body.height > 0 {
         hits.place(body, node.id, Part::Body);
         if let Some(view) = message::draw(node, body, &m.paint, frame.buffer_mut(), theme) {
-            if focused {
-                if let Some(pos) = view.cursor {
-                    frame.set_cursor_position(pos);
-                }
+            if let (true, Some(pos)) = (focused, view.cursor) {
+                frame.set_cursor_position(pos);
             }
-            hits.note(m.index, SLOT_EDITOR, LayoutNote::Editor(view));
+            let slot = if held { SLOT_EDITOR } else { SLOT_ANSWERS };
+            hits.note(m.index, slot, LayoutNote::Editor(view));
         }
     }
     // QA-2749: the framing caveat is a safety cue: it stays on the Held
     // rule whatever has focus (the status line says it only while the
     // editor is focused).
-    if let Some(w) = m.caveats.first() {
+    if let Some(w) = warning {
         // The update-on-forward note is news, not a warning.
         let style = if w.starts_with("! ") {
             Style::default().fg(theme.warn).add_modifier(Modifier::BOLD)
         } else {
             Style::default().fg(theme.info)
         };
-        let line = Line::styled(w.clone(), style);
+        let room = border::rule_room(rect, frame.buffer_mut());
+        let room = match room.checked_sub(keep) {
+            Some(rest) if rest.saturating_add(4) >= fact => rest,
+            _ => room,
+        };
+        let line = Line::styled(fit_warning(w, room).to_owned(), style);
         border::draw_line(&line, rect, frame.buffer_mut(), theme);
     }
-    border::editor_status_fit(
-        status,
-        &m.caveats,
-        focused,
-        rect,
-        frame.buffer_mut(),
-        hits,
-        theme,
-    );
+    // The view switch takes what the title and the caveat leave of the
+    // rule; `pretty` steps aside first.
+    if held {
+        let actions = Actions(&m.resolve);
+        message::draw_switch(&m.tree, node, &actions, rect, frame, hits, theme);
+    }
+    if let Some((status, _)) = &m.status {
+        let caveats: &[String] = if held { &m.caveats } else { &[] };
+        let buf = frame.buffer_mut();
+        border::editor_status_fit(status, caveats, focused, rect, buf, hits, theme);
+    }
 }
 
-/// The Pending pane: its rule, then the list node's rows (each line from
-/// the model, the selection's background across the padding), or
-/// `Nothing pending`; the scroll bar over the last column.
-fn draw_pending(
-    m: &Model,
-    list: &Node,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) {
-    let index = m.index;
-    // The list has the keys when it or one of its items is focused.
-    let focused = list.state.contains(NodeState::FOCUSED)
-        || m.tree
-            .children(list)
-            .iter()
-            .any(|r| r.state.contains(NodeState::FOCUSED));
-    let count = list.count.unwrap_or(Count {
-        total: 0,
-        first_shown: 0,
-    });
-    let title = if count.total == 0 {
-        "Pending".to_owned()
-    } else {
-        format!("Pending · {}", count.total)
+/// Nothing held: the switch, the kinds seen with their ticks, the other
+/// switches.
+fn draw_chooser(m: &Model, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+    let theme = cx.theme;
+    let actions = Actions(&m.resolve);
+    let mut rest = area;
+    let top = take(&mut rest, 1);
+    if let Some(bar) = m.tree.get(m.ids.start) {
+        toolbar::draw(&m.tree, bar, &m.hints, actions, top, frame, hits, theme);
+    }
+    let gap = u16::from(rest.height > 8);
+    take(&mut rest, gap);
+    let foot = Rect {
+        y: rest.bottom().saturating_sub(1),
+        height: rest.height.min(1),
+        ..rest
     };
-    let block = pane_block(&title, focused, theme);
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    hits.place(Rect { height: 1, ..rect }, list.id, Part::Header);
-    hits.note(index, SLOT_QUEUE, LayoutNote::Area(inner));
-    if count.total == 0 {
-        empty_state(&["Nothing pending".to_owned()], inner, frame, theme);
+    let seen = &m.v.passing().seen;
+    let Some(list) = m.tree.get(m.ids.seen) else {
+        rest.height = rest.height.saturating_sub(1);
+        empty_state(&m.empty, rest, frame, theme);
+        draw_also(m, foot, frame, hits, theme);
         return;
-    }
-    hits.place(inner, list.id, Part::Body);
-    for (k, row) in m.tree.children(list).iter().enumerate() {
-        let Ok(k) = u16::try_from(k) else { break };
-        if k >= inner.height {
-            break;
-        }
-        let r = Rect {
-            y: inner.y + k,
-            height: 1,
-            ..inner
-        };
-        let i = count.first_shown + u64::from(k);
-        hits.push(
-            r,
-            HitTarget::Row {
-                tool: index,
-                pane: QUEUE,
-                row: i,
-            },
-        );
-        hits.place(r, row.id, Part::Body);
-        // One cell of padding at each end (shell spec section 1); the
-        // selected row's background spans the padding too.
-        let mut text = super::render::padded(r, theme);
-        if count.total > u64::from(inner.height) && text.right() == r.right() {
-            text.width = text.width.saturating_sub(1);
-        }
-        if row.state.contains(NodeState::SELECTED) {
-            frame.render_widget(Paragraph::new("").style(selected_style(theme)), r);
-        }
-        if let Some(line) = m.rows.get(&row.id) {
-            frame.render_widget(Paragraph::new(line.clone()), text);
-        }
-    }
-    // A3: the list's scroll bar, over its last column.
-    crate::ui::kit::scrollbar::pane(
-        inner,
-        (index, QUEUE),
-        count.total,
-        count.first_shown,
-        frame.buffer_mut(),
-        hits,
-        theme,
+    };
+    let head = take(&mut rest, 1);
+    // The table is no wider than reading across it bears.
+    let width = rest.width.min(110);
+    let path_w = (width / 2).saturating_sub(12).clamp(16, 60);
+    let host_w = width.saturating_sub(6 + 8 + path_w + 2 + 8);
+    let bold = theme.muted().add_modifier(Modifier::BOLD);
+    let cell = |s: &str, w: u16, right: bool| columns::pad(s, w, right);
+    let head_line = format!(
+        " Stop  {}{}",
+        cell("What the browser asked for", 7 + path_w + 2 + host_w, false),
+        cell("seen", 7, true)
     );
+    frame.render_widget(Paragraph::new(Line::styled(head_line, bold)), head);
+    let len = u16::try_from(seen.len()).unwrap_or(u16::MAX);
+    let room = rest.height.saturating_sub(2);
+    let rows = take(&mut rest, len.min(room).max(1));
+    hits.note(m.index, SLOT_SEEN, LayoutNote::Area(rows));
+    hits.place_node(rows, list.id, Part::Body, None);
+    hits.wheel_node(
+        list.id,
+        icmd(InterceptCmd::SeenScroll(false)),
+        icmd(InterceptCmd::SeenScroll(true)),
+    );
+    let (sel, first) = m.v.seen_at();
+    let shown = seen.iter().enumerate().skip(first);
+    for ((i, (n, k)), y) in shown.zip(rows.y..rows.bottom()) {
+        let r = Rect {
+            y,
+            height: 1,
+            ..rows
+        };
+        let on = i == sel;
+        let base = match (on && cx.show_focus, k.stops) {
+            (true, _) => theme.selected(),
+            (false, true) => Style::default().fg(theme.text),
+            (false, false) => theme.muted(),
+        };
+        let method = if k.kind.ws { "WS" } else { &k.kind.method };
+        let line = Line::from(vec![
+            Span::styled(if on { "▸" } else { " " }, base),
+            Span::styled(if k.stops { "[x]   " } else { "[ ]   " }, base),
+            Span::styled(
+                cell(&columns::clean(method), 7, false),
+                base.add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(cell(&columns::clean(&k.kind.path), path_w, false), base),
+            Span::styled("  ", base),
+            Span::styled(cell(&columns::clean(k.kind.host()), host_w, false), base),
+            Span::styled(cell(&k.count.to_string(), 7, true), base),
+        ]);
+        frame.render_widget(Paragraph::new(line), r);
+        if let Some(node) = m.tree.get(list.id.child(&kind_key(*n))) {
+            let gesture = crate::dispatch::gesture(node, actions, false);
+            hits.place_node(r, node.id, Part::Body, gesture);
+        }
+    }
+    let gap = u16::from(rest.height > 1);
+    take(&mut rest, gap);
+    let also = take(&mut rest, 1);
+    draw_also(m, also, frame, hits, theme);
 }
 
-/// `Intercept · request 2 of 3 · edited · rule no-gzip applied`.
+/// `[x] anything new   [ ] every response   [ ] socket messages`.
+fn draw_also(m: &Model, rect: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+    if let Some(bar) = m.tree.get(m.ids.also) {
+        let actions = Actions(&m.resolve);
+        toolbar::draw(&m.tree, bar, &m.hints, actions, rect, frame, hits, theme);
+    }
+}
+
+/// `Request · edited · rule no-gzip applied`.
 fn message_title(v: &InterceptView) -> String {
-    let (Some(s), Some(i)) = (v.current_summary(), v.current_index()) else {
-        return "Intercept".to_owned();
+    let Some(s) = v.current_summary() else {
+        return "Message".to_owned();
     };
-    let kind = match s.kind {
-        InterceptKind::Request => "request",
-        InterceptKind::Response => "response",
-        InterceptKind::WsToServer => "WebSocket message to server",
-        InterceptKind::WsToClient => "WebSocket message to client",
+    let mut t = match s.kind {
+        InterceptKind::Request => "Request".to_owned(),
+        InterceptKind::Response => match s.status {
+            Some(code) => format!("Response · {code}"),
+            None => "Response".to_owned(),
+        },
+        InterceptKind::WsToServer => "Socket message to the server".to_owned(),
+        InterceptKind::WsToClient => "Socket message to the browser".to_owned(),
     };
-    let mut t = format!("Intercept · {kind} {} of {}", i + 1, v.queue().len());
     match v.current_loaded() {
+        Some(l) if l.before.is_some() => t.push_str(" · before the edit"),
         Some(l) if l.too_large => t.push_str(" · too large to edit"),
+        Some(_) if v.kept(s.id).is_some() => t.push_str(" · edit kept"),
         Some(l) if l.is_edited() => t.push_str(" · edited"),
         _ => {}
+    }
+    if v.current_loaded().is_some_and(|l| l.shown().pretty_shown()) {
+        t.push_str(PRETTY_MARK);
     }
     // MR: the held request is already the rules' rewrite.
     match s.rewritten_by.as_slice() {
@@ -812,83 +1959,46 @@ fn message_title(v: &InterceptView) -> String {
     t
 }
 
-/// Least room the URL keeps on the info line before the rest is cut.
-const MIN_URL: usize = 12;
-
-/// The line above the editor: what, where it really goes (when that is
-/// not the URL the client wrote), from whom, since when. Fitted to `max`
-/// cells: the URL is cut first (down to [`MIN_URL`]) so the real target
-/// stays readable, then the line's tail.
-fn info_line(s: &InterceptSummary, theme: &Theme, max: u16) -> Line<'static> {
-    let (arrow, head) = match s.kind {
-        InterceptKind::Request => ("→ ", columns::clean(&s.method)),
-        InterceptKind::WsToServer => ("→ ", format!("ws:{} message to", columns::clean(&s.method))),
-        InterceptKind::WsToClient => (
-            "← ",
-            format!("ws:{} message from", columns::clean(&s.method)),
-        ),
-        InterceptKind::Response => (
-            "← ",
-            match s.status {
-                Some(code) => format!("{code} for {}", columns::clean(&s.method)),
-                None => format!("response for {}", columns::clean(&s.method)),
-            },
-        ),
-    };
-    let url = columns::clean(&s.url);
-    let note = target_note(s).map(|t| format!(" · to {t}"));
-    let tail = format!(
-        " · from {} · {}",
-        s.client_addr,
-        columns::clock(s.queued_at)
-    );
-    let others = columns::cells(arrow)
-        + columns::cells(&head)
-        + 1
-        + note.as_deref().map_or(0, columns::cells)
-        + columns::cells(&tail);
-    let url_room = usize::from(max).saturating_sub(others).max(MIN_URL);
-    let url = columns::fit(&url, u16::try_from(url_room).unwrap_or(u16::MAX));
-    let mut spans = vec![
-        Span::styled(arrow, theme.accented()),
-        Span::styled(
-            head,
-            Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(format!(" {url}"), Style::default().fg(theme.text)),
-    ];
-    if let Some(note) = note {
-        spans.push(Span::styled(note, Style::default().fg(theme.warn)));
-    }
-    spans.push(Span::styled(tail, theme.muted()));
-    fit_line(Line::from(spans), max)
+/// What the row menu says of `s` and the lists do not: who sent it, when.
+pub(super) fn origin_text(s: &InterceptSummary) -> String {
+    format!("from {} at {}", s.client_addr, columns::clock(s.queued_at))
 }
 
-/// Cuts a styled line to `max` cells (the last span gets the `…`).
-fn fit_line(line: Line<'static>, max: u16) -> Line<'static> {
-    let mut left = usize::from(max);
-    let mut out = Vec::new();
-    for span in line.spans {
-        let w = columns::cells(&span.content);
-        if w <= left {
-            left -= w;
-            out.push(span);
-            continue;
-        }
-        let cut = columns::fit(&span.content, u16::try_from(left).unwrap_or(0));
-        out.push(Span::styled(cut, span.style));
-        break;
-    }
-    Line::from(out)
-}
-
-/// The info line's plain text (the tree's value).
+/// The message in one line for the tree: what, where it really goes (when
+/// that is not the URL the client wrote), from whom, since when.
 fn info_text(s: &InterceptSummary) -> String {
-    info_line(s, &Theme::default(), u16::MAX)
-        .spans
-        .iter()
-        .map(|sp| sp.content.as_ref())
-        .collect()
+    let (arrow, what) = arrow_what(s);
+    let what = match s.kind {
+        InterceptKind::Response => format!("{what} for {}", columns::clean(&s.method)),
+        _ => what,
+    };
+    let note = target_note(s)
+        .map(|t| format!(" · to {t}"))
+        .unwrap_or_default();
+    format!(
+        "{arrow} {what} {}{note} · {}",
+        columns::clean(&s.url),
+        origin_text(s)
+    )
+}
+
+/// The title's mark while the pretty view is drawn.
+const PRETTY_MARK: &str = " · pretty view";
+
+/// Cells `raw  pretty` takes on a rule, one rule cell at each side.
+const SWITCH_CELLS: u16 = 15;
+
+/// As much of the warning `w` as `room` cells take, part by part: what the
+/// connection does goes first, then the key that fixes it.
+fn fit_warning(w: &str, room: u16) -> &str {
+    let mut text = w;
+    while crate::ui::width(text) > room {
+        let Some((head, _)) = text.rsplit_once(" · ") else {
+            break;
+        };
+        text = head;
+    }
+    text
 }
 
 /// The framing warning as a caveat (`! …`), naming `fix` (its live key)
@@ -909,80 +2019,4 @@ fn warning_text(loaded: &Loaded, fix: Option<&str>, auto: bool) -> Option<String
         }
         _ => format!("! {w}"),
     })
-}
-
-/// The selected Pending row.
-fn selected_style(theme: &Theme) -> Style {
-    theme.selected()
-}
-
-/// `at`: the row index, its number's width and the `what` column's width.
-fn queue_row(
-    s: &InterceptSummary,
-    at: (usize, usize, usize),
-    selected: bool,
-    edited: bool,
-    width: u16,
-    theme: &Theme,
-) -> Line<'static> {
-    let base = if selected {
-        selected_style(theme)
-    } else {
-        Style::default().fg(theme.text)
-    };
-    let (i, digits, what_w) = at;
-    let tint = |c| theme.tint(base, c, selected);
-    let (arrow, what) = match s.kind {
-        InterceptKind::Request => ("→", columns::clean(&s.method)),
-        InterceptKind::WsToServer => ("→", format!("ws:{}", columns::clean(&s.method))),
-        InterceptKind::WsToClient => ("←", format!("ws:{}", columns::clean(&s.method))),
-        InterceptKind::Response => (
-            "←",
-            s.status
-                .map_or_else(|| "resp".to_owned(), |c| c.to_string()),
-        ),
-    };
-    let time = columns::clock(s.queued_at);
-    let head = format!("{:>digits$} {arrow} ", i + 1);
-    let what = columns::pad(&what, u16::try_from(what_w).unwrap_or(7), false);
-    // Marker, edited mark, space, head, what, space, url, space, time.
-    let fixed = 3 + columns::cells(&head) + what_w + 1 + 1 + time.len();
-    let url_w = usize::from(width).saturating_sub(fixed);
-    let url = columns::pad(
-        &columns::clean(&s.url),
-        u16::try_from(url_w).unwrap_or(0),
-        false,
-    );
-    Line::from(vec![
-        Span::styled(
-            if selected { "▸" } else { " " },
-            tint(theme.accent).add_modifier(Modifier::BOLD),
-        ),
-        // Unsent edits: the same `•` Recast's tab strip uses.
-        Span::styled(
-            if edited { "•" } else { " " },
-            tint(theme.warn).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" ", base),
-        Span::styled(
-            head,
-            tint(if selected {
-                theme.selection_fg
-            } else {
-                theme.text_muted
-            }),
-        ),
-        Span::styled(what, base.add_modifier(Modifier::BOLD)),
-        Span::styled(" ", base),
-        Span::styled(url, base),
-        Span::styled(" ", base),
-        Span::styled(
-            time,
-            tint(if selected {
-                theme.selection_fg
-            } else {
-                theme.text_muted
-            }),
-        ),
-    ])
 }

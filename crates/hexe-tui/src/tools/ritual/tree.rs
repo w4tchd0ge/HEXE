@@ -1,26 +1,27 @@
 //! Ritual as a semantic tree (ST5, `docs/arch/semantic-tree.md` §16
 //! WP-T5, schema in `docs/ux/ritual.md` "Tree schema"): a pure function of
 //! Ritual's state. Under the window root sits `Place(ritual)` (context
-//! `ritual`) with the attack tabs, the view strip, the attack bar, the
-//! shown view's target row and one `Region` per pane, then the open text
+//! `ritual`) with the attack tabs, the target, the outline where the left
+//! bar does not carry it (`ritual-outline`, the same node the bar's page
+//! holds: [`page::outline`]) and one `Region` per pane, then the open text
 //! field (rename, target, a form value) as a `MODAL` `TextInput`.
 //!
 //! The same builder makes the dispatcher's tree ([`lens_tree`]: rows
 //! around each selection) and the frame's ([`build`] with the windows and
 //! columns the frame draws, the rest `HIDDEN`), so the drawing reads its
-//! pane titles, the attack bar's state and the progress line from the
+//! pane titles from the
 //! nodes and places each click region as its node with the press it
 //! always had.
 //!
-//! **Chain.** No region carries a context except Results' table pane
-//! (`results`); each pane's inner node carries the pane's own (`editor` for
+//! **Chain.** No region carries a context except Results' table pane and the
+//! run's outline (`results`); each pane's inner node carries the pane's own (`editor` for
 //! the template and the two viewers, `list` for the lists and forms), so
 //! the focus path's chain is [`ToolView::focus_chain`] exactly (pinned in
 //! the tests): `list` → `results` → `ritual` on the table, `editor` →
 //! `ritual` on the template, `text_input` → `ritual` while a field is open.
 //!
-//! **Keys.** An attack tab is `attack-<id>`; a position is its byte span
-//! (`NodeKey::Insertion`); a form row is its field (`set`, `item(3)`, …;
+//! **Keys.** An attack tab is `attack-<id>`; an outline row `point-<n>`,
+//! `attack`, `shape-<i>`, …; a form row is its field (`encode`, `item(3)`, …;
 //! notes and headings `note-<row>`); a result row `result-<index>` (the
 //! base request `baseline`).
 //!
@@ -39,12 +40,11 @@ use hexe_core::tree::{
     Role, TreeText,
 };
 
-use super::actions::{ResultFilter, RitualCmd, RitualView};
+use super::actions::{RitualCmd, RitualView, Section};
 use super::form::{Field, Look};
+use super::page;
 use super::render::{self, Col};
-use super::{
-    point_parts, Ritual, Tab, FIRST_POINT, FORM, POINTS, REQUEST, RESPONSE, TABLE, TEMPLATE,
-};
+use super::{Ritual, Tab, FORM, REQUEST, RESPONSE, TABLE, TEMPLATE};
 use crate::action::Action;
 use crate::keymap::Context;
 use crate::tools::ToolView as _;
@@ -70,6 +70,10 @@ pub(super) struct Windows {
     pub results: (usize, usize),
     pub columns: Option<Vec<Col>>,
     pub plain: bool,
+    /// The outline is a block over the panes.
+    pub block: bool,
+    /// One results viewer is shown at a time.
+    pub one: bool,
 }
 
 /// Node ids the drawing places.
@@ -84,63 +88,50 @@ impl Ids {
     pub fn input() -> NodeId {
         Self::place().child(&slot("input"))
     }
-    /// The view strip's tab for `v`.
-    pub fn view(v: RitualView) -> NodeId {
-        Self::place().child(&slot("views")).child(&view_key(v))
+    /// The outline over the panes.
+    pub fn outline() -> NodeId {
+        Self::place().child(&slot(page::OUTLINE))
     }
-    /// The attack bar's button running `cmd`.
-    pub fn bar_button(cmd: RitualCmd) -> NodeId {
-        Self::place().child(&slot("attack")).child(&bar_key(cmd))
-    }
-    /// The target row.
-    pub fn target() -> NodeId {
+    /// The target.
+    fn target() -> NodeId {
         Self::place().child(&slot("target"))
     }
-    /// Pane `pane`'s region in view `v`.
-    pub fn pane(v: RitualView, pane: usize) -> NodeId {
-        Self::place().child(&slot(pane_key(v, pane)))
+    /// Pane `pane`'s region in what tab `t` shows.
+    pub fn pane(t: &Tab, pane: usize) -> NodeId {
+        Self::place().child(&slot(pane_key(t, pane)))
     }
-    /// The Positions view's template (a message node).
+    /// The template (a message node).
     pub fn template() -> NodeId {
-        Self::pane(RitualView::Positions, TEMPLATE).child(&slot("editor"))
+        Self::place()
+            .child(&slot("template"))
+            .child(&slot("editor"))
     }
-    /// The Results view's message viewer in pane `pane`.
+    /// The run's message viewer in pane `pane`.
     pub fn viewer(pane: usize) -> NodeId {
-        Self::pane(RitualView::Results, pane).child(&slot("viewer"))
-    }
-    /// The positions list.
-    fn points_list() -> NodeId {
-        Self::pane(RitualView::Positions, POINTS).child(&slot("list"))
-    }
-    /// Positions row `row` (attack type, encode all, then the points).
-    pub fn point_row(t: &Tab, row: usize) -> NodeId {
-        Self::points_list().child(&point_row_key(t, row))
-    }
-    /// The `‹` (`fwd` false) or `›` mark of positions row `row`.
-    pub fn point_step(t: &Tab, row: usize, fwd: bool) -> NodeId {
-        Self::point_row(t, row).child(&step_key(fwd))
-    }
-    /// The point buttons (Add, Clear, Auto) by command.
-    pub fn point_button(cmd: RitualCmd) -> NodeId {
-        Self::pane(RitualView::Positions, POINTS)
-            .child(&slot("actions"))
-            .child(&point_button_key(cmd))
-    }
-    /// The shown form's list.
-    fn form_list(v: RitualView) -> NodeId {
-        Self::pane(v, FORM).child(&slot("list"))
+        let key = if pane == REQUEST {
+            "request"
+        } else {
+            "response"
+        };
+        Self::place().child(&slot(key)).child(&slot("viewer"))
     }
     /// The shown form's row keyed by `field` at `k`.
-    pub fn form_row(v: RitualView, field: Field, k: usize) -> NodeId {
-        Self::form_list(v).child(&form_key(field, k))
+    pub fn form_row(t: &Tab, field: Field, k: usize) -> NodeId {
+        Self::pane(t, FORM)
+            .child(&slot("list"))
+            .child(&form_key(field, k))
     }
     /// The `‹` / `›` mark of a form row.
-    pub fn form_step(v: RitualView, field: Field, k: usize, fwd: bool) -> NodeId {
-        Self::form_row(v, field, k).child(&step_key(fwd))
+    pub fn form_step(t: &Tab, field: Field, k: usize, fwd: bool) -> NodeId {
+        Self::form_row(t, field, k).child(&step_key(fwd))
+    }
+    /// The results region.
+    fn results() -> NodeId {
+        Self::place().child(&slot("results"))
     }
     /// The results table.
     fn table() -> NodeId {
-        Self::pane(RitualView::Results, TABLE).child(&slot("table"))
+        Self::results().child(&slot("table"))
     }
     /// The heading of column `c`.
     pub fn heading(c: Col) -> NodeId {
@@ -156,68 +147,33 @@ impl Ids {
     pub fn interactions(row: &hexe_core::ritual::AttackResult) -> NodeId {
         Self::result(row).child(&col_key(Col::Interactions))
     }
-    /// The filter chip `f` (`None`: clear).
-    pub fn chip(f: Option<ResultFilter>) -> NodeId {
-        Self::pane(RitualView::Results, TABLE)
-            .child(&slot("filters"))
-            .child(&chip_key(f))
+    /// The table's filter menu, and the button that clears the filters.
+    pub fn filter() -> NodeId {
+        Self::results().child(&slot("filter"))
+    }
+    pub fn filter_clear() -> NodeId {
+        Self::results().child(&slot("clear"))
     }
 }
 
-fn view_key(v: RitualView) -> NodeKey {
-    slot(match v {
-        RitualView::Positions => "positions",
-        RitualView::Payloads => "payloads",
-        RitualView::Options => "options",
-        RitualView::Results => "results",
-    })
-}
-
-fn bar_key(cmd: RitualCmd) -> NodeKey {
-    slot(match cmd {
-        RitualCmd::PauseResume => "pause",
-        RitualCmd::Cancel => "cancel",
-        _ => "start",
-    })
-}
-
-/// The region key of pane `pane` in view `v`.
-fn pane_key(v: RitualView, pane: usize) -> &'static str {
-    match (v, pane) {
-        (RitualView::Positions, TEMPLATE) => "template",
-        (RitualView::Positions, _) => "positions",
-        (RitualView::Payloads, _) => "payloads",
-        (RitualView::Options, _) => "options",
+/// The region key of pane `pane` of tab `t`.
+fn pane_key(t: &Tab, pane: usize) -> &'static str {
+    match (t.view, pane) {
         (RitualView::Results, TABLE) => "results",
         (RitualView::Results, REQUEST) => "request",
         (RitualView::Results, _) => "response",
-    }
-}
-
-fn point_row_key(t: &Tab, row: usize) -> NodeKey {
-    match row {
-        0 => slot("attack-type"),
-        r if r < FIRST_POINT => slot("encode-all"),
-        r => t.points.iter().nth(r - FIRST_POINT).map_or_else(
-            || NodeKey::Ordinal(u32::try_from(r).unwrap_or(u32::MAX)),
-            |p| NodeKey::Insertion {
-                start: u32::try_from(p.span.start).unwrap_or(u32::MAX),
-                end: u32::try_from(p.span.end).unwrap_or(u32::MAX),
-            },
-        ),
+        (_, TEMPLATE) => "template",
+        _ => match t.section {
+            Section::Point(_) => "payloads",
+            Section::Attack => "attack",
+            Section::Checks => "checks",
+            Section::Options => "options",
+        },
     }
 }
 
 fn step_key(fwd: bool) -> NodeKey {
     slot(if fwd { "next" } else { "previous" })
-}
-
-fn point_button_key(cmd: RitualCmd) -> NodeKey {
-    slot(match cmd {
-        RitualCmd::ClearPoints => "clear",
-        RitualCmd::AutoPoints => "auto",
-        _ => "add",
-    })
 }
 
 fn form_key(field: Field, k: usize) -> NodeKey {
@@ -256,13 +212,6 @@ fn result_key(row: &hexe_core::ritual::AttackResult) -> NodeKey {
     }
 }
 
-fn chip_key(f: Option<ResultFilter>) -> NodeKey {
-    match f {
-        Some(f) => owned(format!("filter-{}", f.label())),
-        None => slot("clear"),
-    }
-}
-
 /// Cells a payload cell gets in the tree (no column to fit).
 const TREE_CELLS: u16 = 200;
 
@@ -275,7 +224,7 @@ pub(super) struct Built {
 }
 
 /// The node action for `action` on node `id`, recorded in `resolve`.
-fn act(
+pub(super) fn act(
     resolve: &mut Vec<(NodeId, ActionName, Action)>,
     id: NodeId,
     action: Action,
@@ -335,31 +284,39 @@ pub(super) fn template_title(t: &Tab) -> String {
     title
 }
 
-/// The Payloads / Options pane's title.
+/// The form's title: `Point 1 · user`, `Attack`, `Options`.
 pub(super) fn form_title(t: &Tab) -> String {
-    match t.view {
-        RitualView::Payloads => {
-            format!("Payloads · {}", t.setup.estimate(t.points.len()).label())
-        }
-        _ => "Options".to_owned(),
+    use crate::tools::proxy::columns::clean;
+    match t.section {
+        Section::Point(i) => match t.points.get(i) {
+            Some(p) => {
+                let name: String = p.name.chars().take(64).collect();
+                format!("Point {} · {}", i + 1, clean(&name))
+            }
+            None => "Payloads".to_owned(),
+        },
+        s => s.title().to_owned(),
     }
 }
 
-/// The Results pane's title (`Results · 12 of 300 · 2 marked`).
+/// The table's title: what it lists, how much of it, the marks
+/// (`All, in the order sent`, `200 · ~255 B · 2 of 120 · 1 marked`).
 pub(super) fn results_title(t: &Tab) -> String {
     use super::setup::thousands;
     let res = &t.results;
-    let mut title = if res.filtered() {
-        format!(
-            "Results · {} of {}",
+    let mut title = page::pick_name(t);
+    if res.filtered() || res.pick() != super::results::Pick::All {
+        title.push_str(&format!(
+            " · {} of {}",
             thousands(res.shown_requests() as u64),
             thousands(res.requests() as u64)
-        )
-    } else {
-        "Results".to_owned()
-    };
+        ));
+    }
     if res.marked() > 0 {
         title.push_str(&format!(" · {} marked", res.marked()));
+    }
+    if res.busy() {
+        title.push_str(" · sorting…");
     }
     title
 }
@@ -374,14 +331,9 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
         TreeText::hexe("Ritual"),
     )
     .context(ctx(Context::Ritual));
-    let editing = r.rename.is_some()
-        || r.target_edit.is_some()
-        || r.tab().is_some_and(|t| {
-            t.forms.iter().any(|f| f.edit.is_some())
-                && matches!(t.view, RitualView::Payloads | RitualView::Options)
-        });
+    let editing = r.editing();
     let focus = r.panes().focus();
-    let on = |pane: usize| show_focus && !editing && focus == pane;
+    let on = |pane: usize| show_focus && !editing && !r.page.keys && focus == pane;
 
     // The attack tabs (drawn by the shell's context line).
     let mut tabs =
@@ -423,7 +375,11 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
     let Some(t) = r.tab() else {
         // No attack: the shared Bench empty state stands for the panes.
         for (i, spec) in r.panes().specs().iter().enumerate() {
-            let key = pane_key(RitualView::Positions, i);
+            let key = if i == TEMPLATE {
+                "template"
+            } else {
+                "payloads"
+            };
             let inner = NodeSpec::new(
                 slot(if i == TEMPLATE { "editor" } else { "list" }),
                 if i == TEMPLATE {
@@ -449,74 +405,53 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
     };
     place = place.value(TreeText::hexe(t.view.title()));
 
-    // The view strip.
-    let mut views = NodeSpec::new(slot("views"), Role::TabList, TreeText::hexe("Views"));
-    for v in RitualView::ALL {
-        let mut tab = NodeSpec::new(view_key(v), Role::Tab, TreeText::hexe(v.title())).action(act(
+    // The target (drawn by the shell's context line).
+    let mut target =
+        NodeSpec::new(slot("target"), Role::Button, TreeText::hexe("Target")).action(act(
             &mut resolve,
-            Ids::view(v),
-            Action::Ritual(RitualCmd::Show(v)),
+            Ids::target(),
+            Action::Ritual(RitualCmd::EditTarget),
             ActionKind::Primary,
         ));
-        if v == RitualView::Results && t.results.requests() > 0 {
-            tab = tab.value(TreeText::hexe(super::setup::thousands(
-                t.results.requests() as u64,
-            )));
-        }
-        if v == t.view {
-            tab = tab.state(NodeState::SELECTED);
-        }
-        views = views.child(tab);
-    }
-    place = place.child(views);
+    target = match &t.target {
+        Some(tg) => target.value(TreeText::target(crate::tools::recast::input::target_label(
+            tg,
+        ))),
+        None => target.value(TreeText::hexe("not set")),
+    };
+    place = place.child(target);
 
-    // The attack bar: its state and its buttons.
-    let bar = render::attack_bar(t);
-    let mut attack = NodeSpec::new(slot("attack"), Role::Toolbar, TreeText::hexe("Attack")).child(
-        NodeSpec::new(slot("state"), Role::Status, TreeText::hexe("State"))
-            .value(TreeText::hexe(bar.state.clone())),
-    );
-    for (label, cmd) in &bar.buttons {
-        attack = attack.child(button(
-            &mut resolve,
-            bar_key(*cmd),
-            Ids::bar_button(*cmd),
-            label,
-            *cmd,
-        ));
+    // The outline, where the left bar does not carry it.
+    if w.block {
+        if let Some(o) = page::outline(r, Ids::outline(), true, &mut resolve, show_focus) {
+            place = place.child(o);
+        }
     }
-    place = place.child(attack);
 
-    let region = |pane: usize, label: &str, title: String| {
+    // A pane's title is HEXE's own words for the Template (`Template · N ¤
+    // · from the browser`, BX5 — no page text) and the target's for a form
+    // (a point's name is the request's). The shared helper must be told
+    // which: inferring it would mark HEXE's Template title `Origin::Target`
+    // (and, under the `a11y` feature, make molerat tag it untrusted).
+    let region = |pane: usize, label: &str, title: String, from_target: bool| {
         let mut n = NodeSpec::new(
-            slot(pane_key(t.view, pane)),
+            slot(pane_key(t, pane)),
             Role::Region,
             TreeText::hexe(label.to_owned()),
         )
         .state(NodeState::FOCUSABLE);
         if title != label {
-            n = n.value(TreeText::hexe(title));
+            n = n.value(if from_target {
+                TreeText::target(title)
+            } else {
+                TreeText::hexe(title)
+            });
         }
         n
     };
 
     match t.view {
-        RitualView::Positions => {
-            // The target row.
-            let mut target = NodeSpec::new(slot("target"), Role::Button, TreeText::hexe("Target"))
-                .action(act(
-                    &mut resolve,
-                    Ids::target(),
-                    Action::Ritual(RitualCmd::EditTarget),
-                    ActionKind::Primary,
-                ));
-            target = match &t.target {
-                Some(tg) => target.value(TreeText::target(
-                    crate::tools::recast::input::target_label(tg),
-                )),
-                None => target.value(TreeText::hexe("not set")),
-            };
-            place = place.child(target);
+        RitualView::Positions | RitualView::Payloads | RitualView::Options => {
             // The template.
             let mut editor = NodeSpec::new(
                 slot("editor"),
@@ -539,20 +474,32 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
             ) {
                 editor = editor.child(c);
             }
-            place = place.child(region(TEMPLATE, "Template", template_title(t)).child(editor));
-            place = place.child(points(t, &mut resolve, on(POINTS)));
-        }
-        RitualView::Payloads | RitualView::Options => {
-            place = place.child(region(FORM, t.view.title(), form_title(t)).child(form(
-                t,
-                w.form,
-                &mut resolve,
-                on(FORM),
-                editing,
-            )));
+            place =
+                place.child(region(TEMPLATE, "Template", template_title(t), false).child(editor));
+            place = place.child(
+                region(FORM, t.section.title(), form_title(t), true).child(form(
+                    t,
+                    w.form,
+                    &mut resolve,
+                    on(FORM),
+                    editing,
+                )),
+            );
         }
         RitualView::Results => {
             place = place.child(results(t, w, &mut resolve, on(TABLE)));
+            if w.one {
+                // One viewer at a time: the message role's switch.
+                // Rule 10: Ritual offers agents nothing that steers or
+                // reads an attack's traffic, so the request/response switch
+                // is `Never` for agents (tree_tests).
+                place = place.child(crate::ui::roles::message::pair::node_agent(
+                    Ids::place(),
+                    r.shown_message(),
+                    &mut resolve,
+                    hexe_core::tree::AgentExposure::Never,
+                ));
+            }
             let detail = render::response_detail(t, w.plain);
             for (pane, label, title) in [
                 (REQUEST, "Request", "Request".to_owned()),
@@ -592,12 +539,13 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
                 };
                 // The Response title's detail holds target-derived words
                 // (an error's first line): the region keeps it as a value.
-                let mut reg = NodeSpec::new(
-                    slot(pane_key(t.view, pane)),
-                    Role::Region,
-                    TreeText::hexe(label),
-                )
-                .state(NodeState::FOCUSABLE);
+                let mut reg =
+                    NodeSpec::new(slot(pane_key(t, pane)), Role::Region, TreeText::hexe(label))
+                        .state(if w.one && (pane == RESPONSE) != r.shown_message() {
+                            NodeState::HIDDEN
+                        } else {
+                            NodeState::FOCUSABLE
+                        });
                 if title != label {
                     reg = reg.value(TreeText::target(title));
                 }
@@ -614,9 +562,7 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
             ("Target".to_owned(), i.text().to_owned())
         } else {
             let rows = t.rows();
-            t.forms
-                .iter()
-                .find_map(|f| f.edit.as_ref())
+            t.form_edit()
                 .map(|(field, input)| {
                     let label = rows
                         .iter()
@@ -643,7 +589,6 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
     }
 }
 
-/// `FOCUSABLE`, and `FOCUSED` when `on`.
 /// What the template's bottom bar says of it: its size as it stands.
 pub(super) fn template_meta(t: &Tab) -> crate::ui::roles::message::find::Meta {
     crate::ui::roles::message::find::Meta {
@@ -652,6 +597,7 @@ pub(super) fn template_meta(t: &Tab) -> crate::ui::roles::message::find::Meta {
     }
 }
 
+/// `FOCUSABLE`, and `FOCUSED` when `on`.
 fn focusable(on: bool) -> NodeState {
     if on {
         NodeState::FOCUSABLE | NodeState::FOCUSED
@@ -670,120 +616,7 @@ pub(super) fn empty_note(t: &Tab) -> String {
     }
 }
 
-/// The Positions pane: the attack type and encode-all rows, the point
-/// buttons, then one item per point.
-fn points(t: &Tab, resolve: &mut Vec<(NodeId, ActionName, Action)>, on: bool) -> NodeSpec {
-    let title = format!("Positions · {}", t.setup.attack_type.label());
-    let mut region = NodeSpec::new(slot("positions"), Role::Region, TreeText::hexe("Positions"))
-        .value(TreeText::hexe(title))
-        .state(NodeState::FOCUSABLE);
-    let mut list = NodeSpec::new(slot("list"), Role::List, TreeText::hexe("Position list"))
-        .context(ctx(Context::List))
-        .count(Count {
-            total: (t.points.len() + FIRST_POINT) as u64,
-            first_shown: 0,
-        });
-    let mut row_focused = false;
-    let mut item = |row: usize, spec: NodeSpec| {
-        let mut state = NodeState::EMPTY;
-        if t.point_row == row {
-            state |= NodeState::SELECTED;
-            if on {
-                state |= NodeState::FOCUSABLE | NodeState::FOCUSED;
-                row_focused = true;
-            }
-        }
-        spec.state(state)
-    };
-    // The attack type.
-    let id = Ids::point_row(t, 0);
-    let mut kind = NodeSpec::new(
-        point_row_key(t, 0),
-        Role::ListItem,
-        TreeText::hexe("Attack"),
-    )
-    .value(TreeText::hexe(t.setup.attack_type.label()));
-    for b in steps(resolve, id, RitualCmd::AttackStep) {
-        kind = kind.child(b);
-    }
-    list = list.child(item(0, kind));
-    // Every point's encoding at once.
-    let state = super::encode_all(&t.points);
-    let id = Ids::point_row(t, super::ROW_ENCODE);
-    let mut all = NodeSpec::new(
-        point_row_key(t, super::ROW_ENCODE),
-        Role::ListItem,
-        TreeText::hexe(render::ENCODE_ALL),
-    )
-    .value(TreeText::hexe(state.label()));
-    if let Some(why) = state.fixed_why() {
-        all = all.description(TreeText::hexe(why));
-    } else {
-        for b in steps(resolve, id, RitualCmd::EncodeAllStep) {
-            all = all.child(b);
-        }
-    }
-    list = list.child(item(super::ROW_ENCODE, all));
-    // The points.
-    const MAX_POINTS: usize = 1_000;
-    for (k, p) in t.points.iter().enumerate().take(MAX_POINTS) {
-        let row = k + FIRST_POINT;
-        let (name, place, encoding) = point_parts(p);
-        let id = Ids::point_row(t, row);
-        let mut n = NodeSpec::new(
-            point_row_key(t, row),
-            Role::ListItem,
-            TreeText::hexe(format!("Position {}", k + 1)),
-        )
-        .value(TreeText::target(name))
-        .description(TreeText::hexe(match encoding {
-            Some(e) => format!("{place} · {e}"),
-            None => place,
-        }));
-        if encoding.is_some() {
-            for b in steps(resolve, id, move |fwd| RitualCmd::EncodingStep(k, fwd)) {
-                n = n.child(b);
-            }
-        }
-        list = list.child(item(row, n));
-    }
-    let mut ls = NodeState::FOCUSABLE;
-    if on && !row_focused {
-        ls |= NodeState::FOCUSED;
-    }
-    let mut actions = NodeSpec::new(
-        slot("actions"),
-        Role::Toolbar,
-        TreeText::hexe("Position actions"),
-    );
-    for (label, cmd) in [
-        ("Add point", RitualCmd::AddPoint),
-        ("Clear points", RitualCmd::ClearPoints),
-        ("Auto points", RitualCmd::AutoPoints),
-    ] {
-        let mut b = button(
-            resolve,
-            point_button_key(cmd),
-            Ids::point_button(cmd),
-            label,
-            cmd,
-        );
-        if cmd == RitualCmd::ClearPoints && t.points.is_empty() {
-            b = b.state(NodeState::DISABLED);
-        }
-        actions = actions.child(b);
-    }
-    region = region.child(actions).child(list.state(ls));
-    if let Some(e) = &t.pos_error {
-        region = region.child(
-            NodeSpec::new(slot("error"), Role::Alert, TreeText::hexe("Problem"))
-                .value(TreeText::hexe(crate::tools::proxy::columns::clean(e))),
-        );
-    }
-    region
-}
-
-/// The shown form (Payloads or Options): one item per row of `window`,
+/// The shown form: one item per row of `window`,
 /// headings and notes as text, a stepped value's `‹` / `›` as buttons.
 fn form(
     t: &Tab,
@@ -793,11 +626,11 @@ fn form(
     editing: bool,
 ) -> NodeSpec {
     let rows = t.rows();
-    let fi = usize::from(t.view == RitualView::Options);
-    let label = if t.view == RitualView::Payloads {
-        "Payload settings"
-    } else {
-        "Option list"
+    let label = match t.section {
+        Section::Point(_) => "Payload settings",
+        Section::Attack => "Attack settings",
+        Section::Checks => "Check list",
+        Section::Options => "Option list",
     };
     let mut list = NodeSpec::new(slot("list"), Role::List, TreeText::hexe(label)).count(Count {
         total: rows.len() as u64,
@@ -808,7 +641,7 @@ fn form(
     if !editing {
         list = list.context(ctx(Context::List));
     }
-    let Some(st) = t.forms.get(fi) else {
+    let Some(st) = t.forms.get(t.form_index()) else {
         return list;
     };
     let mut row_focused = false;
@@ -817,10 +650,15 @@ fn form(
         let n = if row.look == Look::Header {
             NodeSpec::new(key, Role::Heading, TreeText::hexe(row.label.clone()))
         } else if row.field == Field::Note {
-            NodeSpec::new(key, Role::Paragraph, TreeText::hexe("Note"))
+            let label = if row.label.is_empty() {
+                "Note".to_owned()
+            } else {
+                row.label.clone()
+            };
+            NodeSpec::new(key, Role::Paragraph, TreeText::hexe(label))
                 .value(TreeText::hexe(row.value.clone()))
         } else {
-            let id = Ids::form_row(t.view, row.field, k);
+            let id = Ids::form_row(t, row.field, k);
             // A row with no label (`+ Add item`) is named by its value.
             let label = row.label.trim();
             let mut n = if label.is_empty() {
@@ -829,7 +667,18 @@ fn form(
                 NodeSpec::new(key, Role::ListItem, TreeText::hexe(label.to_owned()))
                     .value(TreeText::hexe(row.value.clone()))
             };
-            if row.value.contains('‹') && row.value.contains('›') {
+            if row.field == Field::ScopeRules {
+                n = n.action(act(
+                    resolve,
+                    id,
+                    Action::Target(crate::tools::target::actions::TargetCmd::ShowScope),
+                    ActionKind::Primary,
+                ));
+            }
+            // A stepper's `‹` / `›` are buttons; a value that merely
+            // contains those glyphs (a reflected payload or pattern) is not
+            // a stepper, so the flag decides, never the text (rule 12).
+            if row.stepped {
                 for b in steps(resolve, id, move |fwd| RitualCmd::FormStep(k, fwd)) {
                     n = n.child(b);
                 }
@@ -853,8 +702,8 @@ fn form(
     list.state(ls)
 }
 
-/// The Results pane (`results` context): the progress line and the filter
-/// chips, then the table of `w.results` rows.
+/// The Results pane (`results` context): the filter control, then the
+/// table of `w.results` rows.
 fn results(
     t: &Tab,
     w: &Windows,
@@ -869,29 +718,27 @@ fn results(
     if title != "Results" {
         region = region.value(TreeText::hexe(title));
     }
-    let progress = render::progress(t);
-    region = region.child(
-        NodeSpec::new(slot("progress"), Role::Status, TreeText::hexe("Progress"))
-            .value(TreeText::hexe(progress.text.trim().to_owned())),
+    let on_now = render::filters_on(t);
+    let mut filter = button(
+        resolve,
+        slot("filter"),
+        Ids::filter(),
+        "Filter",
+        RitualCmd::FilterMenu,
     );
-    let mut filters = NodeSpec::new(slot("filters"), Role::Toolbar, TreeText::hexe("Filters"));
-    for (f, label) in render::chips(t) {
-        let (cmd, on) = match f {
-            Some(f) => (RitualCmd::Filter(f), res.is_on(f)),
-            None => (RitualCmd::FilterClear, false),
-        };
-        let mut b = NodeSpec::new(chip_key(f), Role::Button, TreeText::hexe(label)).action(act(
-            resolve,
-            Ids::chip(f),
-            Action::Ritual(cmd),
-            ActionKind::Primary,
-        ));
-        if f.is_some() {
-            b = b.value(TreeText::hexe(if on { "on" } else { "off" }));
-        }
-        filters = filters.child(b);
+    if !on_now.is_empty() {
+        filter = filter.value(TreeText::hexe(on_now.join(", ")));
     }
-    region = region.child(filters);
+    region = region.child(filter);
+    if !on_now.is_empty() {
+        region = region.child(button(
+            resolve,
+            slot("clear"),
+            Ids::filter_clear(),
+            "Clear filters",
+            RitualCmd::FilterClear,
+        ));
+    }
 
     // The table: every column (the frame hides those it sheds).
     let all = render::columns(t, u16::MAX);
@@ -993,11 +840,14 @@ fn results(
 /// the rows around each selection (a page), every results column, focus
 /// as logic.
 pub(super) fn lens_tree(r: &Ritual) -> crate::dispatch::LensTree {
-    let page = r.page.max(1);
-    let mut w = Windows::default();
+    let page = r.page_rows.max(1);
+    let mut w = Windows {
+        block: r.block(),
+        one: r.one_message,
+        ..Windows::default()
+    };
     if let Some(t) = r.tab() {
-        let fi = usize::from(t.view == RitualView::Options);
-        if let Some(st) = t.forms.get(fi) {
+        if let Some(st) = t.forms.get(t.form_index()) {
             w.form = (st.offset, page);
         }
         w.results = (t.results.offset(), page);

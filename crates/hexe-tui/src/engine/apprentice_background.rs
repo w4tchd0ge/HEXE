@@ -977,6 +977,7 @@ impl ApprenticeApi<'_> {
             about: None,
             exchange: None,
             thread: None,
+            step: None,
         });
         let (config, consent) = {
             let g = self.driver().lock();

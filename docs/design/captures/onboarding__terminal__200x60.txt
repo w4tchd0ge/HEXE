@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │
-  Held         0 │                                                              │
-  Map          0 │                                                              │
-  Findings     – │                                                              │
-  Signals      0 │                                                              │
-  Jobs         0 │                                                              │
-                 │                                                              │
-  Bench          │                                                              │
-  Recast       0 │                                                              │
-  Ritual       0 │                                                              │
-  Scanner      0 │                                                              │
-                 │                                                              │                                                  No request selected
-                 │                                                              │                                                 Select one in Traffic
-                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
-                 │                                                              │
-                 │                                          ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                 │                                          ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
-                 │                                          ┃ it isn't listed.                                                             ┃
-                 │                                          ┃  kitty                                                                       ┃
-                 │                                          ┃  WezTerm                                                                     ┃
-                 │                                          ┃  Ghostty                                                                     ┃
-                 │                                          ┃  Alacritty                                                                   ┃
-                 │                                          ┃  foot                                                                        ┃
-                 │                                          ┃  iTerm2                                                                      ┃
-                 │                        No traffic yet    ┃  Terminal.app                                                                ┃
-                 │             Point your browser at 127.0.0┃  Windows Terminal                                                            ┃
-                 │     Get the CA certificate at http://127.┃  GNOME Terminal / VTE                                                        ┃────────────────────────────────────────────────────────────
-                 │                   Ctrl+T toggles intercep┃  Konsole                                                                     ┃
-                 │         Select a row · . pivots to every ┃  xterm                                                                       ┃
-                 │                                          ┃  Linux console                                                               ┃
-                 │                                          ┃▸ Other            (best guess)                                               ┃
-                 │                                          ┃                                                                              ┃
-                 │                                          ┃ Also inside:  [ ] tmux   [ ] zellij   [ ] screen                             ┃
-                 │                                          ┃ This sets: nothing; every auto follows the environment                       ┃
-                 │                                          ┃                                                                              ┃
-                 │                                          ┃ [ Use this ]  [ Use auto ]                                                   ┃
-                 │                                          ┗ ↓ choose · Enter use · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │                                                 No response selected
-                 │                                                              │                                                 Select one in Traffic
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │                                                              │
+ ← Places       Traffic │ / filter…                                                    │
+ all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
+                        │                                                              │
+ Hosts                  │                                                              │
+▸all                    │                                                              │
+                        │                                                              │
+ Status                 │                                                              │
+ [ ] 2xx                │                                                              │
+ [ ] 3xx                │                                                              │
+ [ ] 4xx                │                                                              │
+ [ ] 5xx                │                                                              │
+                        │                                                              │
+ Marks                  │                                                              │
+ [ ] ● marked           │                                                              │                                               No request selected
+ [ ] with a note        │                                                              │                                              Select one in Traffic
+                        │                                                              │                                          Ctrl+R Recast · Alt+I Ritual
+ Hide                   │                                                              │
+ [ ] static             │                                   ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ [ ] out of scope       │                                   ┃ HEXE could not tell which terminal this is. Pick yours, or choose Other if   ┃
+                        │                                   ┃ it isn't listed.                                                             ┃
+                        │                                   ┃  kitty                                                                       ┃
+                        │                                   ┃  WezTerm                                                                     ┃
+                        │                                   ┃  Ghostty                                                                     ┃
+                        │                                   ┃  Alacritty                                                                   ┃
+                        │                                   ┃  foot                                                                        ┃
+                        │                                   ┃  iTerm2                                                                      ┃
+                        │                        No traffic ┃  Terminal.app                                                                ┃
+                        │                    [ Open HEXE's b┃  Windows Terminal                                                            ┃
+                        │              or point your own at ┃  GNOME Terminal / VTE                                                        ┃────────────────────────────────────────────────────────────
+                        │            certificate: http://127┃  Konsole                                                                     ┃
+                        │                   CA file: not cre┃  xterm                                                                       ┃
+                        │                                   ┃  Linux console                                                               ┃
+                        │                                   ┃▸ Other            (best guess)                                               ┃
+                        │                                   ┃                                                                              ┃
+                        │                                   ┃ Also inside:  [ ] tmux   [ ] zellij   [ ] screen                             ┃
+                        │                                   ┃ This sets: nothing; every auto follows the environment                       ┃
+                        │                                   ┃                                                                              ┃
+                        │                                   ┃ [ Use this ]  [ Use auto ]                                                   ┃
+                        │                                   ┗ ↓ choose · Enter use · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │                                              No response selected
+                        │                                                              │                                              Select one in Traffic
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+                        │                                                              │
+  Apprentice          0 │                                                              │
+  ○ off                 │                                                              │
  Terminal │ Intercept off                                                                                                                                                         Enter use · Esc close

@@ -4,17 +4,17 @@ expression: app.screen()
 ---
  intercept off │ held 0   0.0 Mb/s               findings 0 
  Settings ▾ / filter…                                       
-━ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━ ↓ 12 more ━
+━ ▸ Sections │ Settings · Mouse ━━━━━━━━━━━━━━━━ ↓ 13 more ━
    Proxy                                                   █
+   Upstream proxy                                          █
    Scope                                                   █
    Browser                                                 █
    Display                                               •1█
  ▸ Mouse                                                 •1█
-   Clipboard                                               █
+   Clipboard                                               │
    Render                                                  │
    Oracle                                                  │
    Apprentice                                              │
    Scanner                                                 │
    Jobs                                                    │
-   Findings                                                │
  Settings │ Intercept off   Enter open · F8 mode · ^G go to

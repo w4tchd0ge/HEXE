@@ -7,14 +7,19 @@
 //! 1. the request itself ([`FetchRequest::from_parts`]: `http`/`https`
 //!    URL, a token method, plain header names and values, no framing
 //!    headers, bounded sizes);
-//! 2. the grant: `net:<host>` held right now (exact name, checked through
+//! 2. the transport: `https`, or `http` to a literal loopback address only
+//!    ([`FetchRequest::plain_http_allowed`]), so a token or interaction
+//!    data never crosses a network in clear. `localhost` and any other name
+//!    do not count, whatever they resolve to;
+//! 3. the grant: `net:<host>` held right now (exact name, checked through
 //!    [`PluginRegistry::gate`] at every call, so a revoke takes effect at
-//!    once and a refusal is counted);
-//! 3. scope: a host the project has in scope is refused
+//!    once and a refusal is counted), and the user's agreement to that host
+//!    where the caller keeps one ([`FetchPolicy::agreed`]);
+//! 4. scope: a host the project has in scope is refused
 //!    (`in scope · use send`), so fetch never reaches a target around
 //!    scope, rate limits or the request budget;
-//! 4. the rate: at most [`FETCH_PER_MINUTE`] requests a minute per plugin;
-//! 5. the addresses: a host name is resolved once and **every** address it
+//! 5. the rate: at most [`FETCH_PER_MINUTE`] requests a minute per plugin;
+//! 6. the addresses: a host name is resolved once and **every** address it
 //!    resolved to is checked ([`FetchPolicy`]): none may be loopback,
 //!    link-local, private, unique-local, shared, unspecified, multicast or
 //!    broadcast (unless the grant names that IP literally: `net:127.0.0.1`
@@ -24,7 +29,8 @@
 //!    rebinding cannot reach what the check refused.
 //!
 //! Then HEXE's own client sends it (no cookie jar, redirects never
-//! followed: a `3xx` is handed back as it is), bounded by
+//! followed: a `3xx` is handed back as it is, and a request the script then
+//! builds from it passes the same checks), bounded by
 //! [`FETCH_TIMEOUT`] and [`MAX_FETCH_RESPONSE`].
 
 use std::collections::VecDeque;
@@ -65,7 +71,8 @@ const RESERVED_HEADERS: &[&str] = &[
     "proxy-connection",
 ];
 
-/// Whether a host is in the project's scope (fetch refuses those).
+/// A yes/no about a host: in the project's scope (fetch refuses those), or
+/// agreed to by the user ([`FetchPolicy::agreed`]).
 pub type ScopeCheck = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 /// Told about every fetch, sent or refused (the Extensions activity log).
 pub type FetchObserver = Arc<dyn Fn(&FetchLog) + Send + Sync>;
@@ -85,10 +92,15 @@ pub type FetchResolver =
 pub struct FetchPolicy {
     /// Whether a host (a name, or an IP as text) is in scope.
     pub in_scope: ScopeCheck,
+    /// Whether the user agreed to this plugin reaching a host (QA-3017);
+    /// `None` leaves it to the grant alone.
+    pub agreed: Option<ScopeCheck>,
     /// HEXE's own listeners, if known.
     pub own_listeners: Option<OwnListeners>,
     /// The resolver; `None` is the system one.
     pub resolver: Option<FetchResolver>,
+    /// Told of every fetch sent: none has a history row.
+    pub watch: net::SendWatch,
 }
 
 impl FetchPolicy {
@@ -96,9 +108,25 @@ impl FetchPolicy {
     pub fn new(in_scope: ScopeCheck) -> Self {
         Self {
             in_scope,
+            agreed: None,
             own_listeners: None,
             resolver: None,
+            watch: net::SendWatch::default(),
         }
+    }
+
+    /// Tells `watch` of every fetch sent.
+    #[must_use]
+    pub fn with_watch(mut self, watch: net::SendWatch) -> Self {
+        self.watch = watch;
+        self
+    }
+
+    /// Also refuses a granted host the user has not agreed to yet.
+    #[must_use]
+    pub fn with_agreed_hosts(mut self, agreed: ScopeCheck) -> Self {
+        self.agreed = Some(agreed);
+        self
     }
 
     /// Also refuses HEXE's own listeners.
@@ -125,6 +153,7 @@ impl From<ScopeCheck> for FetchPolicy {
 impl fmt::Debug for FetchPolicy {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("FetchPolicy")
+            .field("agreed", &self.agreed.is_some())
             .field("own_listeners", &self.own_listeners.is_some())
             .field("resolver", &self.resolver.is_some())
             .finish_non_exhaustive()
@@ -196,6 +225,9 @@ pub enum FetchError {
     /// The request map is not a request HEXE sends.
     #[error("bad request: {0}")]
     BadRequest(String),
+    /// `http://` to anything but a literal loopback address.
+    #[error("{0}: https only · http is for a loopback IP like 127.0.0.1")]
+    PlainHttp(String),
     /// The plugin does not hold `net:<host>`.
     #[error("{host}: {reason}")]
     NotGranted {
@@ -204,6 +236,9 @@ pub enum FetchError {
         /// The gate's reason (`needs net:… · not granted`).
         reason: String,
     },
+    /// The host was granted after the user agreed to the provider.
+    #[error("{0}: new host · waits for your answer")]
+    NotAgreed(String),
     /// The host is in the project's scope.
     #[error("{0} in scope · use send")]
     InScope(String),
@@ -236,7 +271,9 @@ impl FetchError {
         matches!(
             self,
             Self::BadRequest(_)
+                | Self::PlainHttp(_)
                 | Self::NotGranted { .. }
+                | Self::NotAgreed(_)
                 | Self::InScope(_)
                 | Self::Refused { .. }
                 | Self::RateLimited
@@ -257,11 +294,12 @@ pub struct FetchRequest {
 
 impl fmt::Debug for FetchRequest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Header values can hold the provider's token: names only.
+        // Header values, the path and the query can hold the provider's
+        // token: names and sizes only.
         f.debug_struct("FetchRequest")
             .field("method", &self.method)
             .field("target", &self.target)
-            .field("path", &self.path)
+            .field("path", &format_args!("<{} bytes>", self.path.len()))
             .field(
                 "headers",
                 &self.headers.iter().map(|(n, _)| n).collect::<Vec<_>>(),
@@ -350,6 +388,17 @@ impl FetchRequest {
         &self.target.host
     }
 
+    /// Whether the request may travel as it is: `https`, or `http` to a
+    /// loopback address written as an IP. A name never counts (it is the
+    /// resolver that says where it goes).
+    pub fn plain_http_allowed(&self) -> bool {
+        self.target.scheme == Scheme::Https
+            || self
+                .host()
+                .parse::<IpAddr>()
+                .is_ok_and(|ip| ip.to_canonical().is_loopback())
+    }
+
     /// The method.
     pub fn method(&self) -> &str {
         &self.method
@@ -431,7 +480,9 @@ impl Fetcher {
         registry: PluginRegistry,
         policy: impl Into<FetchPolicy>,
     ) -> Result<Self, FetchError> {
+        let policy: FetchPolicy = policy.into();
         let client = Client::new(ClientConfig {
+            watch: policy.watch.clone(),
             connect_timeout: FETCH_TIMEOUT,
             read_timeout: FETCH_TIMEOUT,
             tls: UpstreamTls::default(),
@@ -442,7 +493,7 @@ impl Fetcher {
         Ok(Self {
             plugin_id: plugin_id.into(),
             registry,
-            policy: policy.into(),
+            policy,
             client,
             timeout: FETCH_TIMEOUT,
             sent: Arc::default(),
@@ -469,16 +520,22 @@ impl Fetcher {
         &self.plugin_id
     }
 
-    /// The policy checks, without sending: grant, scope, rate. A request
+    /// The policy checks, without sending: transport, grant, scope, rate. A request
     /// that passes is counted against the rate.
     pub fn check(&self, request: &FetchRequest) -> Result<(), FetchError> {
         let host = request.host();
+        if !request.plain_http_allowed() {
+            return Err(FetchError::PlainHttp(host.to_owned()));
+        }
         self.registry
             .gate(&self.plugin_id, &Capability::Net(host.to_owned()))
             .map_err(|reason| FetchError::NotGranted {
                 host: host.to_owned(),
                 reason,
             })?;
+        if self.policy.agreed.as_ref().is_some_and(|ok| !ok(host)) {
+            return Err(FetchError::NotAgreed(host.to_owned()));
+        }
         if (self.policy.in_scope)(host) {
             return Err(FetchError::InScope(host.to_owned()));
         }
@@ -670,6 +727,39 @@ mod tests {
         .is_err());
     }
 
+    /// QA-3018: clear text only to a loopback address written as an IP.
+    #[test]
+    fn plain_http_is_for_literal_loopback_only() {
+        for ok in [
+            "https://oast.example/",
+            "https://localhost/",
+            "http://127.0.0.1:8765/",
+            "http://127.9.9.9/",
+            "http://[::1]:8765/",
+            "http://[::ffff:127.0.0.1]/",
+        ] {
+            assert!(req(ok).unwrap().plain_http_allowed(), "{ok}");
+        }
+        for refused in [
+            "http://oast.example/",
+            "HTTP://oast.example/",
+            "http://localhost:8765/",
+            "http://localhost./",
+            "http://127.0.0.1.nip.example/",
+            "http://127.1/",
+            "http://2130706433/",
+            "http://0x7f.0.0.1/",
+            "http://0.0.0.0/",
+            "http://10.0.0.1/",
+            "http://203.0.113.9/",
+        ] {
+            // Unreadable is as good as refused; what reads is not allowed.
+            if let Ok(r) = req(refused) {
+                assert!(!r.plain_http_allowed(), "{refused}");
+            }
+        }
+    }
+
     #[test]
     fn the_wire_request_is_framed_by_hexe() {
         let r = FetchRequest::from_parts(
@@ -687,6 +777,25 @@ mod tests {
         assert!(raw.contains("Authorization: t\r\n"));
         assert!(raw.ends_with("Content-Length: 3\r\n\r\nabc"), "{raw}");
         assert!(!format!("{r:?}").contains("Authorization: t"));
+    }
+
+    /// A token in the path or the query stays out of `Debug` like one in a
+    /// header or the body.
+    #[test]
+    fn debug_shows_no_path_query_header_value_or_body() {
+        let r = FetchRequest::from_parts(
+            "POST",
+            "https://h.example/PATH-TOKEN/poll?key=QUERY-TOKEN",
+            vec![("X-Key".into(), "HEADER-TOKEN".into())],
+            b"BODY-TOKEN".to_vec(),
+        )
+        .unwrap();
+        let shown = format!("{r:?}");
+        assert!(!shown.contains("TOKEN"), "{shown}");
+        assert!(
+            shown.contains("h.example") && shown.contains("X-Key"),
+            "{shown}"
+        );
     }
 
     #[test]

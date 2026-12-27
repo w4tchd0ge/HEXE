@@ -159,11 +159,14 @@ impl AppState {
         }
         menu.left_heading = Some(("Learn".into(), first));
         for (action, name) in qm::go_page_rows() {
-            if action == Action::SelectTab(crate::tools::ToolId::Dashboard.tab()) {
-                // Playtest B4: HEXE's browser, before the app's own pages
-                // (the Dashboard leads them, QA-2767).
+            if action == Action::Settings(crate::action::SettingsCmd::Show) {
+                // Playtest B4: HEXE's browser, before the app's own pages;
+                // then the session's messages and what waits.
                 let (action, name) = qm::go_browser_row();
                 menu.rows.push(Row::new(action, name, 1));
+                for (action, name) in qm::go_session_rows(!self.waiting.counts.is_empty()) {
+                    menu.rows.push(Row::new(action, name, 1));
+                }
             }
             let extensions = action == Action::Shell(ShellCmd::Extensions);
             let mut row = Row::new(action, name, 1);
@@ -1187,11 +1190,24 @@ impl AppState {
         }
         self.leave_mode();
         self.leave_insertion();
-        // The gutter beside the focused pane, trailing side first.
-        let focus = self.active_tool().map_or(0, |t| t.panes().focus());
+        // The gutter beside the focused pane, trailing side first. Where a
+        // pane is not in the layout (a page on the left bar) or panes nest,
+        // the numbers shift: a gutter the layout tree knows to be elsewhere
+        // gives way to the one it names. One the tool draws itself (Cast
+        // Settings) is not in the tree and counts as before.
+        let tool = self.active_tool();
+        let focus = tool.map_or(0, |t| t.panes().focus());
+        let layout = tool.map(|t| t.panes().layout());
         let boundary = [focus, focus.saturating_sub(1)]
             .into_iter()
-            .find(|b| boundaries.contains(b))
+            .find(|b| {
+                boundaries.contains(b)
+                    && layout.and_then(|l| l.boundary_touches(*b, focus)) != Some(false)
+            })
+            .or_else(|| {
+                let (b, _) = layout?.pane_boundary(focus)?;
+                boundaries.contains(&b).then_some(b)
+            })
             .or(boundaries.first().copied())
             .unwrap_or(0);
         self.mode = Some(ShellMode::Resize {
@@ -1378,6 +1394,9 @@ impl AppState {
                     boundary = all.get(next).copied().unwrap_or(boundary);
                 }
             }
+            // A column's edge has nothing to turn (TRAFFICVIEW-8).
+            Action::Shell(ShellCmd::ResizeTurn) | Action::SplitToggle
+                if boundary >= crate::tools::COLUMN_BOUNDARY => {}
             Action::Shell(ShellCmd::ResizeTurn) | Action::SplitToggle => {
                 // E3: Recast's turn picks a layout (and saves it).
                 let turn = self

@@ -83,6 +83,20 @@ impl TlsFailure {
         )
     }
 
+    /// A few words, for a certificate that was accepted all the same.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::SelfSigned => "self-signed certificate",
+            Self::CaAsServer => "CA certificate used as the server's",
+            Self::Expired => "expired certificate",
+            Self::NotYetValid => "certificate not valid yet",
+            Self::WrongName => "certificate for another name",
+            Self::UnknownIssuer => "certificate from an unknown issuer",
+            Self::Revoked => "revoked certificate",
+            _ => "certificate not verifiable",
+        }
+    }
+
     /// The plain sentence.
     pub const fn words(self) -> &'static str {
         match self {

@@ -80,7 +80,7 @@ impl Peer {
                 let line: Vec<u8> = self.buf.drain(..=pos).collect();
                 return serde_json::from_slice(&line).unwrap();
             }
-            let more = tokio::time::timeout(T, self.mcp.recv())
+            let more = tokio::time::timeout(crate::testkit::engine::WAIT, self.mcp.recv())
                 .await
                 .expect("a response in time")
                 .expect("the stream is open");
@@ -183,7 +183,7 @@ fn unknown_tool(v: &Value, name: &str) -> bool {
 }
 
 async fn wait_for(mut f: impl FnMut() -> bool) {
-    let deadline = tokio::time::Instant::now() + T;
+    let deadline = tokio::time::Instant::now() + crate::testkit::engine::WAIT;
     while !f() {
         assert!(
             tokio::time::Instant::now() < deadline,
@@ -261,7 +261,7 @@ async fn a_read_only_familiar_reads_the_store_and_cannot_send() {
     assert!(activity.iter().any(|a| a.kind == "query_history"));
 
     drop(peer);
-    tokio::time::timeout(T, served)
+    tokio::time::timeout(crate::testkit::engine::WAIT, served)
         .await
         .unwrap()
         .unwrap()
@@ -330,7 +330,10 @@ async fn a_worker_at_the_send_tier_sends_through_the_cage_and_the_policy() {
     wait_for(|| policy.pending_count() == 1).await;
     assert_eq!(hits.load(Ordering::SeqCst), 1, "a held send was sent");
     drop(peer);
-    let _ = tokio::time::timeout(T, served).await.unwrap().unwrap();
+    let _ = tokio::time::timeout(crate::testkit::engine::WAIT, served)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(
         policy.pending_count(),
         0,

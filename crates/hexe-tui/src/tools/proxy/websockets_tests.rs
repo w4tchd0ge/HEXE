@@ -303,7 +303,8 @@ pub(crate) fn shown_state() -> AppState {
 fn sockets_line(app: &App) -> String {
     app.screen()
         .lines()
-        .find(|l| l.contains("Traffic ▾"))
+        // From 100 cells Traffic's head stands on the left bar (§19).
+        .find(|l| l.contains("Traffic ▾") || l.contains("← Places"))
         .unwrap_or_default()
         .to_owned()
 }

@@ -11,7 +11,8 @@
 //! result is kept only if its host and port are the service's too, and so
 //! is an SMB result.
 
-use std::collections::HashSet;
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 
 use rusqlite::{params, OptionalExtension, Transaction};
 
@@ -152,7 +153,13 @@ pub(super) fn link(
         return Ok(out);
     };
     let names = names_of(tx, host)?;
-    let mut foreign: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
+    let mut foreign: HashMap<String, u64> = HashMap::new();
+    let mut counts = UrlCounts::new();
+    // Lines left out of a list of hosts or names are not URL hits.
+    let about_urls = parsed
+        .iter()
+        .filter(|d| d.is_result())
+        .all(|d| matches!(d, Discovery::Url { .. }));
     // QA-212: a run that lists the same URL twice files it once (an upsert
     // updates the row), so the kept tally must match the rows and the tree
     // count. Count a URL as kept only the first time this run files it, as
@@ -192,7 +199,7 @@ pub(super) fn link(
                     content_type: content_type.as_deref(),
                     redirect: redirect.as_deref(),
                 };
-                if !upsert_url(tx, service, &hit, (Some(job), None), at_us)? {
+                if !upsert_url(tx, service, &hit, (Some(job), None), at_us, &mut counts)? {
                     out.refused += 1;
                     out.hits.capped += 1;
                     continue;
@@ -204,7 +211,7 @@ pub(super) fn link(
                     out.hits.kept += 1;
                 }
             }
-            Discovery::Dropped { count, reason, .. } => match reason {
+            Discovery::Dropped { count, reason, .. } if about_urls => match reason {
                 DropReason::Invalid => out.hits.invalid += count,
                 DropReason::Capped => out.hits.capped += count,
             },
@@ -332,6 +339,11 @@ pub(super) fn link(
     Ok(out)
 }
 
+/// How many URLs each service has, counted once per transaction: counting
+/// again for every new URL held the store's lock for up to
+/// [`MAX_URLS_PER_SERVICE`] rows a time.
+pub(super) type UrlCounts = HashMap<i64, i64>;
+
 /// Upserts one ffuf hit as a discovered URL of `service` (`url` is
 /// canonical). `job` or `import` names who filed it. Returns `false` when
 /// the URL is new and the service is at [`MAX_URLS_PER_SERVICE`].
@@ -341,6 +353,7 @@ pub(super) fn upsert_url(
     hit: &UrlHit<'_>,
     by: (Option<i64>, Option<i64>),
     at_us: i64,
+    counts: &mut UrlCounts,
 ) -> AssetsResult<bool> {
     let known: bool = tx
         .prepare_cached("SELECT 1 FROM discovered_urls WHERE service = ? AND url = ?")?
@@ -348,12 +361,17 @@ pub(super) fn upsert_url(
         .optional()?
         .is_some();
     if !known {
-        let count: i64 = tx
-            .prepare_cached("SELECT count(*) FROM discovered_urls WHERE service = ?")?
-            .query_row([service], |r| r.get(0))?;
-        if count >= i64::try_from(MAX_URLS_PER_SERVICE).unwrap_or(i64::MAX) {
+        let count = match counts.entry(service) {
+            Entry::Occupied(e) => e.into_mut(),
+            Entry::Vacant(e) => e.insert(
+                tx.prepare_cached("SELECT count(*) FROM discovered_urls WHERE service = ?")?
+                    .query_row([service], |r| r.get(0))?,
+            ),
+        };
+        if *count >= i64::try_from(MAX_URLS_PER_SERVICE).unwrap_or(i64::MAX) {
             return Ok(false);
         }
+        *count += 1;
     }
     let to_i64 = |v: Option<u64>| v.and_then(|n| i64::try_from(n).ok());
     tx.prepare_cached(

@@ -17,11 +17,11 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 
 use bytes::Bytes;
-use hexe_core::findings::export::{self, ExportError, ExportOptions, ExportWritten};
+use hexe_core::findings::export::{self, ExportError, ExportOptions, ExportWritten, MarkdownCopy};
 use hexe_core::findings::{
     BlobRef, DuplicateHint, DuplicateProbe, Evidence, EvidenceId, Finding, FindingDraft, FindingId,
-    FindingSummary, FindingsError, FindingsQuery, FindingsResult, FindingsStore, Highlight,
-    ImportOutcome, MergeOutcome, NewEvidence, Selection, Status, StoreOptions,
+    FindingSummary, FindingTally, FindingsError, FindingsQuery, FindingsResult, FindingsStore,
+    Highlight, ImportOutcome, MergeOutcome, NewEvidence, PlaceCut, Selection, Status, StoreOptions,
 };
 use hexe_core::history::{HistoryId, HistoryStore};
 use tokio::sync::broadcast::error::RecvError;
@@ -38,6 +38,8 @@ pub enum FindingsReply {
         rows: Vec<FindingSummary>,
         /// How many match the filters.
         total: u64,
+        /// The same by severity and status, those the query hides too.
+        tally: Vec<FindingTally>,
     },
     /// [`FindingsApi::get`].
     Finding(Option<Box<Finding>>),
@@ -54,6 +56,15 @@ pub enum FindingsReply {
     EvidenceSaved(Box<Evidence>),
     /// [`FindingsApi::reorder_evidence`].
     Reordered,
+    /// [`FindingsApi::places`]: the finding's exchanges, cut at the marks.
+    Places(Vec<PlaceCut>),
+    /// [`FindingsApi::markdown`]: a finding for the clipboard.
+    Markdown {
+        /// The text and what it leaves out.
+        copy: MarkdownCopy,
+        /// Header values masked.
+        redacted: usize,
+    },
     /// [`FindingsApi::blob`].
     Blob(Option<Bytes>),
     /// [`FindingsApi::duplicates`].
@@ -88,7 +99,7 @@ pub fn is_conflict(error: &str) -> bool {
 /// ([`EngineHandle::findings`]). Every method returns at once.
 #[derive(Debug, Clone, Copy)]
 pub struct FindingsApi<'a> {
-    handle: &'a EngineHandle,
+    pub(super) handle: &'a EngineHandle,
 }
 
 impl<'a> FindingsApi<'a> {
@@ -124,8 +135,9 @@ impl<'a> FindingsApi<'a> {
     pub fn list(&self, query: FindingsQuery) -> RequestId {
         self.spawn(|s, _| async move {
             let total = s.count(query.clone()).await?;
+            let tally = s.tally(query.clone()).await?;
             let rows = s.list(query).await?;
-            Ok(FindingsReply::Page { rows, total })
+            Ok(FindingsReply::Page { rows, total, tally })
         })
     }
 
@@ -201,6 +213,32 @@ impl<'a> FindingsApi<'a> {
     /// A finding's evidence, in order.
     pub fn evidence(&self, id: FindingId) -> RequestId {
         self.spawn(move |s, _| async move { Ok(FindingsReply::Evidence(s.evidence(id).await?)) })
+    }
+
+    /// The places finding `id` was seen at, cut to the lines around their
+    /// marks (the store reads every pinned message, off the UI thread).
+    pub fn places(&self, id: FindingId) -> RequestId {
+        self.spawn(move |s, _| async move { Ok(FindingsReply::Places(s.places(id).await?)) })
+    }
+
+    /// Finding `id` as Markdown for the clipboard: credential headers
+    /// masked as the export dialog does by default, messages cut at the
+    /// marks so that it fits.
+    pub fn markdown(&self, id: FindingId) -> RequestId {
+        self.spawn(move |s, _| async move {
+            let bundle = s.bundle(Selection::Ids(vec![id]), Vec::new(), true).await?;
+            tokio::task::spawn_blocking(move || {
+                let headers = export::default_redact_headers();
+                let (bundle, redacted) = export::prepare(bundle, true, Some(&headers));
+                let finding = bundle.findings.first().ok_or(FindingsError::NotFound(id))?;
+                Ok(FindingsReply::Markdown {
+                    copy: export::clipboard_markdown(finding, &bundle.blobs),
+                    redacted,
+                })
+            })
+            .await
+            .map_err(|e| FindingsError::Worker(e.to_string()))?
+        })
     }
 
     /// Adds an evidence item.
@@ -364,10 +402,10 @@ pub(super) async fn open_findings(
                     return Some(s);
                 }
                 Err(e) => {
-                    short = if matches!(e, FindingsError::Locked) {
-                        "database locked"
-                    } else {
-                        "database unavailable"
+                    short = match e {
+                        FindingsError::Locked => "database locked",
+                        FindingsError::Newer { .. } => "project is from a newer hexe",
+                        _ => "database unavailable",
                     };
                     why = e.to_string();
                 }

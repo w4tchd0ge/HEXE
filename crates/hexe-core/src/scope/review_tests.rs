@@ -707,6 +707,7 @@ fn runner_refuses_fuzz_in_scheme_or_authority_for_any_policy() {
 struct Counting {
     requests: AtomicUsize,
     responses: AtomicUsize,
+    streamed: AtomicUsize,
 }
 
 impl ProxyHooks for Counting {
@@ -729,6 +730,15 @@ impl ProxyHooks for Counting {
         Box::pin(async move { ResponseDecision::Forward(response) })
     }
 
+    fn on_response_streamed(
+        &self,
+        _ctx: &ExchangeContext,
+        _request: &HttpMessage,
+        _response: &HttpMessage,
+    ) {
+        self.streamed.fetch_add(1, Ordering::SeqCst);
+    }
+
     fn on_connect(&self, _ctx: &ConnectContext) -> ConnectDecision {
         ConnectDecision::Intercept
     }
@@ -743,6 +753,24 @@ fn ctx(id: u64, host: &str) -> ExchangeContext {
         client_tls: false,
         rewritten_by: Vec::new(),
     }
+}
+
+/// PROXY-1: a streamed response takes its request's path too, and ends the
+/// bypass.
+#[tokio::test]
+async fn a_streamed_response_follows_its_requests_path() {
+    let inner = Arc::new(Counting::default());
+    let shared = SharedScope::new(scope(&["in.example"], &[]));
+    let hooks = ScopeHooks::new(inner.clone(), shared).passthrough_out_of_scope(true);
+    let req = HttpMessage::request(&b"GET / HTTP/1.1\r\nHost: x\r\n\r\n"[..]);
+    let resp = HttpMessage::response(&b"HTTP/1.1 200 OK\r\n\r\n"[..]);
+    for (id, host, told) in [(1, "out.example", 0), (2, "in.example", 1)] {
+        let ctx = ctx(id, host);
+        hooks.on_request(&ctx, req.clone()).await;
+        hooks.on_response_streamed(&ctx, &req, &resp);
+        assert_eq!(inner.streamed.load(Ordering::SeqCst), told, "{host}");
+    }
+    assert!(hooks.bypassed().is_empty());
 }
 
 #[tokio::test]

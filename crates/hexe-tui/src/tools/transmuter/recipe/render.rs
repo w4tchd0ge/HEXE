@@ -6,10 +6,12 @@
 //! geometry for [`RecipeView::on_layout`].
 
 use hexe_core::ops::{ArgKind, ArgSpec, OpGroup};
-use ratatui::layout::{Alignment, Constraint, Rect};
+use hexe_core::tree::NodeId;
+use ratatui::buffer::Buffer;
+use ratatui::layout::{Alignment, Constraint, Position, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Wrap};
+use ratatui::widgets::{Clear, Paragraph, Widget, Wrap};
 use ratatui::Frame;
 use serde_json::Value;
 
@@ -17,6 +19,7 @@ use super::cmd::{Click, DialogPart, FieldPart, RecipeCmd, StepPart};
 use super::dialog::{Dialog, DialogKind};
 use super::model::{self, Detail, Glyph};
 use super::suggest::{Suggest, SuggestFocus, SuggestState};
+use super::tree::star_key;
 use super::{
     size, CatLine, Form, OutView, RecipeView, CATALOG, INPUT, OUTPUT, RECIPE, SLOT_AREA,
     SLOT_CATALOG_AREA, SLOT_INPUT, SLOT_OUTPUT, SLOT_RECIPE_AREA,
@@ -24,11 +27,13 @@ use super::{
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::Context;
+use crate::shell::glyphs::Glyph as Icon;
 use crate::theme::Theme;
 use crate::tools::layout::{LayoutTree, Node, SplitNode};
 use crate::tools::tab::TabId;
 use crate::tools::transmuter::actions::TransmuterCmd;
 use crate::tools::{fill_marked, pane_block_marked, Orientation, RenderCx};
+use crate::ui::roles::reorder;
 use crate::ui::{ellipsize, width};
 
 const fn rc(c: RecipeCmd) -> Action {
@@ -95,37 +100,13 @@ fn clamp_pct(total: u16, min: u16, pct: u32, max: u16) -> u16 {
     want.clamp(min, max).min(total)
 }
 
-/// ≥ 140: Operations `clamp(26, 18 %, 36)`, Recipe `clamp(40, 30 %, 60)`.
-fn three_fit(area: Rect, axis: Orientation) -> Vec<Constraint> {
-    if axis == Orientation::Rows {
-        return vec![Constraint::Fill(1); 3];
-    }
-    let w = area.width;
-    vec![
-        Constraint::Length(clamp_pct(w, 26, 18, 36)),
-        Constraint::Length(clamp_pct(w, 40, 30, 60)),
-        Constraint::Fill(1),
-    ]
-}
-
-/// 100–139: the left column `clamp(38, 36 %, 48)`.
-fn two_ops_fit(area: Rect, axis: Orientation) -> Vec<Constraint> {
+/// Beside the Operations page: Recipe `clamp(34, 46 %, 70)`.
+fn shelf_fit(area: Rect, axis: Orientation) -> Vec<Constraint> {
     if axis == Orientation::Rows {
         return vec![Constraint::Fill(1); 2];
     }
     vec![
-        Constraint::Length(clamp_pct(area.width, 38, 36, 48)),
-        Constraint::Fill(1),
-    ]
-}
-
-/// Operations `clamp(8, 35 %, 14)` rows over Recipe.
-fn ops_rows_fit(area: Rect, axis: Orientation) -> Vec<Constraint> {
-    if axis == Orientation::Cols {
-        return vec![Constraint::Fill(1); 2];
-    }
-    vec![
-        Constraint::Length(clamp_pct(area.height, 8, 35, 14)),
+        Constraint::Length(clamp_pct(area.width, 34, 46, 70)),
         Constraint::Fill(1),
     ]
 }
@@ -148,22 +129,16 @@ pub(super) fn tree(form: Form, top: usize) -> LayoutTree {
         Node::split(SplitNode::rows(vec![Node::pane(INPUT), Node::pane(OUTPUT)]).pct(pct))
     };
     let root = match form {
-        Form::Three => {
-            SplitNode::cols(vec![Node::pane(CATALOG), Node::pane(RECIPE), io(&[40, 60])])
-                .fit(three_fit)
-        }
-        Form::TwoOps => SplitNode::cols(vec![
-            Node::split(
-                SplitNode::rows(vec![Node::pane(CATALOG), Node::pane(RECIPE)]).fit(ops_rows_fit),
-            ),
-            io(&[40, 60]),
-        ])
-        .fit(two_ops_fit),
+        Form::Shelf => SplitNode::cols(vec![Node::pane(RECIPE), io(&[38, 62])]).fit(shelf_fit),
         Form::Two => SplitNode::cols(vec![Node::pane(RECIPE), io(&[35, 65])]).fit(two_fit),
         Form::Decks => SplitNode::rows(vec![Node::pane(top), Node::pane(OUTPUT)]).pct(&[45, 55]),
     };
     LayoutTree::new(Node::split(root)).with_ids(&["operations", "recipe", "input", "output"])
 }
+
+/// From this pane width every step shows its arguments' summary, not only
+/// the selected one.
+const ALL_SUMMARIES: u16 = 56;
 
 // ---- recipe lines ---------------------------------------------------------
 
@@ -180,6 +155,13 @@ pub(super) enum LineKind {
     Help,
     /// A detail line (error, fill in, warning, refusal).
     Detail,
+    /// The start of what the step made.
+    Value,
+    /// Where the dragged thing lands.
+    Drop,
+    /// `+ add step…` under the last step, while no list of operations is
+    /// on screen.
+    AddRow,
 }
 
 /// One line of the Recipe pane.
@@ -209,9 +191,19 @@ pub(super) fn recipe_lines(v: &RecipeView) -> Vec<RLine> {
         });
     }
     let states = v.states();
+    let run = v.own_run();
     let rows = v.rows();
     let form = v.form_view();
+    let gap = v.drop_line();
+    let bare = |kind| RLine {
+        step: None,
+        owner: None,
+        kind,
+    };
     for (i, op) in v.recipe().operations.iter().enumerate() {
+        if gap == Some(i) {
+            out.push(bare(LineKind::Drop));
+        }
         out.push(RLine {
             step: Some(i),
             owner: Some(i),
@@ -241,8 +233,59 @@ pub(super) fn recipe_lines(v: &RecipeView) -> Vec<RLine> {
                 kind: LineKind::Detail,
             });
         }
+        if step_value(v, run, i, &states).is_some() || step_waits(v, run, i, &states).is_some() {
+            out.push(RLine {
+                step: None,
+                owner: Some(i),
+                kind: LineKind::Value,
+            });
+        }
+    }
+    let n = v.recipe().operations.len();
+    if n > 0 && gap.is_some_and(|g| g >= n) {
+        out.push(bare(LineKind::Drop));
+    }
+    if n > 0 && !v.page_on() {
+        out.push(bare(LineKind::AddRow));
     }
     out
+}
+
+/// What step `i` made in `run` ([`RecipeView::own_run`]): only for a step
+/// that ran, so a step that is off, a comment or one after a failure has
+/// none, nor has any while there is no input to make something of.
+pub(super) fn step_value<'a>(
+    v: &RecipeView,
+    run: Option<&'a hexe_core::recipe::RunOutput>,
+    i: usize,
+    states: &[model::State],
+) -> Option<&'a hexe_core::recipe::StepValue> {
+    let ran = states
+        .get(i)
+        .is_some_and(|s| matches!(s.glyph, Glyph::Ran | Glyph::Failed));
+    run?.steps
+        .get(i)?
+        .value
+        .as_ref()
+        .filter(|s| ran && (s.len > 0 || !v.input_bytes().is_empty()))
+}
+
+/// What stands in for step `i`'s value while the recipe has changed and no
+/// bake has answered for it (`run` is `None`): never what the step in its
+/// place made before. Steps that make no bytes have none.
+pub(super) fn step_waits(
+    v: &RecipeView,
+    run: Option<&hexe_core::recipe::RunOutput>,
+    i: usize,
+    states: &[model::State],
+) -> Option<&'static str> {
+    let runs = states.get(i).is_some_and(|s| s.glyph == Glyph::NotRun);
+    let makes = v
+        .recipe()
+        .operations
+        .get(i)
+        .is_some_and(|o| !matches!(o.op.as_str(), "register" | "jump" | "jump-if" | "return"));
+    v.waiting().filter(|_| run.is_none() && runs && makes)
 }
 
 // ---- drawing --------------------------------------------------------------
@@ -261,7 +304,10 @@ pub(in crate::tools::transmuter) fn render(
         return;
     }
     let geo = cx.theme.shell.geometry();
-    let form = Form::of(area.width);
+    if cx.side_page {
+        super::shelf::note_page(hits, area);
+    }
+    let form = Form::of(area.width, cx.side_page);
     // The state's tree is this form's (its resizes kept) unless the width
     // just changed form: then the new form's default until the layout
     // feedback swaps it in.
@@ -311,7 +357,6 @@ pub(in crate::tools::transmuter) fn render(
         }
         let focused = cx.show_focus && !modal && pane == focus;
         match pane {
-            CATALOG => draw_catalog_pane(v, index, *rect, frame, hits, cx, focused),
             RECIPE => draw_recipe(v, index, *rect, frame, hits, cx, focused, form),
             INPUT => draw_input(v, index, *rect, frame, hits, cx, focused, form),
             OUTPUT => draw_output(v, index, *rect, frame, hits, cx, focused),
@@ -319,7 +364,7 @@ pub(in crate::tools::transmuter) fn render(
         }
     }
     fitted.draw_separators(frame.buffer_mut(), cx.theme);
-    if v.picker_open() && !form.catalog_pane() {
+    if v.picker_open() && !cx.side_page {
         draw_picker(v, index, area, &fitted.rects, frame, hits, cx);
     }
     if let Some(d) = v.dialog() {
@@ -328,6 +373,7 @@ pub(in crate::tools::transmuter) fn render(
     if let Some(sg) = v.suggest() {
         draw_suggest(sg, v.recipe().operations.len(), area, frame, hits, cx);
     }
+    draw_held(v, frame.buffer_mut(), cx.theme);
 }
 
 /// The pane chrome; returns the inner area.
@@ -407,7 +453,7 @@ fn centre_lines(
     lines: &[&str],
     chain: &[Context],
     area: Rect,
-    frame: &mut Frame,
+    buf: &mut Buffer,
     cx: &RenderCx,
     head: Style,
 ) {
@@ -437,12 +483,10 @@ fn centre_lines(
         x: area.x.saturating_add(1),
         width: area.width.saturating_sub(2),
     };
-    frame.render_widget(
-        Paragraph::new(text)
-            .alignment(Alignment::Center)
-            .wrap(Wrap { trim: true }),
-        body,
-    );
+    Paragraph::new(text)
+        .alignment(Alignment::Center)
+        .wrap(Wrap { trim: true })
+        .render(body, buf);
 }
 
 // ---- Recipe ---------------------------------------------------------------
@@ -479,30 +523,39 @@ fn draw_recipe(
     if n == 0 {
         let chain = v.pane_chain(RECIPE);
         centre_lines(
-            if v.input_bytes().is_empty() {
-                super::RECIPE_EMPTY
-            } else {
-                super::RECIPE_EMPTY_INPUT
+            match (cx.side_page, v.input_bytes().is_empty()) {
+                (true, true) => super::RECIPE_EMPTY_PAGE,
+                (true, false) => super::RECIPE_EMPTY_PAGE_INPUT,
+                (false, true) => super::RECIPE_EMPTY,
+                (false, false) => super::RECIPE_EMPTY_INPUT,
             },
             &chain,
             inner,
-            frame,
+            frame.buffer_mut(),
             cx,
             Style::default(),
         );
+        // With no list of operations on screen, the empty recipe is the way
+        // to one.
+        if !cx.side_page {
+            hits.push(inner, HitTarget::Button(Box::new(rc(RecipeCmd::AddOp))));
+        }
+        // The first operation dragged in says where it lands too.
+        if let Some(held) = v.in_hand().filter(|h| h.gap.is_some()) {
+            let r = Rect { height: 1, ..inner };
+            let text = super::WORDS.line(&v.held_title(), held, n);
+            reorder::draw_line(&text, r, frame.buffer_mut(), theme);
+        }
         return;
     }
     let lines = recipe_lines(v);
     let rows = v.rows();
     let states = v.states();
+    let run = v.own_run();
     let form_view = v.form_view();
-    let drop = v.drop_line();
     let pos_w = width(&n.to_string());
-    let mut y = inner.y;
-    for line in lines.iter().skip(v.recipe_top()) {
-        if y >= inner.bottom() {
-            break;
-        }
+    let screen_rows = inner.y..inner.bottom();
+    for (y, line) in screen_rows.zip(lines.iter().skip(v.recipe_top())) {
         let r = Rect::new(inner.x, y, inner.width, 1);
         match line.kind {
             LineKind::Description => {
@@ -514,7 +567,7 @@ fn draw_recipe(
             LineKind::Step => {
                 let i = line.step.unwrap_or(0);
                 draw_step(
-                    v, index, i, r, pos_w, &rows, &states, focused, form, frame, hits, theme,
+                    v, index, i, r, pos_w, &rows, &states, focused, frame, hits, theme,
                 );
             }
             LineKind::Field(k) => {
@@ -551,6 +604,51 @@ fn draw_recipe(
                     );
                 }
             }
+            LineKind::Value => {
+                let Some(i) = line.owner else { continue };
+                let indent = title_col(pos_w, rows.get(i).map_or(0, |r| r.depth));
+                let vr = Rect {
+                    x: r.x + indent.min(r.width),
+                    width: r.width.saturating_sub(indent + 1),
+                    ..r
+                };
+                if let Some(wait) = step_waits(v, run, i, &states) {
+                    let text = ellipsize(&format!("→ {wait}"), vr.width);
+                    Line::styled(text, theme.muted()).render(vr, frame.buffer_mut());
+                } else if let Some(value) = step_value(v, run, i, &states) {
+                    let stale = states.get(i).is_some_and(|s| s.stale);
+                    let branch = v.value_branch(&rows, i, value);
+                    draw_value(branch, stale, value, vr, frame.buffer_mut(), theme);
+                    // The whole row, so the cells before the value are the
+                    // step's too.
+                    hits.release(
+                        r,
+                        Click::Step {
+                            step: u16::try_from(i).unwrap_or(u16::MAX),
+                            part: StepPart::Value,
+                        },
+                    );
+                }
+            }
+            LineKind::Drop => {
+                if let Some(held) = v.in_hand() {
+                    let text = super::WORDS.line(&v.held_title(), held, n);
+                    reorder::draw_line(&text, r, frame.buffer_mut(), theme);
+                }
+            }
+            LineKind::AddRow => {
+                let ar = Rect::new(r.x + 1, r.y, 14.min(r.width.saturating_sub(1)), 1);
+                Line::from(vec![
+                    Span::styled("+ ", Style::default().fg(theme.accent)),
+                    Span::styled("add step…", theme.muted()),
+                ])
+                .render(ar, frame.buffer_mut());
+                hits.node(
+                    ar,
+                    super::tree::Ids::add_step(),
+                    HitTarget::Button(Box::new(rc(RecipeCmd::AddOp))),
+                );
+            }
             LineKind::Detail => {
                 if let Some(i) = line.owner {
                     let indent = title_col(pos_w, rows.get(i).map_or(0, |r| r.depth));
@@ -562,7 +660,7 @@ fn draw_recipe(
                         Paragraph::new(Span::styled(ellipsize(&text, w), style)),
                         dr,
                     );
-                    hits.click(
+                    hits.release(
                         dr,
                         Click::Step {
                             step: u16::try_from(i).unwrap_or(u16::MAX),
@@ -572,36 +670,48 @@ fn draw_recipe(
                 }
             }
         }
-        // The drop line sits above the line of the gap's step.
-        if let Some(gap) = drop {
-            let here = line.kind == LineKind::Step && line.step == Some(gap);
-            if here {
-                let dl = Rect::new(inner.x + 1, y, inner.width.saturating_sub(2), 1);
-                frame.render_widget(
-                    Paragraph::new(Span::styled(
-                        "─".repeat(usize::from(dl.width)),
-                        Style::default()
-                            .fg(theme.accent)
-                            .add_modifier(Modifier::BOLD),
-                    )),
-                    dl,
-                );
-            }
-        }
-        y += 1;
     }
-    if drop == Some(n) && y < inner.bottom() {
-        let dl = Rect::new(inner.x + 1, y, inner.width.saturating_sub(2), 1);
-        frame.render_widget(
-            Paragraph::new(Span::styled(
-                "─".repeat(usize::from(dl.width)),
-                Style::default()
-                    .fg(theme.accent)
-                    .add_modifier(Modifier::BOLD),
-            )),
-            dl,
-        );
+}
+
+/// `→ {"user":"demo"…`: the start of what a step made, in one row. A
+/// step inside a block says which branch's it is (`2 of 3 ·`, `branch`
+/// 0-based), one made from the input before that it is `old` (without
+/// colours the dimming does not show). A click shows the whole value in
+/// Output (the step's preview).
+fn draw_value(
+    branch: Option<(u32, u32)>,
+    stale: bool,
+    value: &hexe_core::recipe::StepValue,
+    r: Rect,
+    buf: &mut Buffer,
+    theme: &Theme,
+) {
+    let mut spans = vec![Span::styled("→ ", theme.muted())];
+    if stale {
+        spans.push(Span::styled("old · ", theme.muted()));
     }
+    if let Some((b, total)) = branch {
+        let text = format!("{} of {total} · ", b.saturating_add(1));
+        spans.push(Span::styled(text, theme.muted()));
+    }
+    let used: u16 = spans.iter().map(|s| width(&s.content)).sum();
+    if value.len == 0 {
+        spans.push(Span::styled("(empty)", theme.muted()));
+    } else {
+        let style = if stale {
+            Style::default().fg(theme.text_disabled)
+        } else {
+            Style::default().fg(theme.text)
+        };
+        spans.extend(crate::ui::escape::value_line(
+            &value.head,
+            value.len,
+            style,
+            theme,
+            r.width.saturating_sub(used),
+        ));
+    }
+    Line::from(spans).render(r, buf);
 }
 
 /// Where `needle` was drawn on the first row of `rect` (the rule), less its
@@ -651,7 +761,6 @@ fn draw_step(
     rows: &[model::Row],
     states: &[model::State],
     focused: bool,
-    form: Form,
     frame: &mut Frame,
     hits: &mut Hits<'_>,
     theme: &Theme,
@@ -672,7 +781,11 @@ fn draw_step(
             row: i as u64,
         },
     );
-    let base = if selected {
+    // A step in the air is dimmed where it was, and struck out while
+    // letting go would take it out.
+    let lifted = v.lifted(i);
+    let leaving = lifted == Some(false);
+    let base = if selected && lifted.is_none() {
         theme.selected()
     } else {
         Style::default().fg(theme.text)
@@ -754,6 +867,11 @@ fn draw_step(
         meta
     };
     let refused = v.problems().refused.iter().any(|(s, _)| *s == i);
+    let meta = match lifted {
+        Some(true) => "moving".to_owned(),
+        Some(false) => "✕ let go to take it out".to_owned(),
+        None => meta,
+    };
     let right_text = format!("{}{}", if refused { "⊘ " } else { "" }, meta);
     let right_w = width(&right_text) + 3;
     let title_room = r.right().saturating_sub(x).saturating_sub(right_w);
@@ -763,7 +881,11 @@ fn draw_step(
         title.push_str(&format!("{} {p} ", crate::tools::plugin_tab::marker(theme)));
     }
     title.push_str(&row.title);
-    let tstyle = if !op.enabled || stale {
+    let tstyle = if leaving {
+        Style::default()
+            .fg(theme.danger)
+            .add_modifier(Modifier::CROSSED_OUT)
+    } else if lifted.is_some() || !op.enabled || stale {
         Style::default().fg(theme.text_disabled)
     } else if row.comment {
         theme.muted()
@@ -772,7 +894,8 @@ fn draw_step(
     } else {
         Style::default().fg(theme.text)
     };
-    let summary_shown = (form.all_summaries() || selected) && !row.summary.is_empty();
+    // Every row's arguments where the pane has room for them.
+    let summary_shown = (r.width >= ALL_SUMMARIES || selected) && !row.summary.is_empty();
     let tt = ellipsize(&title, title_room.max(6).min(title_room));
     let tw = width(&tt);
     buf.set_stringn(x, r.y, &tt, usize::from(tw), base.patch(tstyle));
@@ -801,21 +924,27 @@ fn draw_step(
             r.y,
             &right_text,
             usize::from(width(&right_text)),
-            base.patch(theme.muted()),
+            base.patch(if leaving {
+                Style::default().fg(theme.danger)
+            } else {
+                theme.muted()
+            }),
         );
     }
     let meta_hit = Rect::new(rx, r.y, width(&right_text).max(1), 1);
     let del = Rect::new(r.right().saturating_sub(2), r.y, 1, 1);
-    if selected {
+    let deletable = selected && lifted.is_none();
+    if deletable {
         buf.set_stringn(del.x, del.y, "✕", 1, base.patch(theme.muted()));
     }
-    // Hit order: the row, then its controls (the last pushed wins).
+    // Hit order: the row, then its controls (the last pushed wins). They
+    // fire on release, so a drag can start on any of them.
     let b = |part| Click::Step { step, part };
     hits.click(grip, b(StepPart::Grip));
-    hits.click(switch, b(StepPart::Switch));
-    hits.click(title_hit, b(StepPart::Title));
-    hits.click(meta_hit, b(StepPart::Problem));
-    if selected {
+    hits.release(switch, b(StepPart::Switch));
+    hits.release(title_hit, b(StepPart::Title));
+    hits.release(meta_hit, b(StepPart::Problem));
+    if deletable {
         hits.release(
             del,
             Click::Step {
@@ -1132,75 +1261,94 @@ fn unreachable_input() -> &'static crate::tools::recast::input::LineInput {
 
 // ---- Operations -----------------------------------------------------------
 
-#[allow(clippy::too_many_arguments)]
-fn draw_catalog_pane(
-    v: &RecipeView,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut Hits<'_>,
-    cx: &RenderCx,
-    focused: bool,
-) {
-    let theme = cx.theme;
+/// `Operations · 146`, or `Operations · 3 of 146` for a search.
+pub(super) fn catalog_title(v: &RecipeView, name: &str) -> String {
     let total = v.ops().len();
+    if v.catalog_query().text().trim().is_empty() {
+        return format!("{name} · {total}");
+    }
     let shown = v
         .catalog_lines()
         .iter()
         .filter(|l| matches!(l, CatLine::Op { .. }))
         .count();
-    let title = if v.catalog_query().text().trim().is_empty() {
-        format!("Operations · {total}")
-    } else {
-        format!("Operations · {shown} of {total}")
-    };
-    let inner = chrome(&title, focused, rect, frame, theme);
-    draw_catalog_body(v, index, inner, frame, hits, cx, focused);
+    format!("{name} · {shown} of {total}")
 }
 
-/// The catalog inside `inner`: the search line, the list, the footer.
-fn draw_catalog_body(
+/// Where the catalog stands: what differs between the two.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Skin {
+    /// The left bar's page: narrow, and operations are dragged from it.
+    Page,
+    /// The picker over the view.
+    Picker,
+}
+
+/// The catalog's surroundings for one frame.
+pub(super) struct Catalog<'a> {
+    /// The Transmuter's tab.
+    pub tool: TabId,
+    /// The catalog's node.
+    pub base: NodeId,
+    /// Whether the frame's tree holds a node (a row scrolled in since the
+    /// tree was built is pressed without one).
+    pub has: &'a dyn Fn(NodeId) -> bool,
+    /// Where it stands.
+    pub skin: Skin,
+    /// It has the keys.
+    pub focused: bool,
+}
+
+/// The catalog inside `inner`: the search line, the list, the footer. The
+/// caret's cell while the catalog has the keys.
+pub(super) fn draw_catalog_body(
     v: &RecipeView,
-    index: TabId,
+    c: &Catalog<'_>,
     inner: Rect,
-    frame: &mut Frame,
-    hits: &mut Hits<'_>,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
     cx: &RenderCx,
-    focused: bool,
-) {
+) -> Option<Position> {
     let theme = cx.theme;
     if inner.height < 2 || inner.width < 8 {
-        return;
+        return None;
     }
     // Search line.
     let q = v.catalog_query();
     let view = q.view(inner.width.saturating_sub(3));
-    let line = Line::from(vec![
+    let hint = view.shown.is_empty() && !c.focused;
+    Line::from(vec![
         Span::styled(" › ", Style::default().fg(theme.accent)),
-        Span::styled(view.shown.clone(), Style::default().fg(theme.text)),
-    ]);
-    frame.render_widget(Paragraph::new(line), Rect { height: 1, ..inner });
-    if focused {
-        frame.set_cursor_position((inner.x + 3 + view.caret, inner.y));
-    }
+        if hint {
+            Span::styled("search", theme.muted())
+        } else {
+            Span::styled(view.shown.clone(), Style::default().fg(theme.text))
+        },
+    ])
+    .render(Rect { height: 1, ..inner }, buf);
+    let caret = c
+        .focused
+        .then(|| Position::new(inner.x + 3 + view.caret, inner.y));
+    // The page has a row of air between the search and the list.
+    let gap = u16::from(c.skin == Skin::Page && inner.height >= 12);
     // The footer gives way so the list keeps four rows: the key row goes
-    // first, then the arguments row (UX TX-T8 U2).
-    let room = inner.height.saturating_sub(1);
-    let footer_h: u16 = if v.catalog_help() {
-        7.min(room.saturating_sub(4))
-    } else if room >= 8 {
-        4
-    } else if room >= 7 {
-        3
-    } else {
-        2.min(room.saturating_sub(4))
+    // first, then the arguments row (UX TX-T8 U2). The page's is the title
+    // and the help on two rows, from a list of ten.
+    let room = inner.height.saturating_sub(1 + gap);
+    let footer_h: u16 = match c.skin {
+        _ if v.catalog_help() => 7.min(room.saturating_sub(4)),
+        Skin::Page if room >= 14 => 4,
+        Skin::Page => 0,
+        Skin::Picker if room >= 8 => 4,
+        Skin::Picker if room >= 7 => 3,
+        Skin::Picker => 2.min(room.saturating_sub(4)),
     };
     let list = Rect {
-        y: inner.y + 1,
-        height: inner.height.saturating_sub(1 + footer_h),
+        y: inner.y + 1 + gap,
+        height: inner.height.saturating_sub(1 + gap + footer_h),
         ..inner
     };
-    hits.note(index, SLOT_CATALOG_AREA, LayoutNote::Area(list));
+    hits.note(c.tool, SLOT_CATALOG_AREA, LayoutNote::Area(list));
     let lines = v.catalog_lines();
     let has_query = !q.text().trim().is_empty();
     if !lines.iter().any(|l| matches!(l, CatLine::Op { .. })) {
@@ -1210,11 +1358,10 @@ fn draw_catalog_body(
             "Backspace edits the search",
             "Names, ids and keywords are searched",
         ];
-        centre_lines(&words, &[], list, frame, cx, Style::default());
+        centre_lines(&words, &[], list, buf, cx, Style::default());
     }
     // The state keeps the highlight on screen (a key move, a search); a
     // wheel scroll is drawn as it is.
-    let sel = v.catalog_sel();
     let h = usize::from(list.height.max(1));
     let top = v.catalog_top().min(lines.len().saturating_sub(1));
     let mut op_index = lines
@@ -1222,115 +1369,191 @@ fn draw_catalog_body(
         .take(top)
         .filter(|l| matches!(l, CatLine::Op { .. }))
         .count();
+    let favourites = v.favourite_rows();
     for (n, l) in lines.iter().skip(top).take(h).enumerate() {
         let y = list.y + u16::try_from(n).unwrap_or(0);
         let r = Rect::new(list.x, y, list.width, 1);
         match l {
-            CatLine::Heading(g, count) => {
-                let name = g.title();
-                let c = count.to_string();
-                let pad = usize::from(r.width.saturating_sub(width(name) + width(&c) + 2));
-                frame.render_widget(
-                    Paragraph::new(Span::styled(
-                        format!(" {name}{}{c} ", " ".repeat(pad)),
-                        theme.muted().add_modifier(Modifier::BOLD),
-                    )),
-                    r,
-                );
-            }
+            CatLine::Heading(g, count) => heading(g.title(), *count, r, buf, theme),
+            CatLine::Favourites(count) => heading("Favourites", *count, r, buf, theme),
             CatLine::Op {
                 entry,
                 matched,
                 alias,
             } => {
-                let selected = op_index == sel;
-                let base = if selected {
-                    theme.selected()
-                } else {
-                    Style::default().fg(theme.text)
+                let row = OpRow {
+                    entry,
+                    matched,
+                    alias: alias.as_deref(),
+                    index: op_index,
+                    in_favourites: op_index < favourites,
+                    has_query,
                 };
-                frame.buffer_mut().set_style(r, base);
-                let mut spans = vec![Span::styled(
-                    if selected { "▸ " } else { "  " },
-                    base.patch(
-                        Style::default()
-                            .fg(if focused {
-                                theme.accent
-                            } else {
-                                theme.text_muted
-                            })
-                            .add_modifier(Modifier::BOLD),
-                    ),
-                )];
-                for (ci, ch) in entry.title.chars().enumerate() {
-                    let st = if matched.contains(&ci) {
-                        base.patch(
-                            Style::default()
-                                .fg(theme.accent)
-                                .add_modifier(Modifier::BOLD),
-                        )
-                    } else {
-                        base
-                    };
-                    spans.push(Span::styled(ch.to_string(), st));
-                }
-                if let Some(a) = alias {
-                    spans.push(Span::styled(format!(" = {a}"), base.patch(theme.muted())));
-                }
-                if entry.plugin {
-                    let pid = hexe_core::ops::plugin_of(&entry.id).unwrap_or("");
-                    let mark = crate::tools::plugin_tab::marker(theme);
-                    spans.push(Span::styled(
-                        format!(" {mark} {pid}"),
-                        base.patch(theme.muted()),
-                    ));
-                }
-                let tags = v.tags(entry).join(" ");
-                let group = if has_query || entry.plugin {
-                    entry.group.title().to_owned()
-                } else {
-                    String::new()
-                };
-                let right = [tags, group]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join("  ");
-                let left_w: u16 = spans.iter().map(|s| width(&s.content)).sum();
-                let rw = width(&right);
-                if left_w + rw + 2 < r.width {
-                    let pad = r.width - left_w - rw - 1;
-                    spans.push(Span::styled(" ".repeat(usize::from(pad)), base));
-                    spans.push(Span::styled(right, base.patch(theme.muted())));
-                }
-                frame.render_widget(Paragraph::new(Line::from(spans)), r);
-                hits.node(
-                    r,
-                    super::tree::Ids::catalog_row(&entry.id),
-                    HitTarget::Row {
-                        tool: index,
-                        pane: CATALOG,
-                        row: op_index as u64,
-                    },
-                );
+                draw_op_row(v, c, &row, r, buf, hits, theme);
                 op_index += 1;
             }
         }
     }
-    // Footer.
-    if footer_h == 0 {
-        return;
+    if footer_h > 0 {
+        let foot = Rect::new(inner.x, list.bottom(), inner.width, footer_h);
+        draw_catalog_foot(v, c.skin, foot, buf, cx);
     }
-    let fy = list.bottom();
-    let fr = Rect::new(inner.x, fy, inner.width, footer_h);
-    let rule = "─".repeat(usize::from(inner.width.saturating_sub(2)));
-    frame.render_widget(
-        Paragraph::new(Span::styled(
-            format!(" {rule}"),
-            Style::default().fg(theme.border),
-        )),
-        Rect { height: 1, ..fr },
-    );
+    caret
+}
+
+/// A muted section heading with its count at the right.
+fn heading(name: &str, count: usize, r: Rect, buf: &mut Buffer, theme: &Theme) {
+    let c = count.to_string();
+    let pad = usize::from(r.width.saturating_sub(width(name) + width(&c) + 2));
+    Span::styled(
+        format!(" {name}{}{c} ", " ".repeat(pad)),
+        theme.muted().add_modifier(Modifier::BOLD),
+    )
+    .render(r, buf);
+}
+
+/// One operation of the catalog.
+struct OpRow<'a> {
+    entry: &'a hexe_core::ops::CatalogEntry,
+    matched: &'a [usize],
+    alias: Option<&'a str>,
+    /// Its index among the operations listed.
+    index: usize,
+    in_favourites: bool,
+    has_query: bool,
+}
+
+/// Draws one operation: its title, what matched, its tags, and the star
+/// (lit on a favourite, offered on the highlighted row).
+fn draw_op_row(
+    v: &RecipeView,
+    c: &Catalog<'_>,
+    row: &OpRow<'_>,
+    r: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let entry = row.entry;
+    let selected = row.index == v.catalog_sel();
+    let base = if selected {
+        theme.selected()
+    } else {
+        Style::default().fg(theme.text)
+    };
+    buf.set_style(r, base);
+    let favourite = v.is_favourite(&entry.id);
+    let star = if favourite {
+        theme.glyphs.glyph(Icon::Favourite)
+    } else if selected {
+        theme.glyphs.glyph(Icon::FavouriteOff)
+    } else {
+        ""
+    };
+    // The star's cells stay free on every row, so a title is cut in one
+    // place whatever is lit.
+    let star_w = 3u16.min(r.width);
+    let room = r.width - star_w;
+    let mut spans = vec![Span::styled(
+        if selected { "▸ " } else { "  " },
+        base.patch(
+            Style::default()
+                .fg(if c.focused {
+                    theme.accent
+                } else {
+                    theme.text_muted
+                })
+                .add_modifier(Modifier::BOLD),
+        ),
+    )];
+    for (ci, ch) in ellipsize(&entry.title, room.saturating_sub(2))
+        .chars()
+        .enumerate()
+    {
+        let st = if row.matched.contains(&ci) {
+            base.patch(
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            )
+        } else {
+            base
+        };
+        spans.push(Span::styled(ch.to_string(), st));
+    }
+    if let Some(a) = row.alias {
+        spans.push(Span::styled(format!(" = {a}"), base.patch(theme.muted())));
+    }
+    if entry.plugin {
+        let pid = hexe_core::ops::plugin_of(&entry.id).unwrap_or("");
+        let mark = crate::tools::plugin_tab::marker(theme);
+        spans.push(Span::styled(
+            format!(" {mark} {pid}"),
+            base.patch(theme.muted()),
+        ));
+    }
+    let tags = v.tags(entry).join(" ");
+    let group = if (row.has_query || entry.plugin) && c.skin == Skin::Picker {
+        entry.group.title().to_owned()
+    } else {
+        String::new()
+    };
+    let right = [tags, group]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("  ");
+    let left_w: u16 = spans.iter().map(|s| width(&s.content)).sum();
+    let rw = width(&right);
+    if rw > 0 && left_w + rw + 1 < room {
+        let pad = room - left_w - rw;
+        spans.push(Span::styled(" ".repeat(usize::from(pad)), base));
+        spans.push(Span::styled(right, base.patch(theme.muted())));
+    }
+    Line::from(spans).render(Rect { width: room, ..r }, buf);
+    // A click on the row the last click highlighted adds it when the
+    // button goes up: a press that turns into a drag must not add it too.
+    let op = super::cmd::add_for(entry);
+    let press = match op {
+        Some(op) if selected && v.clicked_row() == Some(row.index) => {
+            HitTarget::ReleaseButton(click(Click::Pick(op)))
+        }
+        _ => HitTarget::Row {
+            tool: c.tool,
+            pane: CATALOG,
+            row: row.index as u64,
+        },
+    };
+    let id = super::tree::row_id(c.base, &entry.id, row.in_favourites);
+    put_node(hits, c, r, id, press);
+    if let (false, Some(op)) = (star.is_empty(), op) {
+        let sr = Rect::new(r.x + room, r.y, star_w, 1);
+        let style = if favourite {
+            Style::default().fg(theme.text)
+        } else {
+            theme.muted()
+        };
+        buf.set_stringn(sr.x + 1, sr.y, star, 1, base.patch(style));
+        let press = HitTarget::Button(click(Click::Fav(op)));
+        put_node(hits, c, sr, id.child(&star_key()), press);
+    }
+}
+
+/// `r` as node `id` with `press`, or the press alone without the node.
+fn put_node(hits: &mut HitMap, c: &Catalog<'_>, r: Rect, id: NodeId, press: HitTarget) {
+    if (c.has)(id) {
+        hits.place_node(r, id, crate::ui::roles::Part::Body, Some(press));
+    } else {
+        hits.push(r, press);
+    }
+}
+
+/// The highlighted operation in words, under a rule.
+fn draw_catalog_foot(v: &RecipeView, skin: Skin, fr: Rect, buf: &mut Buffer, cx: &RenderCx) {
+    let theme = cx.theme;
+    let rule = "─".repeat(usize::from(fr.width.saturating_sub(2)));
+    Span::styled(format!(" {rule}"), Style::default().fg(theme.border))
+        .render(Rect { height: 1, ..fr }, buf);
     let Some(e) = v.catalog_selected() else {
         return;
     };
@@ -1340,24 +1563,35 @@ fn draw_catalog_body(
         ..fr
     };
     let cut = body.width.saturating_sub(1);
+    let inside = |rows: u16| Rect {
+        x: body.x + 1,
+        y: body.y + rows.min(body.height),
+        width: body.width.saturating_sub(2),
+        height: body.height.saturating_sub(rows),
+    };
+    let words = match skin {
+        Skin::Page => e.title.clone(),
+        Skin::Picker => format!("{} · {}", e.title, e.help),
+    };
     let head = Line::from(Span::styled(
-        format!(" {}", ellipsize(&format!("{} · {}", e.title, e.help), cut)),
+        format!(" {}", ellipsize(&words, cut)),
         Style::default().fg(theme.text),
     ));
+    let para = |text: &str, buf: &mut Buffer| {
+        Paragraph::new(Span::styled(text.to_owned(), theme.muted()))
+            .wrap(Wrap { trim: true })
+            .render(inside(1), buf);
+    };
     if v.catalog_help() {
         let def = v.ops().lookup(&e.id);
         let desc = def.as_ref().map_or("", |d| d.meta().description);
-        frame.render_widget(Paragraph::new(head), Rect { height: 1, ..body });
-        let rest = Rect {
-            x: body.x + 1,
-            y: body.y + 1,
-            width: body.width.saturating_sub(2),
-            height: body.height.saturating_sub(1),
-        };
-        frame.render_widget(
-            Paragraph::new(Span::styled(desc.to_owned(), theme.muted())).wrap(Wrap { trim: true }),
-            rest,
-        );
+        head.render(Rect { height: 1, ..body }, buf);
+        para(desc, buf);
+        return;
+    }
+    if skin == Skin::Page {
+        head.render(Rect { height: 1, ..body }, buf);
+        para(&e.help, buf);
         return;
     }
     let args = Line::from(Span::styled(
@@ -1365,13 +1599,8 @@ fn draw_catalog_body(
         theme.muted(),
     ));
     let chain = v.pane_chain(CATALOG);
-    // Docked, Esc goes back to Recipe; the overlay closes (UX TX-T8 U5).
     let keys = routed(
-        if v.picker_open() {
-            "{nav.confirm} add · {transmuter.recipe.op_help} details · {nav.cancel} close"
-        } else {
-            "{nav.confirm} add · {transmuter.recipe.op_help} details · {nav.cancel} back"
-        },
+        "{nav.confirm} add · {transmuter.recipe.op_help} details · {nav.cancel} close",
         &chain,
         cx,
     );
@@ -1387,7 +1616,14 @@ fn draw_catalog_body(
         .into_iter()
         .take(usize::from(body.height))
         .collect();
-    frame.render_widget(Paragraph::new(rows), body);
+    Paragraph::new(rows).render(body, buf);
+}
+
+/// The dragged thing at the pointer, where no drop line says it.
+pub(super) fn draw_held(v: &RecipeView, buf: &mut Buffer, theme: &Theme) {
+    if let Some(held) = v.in_hand() {
+        reorder::draw_chip(&v.held_title(), held, super::WORDS, buf, theme);
+    }
 }
 
 /// `key ? · hash ‹ sha256 ›`: an operation's arguments with defaults.
@@ -1455,7 +1691,7 @@ fn draw_picker(
     let theme = cx.theme;
     hits.push(area, HitTarget::Backdrop);
     let column = rects.get(RECIPE).copied().unwrap_or(area);
-    let r = if Form::of(area.width) == Form::Decks || column.width < 30 {
+    let r = if Form::of(area.width, false) == Form::Decks || column.width < 30 {
         area
     } else {
         Rect {
@@ -1465,17 +1701,7 @@ fn draw_picker(
             height: area.height,
         }
     };
-    let total = v.ops().len();
-    let shown = v
-        .catalog_lines()
-        .iter()
-        .filter(|l| matches!(l, CatLine::Op { .. }))
-        .count();
-    let title = if v.catalog_query().text().trim().is_empty() {
-        format!(" Add operation · {total} ")
-    } else {
-        format!(" Add operation · {shown} of {total} ")
-    };
+    let title = format!(" {} ", catalog_title(v, "Add operation"));
     frame.render_widget(Clear, r);
     let block = ratatui::widgets::Block::bordered()
         .border_type(ratatui::widgets::BorderType::Thick)
@@ -1487,10 +1713,58 @@ fn draw_picker(
     let inner = block.inner(r);
     frame.render_widget(block, r);
     hits.overlay(r, super::tree::Ids::catalog());
-    draw_catalog_body(v, index, inner, frame, hits, cx, true);
+    let nodes = hits.nodes;
+    let caret = draw_catalog_body(
+        v,
+        &Catalog {
+            tool: index,
+            base: super::tree::Ids::catalog(),
+            has: &|id| nodes.get(id).is_some(),
+            skin: Skin::Picker,
+            focused: true,
+        },
+        inner,
+        frame.buffer_mut(),
+        hits,
+        cx,
+    );
+    if let Some(at) = caret {
+        frame.set_cursor_position(at);
+    }
 }
 
 // ---- Input ----------------------------------------------------------------
+
+/// Draws `pane`'s find bar (the message role's, PT042-A P6) on the last
+/// rows of `rect`; the rows above it, for the editor.
+fn find_bar(
+    v: &RecipeView,
+    pane: usize,
+    rect: Rect,
+    focused: bool,
+    frame: &mut Frame,
+    hits: &mut Hits<'_>,
+    theme: &Theme,
+) -> Rect {
+    use crate::ui::roles::message::find;
+    let Some((f, meta)) = v.bar(pane) else {
+        return rect;
+    };
+    let out = pane == OUTPUT;
+    let (id, editor) = if out {
+        (super::tree::Ids::output(), v.output_editor())
+    } else {
+        (super::tree::Ids::input(), v.input_editor())
+    };
+    let look = find::Look {
+        meta,
+        editable: !out,
+        side: out.into(),
+        focused,
+        past_view: f.past_view(editor),
+    };
+    find::draw(f, id, &look, rect, frame, hits.map, theme)
+}
 
 #[allow(clippy::too_many_arguments)]
 fn draw_input(
@@ -1514,6 +1788,8 @@ fn draw_input(
     if form == Form::Decks {
         title.push_str(&match v.run() {
             _ if v.baking() => " → ↻ baking".to_owned(),
+            // The failed step's number would be of the old recipe.
+            Some(_) if v.stale() => " → stale".to_owned(),
             Some(r) => match &r.status {
                 hexe_core::recipe::RunStatus::Failed { position, .. } => {
                     format!(" → ✗ step {position}")
@@ -1538,6 +1814,8 @@ fn draw_input(
         width: inner.width - 1,
         ..inner
     };
+    let ed = find_bar(v, INPUT, ed, focused, frame, hits, theme);
+    let focused = focused && !v.bar_typing(INPUT);
     let view = v
         .input_editor()
         .render(ed, frame.buffer_mut(), theme, focused);
@@ -1552,7 +1830,7 @@ fn draw_input(
             super::INPUT_EMPTY,
             &v.pane_chain(INPUT),
             inner,
-            frame,
+            frame.buffer_mut(),
             cx,
             Style::default(),
         );
@@ -1606,6 +1884,21 @@ pub(super) fn output_title(v: &RecipeView) -> String {
     t
 }
 
+/// `title` and its shorter forms, longest first: what follows a named step
+/// goes part by part. A title without a step has one form.
+fn title_forms(title: &str) -> Vec<String> {
+    let mut forms = vec![title.to_owned()];
+    let mut t = title;
+    while let Some((head, _)) = t.rsplit_once(" · ").filter(|(h, _)| h.contains(" step ")) {
+        forms.push(head.to_owned());
+        t = head;
+    }
+    if let Some((head, _)) = t.split_once(" of ").filter(|(h, _)| h.contains(" step ")) {
+        forms.push(head.to_owned());
+    }
+    forms
+}
+
 #[allow(clippy::too_many_arguments)]
 fn draw_output(
     v: &RecipeView,
@@ -1617,7 +1910,7 @@ fn draw_output(
     focused: bool,
 ) {
     let theme = cx.theme;
-    let title = output_title(v);
+    let mut title = output_title(v);
     // Rule buttons, right to left order of the list: the state buttons,
     // then the view chips.
     let mut buttons: Vec<(String, Box<Action>, bool, &'static str)> = Vec::new();
@@ -1647,6 +1940,9 @@ fn draw_output(
             ));
             // Nested blocks name the path too: `branch 2.3 · 5 of 9`.
             let label = match (p.branch, p.branch.and_then(|b| v.branch_path(p.step, b))) {
+                // Counted before a change: no total is told.
+                (Some(b), _) if !v.branches_counted() => format!("branch {}", b + 1),
+                (None, _) if !v.branches_counted() => "all".to_owned(),
                 (Some(b), Some(path)) if path.len() > 1 => {
                     let path: Vec<String> = path.iter().map(|n| (n + 1).to_string()).collect();
                     format!("branch {} · {} of {total}", path.join("."), b + 1)
@@ -1667,16 +1963,44 @@ fn draw_output(
     let hex = v.out_view() == OutView::Hex;
     let (t, h) = ("text", "hex");
     let state_buttons = buttons.len();
+    let copy = !v.output_bytes().is_empty();
+    if copy {
+        buttons.push((
+            "copy".to_owned(),
+            Box::new(rc(RecipeCmd::CopyOutput)),
+            false,
+            "copy",
+        ));
+    }
     buttons.push((t.to_owned(), click(Click::OutputHex(false)), !hex, "text"));
     buttons.push((h.to_owned(), click(Click::OutputHex(true)), hex, "hex"));
-    // Give-way: the view chips go first (the menu and the action keep
-    // them), then the title is cut; the state buttons stay.
+    // Give-way: `copy` goes first, then the input size of a stopped run,
+    // then the view chips (the menu and the actions keep them), then what
+    // follows a named step (part by part, never half a number); the state
+    // buttons stay.
     let buttons_w = |b: &[(String, Box<Action>, bool, &'static str)]| -> u16 {
         b.iter().map(|(t, _, _, _)| width(t) + 2).sum()
     };
     let chrome_w = 6 + crate::tools::RULE_END_INSET;
-    if width(&title) + buttons_w(&buttons) + chrome_w > rect.width {
+    let fits = |t: &str, b: &[(String, Box<Action>, bool, &'static str)]| {
+        width(t) + buttons_w(b) + chrome_w <= rect.width
+    };
+    if copy && !fits(&title, &buttons) {
+        buttons.remove(state_buttons);
+    }
+    let forms = title_forms(&title);
+    // The Input rule names a stopped run's size too; a preview's count is
+    // told here only, so there the chips go first.
+    let before_chips = if title.ends_with(" in") {
+        forms.len()
+    } else {
+        1
+    };
+    if !forms.iter().take(before_chips).any(|t| fits(t, &buttons)) {
         buttons.truncate(state_buttons);
+    }
+    if let Some(t) = forms.iter().find(|t| fits(t, &buttons)).or(forms.last()) {
+        title.clone_from(t);
     }
     let room = rect.width.saturating_sub(buttons_w(&buttons) + chrome_w);
     let title = ellipsize(&title, room.max(8));
@@ -1733,6 +2057,8 @@ fn draw_output(
     if body.height == 0 {
         return;
     }
+    let body = find_bar(v, OUTPUT, body, focused, frame, hits, theme);
+    let focused = focused && !v.bar_typing(OUTPUT);
     let view = v
         .output_editor()
         .render(body, frame.buffer_mut(), theme, focused);
@@ -1799,7 +2125,7 @@ fn draw_output(
             &refs,
             &v.pane_chain(OUTPUT),
             body,
-            frame,
+            frame.buffer_mut(),
             cx,
             Style::default(),
         );

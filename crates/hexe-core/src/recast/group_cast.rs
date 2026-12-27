@@ -42,6 +42,7 @@ use super::set::RecastSet;
 use super::tab::{HistoryItem, SendId, TabId, TabOptions};
 use crate::http::{HttpMessage, HttpVersion};
 use crate::net::{Exchange, Target};
+use crate::proxy::WireFacts;
 use crate::send::{self, SendParams, SendPlan, Step, StepError, Sync};
 
 /// Why a group cast was refused. Nothing was sent to any member.
@@ -181,10 +182,13 @@ enum Landed {
     ),
     Failed {
         error: String,
+        wire: WireFacts,
         timed_out: bool,
     },
     Cancelled,
     MissingCapture(String),
+    /// A JSON capture whose response was too large to read (why).
+    UnreadCapture(String),
     NotBuilt(String),
     /// The rendered request failed the scope gate (QA-1845).
     Refused(String),
@@ -203,12 +207,16 @@ impl From<&send::StepRun> for Landed {
             Err(send::SendError::Step(StepError::MissingCapture(name))) => {
                 Self::MissingCapture(name.clone())
             }
+            Err(send::SendError::Step(e @ StepError::CaptureTooLarge { .. })) => {
+                Self::UnreadCapture(e.to_string())
+            }
             Err(send::SendError::Step(e)) => Self::NotBuilt(e.to_string()),
             Err(e @ (send::SendError::Plan(_) | send::SendError::Mode(_))) => {
                 Self::NotBuilt(e.to_string())
             }
             Err(e) => Self::Failed {
                 error: e.to_string(),
+                wire: e.wire_facts(),
                 timed_out: e.is_timeout(),
             },
         }
@@ -695,15 +703,23 @@ impl RecastEngine {
                     format!("{{{{{name}}}}} not found in {}'s response", p.title)
                 });
             }
+            // Likewise, its capture was not read.
+            Landed::UnreadCapture(why) => {
+                stop.get_or_insert_with(|| format!("{}: {why}", p.title));
+            }
             Landed::Exchange(..) => {}
-            Landed::Failed { error, timed_out } => {
+            Landed::Failed {
+                error,
+                wire,
+                timed_out,
+            } => {
                 let mut ids = Vec::new();
                 let started = at;
                 self.record_failure_tagged(
                     &p.target,
                     &p.request,
                     started,
-                    &error,
+                    (error.clone(), wire),
                     Some(&p.tag),
                     &mut ids,
                 )
@@ -754,5 +770,35 @@ impl RecastEngine {
 fn mark(done: &mut [bool], i: usize) {
     if let Some(d) = done.get_mut(i) {
         *d = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::net::{NetError, ProxyFailure};
+    use crate::send::{SendError, StepRun, StepSource};
+
+    /// A member's row tells of the 407 as a single cast's does.
+    #[test]
+    fn a_members_failure_keeps_what_the_wire_tells() {
+        let run = StepRun {
+            index: 0,
+            source: StepSource::Template,
+            result: Err(SendError::Net(NetError::UpstreamProxy {
+                proxy: "http://p.test:3128".into(),
+                why: Box::new(ProxyFailure::LoginRefused),
+                after_send: true,
+            })),
+            unhooked: None,
+            withheld: Vec::new(),
+            withheld_why: None,
+            unread: Vec::new(),
+        };
+        let Landed::Failed { wire, .. } = Landed::from(&run) else {
+            panic!("it failed");
+        };
+        assert!(wire.refused);
+        assert_eq!(wire.via.as_deref(), Some("http://p.test:3128"));
     }
 }

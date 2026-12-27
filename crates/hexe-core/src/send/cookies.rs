@@ -95,6 +95,8 @@ impl CookieJar {
 
 #[cfg(test)]
 mod tests {
+    use proptest::prelude::*;
+
     use super::*;
 
     #[test]
@@ -125,5 +127,32 @@ mod tests {
         let jar = CookieJar::new();
         let req = HttpMessage::request(b"GET / HTTP/1.1\r\nHost: h\r\n\r\n".to_vec());
         assert_eq!(jar.apply(&req).unwrap(), req);
+    }
+
+    proptest! {
+        /// `Set-Cookie` is the server's text; the next step's request is
+        /// built from it.
+        #[test]
+        fn hostile_set_cookies_never_break_the_next_request(
+            values in proptest::collection::vec(prop_oneof![
+                "[a-c=; \",]{0,16}".prop_map(String::into_bytes),
+                proptest::collection::vec(any::<u8>(), 0..32),
+            ], 0..6),
+        ) {
+            let mut raw = b"HTTP/1.1 200 OK\r\n".to_vec();
+            for v in values {
+                raw.extend_from_slice(b"Set-Cookie: ");
+                raw.extend(v.into_iter().filter(|b| !matches!(b, b'\r' | b'\n')));
+                raw.extend_from_slice(b"\r\n");
+            }
+            raw.extend_from_slice(b"\r\n");
+            let mut jar = CookieJar::new();
+            jar.absorb(&HttpMessage::response(raw));
+            let request = HttpMessage::request(b"GET / HTTP/1.1\r\nHost: h\r\n\r\nbody".to_vec());
+            let out = jar.apply(&request).unwrap();
+            prop_assert_eq!(out.header_value("Host"), Some(&b"h"[..]));
+            prop_assert_eq!(out.headers().len(), 1 + usize::from(!jar.is_empty()));
+            prop_assert_eq!(out.body(), b"body");
+        }
     }
 }

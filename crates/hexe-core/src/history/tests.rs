@@ -58,6 +58,7 @@ fn exchange_raw(
         listener_port: None,
         request_original: None,
         rewritten_by: Vec::new(),
+        wire: Default::default(),
     }
 }
 
@@ -719,7 +720,7 @@ async fn every_filter() {
         .await
         .unwrap();
     let hl = HistoryQuery {
-        highlight: Some(Highlight::Red),
+        highlights: vec![Highlight::Red],
         ..q()
     };
     assert_eq!(ids(&store, hl).await, vec![3]);
@@ -1520,7 +1521,7 @@ async fn corrupt_and_unopenable_files_give_typed_errors() {
     let err = HistoryStore::open(dir.path(), StoreOptions::default())
         .await
         .unwrap_err();
-    assert!(matches!(err, HistoryError::Open { .. }), "{err:?}");
+    assert!(matches!(err, HistoryError::NotAFile(_)), "{err:?}");
     let missing_parent = dir.path().join("no/such/dir/h.db");
     let err = HistoryStore::open(&missing_parent, StoreOptions::default())
         .await
@@ -1577,8 +1578,11 @@ async fn recorder_records_exchanges_and_failures_and_ignores_the_rest() {
         client_addr: Some(client()),
         target: Some(Target::new(Scheme::Https, "down.example", 443)),
         request: Some(HttpMessage::request(&b"GET /x HTTP/1.1\r\n\r\n"[..])),
+        request_truncated: false,
+        response: None,
         kind: ProxyErrorKind::UpstreamConnect,
         message: "connection refused".into(),
+        wire: Default::default(),
     })))
     .unwrap();
     tx.send(EngineEvent::ProxyError(Box::new(ProxyErrorEvent {
@@ -1586,8 +1590,11 @@ async fn recorder_records_exchanges_and_failures_and_ignores_the_rest() {
         client_addr: Some(client()),
         target: None,
         request: None,
+        request_truncated: false,
+        response: None,
         kind: ProxyErrorKind::ClientTls,
         message: "unknown ca".into(),
+        wire: Default::default(),
     })))
     .unwrap();
     drop(tx);
@@ -2024,6 +2031,7 @@ async fn a_base_is_the_view_its_total_counts() {
     }
 }
 
+mod crash_files;
 mod e9_filter;
 mod g1_qa;
 mod g3_qa;
@@ -2097,6 +2105,156 @@ async fn facets_cover_the_filtered_set_in_sort_order() {
     assert!(!f.complete);
     assert_eq!(f.scanned, 10);
     assert_eq!(f.origin, Facet::Many);
+}
+
+/// Each group is counted without its own terms, a hide switch says what it
+/// leaves out, and the file store and the in-memory store agree.
+#[tokio::test]
+async fn facet_counts_say_what_a_choice_brings() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = HistoryStore::open(dir.path().join("h.db"), StoreOptions::default())
+        .await
+        .unwrap();
+    let memory = mem().await;
+    for store in [&file, &memory] {
+        let xs = [
+            ("a.test", 200, "text/html"),
+            ("a.test", 404, "text/html"),
+            ("A.test", 200, "image/png"),
+            ("b.test", 200, "text/html"),
+            ("b.test", 500, "text/html"),
+            ("c.test", 200, "image/png"),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (host, status, ct))| exchange(i as u64 + 1, host, "GET", "/p", status, ct, b"x"))
+        .collect();
+        insert(store, xs).await;
+        store
+            .set_highlight(HistoryId(1), Some(Highlight::Red))
+            .await
+            .unwrap();
+        store
+            .set_highlight(HistoryId(5), Some(Highlight::Blue))
+            .await
+            .unwrap();
+        store
+            .set_comment(HistoryId(4), Some("look".into()))
+            .await
+            .unwrap();
+        let counts = |f: &str| {
+            let parsed = filter_lang::parse(f).unwrap();
+            let mut q = HistoryQuery::default();
+            filter_lang::lower(&parsed).unwrap().apply(&mut q);
+            q
+        };
+        let hosts = |c: &FacetCounts| -> Vec<(String, u64)> {
+            c.hosts.iter().map(|h| (h.host.clone(), h.count)).collect()
+        };
+        let host = |h: &str, n: u64| (h.to_owned(), n);
+
+        let c = store
+            .facets(HistoryQuery::default(), FACET_SCAN_CAP)
+            .await
+            .unwrap()
+            .counts;
+        assert_eq!(
+            hosts(&c),
+            [host("a.test", 3), host("b.test", 2), host("c.test", 1)]
+        );
+        assert_eq!(c.status, [0, 4, 0, 1, 1]);
+        assert_eq!((c.marked, c.noted), (2, 1));
+        assert_eq!(c.hidden_static, None);
+
+        // A host term leaves the hosts' own counts alone and narrows the
+        // others.
+        let f = store
+            .facets(counts("host:a.test"), FACET_SCAN_CAP)
+            .await
+            .unwrap();
+        assert_eq!(f.scanned, 3);
+        assert_eq!(f.counts.host("b.test"), Some(2));
+        assert_eq!(f.counts.status, [0, 2, 0, 1, 0]);
+        assert_eq!((f.counts.marked, f.counts.noted), (1, 0));
+
+        // The same for status, marks and notes.
+        let c = store
+            .facets(counts("status:4xx"), FACET_SCAN_CAP)
+            .await
+            .unwrap()
+            .counts;
+        assert_eq!(c.status, [0, 4, 0, 1, 1]);
+        assert_eq!(hosts(&c), [host("a.test", 1)]);
+        let c = store
+            .facets(counts("mark:yes"), FACET_SCAN_CAP)
+            .await
+            .unwrap()
+            .counts;
+        // The two are ANDed: no marked row has a note.
+        assert_eq!((c.marked, c.noted), (2, 0));
+        assert_eq!(hosts(&c), [host("a.test", 1), host("b.test", 1)]);
+        let c = store
+            .facets(counts("note:yes"), FACET_SCAN_CAP)
+            .await
+            .unwrap()
+            .counts;
+        assert_eq!((c.marked, c.noted), (0, 1));
+
+        // A hide switch counts what it leaves out, and only while on.
+        let q = HistoryQuery {
+            hide: HideSet::DEFAULT,
+            ..HistoryQuery::default()
+        };
+        let c = store.facets(q, FACET_SCAN_CAP).await.unwrap().counts;
+        assert_eq!(c.hidden_assets, Some(RowCount { n: 2, more: false }));
+        assert_eq!(c.hidden_scope, None);
+
+        // Past the cap the numbers are lower bounds.
+        let c = store.facets(counts("host:a.test"), 2).await.unwrap().counts;
+        assert!(c.hosts_more && c.status_more && c.marks_more);
+    }
+}
+
+/// `mark:` and `note:` read the row's highlight and comment.
+#[tokio::test]
+async fn mark_and_note_terms_filter_rows() {
+    let store = mem().await;
+    let xs = (1..=5)
+        .map(|i| exchange(i, "a.test", "GET", "/", 200, "text/plain", b"x"))
+        .collect();
+    insert(&store, xs).await;
+    for (id, h) in [(1, Highlight::Red), (2, Highlight::Blue)] {
+        store.set_highlight(HistoryId(id), Some(h)).await.unwrap();
+    }
+    for (id, c) in [(2, "see"), (3, "why")] {
+        store
+            .set_comment(HistoryId(id), Some(c.into()))
+            .await
+            .unwrap();
+    }
+    for (text, want) in [
+        ("mark:yes", vec![1, 2]),
+        ("mark:no", vec![3, 4, 5]),
+        ("mark:red", vec![1]),
+        ("mark:Red,blue", vec![1, 2]),
+        ("-mark:red", vec![2, 3, 4, 5]),
+        ("-mark:yes", vec![3, 4, 5]),
+        ("note:yes", vec![2, 3]),
+        ("-note:yes", vec![1, 4, 5]),
+        ("mark:yes note:yes", vec![2]),
+    ] {
+        let mut q = HistoryQuery::default();
+        filter_lang::lower(&filter_lang::parse(text).unwrap())
+            .unwrap()
+            .apply(&mut q);
+        assert_eq!(ids(&store, q).await, want, "{text}");
+    }
+    for bad in ["mark:purple", "mark:yes,red", "note:maybe", "mark:>1"] {
+        assert!(
+            filter_lang::lower(&filter_lang::parse(bad).unwrap()).is_err(),
+            "{bad}"
+        );
+    }
 }
 
 /// 100k rows: one facet pass reports every row and stays bounded (it runs
@@ -2290,35 +2448,48 @@ async fn a_body_scan_pass_stops_mid_way_when_cancelled() {
         search_bodies: true,
         ..HistoryQuery::default()
     };
-    let started = Instant::now();
-    let full = store.facets(q.clone(), FACET_SCAN_CAP).await.unwrap();
-    let whole = started.elapsed();
-    assert_eq!(full.scanned, 0);
-    let cancel = FacetCancel::new();
-    // Another needle (PS3): the first pass's hit set is kept, so the same
-    // filter again would be answered at once and never be mid-way.
-    let q = HistoryQuery {
-        text: Some("needle-that-is-not-there".into()),
-        ..q
-    };
-    let pass = tokio::spawn({
-        let store = store.clone();
-        let cancel = cancel.clone();
-        async move {
-            let started = Instant::now();
-            let r = store.facets_cancellable(q, FACET_SCAN_CAP, cancel).await;
-            (r, started.elapsed())
+    // Two runs are compared, and the machine's load can change between them,
+    // so an unlucky pair is measured again. A pass that ran on after the
+    // cancel is late every time.
+    let mut late = Vec::new();
+    for round in 0..RATIO_ROUNDS {
+        // Another needle each time (PS3): a pass's hit set is kept, so the
+        // same filter again would be answered at once and never be mid-way.
+        let needle = |which: &str| HistoryQuery {
+            text: Some(format!("needle-that-is-{which}-{round}")),
+            ..q.clone()
+        };
+        let started = Instant::now();
+        let full = store
+            .facets(needle("nowhere"), FACET_SCAN_CAP)
+            .await
+            .unwrap();
+        let whole = started.elapsed();
+        assert_eq!(full.scanned, 0);
+        let cancel = FacetCancel::new();
+        let pass = tokio::spawn({
+            let (store, cancel) = (store.clone(), cancel.clone());
+            let q = needle("not-there");
+            async move {
+                let started = Instant::now();
+                let r = store.facets_cancellable(q, FACET_SCAN_CAP, cancel).await;
+                (r, started.elapsed())
+            }
+        });
+        tokio::time::sleep(whole / 10).await;
+        cancel.cancel();
+        let (r, took) = pass.await.unwrap();
+        if matches!(r, Err(HistoryError::Cancelled)) && took < whole / 2 + Duration::from_millis(50)
+        {
+            return;
         }
-    });
-    tokio::time::sleep(whole / 10).await;
-    cancel.cancel();
-    let (r, took) = pass.await.unwrap();
-    assert!(matches!(r, Err(HistoryError::Cancelled)), "{r:?}");
-    assert!(
-        took < whole / 2 + Duration::from_millis(50),
-        "cancelled pass took {took:?} of {whole:?}"
-    );
+        late.push(format!("{took:?} of {whole:?}: {:?}", r.map(|f| f.scanned)));
+    }
+    panic!("cancelled passes ran on: {late:?}");
 }
+
+/// How often a test that compares two durations may measure again.
+const RATIO_ROUNDS: usize = 5;
 
 /// QA-1665: with the in-memory store (one connection for reads and writes)
 /// an insert made during a long facet pass waits for one batch, not for the
@@ -2327,9 +2498,26 @@ async fn a_body_scan_pass_stops_mid_way_when_cancelled() {
 async fn inserts_do_not_wait_for_an_in_memory_facet_pass() {
     let store = mem().await;
     facet_rows(&store, 60_000).await;
+    // One insert the machine paused is enough to spoil a round (QA-3062), so
+    // a round may be measured again. Inserts that wait for the whole pass
+    // spoil every one.
+    let mut spoiled = Vec::new();
+    for round in 0..RATIO_ROUNDS {
+        match inserts_during_a_pass(&store, round).await {
+            Ok(()) => return,
+            Err(why) => spoiled.push(why),
+        }
+    }
+    panic!("inserts waited for the pass: {spoiled:?}");
+}
+
+/// One round of the test above: inserts while a body scan runs, or why they
+/// were not independent of it.
+async fn inserts_during_a_pass(store: &HistoryStore, round: usize) -> Result<(), String> {
     // A body scan: every batch reads blobs, so the pass is long.
     let q = HistoryQuery {
-        text: Some("needle-that-is-nowhere".into()),
+        // Its own needle: a pass's hit set is kept for the same filter.
+        text: Some(format!("needle-that-is-nowhere-{round}")),
         search_bodies: true,
         ..HistoryQuery::default()
     };
@@ -2348,7 +2536,7 @@ async fn inserts_do_not_wait_for_an_in_memory_facet_pass() {
     // slow or loaded the machine is (QA-1686: the old 60 ms wall-clock bound
     // failed under a parallel workspace run).
     let mut finished_mid_pass = 0u32;
-    let mut i = 1_000_000u64;
+    let mut i = 1_000_000u64 * (round as u64 + 1);
     while !pass.is_finished() {
         i += 1;
         let x = NewEntry::from_exchange(exchange(
@@ -2370,17 +2558,20 @@ async fn inserts_do_not_wait_for_an_in_memory_facet_pass() {
         tokio::time::sleep(Duration::from_millis(2)).await;
     }
     let whole = pass.await.unwrap();
-    assert!(during >= 3, "the pass ({whole:?}) ended before inserts ran");
-    assert!(
-        finished_mid_pass >= 3,
-        "only {finished_mid_pass} of {during} inserts returned during a {whole:?} pass"
-    );
+    if during < 3 {
+        return Err(format!("the pass ({whole:?}) ended before inserts ran"));
+    }
+    if finished_mid_pass < 3 {
+        return Err(format!(
+            "only {finished_mid_pass} of {during} inserts returned during a {whole:?} pass"
+        ));
+    }
     // One batch of 256 rows, not the pass: relative to the pass, so load
     // slows both sides alike.
-    assert!(
-        worst < whole / 4,
-        "worst insert {worst:?} during a {whole:?} pass"
-    );
+    if worst >= whole / 4 {
+        return Err(format!("worst insert {worst:?} during a {whole:?} pass"));
+    }
+    Ok(())
 }
 
 /// L7 QA (a): the case-insensitive host filter is served by an index
@@ -3020,4 +3211,76 @@ async fn a_corrupt_database_is_set_aside_with_its_wal_and_a_fresh_one_opens() {
     let again = set_aside_corrupt(&db).unwrap();
     assert_ne!(again, moved);
     assert!(moved.exists() && again.exists());
+}
+
+/// What the messages do not show is kept with the row, whether it is
+/// inserted at its end or completed in place, and survives a reopen.
+#[tokio::test]
+async fn wire_facts_are_kept_with_the_row() {
+    use crate::proxy::WireFacts;
+    let facts = WireFacts {
+        resent: true,
+        downgraded: true,
+        cert_error: Some("expired certificate".into()),
+        request_trailers: vec!["x-sum: 1".into()],
+        response_trailers: vec!["grpc-status: 0".into(), "grpc-message: ".into()],
+        via: Some("socks5://127.0.0.1:1080".into()),
+        refused: true,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("history.sqlite");
+    let store = HistoryStore::open(&path, StoreOptions::default())
+        .await
+        .unwrap();
+    let mut told = exchange(1, "a.example", "GET", "/", 200, "text/plain", b"x");
+    told.wire = facts.clone();
+    let plain = exchange(2, "a.example", "GET", "/", 200, "text/plain", b"x");
+    let mut rows: Vec<NewEntry> = [told.clone(), plain]
+        .into_iter()
+        .map(NewEntry::from_exchange)
+        .collect();
+    rows.push(NewEntry::pending(exchange(
+        3,
+        "a.example",
+        "GET",
+        "/",
+        200,
+        "text/plain",
+        b"x",
+    )));
+    let stored = store.insert(rows).await.unwrap();
+    let done = store
+        .complete(stored[2].id, NewEntry::from_exchange(told))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(done.wire, facts, "completed in place");
+    drop(store);
+    let store = HistoryStore::open(&path, StoreOptions::default())
+        .await
+        .unwrap();
+    for (row, want) in stored.iter().zip([true, false, true]) {
+        let rec = store.get(row.id).await.unwrap().unwrap();
+        assert_eq!(rec.summary.wire.resent, want, "row {}", row.id.0);
+        assert_eq!(rec.summary.wire.refused, want, "row {}", row.id.0);
+    }
+    let ids: Vec<HistoryId> = stored.iter().map(|s| s.id).collect();
+    let refused = store.refused_rows(ids.clone()).await.unwrap();
+    assert_eq!(refused, [ids[0], ids[2]].into());
+}
+
+/// Rows of earlier versions have no such line, those of later ones may have
+/// lines this version does not know.
+#[test]
+fn wire_facts_read_old_and_newer_text() {
+    use crate::proxy::WireFacts;
+    let old = WireFacts::from_text("resent\nvia: http://p.test:3128");
+    assert!(old.resent && !old.refused);
+    assert_eq!(old.via.as_deref(), Some("http://p.test:3128"));
+    let newer = WireFacts::from_text("later: 1\nrefused: 407\nrefused: 499\nvia: http://p.test");
+    assert!(newer.refused);
+    assert_eq!(newer.via.as_deref(), Some("http://p.test"));
+    assert!(!WireFacts::from_text("refused: 499").refused);
+    // What a server wrote does not count as the line.
+    assert!(!WireFacts::from_text("response-trailer: refused: 407").refused);
 }

@@ -63,6 +63,7 @@ fn ffuf_app(w: u16, h: u16, results: bool, parsed: Vec<Discovery>) -> App {
             argv_redacted: vec!["ffuf".into()],
             output: Vec::new(),
             parsed,
+            fresh: Vec::new(),
             transcript: Vec::new(),
             spec: None,
         };
@@ -71,6 +72,8 @@ fn ffuf_app(w: u16, h: u16, results: bool, parsed: Vec<Discovery>) -> App {
             result: Ok(JobsReply::Record(Box::new(rec))),
         };
         notice(&mut j, reply, Some(&port));
+    } else {
+        act(&mut j, Action::Jobs(JobsCmd::Output), Some(&port));
     }
     let mut app = App::sized(w, h);
     app.install(Box::new(j));
@@ -198,9 +201,12 @@ fn the_menu_key_opens_the_same_menu_and_the_output_menu_has_no_url_rows() {
     // Enter runs the first row: Send to Recast.
     app.keys("enter");
     assert_eq!(recast_requests(&mut app), [ADMIN_GET]);
-    // The table's menu is the job's own, as before.
-    let (tx, ty) = app.find_text("done");
-    app.right_click(tx, ty);
+    // The section's menu is the job's own, as before.
+    app.act(Action::SelectTab(ToolId::Tools.tab()));
+    app.keys("esc");
+    app.settle();
+    let (tx, ty) = app.find_text("✓ ffuf");
+    app.right_click(tx + 2, ty);
     let screen = app.screen();
     assert!(!screen.contains("Send to Recast"), "{screen}");
     assert!(screen.contains("Copy job command"), "{screen}");
@@ -856,6 +862,53 @@ fn the_results_view_has_a_bar_that_pages_and_drags() {
     wide.settle();
     assert!(lower_bar(&wide).is_some(), "{}", wide.screen());
     assert_screen!(wide, "a3_jobs_results_bar");
+}
+
+/// JB: a click on a result in a section may come before the job's record:
+/// when that arrives, the result it was about is on screen.
+#[test]
+fn a_clicked_result_is_scrolled_to_when_the_record_arrives() {
+    let many: Vec<Discovery> = (0..100)
+        .map(|i| url(&format!("https://app.test/p{i}"), 200, i))
+        .collect();
+    let mut r = row(9, JobState::Done, "ffuf", "https://app.test/FUZZ");
+    r.results = many.len();
+    let mut app = App::sized(80, 24);
+    app.act(Action::SelectTab(ToolId::Tools.tab()));
+    app.notice(changed(r.clone()));
+    app.settle();
+    app.act(Action::Jobs(JobsCmd::GoResult(JobId(9), 99)));
+    app.settle();
+    assert!(!app.screen().contains("/p99"), "{}", app.screen());
+    // No engine here: the read it asked for, by hand.
+    let rec = JobRecord {
+        summary: r,
+        argv_redacted: vec!["ffuf".into()],
+        output: Vec::new(),
+        parsed: many,
+        fresh: Vec::new(),
+        transcript: Vec::new(),
+        spec: None,
+    };
+    let arrives = |app: &mut App, request| {
+        jobs_mut(app).waits.record = Some((request, JobId(9)));
+        app.notice(EngineNotice::Jobs {
+            request,
+            result: Ok(JobsReply::Record(Box::new(rec.clone()))),
+        });
+        app.settle();
+    };
+    arrives(&mut app, 77);
+    assert_eq!(jobs_mut(&mut app).result_cursor, 99);
+    assert!(app.screen().contains("/p99"), "{}", app.screen());
+    // R2-JOBS-1: read again (the job ended), it leaves the list where the
+    // user scrolled it.
+    jobs_mut(&mut app).scroll_results(-50);
+    let top = jobs_mut(&mut app).result_top;
+    arrives(&mut app, 78);
+    let j = jobs_mut(&mut app);
+    assert_eq!((j.result_top, j.result_cursor), (top, 99));
+    assert!(!app.screen().contains("/p99"), "{}", app.screen());
 }
 
 /// A short output that fits keeps its whole width and draws no bar.

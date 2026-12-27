@@ -386,6 +386,10 @@ async fn store_insert_hook_matches_live_and_retroactive() {
     assert_eq!(ex.path, format!("/?q={tok}"));
     assert!(ex.seen.is_some(), "an insert-time hit knows its time");
     assert!(
+        ex.started.is_some_and(|t| Some(t) <= ex.seen),
+        "and its send"
+    );
+    assert!(
         engine.hits().iter().all(|h| h.form_label != "sha256"),
         "sha256 form not yet known"
     );
@@ -692,4 +696,98 @@ fn the_watchlist_is_the_active_user_canaries() {
         .collect();
     assert_eq!(ids, ["cnry_AAAA0001"]);
     assert!(engine.watchlist(0).is_empty());
+}
+
+/// CRASHFILES-1: `canary.toml` comes with a project. A chain of encoding
+/// steps in one `match` entry multiplies the token's length at every step,
+/// and all variants are built when the project opens, so a few hundred
+/// bytes of file could ask for any amount of memory. The chain here stays
+/// small (about 2 MiB); 40 steps would not.
+#[test]
+fn a_received_chain_of_encodings_cannot_blow_up_a_variant() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("canary.toml");
+    let chain = vec!["hex"; 17].join(" -> ");
+    let text = format!("[[canary]]\nid = \"cnry_AAAAbbbb11\"\nmatch = [\"{chain}\"]\n");
+    std::fs::write(&path, text).unwrap();
+    // Refusing the file, dropping the form or capping it are all fine.
+    for c in config::load(&path).unwrap_or_default() {
+        for form in &c.forms {
+            let len = form.variant(&c.id).map_or(0, |v| v.len());
+            assert!(len <= 64 * 1024, "one variant of {len} bytes");
+        }
+    }
+}
+
+/// CRASHFILES-1: the caps leave the forms people use alone: each gives the
+/// bytes its whole chain gives.
+#[test]
+fn forms_in_use_are_within_the_caps() {
+    let t = token("cnry_AAAAbbbb11");
+    for spec in [
+        "defaults",
+        "raw",
+        "base64 -> url-encode",
+        "base64 -> hex",
+        "double-url -> base64",
+        "html-entity -> url-encode-all -> base64 -> hex",
+        "unicode-escape -> unicode-escape -> unicode-escape -> unicode-escape",
+    ] {
+        for form in config::resolve_spec(spec).expect(spec) {
+            let whole = form.chain.apply(t.as_bytes());
+            let want = whole.last_output().unwrap_or(t.as_bytes());
+            assert_eq!(form.variant(&t).as_deref(), Some(want), "{spec}");
+        }
+    }
+}
+
+/// CRASHFILES-1: a form over the caps is not matched, but stays in the file.
+#[test]
+fn a_form_over_the_caps_survives_a_save() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("canary.toml");
+    let chain = vec!["hex"; 17].join(" -> ");
+    let mut c = canary("cnry_AAAAbbbb11", "x");
+    c.forms
+        .extend(config::resolve_spec(&chain).expect("a chain"));
+    config::save(&path, &[c]).unwrap();
+    let back = config::load(&path).unwrap();
+    let form = back[0].forms.last().expect("a form");
+    assert_eq!(form.label, chain);
+    assert_eq!(form.variant(&back[0].id), None);
+}
+
+/// CRASHFILES-7: what `save` accepts, `load` reads back.
+#[test]
+fn a_saved_canary_file_is_never_too_large_to_load() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("canary.toml");
+    let label = "l".repeat(config::MAX_FILE_BYTES as usize + 1);
+    let saved = config::save(&path, &[Canary::new(token("cnry_AAAAbbbb11"), label)]);
+    if saved.is_ok() {
+        let back = config::load(&path);
+        assert!(back.is_ok_and(|c| c.len() == 1), "saved, then unreadable");
+    }
+}
+
+proptest::proptest! {
+    /// Any bytes, and any TOML of the right shape: canaries or an error,
+    /// never a panic (chains are kept short, see the test above).
+    #[test]
+    fn any_canary_file_is_read_without_a_panic(
+        junk in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        id in "(cnry_[A-Za-z0-9]{0,12}|[ -~&&[^\"\\\\]]{0,20})",
+        spec in "(defaults|raw|hex|url|html|b32|gzip|x| |->){1,3}",
+        oast in "[a-z0-9]{0,40}",
+    ) {
+        let _ = config::decode(&junk);
+        let text = format!(
+            "[[canary]]\nid = \"{id}\"\nmatch = [\"{spec}\"]\noast = \"{oast}\"\n"
+        );
+        if let Ok(file) = config::decode(text.as_bytes()) {
+            let canaries: Vec<Canary> =
+                file.canaries.iter().filter_map(CanaryConfig::to_canary).collect();
+            let _ = CanaryEngine::with_canaries(canaries);
+        }
+    }
 }

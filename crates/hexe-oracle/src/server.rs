@@ -13,10 +13,11 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::task::JoinSet;
 use tokio_rustls::TlsAcceptor;
 
-use crate::config::Config;
+use crate::config::{Config, CustomResponses};
 use crate::dns;
 use crate::http;
 use crate::ratelimit::{ConnLimiter, RateLimiter};
+use crate::responses::Responses;
 use crate::smtp::{self, TlsState};
 use crate::store::{Details, Hit, Store};
 use crate::{correlate, tls};
@@ -41,6 +42,8 @@ pub struct Shared {
     pub config: Config,
     /// Registrations and interactions.
     pub store: Store,
+    /// Custom responses, when clients may set them.
+    pub responses: Option<Responses>,
     /// Recorded hits per source address.
     pub hit_limit: RateLimiter,
     /// API calls per source address.
@@ -159,6 +162,18 @@ pub async fn start_with_tls(
 ) -> Result<Running, StartError> {
     let store = Store::new(boot_id()?, config.store.clone(), config.state_dir.clone())
         .map_err(StartError::State)?;
+    let responses = match config.responses {
+        CustomResponses::On(limits) => Some(
+            Responses::open(
+                limits,
+                config.api_token.as_deref(),
+                config.state_dir.as_deref(),
+                |client| store.is_registered(client),
+            )
+            .map_err(StartError::State)?,
+        ),
+        CustomResponses::SwitchedOff | CustomResponses::NoAccessToken => None,
+    };
     let l = &config.limits;
     let shared = Arc::new(Shared {
         hit_limit: RateLimiter::new(l.hits_per_sec_per_ip, l.hit_burst_per_ip),
@@ -166,6 +181,7 @@ pub async fn start_with_tls(
         dns_limit: RateLimiter::new(l.dns_per_sec_per_ip, l.dns_burst_per_ip),
         dns_over: AtomicU64::new(0),
         store,
+        responses,
         tls: acceptor,
         config,
     });
@@ -228,6 +244,11 @@ pub async fn start_with_tls(
             "no api_token_file: anyone who reaches the API can register and use this server"
         );
     }
+    if shared.config.api_token.is_none() && shared.responses.is_some() {
+        tracing::warn!(
+            "[responses] enabled without an api_token_file: anyone who reaches the API can host content under this domain"
+        );
+    }
     tasks.spawn(sweeper(shared.clone()));
     tracing::info!(domain = %shared.config.domain, ?bound, "hexe-oracle listening");
     Ok(Running {
@@ -242,6 +263,9 @@ async fn sweeper(shared: Arc<Shared>) {
     loop {
         tick.tick().await;
         let expired = shared.store.sweep(SystemTime::now());
+        if let Some(responses) = &shared.responses {
+            responses.retain(|client| shared.store.is_registered(client));
+        }
         let (regs, count, bytes, unowned) = shared.store.stats();
         tracing::debug!(expired, regs, count, bytes, unowned, "store sweep");
     }

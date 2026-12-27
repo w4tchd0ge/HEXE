@@ -1,23 +1,27 @@
-//! Ritual (F2 send-to, F3–F5 UI): tabs of attack configurations, each
-//! with four sub-views, Positions, Payloads, Options and Results.
+//! Ritual (F2 send-to, F3–F5 UI, P10 outline): tabs of attack
+//! configurations. An attack is an **outline** (its points, how it runs;
+//! once it runs, the kinds of answer it got) beside what the outline's
+//! selected row shows.
 //!
 //! # Layout
 //!
 //! ```text
-//! tab strip    │ 1 POST /login ↻ │ 2 GET /a │ +
-//! view strip    Positions  Payloads  Options  Results     37/300 ⏸ Pause ■ Cancel
-//! Positions    Target https://a.test:443            ^L edit
-//!              ┏ ▸ Template · 2 ¤ ━━━━━━━━━┓┌ Positions ────────────────┐
-//!              ┃ POST /login HTTP/1.1      ┃│ Attack ‹ Single ›         │
-//!              ┃ user=¤admin¤&pass=¤x¤     ┃│ [Add point] [Clear points]│
-//!              ┃                           ┃│ [Auto points]             │
-//!              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│ 1 user  body param …      │
-//! Payloads     one form: set, type, items/fields, processing rules, count
-//! Options      one form: concurrency, delay, timeout, retries, redirects,
-//!              Content-Length, grep match / extract
-//! Results      table (progress, filter chips, sortable header) above the
-//!              selected row's request and response (read-only editors)
+//! left bar ([`page`])     │ Ritual ▾  http 127.0.0.1:18147
+//!  ← Places               │ ─ Template · 2 ¤ ────────┬─ Point 1 · user ──────
+//!  ‹ 1 of 3 ›  POST /log… │ POST /api/login HTTP/1.1 │ Place     JSON · line 7
+//!                         │ …                        │ Encode    ‹ JSON ›
+//!  Points                 │ {"user":"admin",         │
+//! ▸ 1 user        3 items │  "pass":"x"}             │ Payloads  ‹ Simple list ›
+//!   2 pass       40 lines │                          │           alice
+//!  Run                    │                          │           + Add item …
+//!   Attack   Combinations │                          │ Then      + ‹ Add prefix ›
+//!  ▶ Start   120 requests │                          │ Goes in as  "alice" → …
 //! ```
+//!
+//! While it runs the outline lists the kinds of answer ([`Pick`]) and the
+//! panes are the rows of one of them, its request and its response. Where
+//! the left bar is not drawn the outline is a block over the panes, and one
+//! setup pane (one message) shows at a time.
 //!
 //! # State
 //!
@@ -55,8 +59,9 @@ pub mod actions;
 mod form;
 #[cfg(test)]
 mod oracle_tests;
+mod page;
 #[cfg(test)]
-mod qc3_tests;
+pub(crate) mod qc3_tests;
 mod render;
 mod results;
 #[cfg(test)]
@@ -81,10 +86,12 @@ use hexe_core::insertion::{
 use hexe_core::net::Target;
 use hexe_core::ritual::{AttackConfig, AttackEnd, AttackProgress, ProcessingRule, RecipeRule};
 
-use self::actions::{RitualCmd, RitualView};
+use self::actions::{RitualCmd, RitualView, Section};
 use self::form::{Activation, Field, Form, FormState, Row};
+use self::page::Page;
 use self::results::Results;
 use self::setup::{AttackSetup, FileCheck, RuleKind, SetKind, ATTACK_TYPES};
+use super::layout::{LayoutTree, Node, SplitNode};
 use super::proxy::columns::{clean, fit};
 use super::recast::input::{parse_target, target_label, InputOutcome, LineInput};
 use super::{
@@ -97,23 +104,24 @@ use crate::dialog::{Dialog, DialogId, Questions};
 use crate::editor::{
     shift_span, Editor, EditorOptions, EditorOutcome, EditorView, Overlay, OverlayKind,
 };
-use crate::engine::{oracle_warn, EngineNotice, OastHealth, OracleBlock, RequestId, RitualUpdate};
+use crate::engine::{
+    oracle_warn, EngineNotice, OastHealth, OracleBlock, RequestId, RitualUpdate, RitualWorked,
+};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, Mods};
 use crate::menu::{self, Entry, Item, Menu, MenuTarget};
 use crate::scry::marks::{ScryRow, Slot, Toggle};
 use crate::toast::ToastLevel;
+use crate::tools::peek::MsgView;
 use crate::tools::tab::TabId;
 use crate::ui::roles::message::find::{Find, Subject as FindSubject};
 use crate::ui::roles::message::{Kind, Pane};
 
-/// Positions: the template editor.
+/// Setup: the template editor.
 const TEMPLATE: usize = 0;
-/// Positions: the point list.
-const POINTS: usize = 1;
-/// Payloads / Options: the form.
-const FORM: usize = 0;
+/// Setup: the form of the outline's selected row.
+const FORM: usize = 1;
 /// Results: the table.
 const TABLE: usize = 0;
 /// Results: the request viewer.
@@ -125,8 +133,19 @@ const RESPONSE: usize = 2;
 const SLOT_TEMPLATE: usize = 0;
 const SLOT_REQUEST: usize = 1;
 const SLOT_RESPONSE: usize = 2;
-/// The list rows of the focused list pane.
+/// The rows of the shown form or of the results table.
 const SLOT_ROWS: usize = 10;
+/// One results viewer is shown at a time (the switch is drawn).
+const SLOT_ONE: usize = 11;
+
+/// Bytes of a response whose lines are compared with the baseline's on the
+/// UI thread; a longer one goes to a blocking thread.
+const INLINE_DIFF: usize = 32 * 1024;
+/// How often the baseline's record is asked for before giving up.
+const BASE_TRIES: u8 = 3;
+/// Payloads and bytes the preview line (`Goes in as`) is made of.
+const PREVIEW_ITEMS: usize = 3;
+const PREVIEW_BYTES: usize = 1024;
 
 /// Toasts stay within 44 cells (shell spec section 5).
 const TOAST_CELLS: u16 = 44;
@@ -162,8 +181,15 @@ const HINT_COMPARE: Hint = Hint::new(
     "compare",
 );
 
+const HINT_OPEN: Hint = Hint::new(Action::Confirm, "open");
+const HINT_OUTLINE: Hint = Hint::new(Action::Ritual(RitualCmd::Outline), "outline");
+
 const TEMPLATE_HINTS: &[Hint] = &[HINT_ADD, HINT_START, HINT_VIEW, HINT_NEW];
 const FORM_HINTS: &[Hint] = &[HINT_START, HINT_VIEW, HINT_NEW];
+/// The keys are on the outline.
+const OUTLINE_HINTS: &[Hint] = &[HINT_OPEN, HINT_START, HINT_ADD, HINT_NEW];
+const OUTLINE_LIVE_HINTS: &[Hint] = &[HINT_OPEN, HINT_ADD, HINT_NEW];
+const OUTLINE_RUN_HINTS: &[Hint] = &[HINT_OPEN, HINT_OUTLIER, HINT_VIEW, HINT_OUTLINE];
 /// The Results view with neither a baseline nor outliers.
 const RESULTS_HINTS: &[Hint] = &[HINT_SORT, HINT_RECAST, HINT_VIEW];
 /// The Results view of a run with a baseline and outliers (QC3 review U1):
@@ -191,46 +217,24 @@ const FORM_LIVE_HINTS: &[Hint] = &[HINT_VIEW, HINT_NEW];
 const NO_TAB_HINTS: &[Hint] = &[HINT_NEW];
 const INPUT_HINTS: &[Hint] = &[Hint::new(Action::Cancel, "cancel")];
 
-const POSITIONS_PANES: &[PaneSpec] = &[
+const SETUP_PANES: &[PaneSpec] = &[
     PaneSpec {
         title: "Template",
         context: Context::Editor,
         empty: &[
             "No attack yet",
             "{ritual.send_to} on any message sends it here",
-            "The selection becomes a payload position",
+            "The selection becomes a point",
         ],
         hints: TEMPLATE_HINTS,
     },
     PaneSpec {
-        title: "Positions",
+        title: "Settings",
         context: Context::List,
-        empty: &["No positions yet", "{ritual.tab_new} opens a blank tab"],
-        hints: TEMPLATE_HINTS,
+        empty: &["No attack yet", "{ritual.tab_new} opens a blank tab"],
+        hints: FORM_HINTS,
     },
 ];
-
-const PAYLOADS_PANES: &[PaneSpec] = &[PaneSpec {
-    title: "Payloads",
-    context: Context::List,
-    empty: &[
-        "No attack yet",
-        "{ritual.send_to} on any message sends it here",
-        "{ritual.tab_new} opens a blank tab",
-    ],
-    hints: FORM_HINTS,
-}];
-
-const OPTIONS_PANES: &[PaneSpec] = &[PaneSpec {
-    title: "Options",
-    context: Context::List,
-    empty: &[
-        "No attack yet",
-        "{ritual.send_to} on any message sends it here",
-        "{ritual.tab_new} opens a blank tab",
-    ],
-    hints: FORM_HINTS,
-}];
 
 const RESULTS_PANES: &[PaneSpec] = &[
     PaneSpec {
@@ -275,6 +279,11 @@ pub enum AttackState {
         progress: AttackProgress,
         /// No new requests start.
         paused: bool,
+        /// The attack paused itself: the proxy refused the login.
+        login_refused: bool,
+        /// The refused request may have reached the target, and Resume
+        /// sends it once more.
+        may_have_arrived: bool,
     },
     /// Over.
     Ended {
@@ -350,18 +359,19 @@ pub struct Tab {
     /// The points before the reveal's last *Add point to Ritual* replaced
     /// a carrier (SC7 §5: one undo step); cleared by any other change.
     points_undo: Option<Vec<InsertionPoint>>,
-    /// Selected row of the point list ([`ROW_ATTACK`], [`ROW_ENCODE`],
-    /// then the points from [`FIRST_POINT`]).
-    point_row: usize,
-    /// The last positions problem (overlap, stale point), shown in the
-    /// Positions pane until the next change.
+    /// The outline row whose form is shown.
+    section: Section,
+    /// What the shown point's first payloads go in as.
+    preview: String,
+    /// The last problem with a point (overlap, stale point), shown in the
+    /// form until the next change.
     pos_error: Option<String>,
     /// BX5: where HEXE's browser got the template (`browser form (POST
     /// multipart)`), named in the Template pane's title.
     from_browser: Option<String>,
     /// Payload sets, options, grep.
     setup: AttackSetup,
-    /// Payload set shown in Payloads.
+    /// The payload set of the shown point.
     set: usize,
     /// Kind `+ Add rule` adds.
     rule_kind: RuleKind,
@@ -373,10 +383,17 @@ pub struct Tab {
     /// The library list as read when the field opened (`None`: no list,
     /// the name is checked when the attack starts).
     recipe_list: Option<Vec<hexe_core::recipe::ShelfRecipe>>,
-    /// The sub-view shown.
+    /// Where the tab is: the setup, or the run.
     view: RitualView,
-    /// Payloads and Options form state.
-    forms: [FormState; 2],
+    /// Form state: a point, the options, the attack, the checks
+    /// ([`Tab::form_index`]).
+    forms: [FormState; 4],
+    /// When the run started, and how long it took once over.
+    started: Option<Instant>,
+    took: Option<Duration>,
+    /// Requests the running attack may send at once (the options can be
+    /// edited meanwhile).
+    limit: usize,
     /// The attack.
     attack: AttackState,
     /// Its results.
@@ -395,12 +412,25 @@ pub struct Tab {
     shown_target: Option<Target>,
     /// Why the viewers are empty (`No response`, a load error).
     viewer_note: Option<String>,
+    /// The row the viewers were last loaded for (baseline, number).
+    viewed: Option<(bool, u64)>,
     /// Loads of the selected row that found nothing yet (results are
     /// written to history in batches, so a fresh row can be a moment
     /// behind its result).
     load_tries: u8,
     /// Editor geometry of the last frame: template, request, response.
     views: [Option<EditorView>; 3],
+    /// The baseline's response, never drawn: the shown response's lines
+    /// are compared with it ([`Ritual::pump`]).
+    base: Pane,
+    /// The record it holds, the request for it, and how often it was asked.
+    base_id: Option<HistoryId>,
+    base_ask: Option<RequestId>,
+    base_tries: u8,
+    /// What the line marks were made from: the response shown and how.
+    marks_of: Option<(HistoryId, MsgView, bool)>,
+    /// The line comparison under way.
+    marks_ask: Option<RequestId>,
     /// Whether Oracle payloads can be used now.
     oracle: OracleAvail,
     /// The saved Cast this tab runs (QC1): its toasts and scope question
@@ -416,6 +446,9 @@ pub struct Tab {
     /// attack really starts (every confirm answered yes); a declined or
     /// refused start keeps them.
     reset_on_start: bool,
+    /// The grep-match patterns of the attack being started: its results
+    /// keep them, whatever Checks says later.
+    sent_checks: Vec<String>,
     /// Send to Recast asked for this row before its record loaded (QC3):
     /// the record's arrival finishes it.
     pivot: Option<HistoryId>,
@@ -427,6 +460,8 @@ fn host_options(read_only: bool) -> EditorOptions {
         read_only,
         wrap: true,
         show_status: false,
+        // Only the template has points.
+        mark_empty_points: !read_only,
         ..EditorOptions::default()
     }
 }
@@ -444,9 +479,18 @@ impl Tab {
         self.loading = None;
         self.pivot = None;
         self.viewer_note = None;
+        self.viewed = None;
         self.request.set_message(&HttpMessage::request(Vec::new()));
         self.response
             .set_message(&HttpMessage::response(Vec::new()));
+        self.response.editor_mut().set_line_marks(None);
+        self.base = Pane::new(Kind::Http, host_options(true));
+        self.base_id = None;
+        self.base_ask = None;
+        self.base_tries = 0;
+        self.marks_of = None;
+        self.marks_ask = None;
+        self.took = None;
     }
 
     fn new(id: u32, request: HttpMessage, target: Option<Target>) -> Self {
@@ -459,7 +503,8 @@ impl Tab {
             find: Find::default(),
             points: InsertionPoints::empty(),
             points_undo: None,
-            point_row: 0,
+            section: Section::Point(0),
+            preview: String::new(),
             pos_error: None,
             setup: AttackSetup::default(),
             set: 0,
@@ -468,7 +513,16 @@ impl Tab {
             recipe_ask: None,
             recipe_list: None,
             view: RitualView::Positions,
-            forms: [FormState::default(), FormState::default()],
+            forms: std::array::from_fn(|_| FormState::default()),
+            started: None,
+            took: None,
+            limit: 0,
+            base: Pane::new(Kind::Http, host_options(true)),
+            base_id: None,
+            base_ask: None,
+            base_tries: 0,
+            marks_of: None,
+            marks_ask: None,
             attack: AttackState::Idle,
             results: Results::default(),
             request: Pane::new(Kind::Http, host_options(true)),
@@ -477,6 +531,7 @@ impl Tab {
             shown: None,
             shown_target: None,
             viewer_note: None,
+            viewed: None,
             load_tries: 0,
             views: [None, None, None],
             oracle: OracleAvail::default(),
@@ -484,6 +539,7 @@ impl Tab {
             field_error: None,
             started_from: RitualView::Positions,
             reset_on_start: false,
+            sent_checks: Vec::new(),
             pivot: None,
         }
     }
@@ -498,7 +554,17 @@ impl Tab {
             .request_line()
             .map(|l| {
                 let method = msg.span_text(l.method).into_owned();
-                let target = l.target.map(|s| msg.span_text(s).into_owned());
+                // The label is the method and path (its doc: `POST /login`);
+                // the query lives in the template and the request message, so
+                // the rail's identity does not read as the request line the
+                // message switch shows (the_message_switch_shows_the_other_side).
+                let target = l.target.map(|s| {
+                    let full = msg.span_text(s).into_owned();
+                    match full.split_once('?') {
+                        Some((path, _)) => path.to_owned(),
+                        None => full,
+                    }
+                });
                 format!("{} {}", method, target.unwrap_or_default())
             })
             .unwrap_or_default();
@@ -510,21 +576,176 @@ impl Tab {
         }
     }
 
-    /// Redraws the point overlays from the points.
+    /// Redraws the point overlays from the points (the shown point stands
+    /// out from the others) and keeps the shown form and its set valid.
     fn sync_overlays(&mut self) {
+        let last = self.points.len().saturating_sub(1);
+        if let Section::Point(i) = self.section {
+            self.section = Section::Point(i.min(last));
+        }
+        let shown = match self.section {
+            Section::Point(i) => Some(i),
+            _ => None,
+        };
         let overlays = self
             .points
             .iter()
-            .map(|p| Overlay {
+            .enumerate()
+            .map(|(i, p)| Overlay {
                 span: p.span,
-                kind: OverlayKind::Insertion,
+                kind: if shown.is_none_or(|s| s == i) {
+                    OverlayKind::Insertion
+                } else {
+                    OverlayKind::Candidate {
+                        hot: false,
+                        marked: false,
+                    }
+                },
             })
             .collect();
         self.template.set_overlays(overlays);
         self.setup.ensure_sets(self.points.len());
+        self.sync_set();
+    }
+
+    /// The grep-match patterns the table's columns and picks are about:
+    /// those the shown run was started with, else the ones set up.
+    fn checks(&self) -> Vec<&str> {
+        match self.results.checks() {
+            Some(c) => c.iter().map(String::as_str).collect(),
+            None => {
+                let rules = self.setup.grep_match.iter();
+                rules.map(|m| m.pattern.as_str()).collect()
+            }
+        }
+    }
+
+    /// The points were `before` (in the same template): every point that is
+    /// still there takes its payload set along. A new one gets the set of a
+    /// point that went, then the next spare one.
+    fn carry_sets(&mut self, before: &[InsertionPoint]) {
+        // One set for all points: nothing to carry.
+        if self.setup.sets_needed(2) < 2 {
+            return;
+        }
+        let n = self.points.len();
+        self.setup.ensure_sets(before.len().max(n));
+        let mut old: Vec<Option<setup::SetSetup>> = std::mem::take(&mut self.setup.sets)
+            .into_iter()
+            .map(Some)
+            .collect();
+        let kept: Vec<Option<setup::SetSetup>> = self
+            .points
+            .iter()
+            .map(|p| {
+                let at = before.iter().position(|b| b.span == p.span)?;
+                old.get_mut(at)?.take()
+            })
+            .collect();
+        let mut spare = old.into_iter().flatten();
+        let mut sets: Vec<setup::SetSetup> = kept
+            .into_iter()
+            .map(|s| s.or_else(|| spare.next()).unwrap_or_default())
+            .collect();
+        sets.extend(spare);
+        self.setup.sets = sets;
+        self.setup.ensure_sets(n);
+    }
+
+    /// The payload set the shown point uses: its own, or the shared one.
+    fn sync_set(&mut self) {
         let need = self.setup.sets_needed(self.points.len());
-        self.set = self.set.min(need.saturating_sub(1));
-        self.point_row = self.point_row.min(self.points.len() + ROW_ENCODE);
+        self.set = match self.section {
+            Section::Point(i) if need > 1 => i.min(need - 1),
+            _ => 0,
+        };
+    }
+
+    /// The point whose form is shown (the first one under another form).
+    fn point(&self) -> usize {
+        match self.section {
+            Section::Point(i) => i,
+            _ => 0,
+        }
+    }
+
+    /// Shows point `i`'s form.
+    fn select_point(&mut self, i: usize) {
+        if self.section != Section::Point(i) {
+            if let Some(f) = self.forms.first_mut() {
+                *f = FormState::default();
+            }
+        }
+        self.section = Section::Point(i);
+        self.sync_overlays();
+    }
+
+    /// A point was inserted at `i`: the points after it keep their payload
+    /// sets, the new one takes the spare set.
+    fn point_added(&mut self, i: usize) {
+        let n = self.points.len();
+        self.setup.ensure_sets(n);
+        if n > 1 && self.setup.sets_needed(n) > 1 {
+            if let Some(part) = self.setup.sets.get_mut(i..n) {
+                part.rotate_right(1);
+            }
+        }
+    }
+
+    /// Point `i` is gone: its payload set goes behind those in use (it
+    /// comes back with the next point), the others stay with their points.
+    fn point_removed(&mut self, i: usize) {
+        let n = self.points.len() + 1;
+        if n > 1 && self.setup.sets_needed(n) > 1 {
+            if let Some(part) = self.setup.sets.get_mut(i..n) {
+                part.rotate_left(1);
+            }
+        }
+    }
+
+    /// What the shown point's first payloads go in as, after the rules and
+    /// the point's encoding (`"alice" → "bob"`); empty where that is not
+    /// known without sending (files, generators, plugin rules).
+    fn refresh_preview(&mut self) {
+        self.preview = self.preview_text().unwrap_or_default();
+    }
+
+    fn preview_text(&self) -> Option<String> {
+        use hexe_core::ritual::{Processed, Processor};
+        let Section::Point(i) = self.section else {
+            return None;
+        };
+        let p = self.points.get(i)?;
+        let set = self.setup.sets.get(self.set)?;
+        if set.kind != SetKind::SimpleList || set.items.is_empty() {
+            return None;
+        }
+        let known = |r: &ProcessingRule| {
+            !matches!(r, ProcessingRule::Extension(_) | ProcessingRule::Recipe(_))
+        };
+        if !set.rules.iter().all(known) {
+            return None;
+        }
+        let rules = Processor::new(&set.rules).ok()?;
+        let mut out = Vec::new();
+        for item in set.items.iter().take(PREVIEW_ITEMS) {
+            let item = item
+                .get(..item.len().min(PREVIEW_BYTES))
+                .unwrap_or_default();
+            out.push(match rules.process(item, &p.base_value) {
+                Ok(Processed::Use(v)) => {
+                    let v = p.encode(&v);
+                    let text = String::from_utf8_lossy(v.get(..v.len().min(PREVIEW_BYTES))?);
+                    format!("\"{}\"", clean(&text.chars().take(48).collect::<String>()))
+                }
+                Ok(Processed::Skip) => "(skipped)".to_owned(),
+                Err(_) => return None,
+            });
+        }
+        if set.items.len() > PREVIEW_ITEMS {
+            out.push("…".to_owned());
+        }
+        Some(out.join(" → "))
     }
 
     /// Re-anchors the points after the template changed from `before`
@@ -535,12 +756,14 @@ impl Tab {
         let (old, new_len) = diff(before.as_bytes(), after.as_bytes());
         let mut kept = Vec::with_capacity(self.points.len());
         let mut dropped = 0;
-        for p in self.points.iter() {
+        let mut gone = Vec::new();
+        for (i, p) in self.points.iter().enumerate() {
             let was_empty = p.span.is_empty();
             let s = shift_span(p.span, old, new_len);
             let s = if was_empty { Span::empty(s.start) } else { s };
             if !was_empty && s.is_empty() {
                 dropped += 1;
+                gone.push(i);
                 continue;
             }
             match InsertionPoint::new(
@@ -551,7 +774,19 @@ impl Tab {
                 p.encoding.clone(),
             ) {
                 Ok(np) => kept.push(np),
-                Err(_) => dropped += 1,
+                Err(_) => {
+                    dropped += 1;
+                    gone.push(i);
+                }
+            }
+        }
+        // The points left keep their payload sets.
+        let n = self.points.len();
+        if self.setup.sets_needed(n) > 1 {
+            for (k, i) in gone.into_iter().enumerate() {
+                if let Some(part) = self.setup.sets.get_mut(i - k..n) {
+                    part.rotate_left(1);
+                }
             }
         }
         self.points = match InsertionPoints::new(&after, kept.clone()) {
@@ -571,30 +806,54 @@ impl Tab {
         dropped
     }
 
-    /// Form state of the shown form view.
-    fn form_state(&mut self) -> Option<&mut FormState> {
-        match self.view {
-            RitualView::Payloads => self.forms.get_mut(0),
-            RitualView::Options => self.forms.get_mut(1),
-            _ => None,
+    /// The shown form's place in [`Self::forms`].
+    fn form_index(&self) -> usize {
+        match self.section {
+            Section::Point(_) => 0,
+            Section::Options => 1,
+            Section::Attack => 2,
+            Section::Checks => 3,
         }
     }
 
-    /// The rows of the shown form view.
+    /// Form state of the shown form (none while the run is shown).
+    fn form_state(&mut self) -> Option<&mut FormState> {
+        if self.view == RitualView::Results {
+            return None;
+        }
+        let i = self.form_index();
+        self.forms.get_mut(i)
+    }
+
+    /// The open field of the shown form.
+    fn form_edit(&self) -> Option<&(Field, LineInput)> {
+        if self.view == RitualView::Results {
+            return None;
+        }
+        self.forms.get(self.form_index())?.edit.as_ref()
+    }
+
+    /// The rows of the shown form.
     fn rows(&self) -> Vec<Row> {
-        match self.view {
-            RitualView::Payloads => form::payload_rows(
-                &self.setup,
-                form::Ctx {
-                    points: &self.points,
-                    set: self.set,
-                    rule_kind: self.rule_kind,
-                    oracle_block: self.oracle.block.as_ref(),
-                    oracle_warn: self.oracle.warn.as_deref(),
-                },
-            ),
-            RitualView::Options => form::option_rows(&self.setup),
-            _ => Vec::new(),
+        if self.view == RitualView::Results {
+            return Vec::new();
+        }
+        let cx = form::Ctx {
+            points: &self.points,
+            template: self.template.message().as_bytes(),
+            point: self.point(),
+            set: self.set,
+            preview: &self.preview,
+            error: self.pos_error.as_deref(),
+            rule_kind: self.rule_kind,
+            oracle_block: self.oracle.block.as_ref(),
+            oracle_warn: self.oracle.warn.as_deref(),
+        };
+        match self.section {
+            Section::Point(_) => form::payload_rows(&self.setup, cx),
+            Section::Attack => form::attack_rows(&self.setup, cx),
+            Section::Checks => form::check_rows(&self.setup),
+            Section::Options => form::option_rows(&self.setup),
         }
     }
 
@@ -604,6 +863,63 @@ impl Tab {
             set: &mut self.set,
             rule_kind: &mut self.rule_kind,
             points: self.points.len(),
+        }
+    }
+
+    /// Marks the shown response's lines that the baseline's response does
+    /// not have (`▎`), in the same view of both.
+    fn compare_lines(&mut self, engine: Option<&crate::engine::EngineHandle>) {
+        let base = self.results.baseline_row().and_then(|b| b.history_id);
+        let of = self
+            .shown
+            .filter(|id| self.view == RitualView::Results && base.is_some_and(|b| b != *id))
+            .filter(|_| self.response.view() == MsgView::Raw)
+            .map(|id| (id, self.response.view(), self.response.decoded()));
+        let Some(of) = of else {
+            // Both, always: a late answer belongs to a response not shown now.
+            let had = (self.marks_of.take(), self.marks_ask.take());
+            if had != (None, None) {
+                self.response.editor_mut().set_line_marks(None);
+            }
+            return;
+        };
+        if self.base_id != base {
+            if let (Some(e), Some(id), None) = (engine, base, self.base_ask) {
+                if self.base_tries < BASE_TRIES {
+                    self.base_tries += 1;
+                    self.base_ask = Some(e.load_history(id));
+                }
+            }
+            return;
+        }
+        if self.marks_of == Some(of) {
+            return;
+        }
+        self.marks_of = Some(of);
+        self.marks_ask = None;
+        self.base.keep_view_of(&self.response);
+        self.response.editor_mut().set_line_marks(None);
+        let old = self.base.editor().message().clone();
+        let new = self.response.editor().message().clone();
+        if old.is_empty() || new.is_empty() {
+            return;
+        }
+        let lines = move || hexe_core::recast::marks::changed_lines(old.as_bytes(), new.as_bytes());
+        let small = self
+            .response
+            .editor()
+            .message()
+            .len()
+            .max(self.base.editor().message().len())
+            <= INLINE_DIFF;
+        match engine {
+            Some(e) if !small => {
+                self.marks_ask = Some(e.ritual_work(move || RitualWorked::Lines(lines())));
+            }
+            _ => {
+                let marks = lines().map(std::sync::Arc::new);
+                self.response.editor_mut().set_line_marks(marks);
+            }
         }
     }
 
@@ -737,7 +1053,16 @@ pub struct Ritual {
     /// The last single click on a form or points row acted (UX-02-01):
     /// the double click that follows it does not act a second time.
     click_acted: bool,
-    views: [PaneSet; 4],
+    /// The panes of the setup and of the run ([`Ritual::set_of`]).
+    views: [PaneSet; 2],
+    /// The outline: the left bar's page, or a block over the panes.
+    page: Page,
+    /// Which results viewer stands where only one fits: the response.
+    msg_response: bool,
+    /// Only one of them fitted in the last frame.
+    one_message: bool,
+    /// Orders of large tables being computed, by request: the tab.
+    jobs: HashMap<RequestId, u32>,
     no_tab: PaneSet,
     /// PL: Results' table share of the view (vs the request and response).
     results_split: SplitPct,
@@ -752,8 +1077,8 @@ pub struct Ritual {
     rename: Option<LineInput>,
     /// Dialogs asked for and not answered yet, by dialog id.
     asked: Questions<Asked>,
-    /// Visible list rows of the last frame (form, points or results).
-    page: usize,
+    /// Rows of the shown form or table in the last frame.
+    page_rows: usize,
     /// When the app timer should next run editor ticks.
     tick_due: Option<Instant>,
     /// When to load the selected result again (it was not in history yet).
@@ -777,16 +1102,37 @@ pub struct Ritual {
 const CANARY_EVERY: Duration = Duration::from_millis(500);
 const CANARY_AFTER_END: Duration = Duration::from_secs(5);
 
+/// Columns the form keeps beside the template, the `│` included: its longest
+/// labelled value (`Then  URL-encode payload (rule)`, 25 cells after a
+/// 13-cell label gutter) and its widest switch (`[x] Fix Content-Length per
+/// payload`) stay whole where 40 % of the view is less (120 columns with the
+/// page on the bar). The keep never exceeds half the body, so at 120 it is a
+/// near-even split and 60/40 returns once 40 % is the wider.
+const FORM_COLS: u16 = 42;
+
+/// The setup: template │ form, 60/40 (`ritual.md` §2).
+fn setup_panes() -> PaneSet {
+    let split = SplitNode::cols(vec![Node::pane(TEMPLATE), Node::pane(FORM)])
+        .pct(&[60, 40])
+        .keep_cols(FORM, FORM_COLS);
+    PaneSet::with_layout(
+        SETUP_PANES,
+        LayoutTree::new(Node::split(split)).with_ids(&["template", "settings"]),
+    )
+}
+
 impl Default for Ritual {
     fn default() -> Self {
         Self {
             views: [
-                PaneSet::new(POSITIONS_PANES, Split::Cols(&[60, 40])),
-                PaneSet::new(PAYLOADS_PANES, Split::Rows(&[100])),
-                PaneSet::new(OPTIONS_PANES, Split::Rows(&[100])),
+                setup_panes(),
                 PaneSet::new(RESULTS_PANES, Split::Rows(&[50, 25, 25])),
             ],
-            no_tab: PaneSet::new(POSITIONS_PANES, Split::Cols(&[60, 40])),
+            page: Page::default(),
+            msg_response: true,
+            one_message: false,
+            jobs: HashMap::new(),
+            no_tab: setup_panes(),
             results_split: SplitPct::new(50),
             rr_split: SplitPct::new(50),
             tabs: Vec::new(),
@@ -795,7 +1141,7 @@ impl Default for Ritual {
             target_edit: None,
             rename: None,
             asked: Questions::default(),
-            page: 10,
+            page_rows: 10,
             click_acted: false,
             tick_due: None,
             reload_due: None,
@@ -950,8 +1296,21 @@ impl Ritual {
         (self.tabs.len(), self.active, self.view())
     }
 
-    /// PL: the template │ positions layout (orientation and ratio), drawn
-    /// for every tab's Positions view and the no-tab placeholder alike.
+    /// Which pane set `view` uses: the setup's or the run's.
+    fn set_of(view: RitualView) -> usize {
+        usize::from(view == RitualView::Results)
+    }
+
+    /// True while a one-line field of the tool (a tab's name, the target, a
+    /// form value) has the keys.
+    fn editing(&self) -> bool {
+        self.rename.is_some()
+            || self.target_edit.is_some()
+            || self.tab().is_some_and(|t| t.form_edit().is_some())
+    }
+
+    /// PL: the template │ form layout (orientation and ratio), shared by
+    /// every tab and the no-tab placeholder.
     fn positions_panes(&self) -> &PaneSet {
         &self.views[0]
     }
@@ -966,17 +1325,51 @@ impl Ritual {
         self.active = self.tabs.len() - 1;
         self.target_edit = None;
         self.rename = None;
+        self.page.keys = false;
+        self.page.at = None;
+        self.page.scroll = 0;
         if let Some(p) = self.views.get_mut(0) {
             p.set_focus(TEMPLATE);
         }
         self.active
     }
 
+    /// Goes to `view` with the keys in it: the template, the shown point's
+    /// payloads, the options, or the results.
     fn set_view(&mut self, view: RitualView) {
+        self.target_edit = None;
+        self.page.keys = false;
+        self.page.at = None;
+        self.page.scroll = 0;
+        let point = self.tab().map_or(0, Tab::point);
+        let pane = match view {
+            RitualView::Positions => TEMPLATE,
+            RitualView::Payloads => {
+                if let Some(t) = self.tab_mut() {
+                    t.select_point(point);
+                }
+                FORM
+            }
+            RitualView::Options => {
+                if let Some(t) = self.tab_mut() {
+                    t.section = Section::Options;
+                    t.sync_overlays();
+                }
+                FORM
+            }
+            RitualView::Results => self.panes_of(view),
+        };
         if let Some(t) = self.tab_mut() {
             t.view = view;
         }
-        self.target_edit = None;
+        if let Some(p) = self.views.get_mut(Self::set_of(view)) {
+            p.set_focus(pane);
+        }
+    }
+
+    /// The focused pane of `view`'s pane set.
+    fn panes_of(&self, view: RitualView) -> usize {
+        self.views.get(Self::set_of(view)).map_or(0, PaneSet::focus)
     }
 
     fn toast_err(cx: &mut ToolCx, text: &str) {
@@ -1002,8 +1395,8 @@ impl Ritual {
             Ok(i) => {
                 t.points_undo = None;
                 t.pos_error = None;
-                t.point_row = i + FIRST_POINT;
-                t.sync_overlays();
+                t.point_added(i);
+                t.select_point(i);
                 t.template.set_cursor(span.end);
             }
             Err(e) => {
@@ -1071,11 +1464,12 @@ impl Ritual {
         match InsertionPoints::new(&msg, kept) {
             Ok(set) => {
                 t.points = set;
+                t.carry_sets(&before);
                 t.points_undo = (!replaced.is_empty()).then_some(before);
                 t.pos_error = None;
                 t.sync_overlays();
                 if let Some(at) = t.points.iter().position(|p| p == point) {
-                    t.point_row = at + FIRST_POINT;
+                    t.select_point(at);
                 }
                 let name = clean(&point.name);
                 let text = match replaced.first() {
@@ -1103,7 +1497,8 @@ impl Ritual {
         let msg = t.template.message().clone();
         match InsertionPoints::new(&msg, before) {
             Ok(set) => {
-                t.points = set;
+                let now = std::mem::replace(&mut t.points, set);
+                t.carry_sets(now.as_slice());
                 t.pos_error = None;
                 t.sync_overlays();
                 cx.toast("Positions restored", ToastLevel::Info);
@@ -1165,8 +1560,9 @@ impl Ritual {
         let layered = found.layered.len();
         match InsertionPoints::new(&msg, found.points) {
             Ok(points) => {
-                let replaced = t.points.len();
-                t.points = points;
+                let before = std::mem::replace(&mut t.points, points);
+                let replaced = before.len();
+                t.carry_sets(before.as_slice());
                 t.points_undo = None;
                 t.pos_error = None;
                 t.sync_overlays();
@@ -1193,8 +1589,7 @@ impl Ritual {
         if let Some(t) = self.tab_mut() {
             t.setup.attack_type = setup::cycle(&ATTACK_TYPES, t.setup.attack_type, delta);
             t.setup.ensure_sets(t.points.len());
-            let need = t.setup.sets_needed(t.points.len());
-            t.set = t.set.min(need.saturating_sub(1));
+            t.sync_set();
         }
     }
 
@@ -1319,21 +1714,25 @@ impl Ritual {
 
     fn remove_point(&mut self, i: usize) {
         if let Some(t) = self.tab_mut() {
+            if i >= t.points.len() {
+                return;
+            }
             t.points.remove(i);
+            t.point_removed(i);
             t.points_undo = None;
             t.pos_error = None;
             t.sync_overlays();
         }
     }
 
-    /// The Positions list's menu (K2): the selected point's encoding
-    /// choices (the current one ticked), then the whole-attack switch.
+    /// The setup outline's menu (K2): the shown point's encoding choices
+    /// (the current one ticked), then the whole-attack switch.
     fn points_menu(&self, t: &Tab) -> Vec<Entry> {
         let mut entries = Vec::new();
-        let point = t
-            .point_row
-            .checked_sub(FIRST_POINT)
-            .and_then(|i| t.points.get(i).map(|p| (i, p)));
+        let point = match t.section {
+            Section::Point(i) => t.points.get(i).map(|p| (i, p)),
+            _ => None,
+        };
         if let Some((i, p)) = point {
             if matches!(p.encoding, Encoding::Chain(_)) {
                 entries.push(Entry::Header(
@@ -1354,6 +1753,8 @@ impl Ritual {
                 }
             }
             entries.push(Entry::Separator);
+            entries.push(Item::new(Action::Ritual(RitualCmd::RemovePoint(i))).into());
+            entries.push(Entry::Separator);
         }
         let all = encode_all(&t.points);
         // Greyed with the reason where the switch has nothing to change;
@@ -1373,27 +1774,56 @@ impl Ritual {
             Entry::Separator,
             Item::new(Action::Ritual(RitualCmd::AddPoint)).into(),
             Item::new(Action::Ritual(RitualCmd::AutoPoints)).into(),
+            Item::new(Action::Ritual(RitualCmd::AutoPointsHeaders)).into(),
+            Item::new(Action::Ritual(RitualCmd::ClearPoints))
+                .enabled_if(!t.points.is_empty(), "no points")
+                .into(),
+            Entry::Separator,
+            Item::new(Action::Ritual(RitualCmd::AttackType)).into(),
             Item::new(Action::Ritual(RitualCmd::Start)).into(),
         ]);
         entries
     }
 
-    /// Selects point `i`'s bytes in the template and focuses it.
-    fn reveal_point(&mut self, i: usize) {
-        let Some(t) = self.tab_mut() else {
-            return;
-        };
-        let Some(span) = t.points.get(i).map(|p| p.span) else {
-            return;
-        };
-        if span.is_empty() {
-            t.template.set_cursor(span.start);
-        } else {
-            t.template.set_selection(span);
-        }
-        if let Some(p) = self.views.get_mut(0) {
-            p.set_focus(TEMPLATE);
-        }
+    /// The run outline's menu: what can be done with the run.
+    fn run_menu(t: &Tab) -> Vec<Entry> {
+        let live = t.attack.is_live();
+        vec![
+            Item::new(Action::Ritual(RitualCmd::Start))
+                .enabled_if(!live, "running")
+                .into(),
+            Item::new(Action::Ritual(RitualCmd::PauseResume))
+                .enabled_if(live, "not running")
+                .into(),
+            Item::new(Action::Ritual(RitualCmd::Cancel))
+                .enabled_if(live, "not running")
+                .into(),
+            Entry::Separator,
+            Item::new(Action::Ritual(RitualCmd::Show(RitualView::Positions))).into(),
+            filter_submenu(&t.results).into(),
+        ]
+    }
+
+    /// The attacks, and what can be done with the shown one.
+    fn tab_menu(&self) -> Vec<Entry> {
+        let mut entries: Vec<Entry> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                Item::new(Action::Ritual(RitualCmd::SelectTab(i)))
+                    .label(format!("{} {}", t.id, fit(&t.title(), 40)))
+                    .checked(i == self.active)
+                    .into()
+            })
+            .collect();
+        entries.extend([
+            Entry::Separator,
+            Item::new(Action::Ritual(RitualCmd::TabRename)).into(),
+            Item::new(Action::Ritual(RitualCmd::TabClose)).into(),
+            Item::new(Action::Ritual(RitualCmd::TabNew)).into(),
+        ]);
+        entries
     }
 
     // ---- attack -----------------------------------------------------------
@@ -1433,6 +1863,14 @@ impl Ritual {
             Err(e) => {
                 let no_target = t.target.is_none();
                 let set_problem = e.starts_with("Set ") || e.starts_with("Still");
+                // The point whose payloads are the problem (one shared list
+                // is every point's).
+                let own = t.setup.sets_needed(t.points.len()) > 1;
+                let whose = e
+                    .strip_prefix("Set ")
+                    .and_then(|r| r.split(':').next()?.parse::<usize>().ok())
+                    .filter(|_| own)
+                    .map(|n| n.saturating_sub(1));
                 if no_target {
                     self.set_view(RitualView::Positions);
                     self.start_target_edit(cx);
@@ -1440,11 +1878,16 @@ impl Ritual {
                 } else if let Some(b) = t.oracle_refusal(&e) {
                     // `what · next step`, no set prefix (`ritual.md` §6.1).
                     let toast = b.toast();
-                    self.set_view(RitualView::Payloads);
+                    self.show_payloads(whose);
                     cx.toast_keys(toast, ToastLevel::Warn);
                 } else if set_problem {
-                    self.set_view(RitualView::Payloads);
-                    cx.toast(fit(&clean(&e), TOAST_CELLS), ToastLevel::Warn);
+                    self.show_payloads(whose);
+                    let text = if own {
+                        e.replacen("Set ", "Point ", 1)
+                    } else {
+                        e.trim_start_matches("Set 1: ").to_owned()
+                    };
+                    cx.toast(fit(&clean(&text), TOAST_CELLS), ToastLevel::Warn);
                 } else {
                     cx.toast_keys(
                         "Add a point first · {ritual.add_point} adds one",
@@ -1475,8 +1918,13 @@ impl Ritual {
             cx.toast("The engine is still starting · try again", ToastLevel::Info);
             return;
         };
+        let limit = config.options.concurrency;
+        let checks = config.grep_match.iter().map(|m| m.pattern.clone());
+        let checks: Vec<String> = checks.collect();
         let id = engine.ritual_start(config);
         if let Some(t) = self.tab_mut() {
+            t.limit = limit;
+            t.sent_checks = checks;
             t.attack = AttackState::Starting(id);
             t.started_from = t.view;
             // UX-01-04 (F-KC-07): the old results go only when the attack
@@ -1487,9 +1935,19 @@ impl Ritual {
             }
             t.view = RitualView::Results;
         }
-        if let Some(p) = self.views.get_mut(3) {
+        self.page.at = None;
+        self.page.scroll = 0;
+        if let Some(p) = self.views.get_mut(Self::set_of(RitualView::Results)) {
             p.set_focus(TABLE);
         }
+    }
+
+    /// Goes to point `i`'s payloads (`None`: the shown point's).
+    fn show_payloads(&mut self, i: Option<usize>) {
+        if let (Some(i), Some(t)) = (i, self.tab_mut()) {
+            t.select_point(i);
+        }
+        self.set_view(RitualView::Payloads);
     }
 
     /// Quick Cast (QC1): opens a tab named `title` preloaded from `config`
@@ -1580,6 +2038,8 @@ impl Ritual {
                     // ran, so Results has nothing to show: back to the
                     // view that needs fixing.
                     t.view = RitualView::Payloads;
+                    let point = t.point();
+                    t.select_point(point);
                     cx.toast(too_many_toast(), ToastLevel::Warn);
                 } else {
                     Self::toast_err(cx, &format!("Not started · {why}"));
@@ -1598,6 +2058,8 @@ impl Ritual {
                 if t.reset_on_start {
                     t.reset_results();
                 }
+                let checks = std::mem::take(&mut t.sent_checks);
+                t.results.set_checks(checks);
                 if let Some(name) = &t.quick_cast {
                     // QC1: say it fired (the tab may be behind an overlay).
                     let text = format!(
@@ -1607,6 +2069,8 @@ impl Ritual {
                     );
                     cx.toast(fit(&text, 80), ToastLevel::Success);
                 }
+                t.started = Some(cx.now());
+                t.took = None;
                 t.attack = AttackState::Running {
                     id: attack,
                     total: *total,
@@ -1615,6 +2079,8 @@ impl Ritual {
                         ..AttackProgress::default()
                     },
                     paused: false,
+                    login_refused: false,
+                    may_have_arrived: false,
                 };
             }
             RitualUpdate::Batch {
@@ -1623,7 +2089,7 @@ impl Ritual {
                 progress,
             } => {
                 let full = t.results.unkept() > 0;
-                let top_before = t.results.row(0).map(|r| r.index);
+                let before = t.results.selected_row().map(|r| (r.baseline, r.index));
                 for r in results {
                     t.results.push(r.clone());
                 }
@@ -1646,33 +2112,57 @@ impl Ritual {
                 }
                 // The first result selects the top row of the current sort
                 // (when Results is shown); while that automatic choice
-                // stands, a new top row replaces it in the viewers.
+                // stands, a new top row replaces it in the viewers, as does
+                // the row after one that left the list.
                 let on_results = t.view == RitualView::Results;
                 let first = t.results.selected().is_none() && t.results.shown() > 0;
-                let moved =
-                    t.results.auto_selected() && t.results.row(0).map(|r| r.index) != top_before;
+                let now = t.results.selected_row().map(|r| (r.baseline, r.index));
+                let moved = now.is_some() && now != before;
                 if first && shown && on_results {
-                    t.results.select_top(self.page);
+                    t.results.select_top(self.page_rows);
                 }
                 if shown && ((first && on_results) || moved) {
                     t.load_tries = 0;
                     self.load_selected(cx);
                 }
             }
-            RitualUpdate::Paused { progress, .. } => {
+            RitualUpdate::Paused {
+                progress,
+                reason,
+                may_have_arrived: arrived,
+                ..
+            } => {
                 if let AttackState::Running {
                     progress: p,
                     paused,
+                    login_refused,
+                    may_have_arrived,
                     ..
                 } = &mut t.attack
                 {
                     *p = *progress;
                     *paused = true;
+                    // Said again when a request still out adds that it may
+                    // have arrived: one toast is enough.
+                    let told = std::mem::replace(login_refused, reason.is_some());
+                    *may_have_arrived = *arrived;
+                    if let Some(why) = reason.as_ref().filter(|_| !told) {
+                        let text = format!("Attack paused · {why} · Resume when it is corrected");
+                        cx.toast(text, ToastLevel::Warn);
+                    }
                 }
             }
             RitualUpdate::Resumed => {
-                if let AttackState::Running { paused, .. } = &mut t.attack {
+                if let AttackState::Running {
+                    paused,
+                    login_refused,
+                    may_have_arrived,
+                    ..
+                } = &mut t.attack
+                {
                     *paused = false;
+                    *login_refused = false;
+                    *may_have_arrived = false;
                 }
             }
             RitualUpdate::Ended { end, progress } => {
@@ -1685,6 +2175,7 @@ impl Ritual {
                 // comes any more, so unknown payloads stop being buffered.
                 t.results.rows_done();
                 let now = cx.now();
+                t.took = t.started.take().map(|s| now.saturating_duration_since(s));
                 self.canary_poll = Some((now + CANARY_EVERY, now + CANARY_AFTER_END));
                 if t.results.oracle() {
                     self.recount(ti, cx);
@@ -1700,7 +2191,7 @@ impl Ritual {
                 let outliers = t.results.outlier_count();
                 let mut lead = false;
                 if outliers > 0 && t.results.untouched() {
-                    lead = t.results.select_first_outlier(self.page);
+                    lead = t.results.select_first_outlier(self.page_rows);
                 }
                 let on_results = t.view == RitualView::Results;
                 let has_baseline = t.results.baseline_row().is_some();
@@ -1854,7 +2345,7 @@ impl Ritual {
     /// Opens the Oracle tab on the interactions of the result at
     /// view position `pos` (the selected one when `None`).
     fn show_interactions(&mut self, pos: Option<usize>, cx: &mut ToolCx) {
-        let page = self.page;
+        let page = self.page_rows;
         let Some(t) = self.tab_mut() else {
             return;
         };
@@ -1887,6 +2378,7 @@ impl Ritual {
         let Some(row) = t.results.selected_row() else {
             return;
         };
+        t.viewed = Some((row.baseline, row.index));
         if t.pivot.is_some() && t.pivot != row.history_id {
             // The selection moved on: the earlier Send to Recast is dropped.
             t.pivot = None;
@@ -1903,7 +2395,13 @@ impl Ritual {
             t.response.set_message(&HttpMessage::response(Vec::new()));
             return;
         };
-        if t.shown == Some(hid) || t.loading.is_some_and(|(_, h)| h == hid) {
+        if t.shown == Some(hid) {
+            // Back on it before another row's record came: that one is not
+            // shown any more.
+            t.loading = None;
+            return;
+        }
+        if t.loading.is_some_and(|(_, h)| h == hid) {
             return;
         }
         let Some(engine) = engine else {
@@ -1921,6 +2419,19 @@ impl Ritual {
     ) {
         let now = cx.now();
         for t in &mut self.tabs {
+            if t.base_ask == Some(request) {
+                t.base_ask = None;
+                if let Ok(Some(rec)) = result {
+                    t.base_id = Some(rec.summary.id);
+                    t.base.set_message(
+                        rec.response
+                            .as_ref()
+                            .unwrap_or(&HttpMessage::response(Vec::new())),
+                    );
+                    t.marks_of = None;
+                }
+                continue;
+            }
             let Some((req, hid)) = t.loading else {
                 continue;
             };
@@ -1990,23 +2501,19 @@ impl Ritual {
 
     // ---- tabs ---------------------------------------------------------------
 
-    fn step_tab(&mut self, forward: bool) -> bool {
+    /// The next (`forward`) or previous attack, around the ends; it never
+    /// leaves the view (as Recast's tabs, shell spec R6, PT042-A).
+    fn step_tab(&mut self, forward: bool, cx: &mut ToolCx) {
         let n = self.tabs.len();
-        let next = if forward {
-            self.active + 1
-        } else {
-            match self.active.checked_sub(1) {
-                Some(i) => i,
-                None => return false,
-            }
-        };
-        if next >= n {
-            return false;
+        if n < 2 {
+            cx.toast("No other Ritual tab", ToastLevel::Info);
+            return;
         }
-        self.active = next;
+        self.active = (self.active + if forward { 1 } else { n - 1 }) % n;
+        self.page.at = None;
+        self.page.scroll = 0;
         self.target_edit = None;
         self.rename = None;
-        true
     }
 
     fn close_or_confirm(&mut self, index: Option<usize>, cx: &mut ToolCx) {
@@ -2070,7 +2577,7 @@ impl Ritual {
             cx.toast_keys(EMPTY, ToastLevel::Info);
             return;
         }
-        self.set_view(RitualView::Positions);
+        self.page.keys = false;
         self.target_edit = Some(match self.tab().and_then(|t| t.target.as_ref()) {
             Some(t) => LineInput::selected(&target_label(t)),
             None => LineInput::new("https://"),
@@ -2157,13 +2664,12 @@ impl Ritual {
             }
             return Some(Handled::Yes);
         }
-        let page = self.page;
+        let page = self.page_rows;
         let t = self.tabs.get_mut(self.active)?;
-        let fi = match t.view {
-            RitualView::Payloads => 0,
-            RitualView::Options => 1,
-            _ => return None,
-        };
+        if t.view == RitualView::Results {
+            return None;
+        }
+        let fi = t.form_index();
         let (field, mut input) = t.forms.get_mut(fi)?.edit.take()?;
         if close_word(&mut input, action) {
             if let Some(f) = t.forms.get_mut(fi) {
@@ -2398,7 +2904,7 @@ impl Ritual {
     }
 
     fn handle_form(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
-        let page = self.page;
+        let page = self.page_rows;
         let Some(t) = self.tabs.get_mut(self.active) else {
             return Handled::No;
         };
@@ -2408,6 +2914,23 @@ impl Ritual {
         };
         state.clamp(&rows, page);
         let field = state.field(&rows);
+        // The attack's and the point's own rows are not the setup's.
+        let press = match action {
+            Action::Confirm => Some(None),
+            Action::Key(c) if c.mods == Mods::NONE => match c.key {
+                Key::Char(' ') | Key::Enter => Some(None),
+                Key::Left => Some(Some(-1)),
+                Key::Right => Some(Some(1)),
+                _ => None,
+            },
+            _ => None,
+        };
+        if press.is_some_and(|step| self.own_field(field, step, cx)) {
+            return Handled::Yes;
+        }
+        let Some(t) = self.tabs.get_mut(self.active) else {
+            return Handled::No;
+        };
         let step = |t: &mut Tab, d: i64| {
             let rows = t.rows();
             if let Some(s) = t.form_state() {
@@ -2516,11 +3039,28 @@ impl Ritual {
                 let act = if double { !self.click_acted } else { again };
                 self.click_acted = !double && again;
                 if act {
+                    if self.own_field(f, None, cx) {
+                        return Handled::Yes;
+                    }
+                    let Some(t) = self.tabs.get_mut(self.active) else {
+                        return Handled::Yes;
+                    };
                     activate(t, f, cx);
                 }
             }
+            // Out of the form, back to the row it belongs to.
+            Action::Cancel => {
+                self.outline_focus();
+                if let Some(p) = self.views.get_mut(0) {
+                    p.set_focus(TEMPLATE);
+                }
+                return Handled::Yes;
+            }
             _ => return Handled::No,
         }
+        let Some(t) = self.tabs.get_mut(self.active) else {
+            return Handled::Yes;
+        };
         let rows = t.rows();
         if let Some(s) = t.form_state() {
             s.clamp(&rows, page);
@@ -2528,73 +3068,36 @@ impl Ritual {
         Handled::Yes
     }
 
-    // ---- points list ----------------------------------------------------------
-
-    fn handle_points(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
-        let page = self.page.max(1);
-        let Some(t) = self.tab_mut() else {
-            return Handled::No;
-        };
-        // The last row: the two fixed rows, then one per point.
-        let n = t.points.len() + ROW_ENCODE;
-        let row = t.point_row.min(n);
-        let page_i = page;
-        match action {
-            Action::ScrollUp => t.point_row = row.saturating_sub(1),
-            Action::ScrollDown => t.point_row = (row + 1).min(n),
-            Action::PageUp => t.point_row = row.saturating_sub(page_i),
-            Action::PageDown => t.point_row = (row + page_i).min(n),
-            Action::ScrollTop => t.point_row = 0,
-            Action::ScrollBottom => t.point_row = n,
-            Action::Confirm => match row {
-                ROW_ATTACK => self.cycle_attack_type(1),
-                ROW_ENCODE => self.step_encode_all(true, cx),
-                r => self.reveal_point(r - FIRST_POINT),
-            },
-            Action::Key(chord) if chord.mods == Mods::NONE => match (chord.key, row) {
-                (Key::Left, ROW_ATTACK) => self.cycle_attack_type(-1),
-                (Key::Right, ROW_ATTACK) => self.cycle_attack_type(1),
-                (Key::Left, ROW_ENCODE) => self.step_encode_all(false, cx),
-                (Key::Right, ROW_ENCODE) => self.step_encode_all(true, cx),
-                (Key::Left, r) => self.cycle_encoding(r - FIRST_POINT, -1),
-                (Key::Right, r) => self.cycle_encoding(r - FIRST_POINT, 1),
-                (Key::Char(' ') | Key::Enter, ROW_ATTACK) => self.cycle_attack_type(1),
-                (Key::Char(' ') | Key::Enter, ROW_ENCODE) => self.step_encode_all(true, cx),
-                (Key::Char(' ') | Key::Enter, r) => self.reveal_point(r - FIRST_POINT),
-                (Key::Delete | Key::Backspace, r) if r >= FIRST_POINT => {
-                    self.remove_point(r - FIRST_POINT);
-                }
-                _ => return Handled::No,
-            },
-            Action::Click(at) | Action::DoubleClick(at) => {
-                if let Some(HitTarget::Row { row: r, .. }) = &at.target {
-                    let r = usize::try_from(*r).unwrap_or(0).min(n);
-                    let again = t.point_row == r;
-                    t.point_row = r;
-                    let double = matches!(action, Action::DoubleClick(_));
-                    let act = if double { !self.click_acted } else { again };
-                    self.click_acted = !double && again;
-                    if act {
-                        match r {
-                            ROW_ATTACK => self.cycle_attack_type(1),
-                            ROW_ENCODE => self.step_encode_all(true, cx),
-                            r => self.reveal_point(r - FIRST_POINT),
-                        }
-                    }
-                }
+    /// The form rows that change the points or the attack type rather than
+    /// a value of the setup; `step`: `←`/`→`, `None`: pressed. False: not
+    /// one of them.
+    fn own_field(&mut self, field: Field, step: Option<i32>, cx: &mut ToolCx) -> bool {
+        match (field, step) {
+            (Field::Attack, d) => self.cycle_attack_type(d.unwrap_or(1)),
+            (Field::EncodeAll, d) => self.step_encode_all(d != Some(-1), cx),
+            (Field::Encode, d) => {
+                let i = self.tab().map_or(0, Tab::point);
+                self.cycle_encoding(i, d.unwrap_or(1));
             }
-            _ => {
-                let _ = cx;
-                return Handled::No;
-            }
+            (Field::Auto, None) => self.auto_points(false, cx),
+            (Field::AutoHeaders, None) => self.auto_points(true, cx),
+            (Field::PointsClear, None) => self.clear_points(cx),
+            (Field::ScopeRules, None) => cx.request(AppRequest::Run(Box::new(Action::Target(
+                crate::tools::target::actions::TargetCmd::ShowScope,
+            )))),
+            (
+                Field::Auto | Field::AutoHeaders | Field::PointsClear | Field::ScopeRules,
+                Some(_),
+            ) => {}
+            _ => return false,
         }
-        Handled::Yes
+        true
     }
 
     // ---- results ------------------------------------------------------------
 
     fn handle_results(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
-        let page = self.page.max(1);
+        let page = self.page_rows.max(1);
         let Some(t) = self.tab_mut() else {
             return Handled::No;
         };
@@ -2640,8 +3143,20 @@ impl Ritual {
 
     /// Focuses the Results view's response viewer.
     fn focus_response(&mut self) {
-        if let Some(p) = self.views.get_mut(RitualView::Results.index()) {
+        if let Some(p) = self.views.get_mut(Self::set_of(RitualView::Results)) {
             p.set_focus(RESPONSE);
+        }
+        self.page.keys = false;
+        self.msg_response = true;
+    }
+
+    /// Focuses results viewer `response` (the only one shown where one
+    /// fits).
+    fn show_message(&mut self, response: bool) {
+        self.page.keys = false;
+        self.msg_response = response;
+        if let Some(p) = self.views.get_mut(Self::set_of(RitualView::Results)) {
+            p.set_focus(if response { RESPONSE } else { REQUEST });
         }
     }
 
@@ -2755,15 +3270,16 @@ impl Ritual {
         if let Some(t) = self.tab_mut() {
             t.view = RitualView::Results;
         }
-        if let Some(p) = self.views.get_mut(RitualView::Results.index()) {
+        if let Some(p) = self.views.get_mut(Self::set_of(RitualView::Results)) {
             p.set_focus(TABLE);
         }
+        self.page.keys = false;
     }
 
     /// `ritual.mark`: marks the selected result A, then B (again unmarks;
     /// a third is refused), and moves down, as Scanner's rows do.
     fn mark(&mut self, cx: &mut ToolCx) {
-        let page = self.page;
+        let page = self.page_rows;
         let Some(t) = self.tab_mut() else {
             cx.toast("No attack yet", ToastLevel::Info);
             return;
@@ -2855,7 +3371,7 @@ impl Ritual {
     /// Selects the next / previous outlier (wrapping).
     fn jump_outlier(&mut self, forward: bool, cx: &mut ToolCx) {
         self.on_table();
-        let page = self.page;
+        let page = self.page_rows;
         let Some(t) = self.tab_mut() else {
             return;
         };
@@ -2869,8 +3385,16 @@ impl Ritual {
             cx.toast(what, ToastLevel::Info);
             return;
         }
-        if t.results.selected() != before {
+        let moved = t.results.selected() != before;
+        if moved {
             t.load_tries = 0;
+        }
+        // The jump lands on what stands out, so show the request that was
+        // sent — the payload a byte cast is read by — without a switch;
+        // Enter still focuses the response (ritual.md §8,
+        // a_finished_byte_cast_shows_the_run_shape).
+        self.msg_response = false;
+        if moved {
             self.load_selected(cx);
         }
     }
@@ -2951,9 +3475,8 @@ impl Ritual {
         let t = self.tab()?;
         let p = ratatui::layout::Position::new(at.column, at.row);
         let slots: &[usize] = match t.view {
-            RitualView::Positions => &[SLOT_TEMPLATE],
             RitualView::Results => &[SLOT_REQUEST, SLOT_RESPONSE],
-            _ => &[],
+            _ => &[SLOT_TEMPLATE],
         };
         slots.iter().copied().find(|s| {
             t.views
@@ -2991,7 +3514,20 @@ impl Ritual {
                 }
                 Handled::Yes
             }
-            EditorOutcome::Handled => Handled::Yes,
+            EditorOutcome::Handled => {
+                // A click on a point in the template shows its form.
+                if slot == SLOT_TEMPLATE && matches!(action, Action::Click(_)) {
+                    let at = t.template.cursor();
+                    let hit = t
+                        .points
+                        .iter()
+                        .position(|p| p.span.start <= at && at <= p.span.end);
+                    if let Some(i) = hit {
+                        t.select_point(i);
+                    }
+                }
+                Handled::Yes
+            }
             EditorOutcome::Rejected(r) => {
                 cx.toast(r.message(), ToastLevel::Info);
                 Handled::Yes
@@ -3039,12 +3575,94 @@ impl Ritual {
 
     /// The focused pane's editor slot, if it is an editor.
     fn focused_slot(&self) -> Option<usize> {
+        if self.page.keys {
+            return None;
+        }
         let focus = self.panes().focus();
-        match (self.view(), focus) {
-            (RitualView::Positions, TEMPLATE) => Some(SLOT_TEMPLATE),
-            (RitualView::Results, REQUEST) => Some(SLOT_REQUEST),
-            (RitualView::Results, RESPONSE) => Some(SLOT_RESPONSE),
+        match (self.view() == RitualView::Results, focus) {
+            (false, TEMPLATE) => Some(SLOT_TEMPLATE),
+            (true, REQUEST) => Some(SLOT_REQUEST),
+            (true, RESPONSE) => Some(SLOT_RESPONSE),
             _ => None,
+        }
+    }
+
+    /// Work that follows any change: orders of large tables go to a
+    /// blocking thread, the baseline's record is read once a response is
+    /// shown, and the shown response's lines are compared with it.
+    fn pump(&mut self, cx: &mut ToolCx) {
+        let engine = cx.engine().cloned();
+        let mut moved = false;
+        for (i, t) in self.tabs.iter_mut().enumerate() {
+            let Some(job) = t.results.take_job() else {
+                continue;
+            };
+            match &engine {
+                Some(e) => {
+                    let id = e.ritual_work(move || {
+                        let (order, shapes) = job.run();
+                        RitualWorked::Table { order, shapes }
+                    });
+                    self.jobs.insert(id, t.id);
+                }
+                None => {
+                    let (order, shapes) = job.run();
+                    t.results.land(order, shapes);
+                    moved |= i == self.active;
+                }
+            }
+        }
+        // The selection also moves without a key: a row that left the list
+        // (a Canary reset) hands it on, and the viewers follow.
+        if let Some(t) = self.tab_mut() {
+            let row = t.results.selected_row().map(|r| (r.baseline, r.index));
+            if t.view == RitualView::Results
+                && t.viewed.is_some()
+                && row.is_some()
+                && row != t.viewed
+            {
+                t.load_tries = 0;
+                moved = true;
+            }
+        }
+        if moved {
+            self.load_selected(cx);
+        }
+        if let Some(t) = self.tabs.get_mut(self.active) {
+            t.refresh_preview();
+            t.compare_lines(engine.as_ref());
+        }
+    }
+
+    /// What a blocking thread worked out for the view.
+    fn on_worked(&mut self, request: RequestId, done: &RitualWorked, cx: &mut ToolCx) {
+        match done {
+            RitualWorked::Table { order, shapes } => {
+                let Some(tab) = self.jobs.remove(&request) else {
+                    return;
+                };
+                let shown = self.tab().map(|t| t.id) == Some(tab);
+                if let Some(t) = self.tabs.iter_mut().find(|t| t.id == tab) {
+                    let row = |t: &Tab| t.results.selected_row().map(|r| (r.baseline, r.index));
+                    let before = row(t);
+                    t.results.land(order.clone(), shapes.clone());
+                    if row(t) != before {
+                        t.load_tries = 0;
+                    }
+                    if shown && t.view == RitualView::Results {
+                        self.load_selected(cx);
+                    }
+                }
+            }
+            RitualWorked::Lines(lines) => {
+                for t in &mut self.tabs {
+                    if t.marks_ask == Some(request) {
+                        t.marks_ask = None;
+                        let marks = lines.clone().map(std::sync::Arc::new);
+                        t.response.editor_mut().set_line_marks(marks);
+                    }
+                }
+            }
         }
     }
 
@@ -3068,27 +3686,9 @@ impl Ritual {
             }
             RitualCmd::TabClose => self.close_or_confirm(None, cx),
             RitualCmd::CloseTabAt(i) => self.close_or_confirm(Some(i), cx),
-            RitualCmd::AttackStep(fwd) => {
-                if let Some(t) = self.tab_mut() {
-                    t.point_row = 0;
-                }
-                self.cycle_attack_type(if fwd { 1 } else { -1 });
-            }
-            RitualCmd::EncodeAllStep(fwd) => {
-                if let Some(t) = self.tab_mut() {
-                    t.point_row = ROW_ENCODE;
-                }
-                self.step_encode_all(fwd, cx);
-            }
-            RitualCmd::EncodingStep(i, fwd) => {
-                if let Some(t) = self.tab_mut() {
-                    t.point_row = (i + FIRST_POINT).min(t.points.len() + ROW_ENCODE);
-                }
-                self.cycle_encoding(i, if fwd { 1 } else { -1 });
-            }
             RitualCmd::SetEncoding(i, c) => self.set_encoding(i, c),
             RitualCmd::EncodeDefault | RitualCmd::EncodeNone => {
-                self.set_view(RitualView::Positions);
+                self.show_section(Section::Attack);
                 self.set_encode_all(cmd == RitualCmd::EncodeNone, cx);
             }
             RitualCmd::FormStep(row, fwd) => {
@@ -3103,6 +3703,16 @@ impl Ritual {
                     s.selected = row;
                     s.edit = None;
                 }
+                if let Some(p) = self.views.get_mut(0) {
+                    p.set_focus(FORM);
+                }
+                self.page.keys = false;
+                if self.own_field(field, Some(if fwd { 1 } else { -1 }), cx) {
+                    return Handled::Yes;
+                }
+                let Some(t) = self.tabs.get_mut(self.active) else {
+                    return Handled::Yes;
+                };
                 t.form().cycle(field, if fwd { 1 } else { -1 });
                 if field == Field::Type {
                     Self::check_path(t, cx);
@@ -3112,17 +3722,17 @@ impl Ritual {
                 if i < self.tabs.len() {
                     self.active = i;
                     self.target_edit = None;
+                    self.page.at = None;
+                    self.page.scroll = 0;
                 }
             }
             RitualCmd::TabRename => match self.tab() {
                 Some(t) => self.rename = Some(LineInput::selected(&t.title())),
                 None => cx.toast("No Ritual tab to rename", ToastLevel::Info),
             },
-            RitualCmd::TabNext if !self.step_tab(true) => return Handled::Instead(Action::TabNext),
-            RitualCmd::TabPrev if !self.step_tab(false) => {
-                return Handled::Instead(Action::TabPrev)
+            RitualCmd::TabNext | RitualCmd::TabPrev => {
+                self.step_tab(cmd == RitualCmd::TabNext, cx);
             }
-            RitualCmd::TabNext | RitualCmd::TabPrev => {}
             RitualCmd::EditTarget => self.start_target_edit(cx),
             RitualCmd::ViewNext | RitualCmd::ViewPrev => {
                 let v = self.view().step(cmd == RitualCmd::ViewNext);
@@ -3138,7 +3748,41 @@ impl Ritual {
                 self.set_view(RitualView::Positions);
                 self.auto_points(cmd == RitualCmd::AutoPointsHeaders, cx);
             }
-            RitualCmd::AttackType => self.cycle_attack_type(1),
+            RitualCmd::AttackType => {
+                self.show_section(Section::Attack);
+                self.cycle_attack_type(1);
+            }
+            RitualCmd::Section(s) => self.outline_press(page::Item::Section(s), cx),
+            RitualCmd::Pick(p) => self.outline_press(page::Item::Pick(p), cx),
+            RitualCmd::RemovePoint(i) => self.remove_point(i),
+            RitualCmd::OutlineScroll(down) => {
+                let at = self.page.scroll;
+                self.page.scroll = if down {
+                    at.saturating_add(1)
+                } else {
+                    at.saturating_sub(1)
+                };
+            }
+            RitualCmd::Outline => {
+                self.page.places = false;
+                if self.tabs.is_empty() {
+                    cx.toast_keys(EMPTY, ToastLevel::Info);
+                } else {
+                    self.outline_focus();
+                }
+            }
+            RitualCmd::Places => {
+                self.page.places = true;
+                self.page.keys = false;
+            }
+            RitualCmd::TabMenu => cx.request(AppRequest::OpenMenu(self.tab_menu())),
+            RitualCmd::FilterMenu => match self.tab() {
+                Some(t) => {
+                    let entries = filter_entries(&t.results);
+                    cx.request(AppRequest::OpenMenu(entries));
+                }
+                None => cx.toast("No attack yet", ToastLevel::Info),
+            },
             RitualCmd::Start => self.start(false, cx),
             RitualCmd::PauseResume => self.pause_resume(cx),
             RitualCmd::Cancel => {
@@ -3178,7 +3822,7 @@ impl Ritual {
             | RitualCmd::SortBy(_)
             | RitualCmd::Filter(_)
             | RitualCmd::FilterClear => {
-                let page = self.page;
+                let page = self.page_rows;
                 let Some(t) = self.tab_mut() else {
                     return Handled::Yes;
                 };
@@ -3203,6 +3847,78 @@ impl Ritual {
         Handled::Yes
     }
 
+    /// [`ToolView::receive`] proper.
+    fn take_request(&mut self, request: &AppRequest, cx: &mut ToolCx) -> bool {
+        if let AppRequest::RunCast { config, name } = request {
+            self.run_cast(config, name, cx);
+            self.arm_tick(cx.now());
+            return true;
+        }
+        if let AppRequest::AddPointToRitual {
+            request,
+            target,
+            point,
+            new_tab,
+        } = request
+        {
+            self.add_revealed_point(request, target, point, *new_tab, cx);
+            self.arm_tick(cx.now());
+            return true;
+        }
+        if let AppRequest::SendFromBrowser { tool, prepared } = request {
+            if *tool != crate::engine::bridge::SendTool::Ritual {
+                return false;
+            }
+            let i = self.open(prepared.request.clone(), Some(prepared.target.clone()));
+            if let Some(t) = self.tabs.get_mut(i) {
+                t.from_browser = Some(format!("browser {}", prepared.provenance.what()));
+                cx.toast(
+                    format!("Ritual #{} · from the browser · not sent", t.id),
+                    ToastLevel::Info,
+                );
+            }
+            self.arm_tick(cx.now());
+            return true;
+        }
+        let AppRequest::SendToRitual {
+            request,
+            target,
+            positions,
+        } = request
+        else {
+            return false;
+        };
+        let i = self.open(request.clone(), Some(target.clone()));
+        let mut problem = None;
+        if let Some(t) = self.tabs.get_mut(i) {
+            for r in positions {
+                let span = Span::new(r.start, r.end);
+                let added = InsertionPoint::from_selection(request, span)
+                    .and_then(|p| t.points.insert(request, p));
+                if let Err(e) = added {
+                    problem = Some(e.to_string());
+                }
+            }
+            if let Some(e) = &problem {
+                t.pos_error = Some(format!("Selection not added · {e}"));
+            }
+            t.sync_overlays();
+            if let Some(first) = t.points.get(0).map(|p| p.span) {
+                t.template.set_cursor(first.end);
+            }
+            let (id, n) = (t.id, t.points.len());
+            match problem {
+                Some(_) => cx.toast(
+                    format!("Ritual #{id} · selection is not a point"),
+                    ToastLevel::Warn,
+                ),
+                None => cx.toast_keys(sent_toast(id, n), ToastLevel::Success),
+            }
+        }
+        self.arm_tick(cx.now());
+        true
+    }
+
     /// [`ToolView::handle`] proper.
     fn handle_action(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
         if let Some(h) = self.handle_inputs(action, cx) {
@@ -3211,12 +3927,23 @@ impl Ritual {
         if let Action::Ritual(cmd) = action {
             return self.handle_cmd(*cmd, cx);
         }
+        if self.page.keys {
+            if let Some(h) = self.outline_keys(action, cx) {
+                return h;
+            }
+        }
         let view = self.view();
-        let focus = self.panes().focus();
-        if view == RitualView::Positions && self.template_find(action, focus == TEMPLATE, cx) {
+        let setup = view != RitualView::Results;
+        // The outline's keys: no pane is focused.
+        let focus = if self.page.keys {
+            usize::MAX
+        } else {
+            self.panes().focus()
+        };
+        if setup && self.template_find(action, focus == TEMPLATE, cx) {
             return Handled::Yes;
         }
-        if matches!(action, Action::Undo) && view == RitualView::Positions && self.undo_points(cx) {
+        if matches!(action, Action::Undo) && setup && self.undo_points(cx) {
             return Handled::Yes;
         }
         match action {
@@ -3269,8 +3996,15 @@ impl Ritual {
                 return Handled::Yes;
             }
             Action::FocusNext | Action::FocusPrev => {
-                let panes = self.panes_mut();
-                return handle_pane_navigation(panes, action);
+                let forward = matches!(action, Action::FocusNext);
+                if !self.tabs.is_empty() && self.outline_tab(forward) {
+                    return Handled::Yes;
+                }
+                return handle_pane_navigation(self.panes_mut(), action);
+            }
+            Action::Message(cmd) if !setup => {
+                self.show_message(cmd.response(self.shown_message()));
+                return Handled::Yes;
             }
             _ => {}
         }
@@ -3288,6 +4022,7 @@ impl Ritual {
                 // A press on a viewer's bottom bar: the keys go there.
                 if matches!(action, Action::PaneFind { .. }) {
                     self.panes_mut().set_focus(pane);
+                    self.page.keys = false;
                 }
                 return self.route_editor(slot, action, cx);
             }
@@ -3324,13 +4059,26 @@ impl Ritual {
                 _ => handle_pane_navigation(self.panes_mut(), action),
             };
         }
-        match (view, focus) {
-            (RitualView::Positions, TEMPLATE) => self.route_editor(SLOT_TEMPLATE, action, cx),
-            (RitualView::Positions, _) => self.handle_points(action, cx),
-            (RitualView::Payloads | RitualView::Options, _) => self.handle_form(action, cx),
-            (RitualView::Results, TABLE) => self.handle_results(action, cx),
-            (RitualView::Results, REQUEST) => self.route_editor(SLOT_REQUEST, action, cx),
-            (RitualView::Results, _) => self.route_editor(SLOT_RESPONSE, action, cx),
+        match (setup, focus) {
+            // A row's press names its pane, whatever has the keys.
+            (true, _) if on_row(action) => self.handle_form(action, cx),
+            (false, _) if on_row(action) => self.handle_results(action, cx),
+            (true, TEMPLATE) => self.route_editor(SLOT_TEMPLATE, action, cx),
+            (true, FORM) => self.handle_form(action, cx),
+            (false, TABLE) => self.handle_results(action, cx),
+            (false, REQUEST) => self.route_editor(SLOT_REQUEST, action, cx),
+            (false, RESPONSE) => self.route_editor(SLOT_RESPONSE, action, cx),
+            _ => Handled::No,
+        }
+    }
+
+    /// True while the response is the results viewer to show (where one
+    /// fits): the focused one, else the last one looked at.
+    fn shown_message(&self) -> bool {
+        match self.panes_of(RitualView::Results) {
+            REQUEST => false,
+            RESPONSE => true,
+            _ => self.msg_response,
         }
     }
 
@@ -3507,19 +4255,84 @@ impl ToolView for Ritual {
         if self.tabs.is_empty() {
             return &self.no_tab;
         }
-        let i = self.view().index();
-        self.views.get(i).unwrap_or(&self.no_tab)
+        self.views
+            .get(Self::set_of(self.view()))
+            .unwrap_or(&self.no_tab)
     }
 
     fn panes_mut(&mut self) -> &mut PaneSet {
         if self.tabs.is_empty() {
             return &mut self.no_tab;
         }
-        let i = self.view().index();
+        let i = Self::set_of(self.view());
         match self.views.get_mut(i) {
             Some(p) => p,
             None => &mut self.no_tab,
         }
+    }
+
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        // P10: the attack's outline stands on the left bar. An empty Ritual
+        // has none: the places stay.
+        (!self.page.places && !self.tabs.is_empty()).then(|| crate::shell::bars::SidePage {
+            entries: page::ENTRIES.to_vec(),
+            width: Some(page::WIDTH),
+        })
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        page::entry(self, id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        if self.tabs.is_empty() || self.editing() {
+            return false;
+        }
+        self.outline_focus();
+        true
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a super::RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        page::item(self, id, node, view, cx)
+    }
+
+    // The places stand on the left bar (the outline is the first thing in
+    // the view then): Tab goes places → outline → panes.
+    fn focus_at_edge(&self, forward: bool) -> bool {
+        let panes = self.panes();
+        if self.tabs.is_empty() {
+            return if forward {
+                panes.focus() + 1 >= panes.specs().len()
+            } else {
+                panes.focus() == 0
+            };
+        }
+        if forward {
+            !self.page.keys && panes.focus() + 1 >= panes.specs().len()
+        } else {
+            self.page.keys
+        }
+    }
+
+    fn focus_edge(&mut self, first: bool) {
+        if first && !self.tabs.is_empty() {
+            self.outline_focus();
+            return;
+        }
+        let n = self.panes().specs().len();
+        let pane = if first { 0 } else { n.saturating_sub(1) };
+        let _ = self.focus_pane(pane);
     }
 
     fn pane_rects(&self, area: ratatui::layout::Rect) -> Vec<ratatui::layout::Rect> {
@@ -3528,11 +4341,12 @@ impl ToolView for Ritual {
 
     // ---- PL: resizable split panes -------------------------------------
     //
-    // Two layouts resize: Positions' template │ positions (`views[0]`, also
-    // drawn with no tab, shared by every tab) and Results' table over
-    // request │ response (`results_split`, `rr_split`). Persisted as
-    // `[positions…, results%, request%]`; an old two-number ratio is the
-    // Positions split's.
+    // Two layouts resize: the setup's template │ form (`views[0]`, also
+    // drawn with no tab, shared by every tab) and the run's: boundary 0
+    // between the table and what is under it (`results_split`), boundary 1
+    // the response's column where there is room for one (`rr_split`).
+    // Persisted as `[setup…, table %, left %]`; an old two-number ratio is
+    // the setup split's.
 
     crate::tools::resizable_self!();
     crate::tools::marks_self!();
@@ -3554,26 +4368,52 @@ impl ToolView for Ritual {
     }
 
     fn focus_chain(&self) -> Vec<Context> {
-        let editing = self.rename.is_some()
-            || self.target_edit.is_some()
-            || self.tab().is_some_and(|t| {
-                t.forms.iter().any(|f| f.edit.is_some())
-                    && matches!(t.view, RitualView::Payloads | RitualView::Options)
-            });
         // A find field has the keys: a results viewer's or the
         // template's.
-        let finding = self
-            .tab()
-            .is_some_and(|t| match (self.view(), self.panes().focus()) {
-                (RitualView::Results, REQUEST) => t.request.typing(),
-                (RitualView::Results, RESPONSE) => t.response.typing(),
-                (RitualView::Positions, TEMPLATE) => t.find.typing(),
-                _ => false,
-            });
-        if editing || finding {
+        let finding = self.tab().is_some_and(|t| match self.focused_slot() {
+            Some(SLOT_REQUEST) => t.request.typing(),
+            Some(SLOT_RESPONSE) => t.response.typing(),
+            Some(_) => t.find.typing(),
+            None => false,
+        });
+        if self.editing() || finding {
             return vec![Context::TextInput, Context::Ritual];
         }
+        if self.page.keys {
+            let mut chain = vec![Context::List];
+            if self.view() == RitualView::Results {
+                chain.push(Context::Results);
+            }
+            chain.push(Context::Ritual);
+            return chain;
+        }
         self.pane_chain(self.panes().focus())
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        let slot = self.focused_slot();
+        if let Some(input) = &mut self.rename {
+            return Some(input.into());
+        }
+        if let Some(input) = &mut self.target_edit {
+            return Some(TextField::new(input, help::TARGET));
+        }
+        let t = self.tabs.get_mut(self.active)?;
+        if t.form_edit().is_some() {
+            let i = t.form_index();
+            let (field, input) = t.forms.get_mut(i)?.edit.as_mut()?;
+            let path = matches!(field, Field::Path);
+            // Playtest A4: lines pasted into an item are items.
+            let items = matches!(field, Field::ItemAdd | Field::Item(_));
+            let help = if path { help::PATH } else { help::LINE };
+            return Some(TextField::new(input, help).own_paste(items));
+        }
+        match slot? {
+            SLOT_REQUEST => t.request.text_field(),
+            SLOT_RESPONSE => t.response.text_field(),
+            _ => t.find.text_field(),
+        }
     }
 
     fn focused_title(&self) -> &'static str {
@@ -3583,8 +4423,15 @@ impl ToolView for Ritual {
         if self.target_edit.is_some() {
             return "Target";
         }
+        if self.page.keys {
+            return "Attack";
+        }
         let panes = self.panes();
-        panes.specs().get(panes.focus()).map_or("", |s| s.title)
+        let title = panes.specs().get(panes.focus()).map_or("", |s| s.title);
+        match self.tab() {
+            Some(t) if title == "Settings" => t.section.title(),
+            _ => title,
+        }
     }
 
     fn focused_editor(&self) -> Option<FocusedEditor<'_>> {
@@ -3611,10 +4458,15 @@ impl ToolView for Ritual {
         let Some(t) = self.tab() else {
             return NO_TAB_HINTS;
         };
-        if t.forms.iter().any(|f| f.edit.is_some())
-            && matches!(t.view, RitualView::Payloads | RitualView::Options)
-        {
+        if t.form_edit().is_some() {
             return INPUT_HINTS;
+        }
+        if self.page.keys {
+            return match (t.view, t.attack.is_live()) {
+                (RitualView::Results, _) => OUTLINE_RUN_HINTS,
+                (_, true) => OUTLINE_LIVE_HINTS,
+                (_, false) => OUTLINE_HINTS,
+            };
         }
         let panes = self.panes();
         if t.view == RitualView::Results && panes.focus() == TABLE && t.results.marked() > 0 {
@@ -3647,28 +4499,29 @@ impl ToolView for Ritual {
         if !t.attack.is_live() {
             return hints;
         }
-        match t.view {
-            RitualView::Positions => TEMPLATE_LIVE_HINTS,
-            RitualView::Payloads | RitualView::Options => FORM_LIVE_HINTS,
-            RitualView::Results => hints,
+        match (t.view, panes.focus()) {
+            (RitualView::Results, _) => hints,
+            (_, TEMPLATE) => TEMPLATE_LIVE_HINTS,
+            _ => FORM_LIVE_HINTS,
         }
     }
 
     fn focus_pane(&mut self, pane: usize) -> bool {
         self.target_edit = None;
+        self.page.keys = false;
+        if self.view() == RitualView::Results && matches!(pane, REQUEST | RESPONSE) {
+            self.msg_response = pane == RESPONSE;
+        }
         self.panes_mut().set_focus(pane)
     }
 
     fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, cx: &mut ToolCx) {
-        let page = self.page;
+        let page = self.page_rows;
         let view = self.view();
         let Some(t) = self.tab_mut() else {
             return;
         };
         match (view, pane) {
-            (RitualView::Positions, TEMPLATE) => {
-                t.template.handle(wheel);
-            }
             (RitualView::Results, REQUEST) => {
                 t.request.handle(wheel, cx);
             }
@@ -3676,7 +4529,10 @@ impl ToolView for Ritual {
                 t.response.handle(wheel, cx);
             }
             (RitualView::Results, _) => t.results.scroll(i64::from(delta), page),
-            (RitualView::Payloads | RitualView::Options, _) => {
+            (_, TEMPLATE) => {
+                t.template.handle(wheel);
+            }
+            _ => {
                 let rows = t.rows();
                 if let Some(s) = t.form_state() {
                     let max = rows.len().saturating_sub(page.max(1));
@@ -3684,7 +4540,6 @@ impl ToolView for Ritual {
                     s.offset = usize::try_from(off.max(0)).unwrap_or(0).min(max);
                 }
             }
-            (RitualView::Positions, _) => {}
         }
     }
 
@@ -3728,9 +4583,16 @@ impl ToolView for Ritual {
         }
         let t = self.tab()?;
         let focus = self.panes().focus();
+        if self.page.keys {
+            return Some(Menu::new(if t.view == RitualView::Results {
+                Self::run_menu(t)
+            } else {
+                self.points_menu(t)
+            }));
+        }
         match (t.view, focus) {
             (RitualView::Results, TABLE) => Some(self.results_menu()),
-            (RitualView::Positions, TEMPLATE) => {
+            (v, TEMPLATE) if v != RitualView::Results => {
                 let mut entries = vec![
                     Item::new(Action::Ritual(RitualCmd::AddPoint)).into(),
                     Item::new(Action::Ritual(RitualCmd::ClearPoints))
@@ -3748,9 +4610,6 @@ impl ToolView for Ritual {
                     None => m,
                 })
             }
-            // K2: the point list's menu names the encoding choices of the
-            // selected point and the whole-attack switch.
-            (RitualView::Positions, POINTS) => Some(Menu::new(self.points_menu(t))),
             (RitualView::Results, _) => {
                 // A results viewer: the message role's rows.
                 let pane = if focus == REQUEST {
@@ -3764,19 +4623,35 @@ impl ToolView for Ritual {
                     Vec::new(),
                 ))
             }
-            _ => Some(Menu::new(vec![
-                Item::new(Action::Ritual(RitualCmd::Start)).into(),
-                Item::new(Action::Ritual(RitualCmd::ViewNext)).into(),
-            ])),
+            // K2: a form's menu names the encoding choices of its point and
+            // the whole-attack switch.
+            _ => Some(Menu::new(self.points_menu(t))),
         }
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
         let mut changed = false;
         let mut page = None;
-        let Some(t) = self.tabs.get_mut(self.active) else {
-            return false;
+        let notes = |slot: usize| {
+            hits.notes_for(index).find_map(|(s, note)| match note {
+                LayoutNote::Area(r) if s == slot => Some(r),
+                _ => None,
+            })
         };
+        let on_rail = notes(page::NOTE_RAIL).is_some();
+        changed |= std::mem::replace(&mut self.page.on_rail, on_rail) != on_rail;
+        if let Some(r) = notes(page::NOTE_ROWS) {
+            self.page.rows = usize::from(r.height);
+        }
+        self.one_message = notes(SLOT_ONE).is_some();
+        let Some(t) = self.tabs.get_mut(self.active) else {
+            self.page.keys = false;
+            return changed;
+        };
+        // A pane not drawn has no geometry to route a press by.
+        t.views = [None, None, None];
+        let lines = page::lines(t, !on_rail).len();
+        self.page.scroll = self.page.scroll.min(lines.saturating_sub(self.page.rows));
         for (slot, note) in hits.notes_for(index) {
             match note {
                 LayoutNote::Editor(view) => {
@@ -3784,7 +4659,9 @@ impl ToolView for Ritual {
                         Some(p) => {
                             p.set_layout(view);
                         }
-                        None => t.editor_mut(slot).set_view(view),
+                        None => {
+                            t.editor_mut(slot).set_view(view);
+                        }
                     }
                     if let Some(v) = t.views.get_mut(slot) {
                         *v = Some(view);
@@ -3799,8 +4676,8 @@ impl ToolView for Ritual {
         // The template bar's hits follow the template's bytes.
         changed |= t.find.sync(&mut FindSubject::of(&mut t.template));
         if let Some(p) = page {
-            if p != self.page {
-                self.page = p;
+            if p != self.page_rows {
+                self.page_rows = p;
                 changed = true;
             }
         }
@@ -3823,6 +4700,7 @@ impl ToolView for Ritual {
                 self.on_record(*request, result, cx);
             }
             EngineNotice::RitualFile { request, result } => self.on_file(*request, result),
+            EngineNotice::RitualWorked { request, done } => self.on_worked(*request, done, cx),
             EngineNotice::RecipeLibrary { request, reply } => {
                 self.recipe_list_landed(*request, reply, cx);
             }
@@ -3831,88 +4709,28 @@ impl ToolView for Ritual {
             | EngineNotice::OastHits { .. }
             | EngineNotice::OastStatus(_) => {
                 self.on_oast(notice, cx);
+                self.pump(cx);
                 return;
             }
             _ => return,
         }
+        self.pump(cx);
         self.arm_tick(cx.now());
     }
 
     fn receive(&mut self, request: &AppRequest, cx: &mut ToolCx) -> bool {
-        if let AppRequest::RunCast { config, name } = request {
-            self.run_cast(config, name, cx);
-            self.arm_tick(cx.now());
-            return true;
+        let taken = self.take_request(request, cx);
+        if taken {
+            self.pump(cx);
         }
-        if let AppRequest::AddPointToRitual {
-            request,
-            target,
-            point,
-            new_tab,
-        } = request
-        {
-            self.add_revealed_point(request, target, point, *new_tab, cx);
-            self.arm_tick(cx.now());
-            return true;
-        }
-        if let AppRequest::SendFromBrowser { tool, prepared } = request {
-            if *tool != crate::engine::bridge::SendTool::Ritual {
-                return false;
-            }
-            let i = self.open(prepared.request.clone(), Some(prepared.target.clone()));
-            if let Some(t) = self.tabs.get_mut(i) {
-                t.from_browser = Some(format!("browser {}", prepared.provenance.what()));
-                cx.toast(
-                    format!("Ritual #{} · from the browser · not sent", t.id),
-                    ToastLevel::Info,
-                );
-            }
-            self.arm_tick(cx.now());
-            return true;
-        }
-        let AppRequest::SendToRitual {
-            request,
-            target,
-            positions,
-        } = request
-        else {
-            return false;
-        };
-        let i = self.open(request.clone(), Some(target.clone()));
-        let mut problem = None;
-        if let Some(t) = self.tabs.get_mut(i) {
-            for r in positions {
-                let span = Span::new(r.start, r.end);
-                let added = InsertionPoint::from_selection(request, span)
-                    .and_then(|p| t.points.insert(request, p));
-                if let Err(e) = added {
-                    problem = Some(e.to_string());
-                }
-            }
-            if let Some(e) = &problem {
-                t.pos_error = Some(format!("Selection not added · {e}"));
-            }
-            t.sync_overlays();
-            if let Some(first) = t.points.get(0).map(|p| p.span) {
-                t.template.set_cursor(first.end);
-            }
-            let (id, n) = (t.id, t.points.len());
-            match problem {
-                Some(_) => cx.toast(
-                    format!("Ritual #{id} · selection is not a point"),
-                    ToastLevel::Warn,
-                ),
-                None => cx.toast_keys(sent_toast(id, n), ToastLevel::Success),
-            }
-        }
-        self.arm_tick(cx.now());
-        true
+        taken
     }
 
     fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
         self.sync_oast(cx);
         self.poll_canary(cx);
         let handled = self.handle_action(action, cx);
+        self.pump(cx);
         self.arm_tick(cx.now());
         handled
     }
@@ -4126,6 +4944,11 @@ impl crate::tools::Modal for Ritual {
 }
 
 impl crate::tools::Lifecycle for Ritual {
+    fn on_show(&mut self, _cx: &mut ToolCx) {
+        // Ritual comes back with its outline.
+        self.page.places = false;
+    }
+
     fn deadline(&self) -> Option<Instant> {
         [
             self.tick_due,
@@ -4145,6 +4968,7 @@ impl crate::tools::Lifecycle for Ritual {
         if let Some((at, until)) = self.canary_poll {
             if at <= now {
                 self.poll_canary(cx);
+                self.pump(cx);
                 let next = now + CANARY_EVERY;
                 self.canary_poll = (next <= until).then_some((next, until));
             }
@@ -4162,9 +4986,9 @@ impl crate::tools::Lifecycle for Ritual {
 impl crate::tools::LensData for Ritual {
     fn context_line<'a>(
         &'a self,
-        _cx: &super::RenderCx,
+        cx: &super::RenderCx,
     ) -> crate::shell::context_line::ContextLine<'a> {
-        render::context_line(self)
+        render::context_line(self, cx.side_page, cx.show_focus)
     }
 
     fn strip_row(&self) -> bool {
@@ -4198,8 +5022,7 @@ impl crate::tools::Resizable for Ritual {
 
     fn split_boundary_horizontal(&self, boundary: usize, area: ratatui::layout::Rect) -> bool {
         match self.view() {
-            RitualView::Results if boundary == 1 => render::results_rr_stacked(area),
-            RitualView::Results => true,
+            RitualView::Results => boundary == 0,
             _ => self.positions_panes().stacked_at(area),
         }
     }
@@ -4207,68 +5030,45 @@ impl crate::tools::Resizable for Ritual {
     fn resize_split(&mut self, boundary: usize, delta_cells: i32, area: ratatui::layout::Rect) {
         use super::{MIN_PANE_COLS, MIN_PANE_ROWS};
         match self.view() {
-            RitualView::Positions => self.views[0].resize_boundary(boundary, delta_cells, area),
             RitualView::Results if boundary == 0 => {
                 self.results_split
                     .resize(delta_cells, area.height, MIN_PANE_ROWS);
             }
-            RitualView::Results if boundary == 1 => {
-                // The span the percentage is laid out over: the messages'
-                // row (the classic, uncarved width when side by side).
-                let rows = area.height.saturating_sub(
-                    u16::try_from(
-                        u32::from(area.height) * u32::from(self.results_split.pct()) / 100,
-                    )
-                    .unwrap_or(area.height),
-                );
-                if render::results_rr_stacked(area) {
-                    self.rr_split.resize(delta_cells, rows, MIN_PANE_ROWS);
-                } else {
-                    self.rr_split.resize(delta_cells, area.width, MIN_PANE_COLS);
-                }
-            }
-            _ => {}
+            RitualView::Results => self.rr_split.resize(delta_cells, area.width, MIN_PANE_COLS),
+            _ => self.views[0].resize_boundary(boundary, delta_cells, area),
         }
     }
 
     fn resize_focused_split(&mut self, delta_cells: i32, area: ratatui::layout::Rect) {
         let focus = self.panes().focus();
-        match self.view() {
-            RitualView::Positions => {
-                let d = if focus == TEMPLATE {
-                    delta_cells
-                } else {
-                    -delta_cells
-                };
-                self.resize_split(0, d, area);
+        match (self.view(), focus) {
+            (RitualView::Results, TABLE) => self.resize_split(0, delta_cells, area),
+            (RitualView::Results, RESPONSE) if render::results_wide(area) => {
+                self.resize_split(1, -delta_cells, area);
             }
-            RitualView::Results => match focus {
-                TABLE => self.resize_split(0, delta_cells, area),
-                REQUEST => self.resize_split(1, delta_cells, area),
-                _ => self.resize_split(1, -delta_cells, area),
-            },
-            _ => {}
+            (RitualView::Results, _) => self.resize_split(0, -delta_cells, area),
+            (_, TEMPLATE) => self.resize_split(0, delta_cells, area),
+            _ => self.resize_split(0, -delta_cells, area),
         }
     }
 
     fn toggle_split(&mut self) {
-        // Only Positions turns; Results' messages follow the width.
-        if self.view() == RitualView::Positions {
+        // Only the setup turns; the run's messages follow the width.
+        if self.view() != RitualView::Results {
             self.views[0].toggle_orientation();
         }
     }
 
     fn reset_split(&mut self, boundary: usize) {
         match self.view() {
-            RitualView::Positions => self.views[0].reset_boundary(boundary),
             RitualView::Results if boundary == 0 => self.results_split.reset(),
-            RitualView::Results if boundary == 1 => self.rr_split.reset(),
-            _ => {}
+            RitualView::Results => self.rr_split.reset(),
+            _ => self.views[0].reset_boundary(boundary),
         }
     }
 
-    // PL2: two saved views — Positions (a layout tree, every tab's) and
-    // Results (`[table %, request %]`). An old `[layout.ritual]` with four
+    // PL2: two saved views — `positions`, the setup (a layout tree, every
+    // tab's), and `results` (`[table %, left column %]`). An old `[layout.ritual]` with four
     // numbers holds both and still loads.
     fn layout_views(&self) -> &'static [&'static str] {
         &["positions", "results"]
@@ -4427,31 +5227,50 @@ fn scry_entries(t: &Tab) -> Vec<Entry> {
     entries
 }
 
-/// `Filter ▸`: the results filters as toggles (QC3: the run-shape ones
-/// first).
+/// `Filter ▸`: the results filters as toggles.
 fn filter_submenu(res: &Results) -> menu::Submenu {
-    use self::actions::ResultFilter;
-    let mut entries: Vec<Entry> = [
-        (ResultFilter::Differs, "Differs from baseline"),
-        (ResultFilter::Reflected, "Reflected / Canary hit"),
-        (ResultFilter::Outliers, "Outliers only"),
-        (ResultFilter::Errors, "Errors"),
-        (ResultFilter::Matched, "Grep match"),
-    ]
-    .into_iter()
-    .map(|(f, label)| {
-        Item::new(Action::Ritual(RitualCmd::Filter(f)))
-            .label(label)
-            .checked(res.is_on(f))
-            .into()
-    })
-    .collect();
+    menu::Submenu::new("Filter", filter_entries(res))
+}
+
+/// Every results filter as a toggle (QC3: the run-shape ones first), then
+/// the way to clear them.
+fn filter_entries(res: &Results) -> Vec<Entry> {
+    use self::actions::ResultFilter as F;
+    let name = |f: F| match f {
+        F::Differs => "Differs from baseline".to_owned(),
+        F::Reflected => "Reflected / Canary hit".to_owned(),
+        F::Outliers => "Outliers only".to_owned(),
+        F::Errors => "Errors".to_owned(),
+        F::Matched => "Grep match".to_owned(),
+        F::Interactions => "Oracle interactions".to_owned(),
+        F::Status(c) => format!("Status {}", c.label()),
+    };
+    let mut entries: Vec<Entry> = F::CHIPS
+        .into_iter()
+        .filter(|f| *f != F::Interactions || res.oracle())
+        .map(|f| {
+            Item::new(Action::Ritual(RitualCmd::Filter(f)))
+                .label(name(f))
+                .checked(res.is_on(f))
+                .into()
+        })
+        .collect();
+    entries.push(Entry::Separator);
     entries.push(
         Item::new(Action::Ritual(RitualCmd::FilterClear))
             .enabled_if(res.filtered(), "no filter on")
             .into(),
     );
-    menu::Submenu::new("Filter", entries)
+    entries
+}
+
+/// True for a press on a row of a form or of the table.
+fn on_row(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Click(at) | Action::DoubleClick(at)
+            if matches!(at.target, Some(HitTarget::Row { .. }))
+    )
 }
 
 /// Why the results menu's interactions row is off.
@@ -4473,14 +5292,6 @@ fn short_error(e: &hexe_core::insertion::InsertionError) -> String {
         other => other.to_string(),
     }
 }
-
-/// Labels for an insertion point in the list: `name`, `context · encoding`.
-/// The first row of the Positions list: the attack type.
-pub(super) const ROW_ATTACK: usize = 0;
-/// The second row (K2): the encoding of every point at once.
-pub(super) const ROW_ENCODE: usize = 1;
-/// The row of the first point.
-pub(super) const FIRST_POINT: usize = 2;
 
 /// What the whole-attack encoding switch shows (K2). The first three are
 /// states it steps between; in the last three a step could change
@@ -4540,17 +5351,6 @@ impl EncodeAll {
             Self::Empty => Some("no positions"),
             Self::Raw => Some("raw by default"),
             Self::Layers => Some("fixed layers"),
-        }
-    }
-
-    /// [`Self::fixed_why`] as the hint under the list while the switch
-    /// row is selected.
-    pub(super) fn fixed_hint(self) -> Option<&'static str> {
-        match self {
-            Self::Default | Self::None | Self::Mixed => None,
-            Self::Empty => Some("no positions yet"),
-            Self::Raw => Some("raw is every point's default here"),
-            Self::Layers => Some("every point has fixed layers"),
         }
     }
 }

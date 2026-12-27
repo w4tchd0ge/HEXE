@@ -6,23 +6,23 @@ expression: app.screen()
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  ▸ Proxy           █│ ▸ Listen address             127.0.0.1:8080       ip:port 
-   Scope           █│   Intercept on start         [ ] off                      
-   Browser         █│   Verify upstream TLS      ! [ ] off                 asks 
-   Display         █│   Update length on forward   [x] on                       
-   Mouse           █│   History hides              image, medi…                 
-   Clipboard       █│                                                           
-   Render          █│   Match and replace ───────────────────────────────────── 
-   Oracle          █│   Rules rewrite requests the proxy forwards, before scope…
-   Apprentice      █│   ! 2 project rules wait for your consent on this machine…
-   Scanner         █│   [x] swap-role  Swap role             project · waiting …
-   Jobs            █│   [x] trace      set X-Trace           project · waiting …
-   Findings        █│   [ ] no-gzip    Remove Accept-Encoding           built-in
-   Target          █│   [ Allow project rules… ]                                
-   Wordlists       █│   [ Add rule ]                                            
-   Startup         █│   [ Pause all ]                                           
-     Tutorial      █│   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
-   Logging         █│                                                           
-   Keymap           │ [proxy] listen ───────────────────────────────────────────
- ── read-only ──    │ Address the intercepting proxy listens on                 
-   Editors          │ Default 127.0.0.1:8080                                    
+   Upstream proxy  █│   Intercept on start         [ ] off                      
+   Scope           █│   Verify upstream TLS      ! [ ] off                 asks 
+   Browser         █│   Update length on forward   [x] on                       
+   Display         █│   History hides              image, medi…                 
+   Mouse           █│                                                           
+   Clipboard       █│   Match and replace ───────────────────────────────────── 
+   Render          █│   Rules rewrite requests the proxy forwards, before scope…
+   Oracle          █│   ! 2 project rules wait for your consent on this machine…
+   Apprentice      █│   [x] swap-role  Swap role             project · waiting …
+   Scanner         █│   [x] trace      set X-Trace           project · waiting …
+   Jobs            █│   [ ] no-gzip    Remove Accept-Encoding           built-in
+   Findings        █│   [ Allow project rules… ]                                
+   Target          █│   [ Add rule ]                                            
+   Wordlists       █│   [ Pause all ]                                           
+   Startup         █│   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
+     Tutorial       │                                                           
+   Logging          │ [proxy] listen ───────────────────────────────────────────
+   Keymap           │ Address the intercepting proxy listens on                 
+ ── read-only ──    │ Default 127.0.0.1:8080                                    
  Settings │ Intercept off      Enter edit · Del reset · ^P palette · M-; menu

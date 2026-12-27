@@ -100,8 +100,17 @@ impl TrafficLayout {
     }
 
     /// The form this layout takes at width `level`.
+    #[cfg(test)]
     pub fn form(self, level: Level) -> Form {
+        self.form_beside(level, false)
+    }
+
+    /// [`Self::form`] with the Traffic page on the left bar (`page`): under
+    /// 150 cells three columns would starve the list, so `auto` puts the
+    /// pair under it.
+    pub fn form_beside(self, level: Level, page: bool) -> Form {
         match self {
+            Self::Auto if page && level == Level::Two => Form::Bottom,
             Self::Auto if level.has_exchange() => Form::Side,
             Self::Auto => Form::Peek,
             Self::Side => Form::Side,
@@ -339,6 +348,9 @@ pub(crate) struct TreeCx {
     /// The frame's width level (`None`: the one the lens last saw). A
     /// frame passes its own: the lens learns the level after drawing.
     pub level: Option<crate::shell::levels::Level>,
+    /// The frame draws the Traffic page on the left bar (read with
+    /// [`Self::level`]).
+    pub page: bool,
 }
 
 /// Ids the renderer places.
@@ -401,7 +413,9 @@ pub(crate) fn build(t: &TrafficLens, r: Option<&LensRects>, cx: &TreeCx) -> Layo
     let list_id = split_id.child(&slot("list"));
     let divider_id = split_id.child(&slot("divider"));
     let exchange_id = split_id.child(&slot("exchange"));
-    let form = cx.level.map_or_else(|| t.form(), |l| t.layout.form(l));
+    let form = cx
+        .level
+        .map_or_else(|| t.form(), |l| t.layout.form_beside(l, cx.page));
     let value = match t.layout {
         crate::tools::traffic_layout::TrafficLayout::Auto => format!("auto · {}", form.label()),
         other => other.label().to_owned(),
@@ -585,8 +599,8 @@ mod tests {
 
     #[test]
     fn the_peeks_default_height_is_unchanged() {
-        // U4: 22 body rows → the list keeps 11 (header + 10), the peek 11.
-        assert_eq!(list_rows(22, Form::Peek, None), Some(11));
+        // 22 body rows → the list keeps 10 (header + 9), the peek 12.
+        assert_eq!(list_rows(22, Form::Peek, None), Some(10));
         // 60×16: 14 → 8 content rows, the list keeps 5.
         assert_eq!(list_rows(14, Form::Peek, None), Some(5));
         assert_eq!(list_rows(8, Form::Peek, None), None, "too short");

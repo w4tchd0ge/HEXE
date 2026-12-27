@@ -31,6 +31,8 @@ use crate::http::HttpMessage;
 use crate::net::h1::{self, BodyReader, FrameError, Framing};
 use crate::net::io::BufConn;
 use crate::net::{Scheme, Target};
+use crate::websocket::frame::{apply_mask, encode_frame, parse_header};
+use crate::websocket::Opcode;
 
 /// The port tried first (the storyboards' `127.0.0.1:9000`).
 pub const DEFAULT_PORT: u16 = 9000;
@@ -404,6 +406,11 @@ async fn serve_conn(stream: TcpStream, ctx: &ConnCtx) {
                 Response::internal_error()
             }
         };
+        // `426` is the chat's answer to a request that passed every check.
+        if let (426, Some(key)) = (resp.status, chat_key(&msg)) {
+            serve_chat(&mut conn, ctx, &key).await;
+            return;
+        }
         if !write_response(&mut conn, ctx, &resp, head_only, close_after).await || close_after {
             return;
         }
@@ -430,6 +437,87 @@ async fn write_response(
         }
     }
     ok
+}
+
+/// The largest chat message read, and the most messages of one chat.
+const CHAT_MESSAGE: usize = 4 * 1024;
+const CHAT_MESSAGES: usize = 64;
+
+/// The key of a WebSocket upgrade request.
+fn chat_key(msg: &HttpMessage) -> Option<String> {
+    let upgrade = h1::header_tokens(msg, "upgrade");
+    if msg.method() != Some(b"GET") || !upgrade.iter().any(|t| t == b"websocket") {
+        return None;
+    }
+    let key = msg.header_value("sec-websocket-key")?;
+    (key.len() <= 64).then(|| String::from_utf8_lossy(key).into_owned())
+}
+
+/// `Sec-WebSocket-Accept` for `key` (RFC 6455 §4.2.2).
+fn chat_accept(key: &str) -> String {
+    use base64::Engine as _;
+    use sha1::{Digest as _, Sha1};
+    let mut h = Sha1::new();
+    h.update(key.trim().as_bytes());
+    h.update(b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11");
+    base64::engine::general_purpose::STANDARD.encode(h.finalize())
+}
+
+/// The support chat: one fixed answer per message until the customer
+/// leaves. Small whole messages only; anything else ends it.
+async fn serve_chat(conn: &mut BufConn<TcpStream>, ctx: &ConnCtx, key: &str) {
+    let head = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nServer: {}\r\nDate: {}\r\nUpgrade: websocket\r\n\
+Connection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+        shop::SERVER,
+        (ctx.date)(),
+        chat_accept(key)
+    );
+    let mut out = head.into_bytes();
+    for _ in 0..CHAT_MESSAGES {
+        let sent = tokio::time::timeout(ctx.caps.write_timeout, conn.write_all(&out)).await;
+        if !matches!(sent, Ok(Ok(()))) {
+            return;
+        }
+        let Some((opcode, payload)) = chat_message(conn).await else {
+            break;
+        };
+        out = match opcode {
+            Opcode::Text => {
+                let answer = shop::chat_answer(&payload);
+                encode_frame(true, 0, Opcode::Text, None, answer.as_bytes())
+            }
+            Opcode::Ping => encode_frame(true, 0, Opcode::Pong, None, &payload),
+            Opcode::Pong => Vec::new(),
+            _ => {
+                let bye = encode_frame(true, 0, Opcode::Close, None, &1000u16.to_be_bytes());
+                let _ = tokio::time::timeout(ctx.caps.write_timeout, conn.write_all(&bye)).await;
+                break;
+            }
+        };
+    }
+    let _ = tokio::time::timeout(ctx.caps.write_timeout, conn.shutdown()).await;
+}
+
+/// One whole message from the customer, unmasked.
+async fn chat_message(conn: &mut BufConn<TcpStream>) -> Option<(Opcode, Vec<u8>)> {
+    loop {
+        if let Some(h) = parse_header(conn.buffer()).ok()? {
+            let len = usize::try_from(h.len).ok().filter(|n| *n <= CHAT_MESSAGE)?;
+            let mask = h.mask.filter(|_| h.fin)?;
+            let end = h.header_len + len;
+            if conn.buffer().len() >= end {
+                let mut payload = conn.buffer().get(h.header_len..end)?.to_vec();
+                apply_mask(&mut payload, mask, 0);
+                conn.discard(end);
+                return Some((h.opcode, payload));
+            }
+        }
+        match conn.fill().await {
+            Ok(0) | Err(_) => return None,
+            Ok(_) => {}
+        }
+    }
 }
 
 /// Bytes and time a closing connection may spend draining input.
@@ -809,25 +897,32 @@ mod tests {
         // Trickles one byte every 100 ms: under the idle timeout, but the
         // whole-request deadline ends it.
         let (mut rd, mut wr) = TcpStream::connect(a).await.unwrap().into_split();
-        let start = Instant::now();
+        const TRICKLE: &[u8] = b"GET / HTTP/1.1\r\nX-Slow: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let sent = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = Arc::clone(&sent);
         let writer = tokio::spawn(async move {
-            for b in b"GET / HTTP/1.1\r\nX-Slow: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".iter() {
+            for b in TRICKLE {
                 if wr.write_all(&[*b]).await.is_err() {
                     break;
                 }
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
             wr
         });
         let mut out = Vec::new();
-        let _ = tokio::time::timeout(Duration::from_secs(3), rd.read_to_end(&mut out)).await;
+        // (These timeouts only end a hang; a loaded machine needs the room.)
+        let _ = tokio::time::timeout(Duration::from_secs(20), rd.read_to_end(&mut out)).await;
         assert_eq!(statuses(&out), ["408"]);
-        assert!(start.elapsed() < Duration::from_secs(3));
+        // Cut while the client was still trickling: counted in bytes, as a
+        // loaded machine slows both sides alike.
+        let sent = sent.load(std::sync::atomic::Ordering::SeqCst);
+        assert!(sent < TRICKLE.len(), "the whole trickle was taken");
         writer.abort();
         // A silent connection is closed after the idle timeout, no answer.
         let mut s = TcpStream::connect(a).await.unwrap();
         let mut out = Vec::new();
-        let r = tokio::time::timeout(Duration::from_secs(3), s.read_to_end(&mut out)).await;
+        let r = tokio::time::timeout(Duration::from_secs(20), s.read_to_end(&mut out)).await;
         assert!(r.is_ok() && out.is_empty());
         // A client that never reads its responses is dropped after the write deadline.
         let mut s = TcpStream::connect(a).await.unwrap();
@@ -865,9 +960,8 @@ mod tests {
         for _ in 0..4 {
             held.push(TcpStream::connect(a).await.unwrap());
         }
-        // Give the accept loop a moment to register the held four.
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        let out = exchange(a, b"", Duration::from_secs(3)).await;
+        // Connections are accepted in order: the held four come first.
+        let out = exchange(a, b"", Duration::from_secs(20)).await;
         assert_eq!(statuses(&out), ["503"]);
         // QA: the refusal is hardened like every other answer.
         let text = String::from_utf8_lossy(&out);
@@ -877,14 +971,22 @@ mod tests {
         );
         assert!(text.contains("Content-Security-Policy: default-src 'none'"));
         drop(held);
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        let ok = exchange(
-            a,
-            format!("GET / HTTP/1.1\r\n{}Connection: close\r\n\r\n", host(a)).as_bytes(),
-            Duration::from_secs(3),
-        )
-        .await;
-        assert_eq!(statuses(&ok), ["200"]);
+        // It notices the four closing in its own time; until then it is busy.
+        let deadline = Instant::now() + Duration::from_secs(20);
+        loop {
+            let ok = exchange(
+                a,
+                format!("GET / HTTP/1.1\r\n{}Connection: close\r\n\r\n", host(a)).as_bytes(),
+                Duration::from_secs(20),
+            )
+            .await;
+            if statuses(&ok) == ["200"] {
+                break;
+            }
+            assert_eq!(statuses(&ok), ["503"]);
+            assert!(Instant::now() < deadline, "still busy after the four left");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -942,11 +1044,15 @@ mod tests {
         let a = shop.local_addr();
         let mut idle = TcpStream::connect(a).await.unwrap();
         tokio::time::sleep(Duration::from_millis(50)).await;
-        let start = Instant::now();
-        shop.stop().await;
-        assert!(start.elapsed() < Duration::from_secs(1));
+        // Bounds under the shop's own idle timeout (else that could be what
+        // closed the connection), with room for a loaded machine.
+        let bound = ShopCaps::default().idle_timeout / 2;
+        assert!(bound >= Duration::from_secs(5), "{bound:?}");
+        tokio::time::timeout(bound, shop.stop())
+            .await
+            .expect("stop waited for the open connection");
         let mut buf = Vec::new();
-        let r = tokio::time::timeout(Duration::from_secs(1), idle.read_to_end(&mut buf)).await;
+        let r = tokio::time::timeout(bound, idle.read_to_end(&mut buf)).await;
         assert!(r.is_ok(), "an open connection is closed by stop");
         assert!(TcpStream::connect(a).await.is_err(), "the port is closed");
         // And free again.
@@ -959,7 +1065,7 @@ mod tests {
         let a = shop.local_addr();
         drop(shop);
         let mut closed = false;
-        for _ in 0..50 {
+        for _ in 0..crate::test_clock::polls(20) {
             if TcpStream::connect(a).await.is_err() {
                 closed = true;
                 break;
@@ -977,7 +1083,7 @@ mod tests {
         let a = shop.local_addr();
         parent.cancel();
         let mut closed = false;
-        for _ in 0..50 {
+        for _ in 0..crate::test_clock::polls(20) {
             if TcpStream::connect(a).await.is_err() {
                 closed = true;
                 break;

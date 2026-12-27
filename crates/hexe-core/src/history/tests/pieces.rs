@@ -2690,26 +2690,32 @@ async fn dropping_the_last_handle_never_waits_for_the_packer() {
     fill(&store, &mut Rng(0x0d70_9000), 0, 120).await;
     let inner = Arc::clone(&store.inner);
     let (held, holding) = std::sync::mpsc::channel();
+    let (release, released) = std::sync::mpsc::channel::<()>();
     let holder = std::thread::spawn(move || {
         let _writer = inner
             .writer
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         held.send(()).unwrap();
-        std::thread::sleep(Duration::from_millis(1500));
+        // Held until the drop has returned.
+        let _ = released.recv();
     });
     holding.recv().unwrap();
     store.set_background_packing(true);
     // The packer has read a batch and waits for the writer by now.
     tokio::time::sleep(Duration::from_millis(300)).await;
-    let start = Instant::now();
-    drop(store);
-    let took = start.elapsed();
-    assert!(
-        took < Duration::from_millis(500),
-        "the drop waited {took:?}"
-    );
+    let (dropped, done) = std::sync::mpsc::channel();
+    let dropper = std::thread::spawn(move || {
+        drop(store);
+        let _ = dropped.send(());
+    });
+    // The writer stays held meanwhile, so a drop that waited for the packer
+    // would never return: the bound only ends that hang.
+    let returned = done.recv_timeout(Duration::from_secs(20)).is_ok();
+    drop(release);
+    dropper.join().unwrap();
     holder.join().unwrap();
+    assert!(returned, "the drop waited for the packer");
 }
 
 /// Item 8 of the PS3 review: a body piece that does not unpack to exactly

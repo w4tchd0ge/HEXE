@@ -4,10 +4,10 @@ expression: app.screen()
 ---
  intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00 
  Recast ▾ 1 GET /  a.test                                                       
-   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
+   ▶ Cast    GET ▾  redirects off  → Ritual      Cast Settings  + New  Tab list 
 ─ Request ──────────── brief  raw  hex ─│─ Response ────────────────────────────
   1 GET /?q=abc HTTP/1.1                │                                       
-  2 Host: a.┏ param.value · 15 checks match ━━━━━━━━━━━━━━━━┓                   
+  2 Host: a.┏ param.value · 23 checks match ━━━━━━━━━━━━━━━━┓                   
   3         ┃  Saved Casts                                  ┃                   
   4         ┃▸ Byte range %00–%ff · 256 requests            ┃                   
             ┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                   
@@ -19,7 +19,7 @@ expression: app.screen()
             ┃  New Cast…                                    ┃                   
             ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                   
             ┃───────────────────────────────────────────────┃                   
-            ┃  Checks for param.value · 15                ▸ ┃                   
+            ┃  Checks for param.value · 23                ▸ ┃                   
             ┃───────────────────────────────────────────────┃                   
             ┃  Checks with recipe                   none  ▸ ┃                   
  Structural ┗ Enter starts at once · scope checked ━━━━━━━━━┛                   

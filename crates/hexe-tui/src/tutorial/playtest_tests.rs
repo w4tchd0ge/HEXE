@@ -175,7 +175,7 @@ async fn a_wrong_check_is_refused_before_anything_is_sent() {
     assert!(app.screen().contains("Not that one"), "{}", app.screen());
     // The lit row runs.
     app.act(Action::Tutorial(TutorialCmd::ShowMe));
-    for _ in 0..40 {
+    for _ in 0..crate::testkit::engine::polls(100) {
         if completed(&app, ci, 1) {
             break;
         }
@@ -229,6 +229,7 @@ fn every_action_a_step_names_is_its_live_title() {
             let at = format!("chapter {} step {}", ci + 1, si + 1);
             let texts = [&s.words, &s.plain, &s.nudge, &s.show_me_says]
                 .into_iter()
+                .chain(&s.nudge_lost)
                 .chain(s.short.iter());
             for t in texts {
                 for id in words::placeholders(t) {

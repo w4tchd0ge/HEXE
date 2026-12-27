@@ -189,7 +189,14 @@ impl OastSide {
 
     fn react(&self, req: &Req) {
         let text = String::from_utf8_lossy(&req.raw);
-        let Some((id, _)) = Payload::parse_any(&text) else {
+        // A target decodes a value before the shell runs it, so a label that
+        // travelled percent-encoded (query/form/cookie: the `%20`/`%2F` before
+        // the host would otherwise glue hex onto the label and make `parse_any`
+        // read a wrong run) is looked up decoded. Parse the decoded request
+        // first (what the shell would see), then fall back to the raw bytes.
+        let decoded = crate::req::percent_decode(&text);
+        let found = Payload::parse_any(&decoded).or_else(|| Payload::parse_any(&text));
+        let Some((id, _)) = found else {
             return;
         };
         let Ok(p) = Payload::new(id, None, Some(Self::location())) else {
@@ -231,6 +238,7 @@ impl OastSide {
                     .enumerate()
                 {
                     self.backend.record(Interaction {
+                        no_server_time: false,
                         id: InteractionId::new(format!("at{n}-{}", p.label())),
                         kind,
                         at,
@@ -255,6 +263,7 @@ impl OastSide {
                     .checked_sub(Duration::from_secs(120))
                     .unwrap_or(SystemTime::UNIX_EPOCH);
                 self.backend.record(Interaction {
+                    no_server_time: false,
                     id: InteractionId::new(format!("prefetch-{}", p.label())),
                     kind: InteractionKind::Dns,
                     at,
@@ -291,6 +300,7 @@ impl OastSide {
                     .checked_sub(Duration::from_secs(3_600))
                     .unwrap_or(SystemTime::UNIX_EPOCH);
                 self.backend.record(Interaction {
+                    no_server_time: false,
                     id: InteractionId::new(format!("stale-{}", p.label())),
                     kind: InteractionKind::Dns,
                     at,
@@ -343,6 +353,8 @@ impl Rng {
 pub struct Ctx {
     /// Requests answered so far (before this one).
     pub seq: AtomicUsize,
+    /// The next number [`Ctx::next_page`] may give.
+    page: Mutex<usize>,
     rng: Mutex<Rng>,
     /// `http://127.0.0.1:<port>` of the out-of-scope listener.
     pub out_url: String,
@@ -359,12 +371,25 @@ impl Ctx {
     pub fn new(id: &str, scale: f64) -> Self {
         Self {
             seq: AtomicUsize::new(0),
+            page: Mutex::new(0),
             rng: Mutex::new(Rng::for_id(id)),
             out_url: String::new(),
             scale,
             oast: None,
             cancel_at: None,
         }
+    }
+
+    /// A number no other response of this run has. For requests one after
+    /// another it is [`seq`](Self::seq). The copies of a race get numbers in
+    /// a row, whatever the machine load: `seq` counts answers, so copies
+    /// that arrived together read one value and a late one another
+    /// (QA-2801, QA-3002).
+    pub fn next_page(&self) -> usize {
+        let mut next = self.page.lock().unwrap();
+        let n = (*next).max(self.seq.load(Ordering::SeqCst));
+        *next = n + 1;
+        n
     }
 
     /// True with probability `p` (seeded).

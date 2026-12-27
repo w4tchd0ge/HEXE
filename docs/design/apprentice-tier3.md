@@ -257,8 +257,7 @@ chord stays a **placeholder** here — not settled, not asked. New actions/conte
   - `gates.rs` — provenance/evidence/`prove_goal` refusals + fact `source` and
     `confidence` enums; **no model**, fully unit-tested.
   - `planner.rs` / `worker.rs` — the two stages as driver runs under the new roles
-    (situation in the *user* message for the planner; intent in the *system*
-    message for the worker — §8 risk 2).
+    (situation and assigned step in the *user* message — §8 risk 2).
   - `orchestrator.rs` — event loop, debounce, worker pool, claim sweep, budgets.
 - **`apprentice/role.rs`** — add `Role::Planner`, `Role::Worker`; extend
   `list_tools(tier, role)` / `call_tool` with their confined sets.
@@ -286,8 +285,8 @@ loads the files and everything else refers to it.
 - **Planner:** how to choose and word the next steps, then its closing safety
   rules.
 - **Worker:** its limits, what to do when a call is blocked, recording results,
-  doubting a result, writing a finding, then its closing safety rules. Only the
-  assigned step comes after them.
+  doubting a result, writing a finding, then its closing safety rules. The
+  assigned step is not among them: it is the user message (§8 risk 2).
 - **Setup stage:** its whole system message, and the descriptions of its three
   tools.
 - **Frame:** the note in front of a framed tool result. The marker lines and the
@@ -322,7 +321,7 @@ green → tick). Feature-gated with the driver so the default build is unaffecte
 - **AT3 — The two confined roles + one planner round + one worker run.** Add
   `Role::Planner`/`Role::Worker` and their tool sets to `role.rs`/`list_tools`/
   `call_tool`; wire the planner (situation in the user message, planning tools
-  only) and the worker (one intent in the system message, confined toolset) as
+  only) and the worker (one intent in the user message, confined toolset) as
   driver runs. Drive with the existing `testkit::driver` scripted transport first,
   then a real model. *Prereq:* AT2, AP6 driver.
 - **AT4 — Goal decomposition + task seeding.** The setup/decompose stage:
@@ -374,9 +373,12 @@ prereqs F5, M10, M11, **AP6-on-main**.
 1. **Context policy.** AP6 already owns it (`convo` + caps). Tier 3 must keep the
    planner/worker caps **separate** from the AP6 conversational caps, not merge
    them, and keep logging system vs history vs tool-output bytes per call.
-2. **Situation placement asymmetry.** Planner situation → **user** message (static
-   cacheable system prompt, compaction-tolerant); worker intent → **system**
-   message (survives compaction). Pin with a test on the assembled messages.
+2. **Words that are not HEXE's in the system message.** Both roles' system
+   messages are HEXE's fixed text only (`SystemText`). The planner's situation
+   and the worker's step are user messages (`UserText`); the step is named as
+   the planner's and each of its lines is marked. The stages send every message again each round, so nothing is
+   lost. Only the operator's goals stand as goals; what a model proposed is
+   framed until the operator confirms it (QA-3078). Pinned by tests.
 3. **Prompts and tools drift apart.** A text that names a tool, argument, value
    or limit its reader does not have costs rounds. Pinned by tests on the names
    and numbers, not on the wording.

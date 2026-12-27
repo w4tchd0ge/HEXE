@@ -222,6 +222,30 @@ fn compact_tag(tag: &[u8], out: &mut Capped) -> Result<(), OpError> {
 
 /// Reformats `input` (see the module docs) into at most `cx.limit` bytes.
 pub(super) fn reformat(input: &[u8], mode: Mode<'_>, cx: &OpCx<'_>) -> Result<Vec<u8>, OpError> {
+    write(input, mode, None, cx)
+}
+
+/// Where [`Mode::Beautify`] would break the lines of `input`: the offset
+/// each new line starts at and its nesting level, in input order, at most
+/// `max` of them.
+pub(super) fn breaks(input: &[u8], max: usize) -> Result<Vec<(usize, usize)>, OpError> {
+    let mut found = Vec::new();
+    write(
+        input,
+        Mode::Beautify(b""),
+        Some((&mut found, max)),
+        &OpCx::capped(usize::MAX),
+    )?;
+    Ok(found)
+}
+
+/// [`reformat`], noting every line start in `breaks` when it is given.
+fn write(
+    input: &[u8],
+    mode: Mode<'_>,
+    breaks: Option<(&mut Vec<(usize, usize)>, usize)>,
+    cx: &OpCx<'_>,
+) -> Result<Vec<u8>, OpError> {
     if input.is_empty() {
         return Ok(Vec::new());
     }
@@ -231,6 +255,7 @@ pub(super) fn reformat(input: &[u8], mode: Mode<'_>, cx: &OpCx<'_>) -> Result<Ve
         out: &mut out,
         mode,
         first: true,
+        breaks,
     };
     // Start-tag ordinal of the next element.
     let mut ordinal = 0usize;
@@ -269,7 +294,7 @@ pub(super) fn reformat(input: &[u8], mode: Mode<'_>, cx: &OpCx<'_>) -> Result<Ve
             Event::Start(_) => {
                 let shape = shapes.get(ordinal).copied().unwrap_or_default();
                 ordinal += 1;
-                w.line(depth.saturating_sub(1))?;
+                w.line(depth.saturating_sub(1), token.start)?;
                 w.tag(raw)?;
                 open.push(shape.children);
                 if shape.text {
@@ -278,12 +303,12 @@ pub(super) fn reformat(input: &[u8], mode: Mode<'_>, cx: &OpCx<'_>) -> Result<Ve
             }
             Event::End(_) => {
                 if open.pop().unwrap_or(true) {
-                    w.line(depth)?;
+                    w.line(depth, token.start)?;
                 }
                 w.tag(raw)?;
             }
             Event::Empty(_) => {
-                w.line(depth)?;
+                w.line(depth, token.start)?;
                 w.tag(raw)?;
             }
             Event::Text(_) => {
@@ -291,13 +316,14 @@ pub(super) fn reformat(input: &[u8], mode: Mode<'_>, cx: &OpCx<'_>) -> Result<Ve
                 // mixed content): whitespace there is insignificant.
                 let text = trim(raw);
                 if !text.is_empty() {
-                    w.line(depth)?;
+                    let lead = raw.len() - raw.trim_ascii_start().len();
+                    w.line(depth, token.start.saturating_add(lead))?;
                     w.out.push(text)?;
                 }
             }
             Event::Comment(_) if !w.keeps_comments() => {}
             _ => {
-                w.line(depth)?;
+                w.line(depth, token.start)?;
                 w.out.push(raw)?;
             }
         }
@@ -310,14 +336,16 @@ pub(super) fn reformat(input: &[u8], mode: Mode<'_>, cx: &OpCx<'_>) -> Result<Ve
 }
 
 /// The output side of the second pass.
-struct Writer<'o, 'u> {
+struct Writer<'o, 'u, 'b> {
     out: &'o mut Capped,
     mode: Mode<'u>,
     /// Nothing written yet (no line break before the first token).
     first: bool,
+    /// The line starts found so far and how many are accepted.
+    breaks: Option<(&'b mut Vec<(usize, usize)>, usize)>,
 }
 
-impl Writer<'_, '_> {
+impl Writer<'_, '_, '_> {
     fn keeps_comments(&self) -> bool {
         match self.mode {
             Mode::Beautify(_) => true,
@@ -327,9 +355,16 @@ impl Writer<'_, '_> {
 
     /// Starts a token at nesting `level`: a line break and indent when
     /// beautifying (none before the first token), nothing when minifying.
-    fn line(&mut self, level: usize) -> Result<(), OpError> {
+    /// `at` is the token's offset in the input.
+    fn line(&mut self, level: usize, at: usize) -> Result<(), OpError> {
         if let Mode::Beautify(unit) = self.mode {
             if !self.first {
+                if let Some((found, max)) = &mut self.breaks {
+                    if found.len() >= *max {
+                        return Err(OpError::OutputTooLarge { limit: *max });
+                    }
+                    found.push((at, level));
+                }
                 self.out.push_byte(b'\n')?;
                 for _ in 0..level {
                     self.out.push(unit)?;

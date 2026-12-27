@@ -580,9 +580,9 @@ fn member_and_frame_floods_are_capped() {
         ("zstd", skippable.repeat(16 * MIB / skippable.len())),
     ] {
         let m = resp(&format!("Content-Encoding: {coding}\r\n"), &body);
-        let t = Instant::now();
+        let t = crate::test_clock::Work::start();
         let d = decode(&m);
-        let took = t.elapsed();
+        let took = t.cpu();
         assert!(matches!(d.status, DecodeStatus::Failed(_)), "{coding}");
         assert!(
             took < Duration::from_secs(2),
@@ -600,7 +600,7 @@ fn chunk_framing_floods_are_linear() {
     ext.resize(16 * MIB, b'a');
     ext.extend_from_slice(b"\r\na\r\n0\r\n\r\n");
     for body in [ones, ext] {
-        let t = Instant::now();
+        let t = crate::test_clock::Work::start();
         let d = decode_parts(
             &body,
             Span::new(0, body.len()),
@@ -608,7 +608,7 @@ fn chunk_framing_floods_are_linear() {
             &[],
             &DecodeLimits::default(),
         );
-        let took = t.elapsed();
+        let took = t.cpu();
         assert_eq!(d.status, DecodeStatus::Complete);
         assert!(took < Duration::from_secs(10), "took {took:?}");
     }
@@ -728,6 +728,47 @@ fn bombs_stop_at_a_small_cap() {
         );
         assert_eq!(d.steps.len(), 1, "{coding}");
     }
+}
+
+/// 64 MiB of zeros as a "large window" Brotli stream (window 2^30), made
+/// with libbrotlienc. About 14 bytes per 16 MiB metablock.
+const BR_LARGE_WINDOW: [u8; 54] = [
+    0x11, 0x1e, 0xff, 0xff, 0xff, 0x01, 0x90, 0x00, 0x88, 0xc7, 0x02, 0x21, 0xf7, 0xfe, 0x9f, 0xff,
+    0xff, 0xff, 0x00, 0x48, 0x00, 0xc4, 0x61, 0x01, 0xa0, 0x7b, 0xff, 0xcf, 0xff, 0xff, 0x7f, 0x00,
+    0x24, 0x00, 0xe2, 0xb0, 0x00, 0xd0, 0xbd, 0xff, 0xcf, 0xff, 0xff, 0x7f, 0x00, 0x12, 0x00, 0x71,
+    0x58, 0x00, 0xe8, 0xde, 0xff, 0x03,
+];
+
+/// CRASHNET-1: `br` is RFC 7932, whose window ends at 16 MiB; browsers
+/// refuse the large-window extension. A decoder that takes it grows its ring
+/// buffer to the 1 GiB window before it hands out a first byte, so the output
+/// cap comes too late and some 850 bytes of body cost 1 GiB of memory.
+#[test]
+fn br_large_window_is_refused() {
+    let m = resp("Content-Encoding: br\r\n", &BR_LARGE_WINDOW);
+    let d = decode_body(&m, &limit(1000));
+    assert!(
+        matches!(d.status, DecodeStatus::Failed(_)),
+        "{:?} after {:?}",
+        d.status,
+        d.steps
+    );
+    assert!(d.steps.is_empty(), "{:?}", d.steps);
+    assert_eq!(d.remaining, vec![ContentCoding::Brotli]);
+}
+
+/// The largest window RFC 7932 allows still decodes.
+#[test]
+fn br_16_mib_window_is_accepted() {
+    let mut body = Vec::new();
+    {
+        let mut w = brotli::CompressorWriter::new(&mut body, 4096, 5, 24);
+        w.write_all(b"hello hello hello")
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+    let d = decode(&resp("Content-Encoding: br\r\n", &body));
+    assert_eq!(d.status, DecodeStatus::Complete);
+    assert_eq!(d.bytes, b"hello hello hello");
 }
 
 #[test]

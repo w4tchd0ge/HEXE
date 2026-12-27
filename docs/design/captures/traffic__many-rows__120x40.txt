@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾       ● assets   47.5k of 50.0k flows │ #50000 · proxy · 13:42:20 UTC
-     #▼ Method Path                       Status  Size   │─ Request ────────────────────────────────── brief  raw  hex ─
-▸ 50000 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
-  49999 GET    /account                      200   441  ▀│  2 Host: 127.0.0.1:9000
-  49998 GET    /api/v1/orders                200  2299  ▀│  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-  49997 GET    /favicon.ico                  404   182  ▀│  4 Accept: */*
-  49996 DELETE /api/v1/users/42              200   266  ▀│  5 Cookie: sid=c0ffee1234
-  49995 PUT    /api/v1/users/42              200   266  ▀│  6
-  49994 GET    /search?q=%3Cscript%3E&sort=… 200  2852  ▀│  7
-  49993 GET    /admin                        401   216  ▀│
-  49992 GET    /api/v1/export?fmt=csv&from=… 500   264  ▀│
-  49991 POST   /api/v1/cart                  201   193  ▀│
-  49990 GET    /api/v1/orders                200  2299  ▀│
-  49989 GET    /api/v1/users/9001            404   196  ▀│
-  49988 GET    /api/v1/users/1               403   219  ▀│
-  49987 GET    /api/v1/users/42              200   266  ▀│
-  49986 GET    /search?q=hexe&sort=name&pag… 200  2844  ▀│
-  49985 GET    /account                      200   441  ▀│ 167 B │ / find
-  49984 POST   /login                        302   217  ▀│─ Response ─────────────────────── raw  decoded  hex  render ─
-  49982 GET    /static/app.js                200  3784  ▀│  1 HTTP/1.1 200 OK
-  49981 GET    /                             200   481  ▀│  2 Server: shopd/2.4
-  49980 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-  49979 GET    /account                      200   441  ▀│  4 Content-Type: text/html; charset=utf-8
-  49978 GET    /api/v1/orders                200  2299  ▀│  5 Content-Length: 126
-  49977 GET    /favicon.ico                  404   182  ▀│  6
-  49976 DELETE /api/v1/users/42              200   266  ▀│  7 <!doctype html>
-  49975 PUT    /api/v1/users/42              200   266  ▀│  8 <html><head><title>Demo shop</title></head>
-  49974 GET    /search?q=%3Cscript%3E&sort=… 200  2852  ▀│  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body>
-  49973 GET    /admin                        401   216  ▀│    </html>
-  49972 GET    /api/v1/export?fmt=csv&from=… 500   264  ▀│ 10
-  49971 POST   /api/v1/cart                  201   193  ▀│
-  49970 GET    /api/v1/orders                200  2299  ▀│
-  49969 GET    /api/v1/users/9001            404   196  ▀│
-  49968 GET    /api/v1/users/1               403   219  ▀│
-  49967 GET    /api/v1/users/42              200   266  ▀│
- assets hides 2500: images, media, CSS, fonts, source m… │ 262 B · 83 ms │ / find
- 1/47.5k │ Intercept off           Enter open · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu
+ ← Places     Traffic │ / filter…                                 → Recast → Ritual ● mark note…   47.5k of 50.0k flows
+ all  proxy  sockets  │     #▼ Method│Path                                           Status│ Size│Type│ Took│UTC     │
+                      │▸ 50000 GET    /search?q=shoes&sort=name&page=2                  200  2844 html 83 ms 13:42:20  ▀
+ Hosts              1 │  49999 GET    /account                                          200   441 html 70 ms 13:42:13  ▀
+▸all                  │  49998 GET    /api/v1/orders                                    200  2299 json 57 ms 13:42:06  ▀
+ 127.0.0.1      47.5k │  49997 GET    /favicon.ico                                      404   182 html 44 ms 13:41:59  ▀
+                      │  49996 DELETE /api/v1/users/42                                  200   266 json 31 ms 13:41:52  ▀
+ Status               │  49995 PUT    /api/v1/users/42                                  200   266 json 18 ms 13:41:45  ▀
+ [ ] 2xx        32.5k │  49994 GET    /search?q=%3Cscript%3E&sort=price                 200  2852 html  5 ms 13:41:38  ▀
+ [ ] 3xx         2500 │  49993 GET    /admin                                            401   216 html 82 ms 13:41:31  ▀
+ [ ] 4xx        10.0k │  49992 GET    /api/v1/export?fmt=csv&from=2026-01-01            500   264 text 69 ms 13:41:24  ▀
+ [ ] 5xx         2500 │  49991 POST   /api/v1/cart                                      201   193 json 56 ms 13:41:17  ▀
+                      │  49990 GET    /api/v1/orders                                    200  2299 json 43 ms 13:41:10  ▀
+ Marks                │  49989 GET    /api/v1/users/9001                                404   196 json 30 ms 13:41:03  ▀
+ [ ] ● marked       0 │  49988 GET    /api/v1/users/1                                   403   219 json 17 ms 13:40:56  ▀
+ [ ] with a note    0 │  49987 GET    /api/v1/users/42                                  200   266 json  4 ms 13:40:49  ▀
+                      │  49986 GET    /search?q=hexe&sort=name&page=1                   200  2844 html 81 ms 13:40:42  ▀
+ Hide                 │  49985 GET    /account                                          200   441 html 68 ms 13:40:35  ▀
+ [x] assets           │  49984 POST   /login                                            302   217 -    55 ms 13:40:28  ▀
+ [ ] static           │─ Request ──────────── brief  raw  pretty  hex ─│─ Response ─ raw  decoded  pretty  hex  render ─
+ [ ] out of scope     │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.│  1 HTTP/1.1 200 OK
+                      │    1                                           │  2 Server: shopd/2.4
+                      │  2 Host: 127.0.0.1:9000                        │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                      │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) │  4 Content-Type: text/html; charset=utf-8
+                      │    Firefox/131.0                               │  5 Content-Length: 126
+                      │  4 Accept: */*                                 │  6
+                      │  5 Cookie: sid=c0ffee1234                      │  7 <!doctype html>
+                      │  6                                             │  8 <html><head><title>Demo shop</title></head>
+                      │  7                                             │  9 <body><h1>Demo shop</h1><p>Welcome back, ali
+                      │                                                │    ce.</p></body></html>
+                      │                                                │ 10
+                      │                                                │
+                      │                                                │
+                      │                                                │
+  Apprentice        0 │                                                │
+  ○ off               │ 167 B │ / find                                 │ 262 B · 83 ms │ / find
+ Traffic › 1/47.5k │ Intercept off    Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu

@@ -97,6 +97,10 @@ pub enum Field {
     Since,
     /// The newest N matching rows.
     Last,
+    /// Marked rows: `yes`, `no`, or colours.
+    Mark,
+    /// Rows with a comment (`yes`) or without (`no`).
+    Note,
 }
 
 /// What the completion menu and the help say about a field.
@@ -114,7 +118,7 @@ pub struct FieldInfo {
 
 impl Field {
     /// Every field, in completion order (the most used first).
-    pub const ALL: [Field; 14] = [
+    pub const ALL: [Field; 16] = [
         Self::Host,
         Self::Status,
         Self::Method,
@@ -126,6 +130,8 @@ impl Field {
         Self::Scope,
         Self::Params,
         Self::Source,
+        Self::Mark,
+        Self::Note,
         Self::Static,
         Self::Assets,
         Self::Scan,
@@ -153,6 +159,8 @@ impl Field {
             Self::Assets => ("assets", "yes or no", "assets:no"),
             Self::Since => ("since", "duration", "since:5m"),
             Self::Last => ("last", "count", "last:500"),
+            Self::Mark => ("mark", "yes, no or colours", "mark:red"),
+            Self::Note => ("note", "yes or no", "note:yes"),
         };
         FieldInfo {
             field: self,
@@ -175,14 +183,14 @@ impl Field {
     pub const fn is_flag(self) -> bool {
         matches!(
             self,
-            Self::Scope | Self::Params | Self::Static | Self::Assets
+            Self::Scope | Self::Params | Self::Static | Self::Assets | Self::Note
         )
     }
 }
 
 /// Fields of later phases: a term naming one is an error (rather than a
 /// silent text search for `size:>10k`).
-pub const PLANNED_FIELDS: [&str; 16] = [
+pub const PLANNED_FIELDS: [&str; 15] = [
     "url",
     "ext",
     "size",
@@ -197,7 +205,6 @@ pub const PLANNED_FIELDS: [&str; 16] = [
     "resp.body",
     "param",
     "tag",
-    "note",
     "dedupe",
 ];
 
@@ -888,11 +895,12 @@ impl Parser {
 
 // ---- printing ---------------------------------------------------------------
 
-/// True if `text` must be quoted to read back as one plain word.
+/// True if `text` must be quoted to read back as one plain word. A `)` in
+/// front counts too: bare inside a group it closes the group.
 fn needs_quotes(text: &str) -> bool {
     text.is_empty()
         || matches!(text, "OR" | "|" | "NOT")
-        || text.starts_with(['(', '-'])
+        || text.starts_with(['(', ')', '-'])
         || text.ends_with(')')
         || text
             .chars()

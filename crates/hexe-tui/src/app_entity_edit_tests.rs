@@ -472,7 +472,7 @@ mod engine {
             .unwrap();
         // The world takes the row in its own time.
         let mut held = false;
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(20) {
             let want = handle.graph().entity_edit_load(shop());
             let n = rig
                 .wait_for(

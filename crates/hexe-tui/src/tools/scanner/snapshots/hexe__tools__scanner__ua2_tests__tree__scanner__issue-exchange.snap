@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/ua2_tests.rs
+assertion_line: 300
 expression: "crate::tree::snapshot(&tree)"
 ---
 Window "HEXE" #root
@@ -31,6 +32,7 @@ Window "HEXE" #root
           TabList "View" #view
             Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
             Tab "decoded" {view.decoded "View: decoded (content coding undone)" primary agent=read} #decoded
+            Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
             Tab "hex" {view.hex "View: hex" primary agent=read} #hex
           SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
           Status "Size" = "110 B · 51 ms" #size

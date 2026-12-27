@@ -49,7 +49,8 @@ brings the tree back with it.
 
 Caps: 20 000 children per directory, 500 000 nodes per root, 1 024 roots per
 service, 64 levels, 1 024 bytes per name, 256 bytes per stored error or remark.
-Entries over a cap are refused and counted.
+Entries over a cap are refused and counted. Gone and hidden entries are records:
+they count for the root's cap, not for the directory's.
 
 ## 3. Merge rules (`rtree::merge`)
 
@@ -68,10 +69,17 @@ Entries over a cap are refused and counted.
    keeps the children and records the reason on the folder.
 5. A `−` node stays, struck, until the next complete re-list of its folder; then
    it is hidden (kept as a record, not drawn). Decision 2 below.
-6. A file that became a directory (or the reverse) is `+`; what was under it is
-   dropped.
+6. A file that became a directory (or the reverse) is `+`, on the word of a
+   complete listing only (any other refuses the entry). The old node is set
+   aside with everything under it and its downloads: not drawn, not counted,
+   never deleted, and back when the name has its old kind again. No listing
+   deletes a row.
 7. Names compare folded for SMB (lower-case), exactly for the other kinds. Two
    entries with one key: the first is kept, the second refused.
+   A listing counts as complete only when the tool ended normally, its output
+   was not cut and **every** line of the table was understood. A line break in a
+   name leaves a line that is not, or a second row of one name, so a name can
+   never make a listing complete or remove another entry.
 8. Stale hint without a request: a listed folder whose own mtime (from its
    parent's newer listing) is later than when it was listed shows as changed
    since listed. Both times are the server's clock.
@@ -102,7 +110,7 @@ option names read in its source, **not verified live**):
 |---|---|
 | The server shapes every name | only lines with the run's own `SMB <host> <port>` prefix are read; every row belongs to the directory HEXE asked for |
 | A name with `\`, a drive letter or a leading `\` makes `ntpath.join` drop the directory | a row whose path is not `<asked dir>\<one segment>` is refused and counted; the listing becomes partial |
-| A newline in a name forges a second line | a forged line with another host's prefix is ignored; one with ours can only add a sibling in the directory asked for |
+| A newline in a name forges a second line | a forged line with another host's prefix is ignored; one with ours can only add a sibling in the directory asked for, and makes the listing partial |
 | ANSI and control characters | ANSI removed before parsing; a name with a control character is refused; the UI renders names escaped and marks them untrusted |
 | Huge output or directory | 8 MiB, 200 000 lines, 20 000 entries, 1 024 bytes per name; a cut makes the listing partial |
 | Duplicate names | the second is refused |
@@ -123,9 +131,12 @@ run needs. Nothing is spawned there. In order:
 
 1. **Scope**, always. An excluded host is refused. A host that is not in scope
    needs a per-run override every time, grant or not (as every tool run does).
-2. **The browse grant** (`browse::Grants`): listing folders of one share of one
-   host as one account is confirmed once; after that each folder of that share
-   lists without asking, until the grant is dropped. In memory only.
+2. **The browse grant** (`browse::Grants`): listing folders of one share at one
+   address and port with one login is confirmed once; after that each folder of
+   that share lists without asking, until the grant is dropped. The login is the
+   exact one (the guest account and a stored credential named `guest` are two).
+   A run counts as confirmed only once it is queued, and not when the Map was
+   left meanwhile. In memory only.
 3. A **download** is confirmed for every file.
 
 `Prepared::job_request` refuses to produce a job when what the run needs was not
@@ -143,6 +154,18 @@ destination whose real directory is outside the evidence folder, never
 overwrites (`name.1.ext`), stops at the size cap (default 1 GiB) leaving nothing
 behind, writes 0600 under 0700 directories, and returns the SHA-256, which is
 stored in `rt_downloads` and shown on the file.
+
+**A file that did not arrive whole is not evidence.** It is incomplete when it is
+shorter than the listing said (SMB and FTP; an export's sizes are rounded), or
+when nxc reported a failed transfer and the size does not prove otherwise. What
+arrived is kept as `<name>.incomplete`, the job says so, and the file's row keeps
+reading "not downloaded".
+
+**The cap holds while the tool runs.** The server decides how much it sends, so
+the job manager looks at the job's directory every 100 ms and kills the tool once
+a file in it is over the cap (or the whole directory over the cap plus 16 MiB).
+Job directories are made in `<data dir>/jobs` unless `[jobs] temp_dir` says
+otherwise, because the system temp dir is often RAM.
 
 ## 7. Decisions (coordinator defaults of 2026-12-21, all changeable)
 
@@ -220,7 +243,7 @@ identity, roots with read/write and a remark). `store::file_roots` files them as
 the root's name (`valid_root`: a share is one segment, an export an absolute
 path, the FTP root `/`), scope, the path segments and the placeholders, asks the
 source for the identity and the command, and decides what the run needs. Grants
-are keyed by host, **root kind** and name (compared as the kind compares names:
+are keyed by host, address, port, **root kind** and name (compared as the kind compares names:
 a share case-folded, an export exactly), so a share and an export of the same
 name never share a grant. A download asks for every file; evidence goes through
 `rtree::evidence` with its SHA-256, for every source.

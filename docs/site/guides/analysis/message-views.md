@@ -12,7 +12,7 @@ You will read a request in the brief view, recognise an evidence pane, and know 
 ## Steps
 
 1. Open an exchange, for example <kbd>Enter</kbd> on a Traffic row.
-2. Click `brief` in the message pane's title. The pane shows the start line, the headers that matter, one fold line that names the headers it hides (`+4 Host · User-Agent · Accept · Proxy-Connection`) and the body.
+2. Click `brief` in the message pane's title. The pane shows the start line, the headers that matter, one fold line that names the headers it hides (`+3 User-Agent · Accept · Proxy-Connection`) and the body.
 3. Click `raw` to see every byte again.
 
 The headers the brief view folds are listed in `config.toml` under `[ui] brief_fold_headers`. The Map card's request preview uses the same view.

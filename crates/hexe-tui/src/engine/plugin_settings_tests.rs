@@ -195,7 +195,7 @@ async fn a_scripts_settings_and_store_through_the_engine() {
     assert!(u.stores.iter().all(|s| s.key == "script-acme"));
     let root = data.path().join("plugins");
     let mut on_disk = false;
-    for _ in 0..400 {
+    for _ in 0..crate::testkit::engine::polls(10) {
         on_disk = walk(&root).iter().any(|p| p.is_file());
         if on_disk {
             break;

@@ -203,7 +203,9 @@ impl VarFile {
         self.vars.is_empty() && self.target.values().all(BTreeMap::is_empty)
     }
 
-    /// Sets `name` in the file's own scope, or in `target`'s table.
+    /// Sets `name` in the file's own scope, or in `target`'s table. A set
+    /// that would make the file too large to read back ([`MAX_FILE`]) is
+    /// refused and changes nothing (CRASHFILES-7).
     pub fn set(
         &mut self,
         target: Option<&Target>,
@@ -223,11 +225,16 @@ impl VarFile {
         if !exists && count >= MAX_VARS {
             return Err(VarError::TooMany);
         }
+        let mut next = self.clone();
         let table = match key {
-            Some(k) => self.target.entry(k).or_default(),
-            None => &mut self.vars,
+            Some(k) => next.target.entry(k).or_default(),
+            None => &mut next.vars,
         };
         table.insert(name.to_owned(), value.to_owned());
+        if next.to_toml().len() > MAX_FILE {
+            return Err(VarError::TooLarge);
+        }
+        *self = next;
         Ok(())
     }
 
@@ -1246,5 +1253,40 @@ mod tests {
         let filled = uv.fill(&t, &both, false).expect("fills");
         assert_eq!(filled.withheld, ["role", "ua"]);
         assert_eq!(filled.withheld_why, Some(WithheldWhy::NoScopeRule));
+    }
+
+    /// CRASHFILES-7: every value `set` accepts can be read back. Five
+    /// values under the value limit made a file over the file limit, and
+    /// then none of the variables loaded.
+    #[test]
+    fn a_file_set_accepts_is_never_too_large_to_load() {
+        let mut f = VarFile::default();
+        let value = "v".repeat(MAX_VALUE);
+        for i in 0..5 {
+            let before = f.clone();
+            if f.set(None, &format!("v{i}"), &value).is_err() {
+                assert_eq!(f, before, "a refused value changes nothing");
+                break;
+            }
+        }
+        let back = VarFile::from_toml(&f.to_toml());
+        assert!(back.as_ref() == Ok(&f), "not read back: {:?}", back.err());
+    }
+
+    proptest::proptest! {
+        /// Any text is variables or an error; what parses round-trips.
+        #[test]
+        fn any_variables_file_is_read_without_a_panic(
+            junk in "\\PC{0,200}",
+            key in "(https?://)?[a-zA-Z0-9.:/@\\[\\] -]{0,30}",
+            name in "[a-z._-]{0,8}",
+            value in "[ -~&&[^\"\\\\]]{0,30}",
+        ) {
+            let _ = VarFile::from_toml(&junk);
+            let text = format!("[target.\"{key}\"]\n\"{name}\" = \"{value}\"\n");
+            if let Ok(f) = VarFile::from_toml(&text) {
+                proptest::prop_assert_eq!(VarFile::from_toml(&f.to_toml()), Ok(f));
+            }
+        }
     }
 }

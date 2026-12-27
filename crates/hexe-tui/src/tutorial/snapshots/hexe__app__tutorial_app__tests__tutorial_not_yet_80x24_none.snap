@@ -1,11 +1,12 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
+assertion_line: 646
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
- Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
-    · 0-1 @surface | 1-9 accent@surface | 9-16 text_muted@surface | 16-23 text@surface | 23-33 text_muted@surface | 33-35 key@surface | 35-50 text_disabled@surface | 50-80 text_muted@surface
+ Traffic ▾ proxy ▾   / filter…               2xx  3xx  4xx  5xx   static  scope
+    · 0-1 @surface | 1-9 accent@surface | 9-11 text_muted@surface | 11-17 text@surface | 17-21 text_muted@surface | 21-23 key@surface | 23-45 text_disabled@surface | 45-80 text_muted@surface
 
 
 
@@ -16,14 +17,14 @@ expression: app.styled_at(depth)
 
                                  No traffic yet
     · 33-47 text
-                      Point your browser at 127.0.0.1:8080
-    · 22-58 text_muted
-              Get the CA certificate at http://127.0.0.1:8080/cert
-    · 14-66 text_muted
-                            Ctrl+T toggles intercept
-    · 28-34 key | 35-52 text_muted
-                  Select a row · . pivots to every next action
-    · 18-32 text_muted | 33-34 key | 35-62 text_muted
+                             [ Open HEXE's browser ]
+    · 29-52 accent
+                       or point your own at 127.0.0.1:8080
+    · 23-58 text_muted
+                     certificate: http://127.0.0.1:8080/cert
+    · 21-60 text_muted
+                            CA file: not created yet
+    · 28-52 text_muted
 
         ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓
     · 8-10 border_focus@surface | 10-33 accent@surface b | 33-51 border_focus@surface | 51-70 text_muted@surface | 70-72 border_focus@surface
@@ -35,7 +36,7 @@ expression: app.styled_at(depth)
     · 8-10 border_focus@surface | 10-71 warn@surface | 71-72 border_focus@surface
         ┃                                                              ┃
     · 8-72 border_focus@surface
-        ┃ [ Show me ]  [ Take me back ]   [ Next ]  [ Back ]  [ Skip ] ┃
+        ┃ [ Next ]  [ Take me back ]                [ Back ]  [ Skip ] ┃
     · 8-10 border_focus@surface | 10-71 accent@surface | 71-72 border_focus@surface
         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 8-72 border_focus@surface

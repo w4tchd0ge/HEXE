@@ -3,18 +3,18 @@ source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
 expression: screen
 ---
  intercept on │ held 1    0.0 Mb/s               findings 0 
- Held ▾ proxy 127.0.0.1:8080                      1 pending 
- [ Forward ] [ Drop ] [ Forward all ]   [ Intercept is on ] 
-━ ▸ Intercept · request 1 of 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- → POST http://example.c… · from 127.0.0.1:50001 · 22:13:21 
+ Held ▾ http://example.com                                  
+   ▶ Forward    [ ] stop its response  [ Drop ]  Let pass   
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
   1 POST /login HTTP/1.1                                    
   2 Host: example.com                                       
   3 Content-Length: 12                                      
   4                                                         
   5 user=alice&x                                            
                                                             
- 75 B │ / find                                              
-─ Pending · 1 ──────────────────────────────────────────────
- ▸  1 → POST    http://example.com/login            22:13:21
                                                             
+                                                            
+                                                            
+ 75 B │ / find                                              
+▸ POST /login                                        1m 30s 
  Held │ Intercept on · 1 pending  1:1  ^Space fwd · ^D drop

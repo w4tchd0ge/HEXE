@@ -18,14 +18,14 @@ expression: text
     · 11-24 text_muted | 25-32 warn i | 40-41 border
            Hash    ‹ SHA-256 › 4 of 20  │
     · 11-20 text_muted | 21-28 text@surface | 29-38 text_muted | 40-41 border
-           Output  ‹ Hex › 1 of 2       │
-    · 11-20 text_muted | 21-24 text@surface | 25-33 text_muted | 40-41 border
+           Output  ‹ Hex › 1 of 2       │  2 B │ / find
+    · 11-20 text_muted | 21-24 text@surface | 25-33 text_muted | 40-41 border | 43-46 text_muted | 47-48 border | 49-55 text_muted
            The secret key (hex unless a…│─ Output ────────────────── text  hex ─
     · 11-40 text_muted | 40-42 border | 43-49 text | 50-68 border | 69-73 accent b | 75-78 text_muted | 79-80 border
            ? key: fill in               │
     · 11-25 warn | 40-41 border
-                                        │
-    · 40-41 border
+ + add step…                            │
+    · 1-2 accent | 3-12 text_muted | 40-41 border
                                         │
     · 40-41 border
                                         │

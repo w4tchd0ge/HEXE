@@ -5,32 +5,33 @@ expression: checked(&app)
 Window "HEXE" #root
   Place(settings) "Settings" ctx=settings #settings
     Region "Sections" ctx=settings_sections #sections
-      List "Sections" [focusable] ctx=list count=24@0 #list
+      List "Sections" [focusable] ctx=list count=25@0 #list
         ListItem "Section" = "Proxy" [focusable] #ordinal:0
-        ListItem "Section" = "Scope" [focusable] #ordinal:1
-        ListItem "Section" = "Browser" [focusable] #ordinal:2
-        ListItem "Section" = "Display" [focusable, selected] #ordinal:3
-        ListItem "Section" = "Mouse" [focusable] #ordinal:4
-        ListItem "Section" = "Clipboard" [focusable] #ordinal:5
-        ListItem "Section" = "Render" [focusable] #ordinal:6
-        ListItem "Section" = "Oracle" [focusable] #ordinal:7
-        ListItem "Section" = "Apprentice" [focusable] #ordinal:8
-        ListItem "Section" = "Scanner" [focusable] #ordinal:9
-        ListItem "Section" = "Jobs" [focusable] #ordinal:10
-        ListItem "Section" = "Findings" [focusable] #ordinal:11
-        ListItem "Section" = "Target" [focusable] #ordinal:12
-        ListItem "Section" = "Wordlists" [focusable] #ordinal:13
-        ListItem "Section" = "Startup" [focusable] #ordinal:14
-        ListItem "Section" = "Tutorial" [focusable] #ordinal:15
-        ListItem "Section" = "Logging" [focusable] #ordinal:16
-        ListItem "Section" = "Keymap" [focusable] #ordinal:17
-        ListItem "Section" = "Editors" [focusable] #ordinal:19
-        ListItem "Section" = "Tools" [focusable] #ordinal:20
-        ListItem "Section" = "Actions" [focusable] #ordinal:21
-        ListItem "Section" = "Project" [focusable] #ordinal:22
-        ListItem "Section" = "Files" [focusable] #ordinal:23
+        ListItem "Section" = "Upstream proxy" [focusable] #ordinal:1
+        ListItem "Section" = "Scope" [focusable] #ordinal:2
+        ListItem "Section" = "Browser" [focusable] #ordinal:3
+        ListItem "Section" = "Display" [focusable, selected] #ordinal:4
+        ListItem "Section" = "Mouse" [focusable] #ordinal:5
+        ListItem "Section" = "Clipboard" [focusable] #ordinal:6
+        ListItem "Section" = "Render" [focusable] #ordinal:7
+        ListItem "Section" = "Oracle" [focusable] #ordinal:8
+        ListItem "Section" = "Apprentice" [focusable] #ordinal:9
+        ListItem "Section" = "Scanner" [focusable] #ordinal:10
+        ListItem "Section" = "Jobs" [focusable] #ordinal:11
+        ListItem "Section" = "Findings" [focusable] #ordinal:12
+        ListItem "Section" = "Target" [focusable] #ordinal:13
+        ListItem "Section" = "Wordlists" [focusable] #ordinal:14
+        ListItem "Section" = "Startup" [focusable] #ordinal:15
+        ListItem "Section" = "Tutorial" [focusable] #ordinal:16
+        ListItem "Section" = "Logging" [focusable] #ordinal:17
+        ListItem "Section" = "Keymap" [focusable] #ordinal:18
+        ListItem "Section" = "Editors" [focusable] #ordinal:20
+        ListItem "Section" = "Tools" [focusable] #ordinal:21
+        ListItem "Section" = "Actions" [focusable] #ordinal:22
+        ListItem "Section" = "Project" [focusable] #ordinal:23
+        ListItem "Section" = "Files" [focusable] #ordinal:24
     Region "Settings" = "Display · [ui]" ctx=settings_fields #fields
-      List "Settings" [focusable] ctx=list count=18@0 #list
+      List "Settings" [focusable] ctx=list count=19@0 #list
         ListItem "Key labels" [focusable, focused, selected] #ordinal:0
           Button "physical" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~3346fd190e794e19
           Button "produced" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~2aa45c1909972d8a
@@ -72,6 +73,7 @@ Window "HEXE" #root
           Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~c6b04f12bc42e185
           Button "side" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~bd341e12b6a7db86
           Button "stacked" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~d6f33512c52b907b
+          Button "single" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~cf609412c130a31c
         ListItem "Window title" [focusable] #ordinal:12
           Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~f749eb4586681762
         ListItem "Eye candy" [focusable] #ordinal:13
@@ -84,3 +86,4 @@ Window "HEXE" #root
           Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~d4da9f4572f6bc06
         ListItem "Tree watch (local)" [focusable] #ordinal:17
           Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~de56d0457891c205
+        ListItem "Recipe favourites" [focusable] #ordinal:18

@@ -1,4 +1,4 @@
-# Message panes: the decoded view, saving to a file and the bottom bar
+# Message panes: the decoded view, saving to a file, the bottom bar and the switch
 
 Playtest 2026-12, items **E6** and **E7**. Lens shell only (rule 11). The
 message panes are the request and response panes of Traffic › `proxy`,
@@ -66,7 +66,7 @@ way before the label does.
 **Bounds.** The decoded body is cut at 4 MiB (`DEFAULT_VIEW_LIMIT`; a
 decompression bomb costs at most that), then the pane shows the first
 256 KiB like every message viewer (the label then ends `, first 256 KiB
-shown`). Decoding runs on the engine's blocking
+shown`; with `pretty` on, Traffic shows all of it, §1.6). Decoding runs on the engine's blocking
 pool; a stale answer (the row changed) is dropped.
 
 **Copy.** Copy takes what is shown, so in the decoded view it takes
@@ -98,6 +98,7 @@ RequestView "Request" = «GET /x HTTP/1.1 · 112» [focusable, focused?, read-on
       Tab "brief" [selected?]    {view.brief}    agent=read   (a request only)
       Tab "raw" [selected?]      {view.raw}      agent=read
       Tab "decoded" [selected?]  {view.decoded}  agent=read   (a response only)
+      Tab "pretty" [selected?]   {view.pretty}   agent=read   (§1.6)
       Tab "hex" [selected?]      {view.hex}      agent=read
 ResponseView "Response" = «HTTP/1.1 200 OK · 1.2 KiB» …      the same, without brief
 Document "Message" …                    plain bytes: View is raw | hex; {leader.open} and
@@ -155,6 +156,57 @@ Document "Message" …                    plain bytes: View is raw | hex; {leade
 - Data and test:  not needed; the tutorial test runs unchanged.
 
 
+### 1.6 Pretty view (P-DE-8, 2026-12-22)
+
+"JSON arrives as one long line." The view `pretty` draws a JSON or XML body
+indented, two cells a level, under the head as it is. **Off by default**; the
+choice is per tool (Traffic's request and response, Recast's, Held's) or per
+viewer pane and lasts for the session.
+
+- **It is a layout, not a text.** The line breaks and the indentation are not
+  in the buffer: every glyph is still its byte. A selection, the caret, a find
+  hit, an insertion point and "send selection to" are byte ranges of the
+  message in both views, so nothing is mapped back and nothing can be wrong.
+  Copy takes the bytes selected (no added breaks); Save, Cast and Forward are
+  untouched. Whitespace the body has between tokens is not drawn; a selection
+  over it still holds it. An indentation cell points at its line's first byte.
+- **Switch**: `raw  pretty  …` on the pane's rule (each pane's items act on that
+  pane, whichever has the focus), `{view.pretty}` (again: raw),
+  the pane menu's `Pretty view` (ticked while on; a request's stands above
+  `Line wrap`; Held's menu fills 24 rows and has none), the palette. No default key.
+  On a narrow rule `pretty` gives way first, unless it is on.
+- **Marked**: the pane's title says `· pretty view`, the status line `Pretty
+  view · line breaks and indents are not in the bytes`.
+- **An editable request** (Recast, Held) is read-only while pretty: typing goes
+  back to raw with a word and the key is not applied. Replace, undo, Cast
+  Settings and the other exact edits work as in raw.
+- **A response** with a content coding or chunked framing has it undone first
+  (§1.1), and the rule keeps the decoded view's label.
+- **When it cannot**, the bytes are drawn as in raw and the status line says
+  why: `Not pretty ·` and `the body is cut off`, the byte where it breaks, nested
+  too deep (over 256), too large (over 4 MiB or 200 000 lines), or a coded
+  request body. A viewer that holds only the start of a long message says that
+  instead: `only the first 256 KiB are shown here`. Held shows a coded body as
+  received, so it says `the body is compressed or chunked`.
+- **Long messages**: Traffic (`proxy` and `all`) gives its viewers the whole
+  message, up to 4 MiB, while `pretty` is on, and the first 256 KiB otherwise.
+  The other viewers keep their first 256 KiB. A body that is neither JSON nor XML is raw without a note.
+- **HTML is not indented**: whitespace is content there, so breaks between
+  tags would show a page that is not the one received.
+- **Cost**: the lines are found with the highlighting, on the blocking pool for
+  bodies over 256 KiB; until they land the pane shows raw.
+- **Peek**: brief or raw only (`The peek shows brief or raw · Enter for
+  pretty`).
+
+Tree: the message node's `View` list gets `Tab "pretty" {view.pretty}
+agent=read` between `raw`/`decoded` and `hex` (HTTP messages only); Held's
+message node now has a `View` list `raw  pretty`. Everything drawn stays
+target-controlled text.
+
+Tutorial checklist: main tutorial none, first visit none, live tip none (a tip
+on the first long JSON line is a follow-up if the user wants it), practice none,
+last card none.
+
 ## 2. Save to file [E7, built]
 
 "Response context menu: `save` → whole response / response body / etc."
@@ -166,7 +218,7 @@ For the request and for the response of the shown exchange, four choices
 
 | Row | Bytes written |
 |---|---|
-| `Whole message…` | every byte as received (head and body) |
+| `Whole message…` (a request: `Save request to file…`, §2.2) | every byte as received (head and body) |
 | `Headers…` | the start line and the headers, with the blank line that ends them |
 | `Body as received…` | the body bytes as they were on the wire (still chunked or compressed if they were) |
 | `Body, decoded…` | the body with chunk framing and content codings undone |
@@ -174,6 +226,11 @@ For the request and for the response of the shown exchange, four choices
 The bytes are always the stored message's (never a pane's cut view, never
 the decoded *view* of §1). In Recast the request is the request as the
 pane shows it (the draft, or the attempt shown).
+
+A draft is saved as it would be sent: a value still open in a Cast Settings
+field is written first, and `Content-Length` is the body's when Recast's Auto
+length is on. A held message is saved as Forward would relay it, whole also when
+the pane shows only its start.
 
 A decoded body is written whole or not at all: over 64 MiB decoded
 (a decompression bomb), a corrupt stream or a coding this build cannot
@@ -184,7 +241,20 @@ file is ever written under the full name.
 
 - The **context menu** of a request or response pane in Traffic › `proxy`,
   Traffic › `all` and Recast: a row `Save to file ▸` with the four rows
-  for that pane's message.
+  for that pane's message (three for a request: the whole one has its own row,
+  next).
+- **`Save request to file…`** (P-DE-9, 2026-12-22) stands beside `Copy as curl
+  command` and `Copy as HTTP request` in the menus of Traffic (rows and panes),
+  Recast and Held, so the ways to take a request to another tool are in one
+  place and in the same words. In Held it saves the message as edited; a held
+  response says `a response` there. The palette finds these rows by `export`
+  and `sqlmap` too.
+- **The file for `sqlmap -r`**: `save.request` writes the raw request (request
+  line, headers, blank line, body), the form sqlmap's usage documentation shows
+  for `-r <file>`. The file does not say http or https: for an https target add
+  `--force-ssl`; the prompt says `https · sqlmap needs --force-ssl` and the
+  saved toast repeats it. A length left as written that is not the body's is
+  named there too (`Content-Length does not match the body`). sqlmap also reads a `*` in the file as an injection mark.
 - The **palette**: eight actions, `save.response`, `save.response_headers`,
   `save.response_body`, `save.response_body_decoded` and the same four
   under `save.request` (titles `Save response to file…`, `Save response
@@ -261,7 +331,7 @@ worded.
 
 ```text
 Menu "Save to file"                                         #<tool>/<pane>/save
-   MenuItem "Whole message…"     {save.<side>}
+   MenuItem "Whole message…"     {save.<side>}      (a response only: the request's is beside Copy as)
    MenuItem "Headers…"           {save.<side>_headers}
    MenuItem "Body as received…"  {save.<side>_body}
    MenuItem "Body, decoded…"     {save.<side>_body_decoded}
@@ -320,7 +390,9 @@ editable   each match   → "user":"${1}_admin"_  Replace  All   Replaced 1
   (`1,234 B`): lengths get compared. Only a view with no bar keeps them on
   its rule (the Render view, the peek).
 - **Where**: every message pane. Editable (find and replace): Recast's
-  request, the held message. Read-only (find only): Recast's response,
+  request, the held message, Transmuter's Input and text panels (PT042-A
+  P6). Read-only (find only): Transmuter's Output and hex and JWT panels,
+  Recast's response,
   Traffic, the Log, Oracle, Canary, Findings, the Scanner's evidence, the
   Map's exchange and preview, sockets messages, Ritual's results.
 - **Modes** (the chip; a menu): `Plain`, `Regex` (capture groups in the
@@ -353,6 +425,19 @@ editable   each match   → "user":"${1}_admin"_  Replace  All   Replaced 1
   the count shows `…` until it lands. The whole stored message is
   searched, also past the 256 KiB the viewer shows; a match out there
   reads `3/12 past the view`.
+- **One find for all of Recast's tabs** (PT042-A P4, the user: "the same
+  ctrl+F search on one recast view should be kept when going across
+  different recast tabs"). Recast holds one bar per **side**: the
+  request's and the response's are two searches, as their fields are (only
+  the request can be replaced in), and each goes on to the same side of
+  the next tab with its text, mode, switches and replace text. The hits
+  and the count are the shown tab's (over 64 KiB they come from the
+  engine's pool: `…` until then); the tab left loses its marks. A field
+  with the keys keeps them. `Esc` closes the side's bar for every tab. A
+  `sel` scope belongs to one message's bytes and is dropped; a replace
+  still running for the tab left does nothing and says `another tab now ·
+  replace again`. A response pane with no bytes (not sent, sending,
+  failed, Render) has no bar; it is back on the next tab that has some.
 - **Hostile patterns**: a pattern is at most 4 KiB; a regex is compiled
   with 1 MiB size and DFA limits (the `regex` crate has no backtracking);
   bytes are never assumed to be UTF-8.
@@ -423,3 +508,52 @@ Status "Size" = "231 B · 12 ms"                                           #<nod
 - Last card/help: the help overlay and the palette list `find.*` with
   their live keys (generated).
 - Data and test:  not needed; the tutorial test runs unchanged.
+
+## 4. One message at a time [PT042-A P14, built]
+
+The user (2026-12-22): "on small terminal sizes, there could be a switch
+from request to response to save space". Code:
+`crates/hexe-tui/src/ui/roles/message/pair.rs`; hosts: Recast, Traffic ›
+`proxy`, Traffic › `all`.
+
+```text
+━ ▸ Request  Response · 97 B · 87 ms ━━━━━━━━━━━ raw  decoded  render ━
+```
+
+- **When** (`pair::one_fits`, one rule for every host): the request would
+  stand above the response and the two have fewer than **24 rows**
+  together. Below that each has fewer than ten rows of text between its
+  rule and its bottom bar. Side by side both have the full height, so both
+  are shown. Recast's `single` layout shows one at every size.
+- **Which**: the message focused last; the request first. In Recast a cast
+  that goes out shows the response.
+- **The switch** is in the rule where the pane's name stands: both names,
+  the shown one as the active tab (reverse or underlined without colour).
+  A click shows and focuses that message. `Tab` goes from one to the other
+  as between two panes, so the keyboard needs nothing new. With the keys in
+  Traffic's list `message.switch` changes the message beside it and the
+  list keeps the keys, so the arrows walk the responses.
+- **Actions**: `message.switch` (the other one), `message.request`,
+  `message.response`; none has a default key (`keybindings.md` §3.11).
+  Where both messages are shown they move the focus. Elsewhere: toast
+  `Works in Recast and Traffic`.
+
+### 4.1 Tree schema (rule 10)
+
+```text
+TabList "Message shown" {message.switch} agent=read          #<split or exchange>/message   (only while one is shown)
+├─ Tab "Request" [selected?] {message.request} agent=read    #…/message/request
+└─ Tab "Response" [selected?] {message.response} agent=read  #…/message/response
+RequestView / ResponseView   (the one not shown is `hidden`, as is Recast's divider)
+```
+
+Every label is HEXE's; nothing here sends or changes scope.
+
+### 4.2 Tutorial checklist (one message at a time)
+
+- Main tutorial:  none (the mission's steps light `region:request` and `region:response`; at the sizes it is tested at both are shown)
+- First visit:    none
+- Live tip:       none (the switch stands in the header)
+- Practice:       none
+- Last card/help: none (`message.switch` is on the `Message shown` node, so help and the palette list it)
+- Data and test:  not needed

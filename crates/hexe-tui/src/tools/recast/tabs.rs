@@ -344,7 +344,7 @@ impl Recast {
         };
         let id = tab.id();
         let view = tab.view();
-        let decoded = self.resp_decoded;
+        let decoded = self.resp_decoded || self.resp_pretty;
         let Some(ui) = self.tabs.get_mut(&id) else {
             return;
         };
@@ -390,10 +390,10 @@ impl Recast {
         let (rc, pc) = (keep(&ui.request, req.len()), keep(&ui.response, resp.len()));
         // A pane whose find bar is open shows that find's hits: the one
         // highlight layer is its while it is open.
-        if !ui.find[0].open() {
+        if !self.find[0].open() {
             set_hits_quiet(&mut ui.request, req, rc);
         }
-        if !ui.find[1].open() {
+        if !self.find[1].open() {
             set_hits_quiet(&mut ui.response, resp, pc);
         }
         self.list.marked = Some(key);

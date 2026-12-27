@@ -8,117 +8,117 @@ expression: app.styled()
     · 0-1 @surface_raised | 1-14 accent@surface_raised b | 14-16 border@surface_raised | 16-85 accent@surface_raised b | 85-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
     · 0-200 surface_raised
- ◆               │ proxy 127.0.0.1:8080                                                                                                                                                       1 pending
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-190 text@surface | 190-192 text@surface b | 192-200 text_muted@surface
-                 │ [ Forward ] [ Drop ] [ Forward all ]                                                                                                           [ Intercept is on ] [ Responses off ]
-    · 17-18 border | 19-30 accent b | 31-39 danger b | 40-55 text | 162-181 warn b | 182-199 text_muted
-  Traffic      – │─ Intercept ! · response 1 of 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 2-9 text | 15-16 text_disabled | 17-19 border | 20-29 text | 30-31 warn | 32-49 text_muted | 50-200 border
-▸ Held         1 │ ← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21
-    · 0-2 text_muted@selection b | 2-17 selection_fg@selection b | 17-18 border | 19-20 accent b | 21-32 text b | 33-53 text | 54-87 text_muted
-  Map          0 │  1 HTTP/1.1 200 OK
-    · 2-5 text | 15-16 text_disabled | 17-18 border | 20-21 text_muted | 22-30 match_fg@match bu | 31-34 http.status_2xx b | 35-37 http.reason
-  Findings     – │  2 Content-Type: text/plain
-    · 2-10 text | 15-16 text_disabled | 17-18 border | 20-21 text_muted | 22-34 http.header_name | 34-35 http.header_separator | 36-46 http.header_value
-  Signals      0 │  3 Content-Length: 38
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 20-21 text_muted | 22-36 http.header_name | 36-37 http.header_separator | 38-40 http.header_value
-  Jobs         0 │  4
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 20-21 text_muted
-                 │  5 {"id":42,"name":"Alice","role":"user"}
-    · 17-18 border | 20-21 text_muted | 22-60 plain
-  Bench          │
-    · 2-7 text_muted | 17-18 border
-  Recast       0 │
-    · 2-8 text | 15-16 text_disabled | 17-18 border
-  Ritual       0 │
-    · 2-8 text | 15-16 text_disabled | 17-18 border
-  Scanner      0 │
-    · 2-9 text | 15-16 text_disabled | 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-                 │  Regex  ▾  / (\w+)/1\.1                               1/1 ‹ ›  Aa  sel                                                                                                         103 B
-    · 17-18 border | 19-20 @accent | 20-29 accent_fg@accent b | 30-31 text_muted | 32-42 text u | 73-76 text_muted | 77-80 text | 82-199 text_muted
-                 │            → ${1}/1.0                                  Replace  All
-    · 17-18 border | 30-31 accent b | 32-40 text u | 74-86 text
-                 │─ Pending · 1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 17-19 border | 20-31 text_muted | 32-200 border
-  Apprentice   0 │ ▸  1 ← 200     http://example.com/a                                                                                                                                          22:13:21
-    · 2-12 text | 15-16 text_disabled | 17-18 border | 18-19 @selection | 19-22 accent@selection b | 22-26 text_muted@selection | 26-34 text_muted@selection b | 34-200 text_muted@selection
-  ○ off          │
-    · 2-7 text_muted | 17-18 border
- Held │ Intercept on · 1 pending                                                           ^Space forward · ^D drop · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
-    · 0-1 @surface | 1-6 text@surface | 6-8 text_muted@surface | 8-21 warn@surface b | 21-23 text_muted@surface | 23-91 warn@surface b | 91-98 key@surface b | 98-106 text@surface | 106-108 border@surface | 108-111 key@surface b | 111-116 text@surface | 116-118 border@surface | 118-121 key@surface b | 121-131 text@surface | 131-133 border@surface | 133-137 key@surface b | 137-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface
+ ← Places                      Held │ http://example.com
+    · 1-2 accent b | 3-9 text | 31-35 text b | 36-37 border | 37-38 @surface | 38-200 text@surface
+                                    │   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
+    · 36-37 border | 38-40 r | 40-51 text_disabled r | 53-73 text_muted | 76-104 text_disabled | 106-113 text_muted
+ Stopped                     oldest │─ Response ! · 200 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── raw  pretty ─
+    · 1-8 text_muted b | 29-35 text_muted | 36-38 border | 39-47 text | 48-49 warn | 50-55 text_muted | 56-186 border | 186-187 @selection | 187-191 selection_fg@selection b | 192-198 text_muted | 199-200 border
+▸ ← GET  /a                  1m 30s │  1 HTTP/1.1 200 OK
+    · 0-1 text_muted b | 2-11 text b | 29-35 warn | 36-37 border | 39-40 text_muted | 41-49 match_fg@match bu | 50-53 http.status_2xx b | 54-56 http.reason
+                                    │  2 Content-Type: text/plain
+    · 36-37 border | 39-40 text_muted | 41-53 http.header_name | 53-54 http.header_separator | 55-65 http.header_value
+                                    │  3 Content-Length: 38
+    · 36-37 border | 39-40 text_muted | 41-55 http.header_name | 55-56 http.header_separator | 57-59 http.header_value
+                                    │  4
+    · 36-37 border | 39-40 text_muted
+                                    │  5 {"id":42,"name":"Alice","role":"user"}
+    · 36-37 border | 39-40 text_muted | 41-79 plain
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+                                    │
+    · 36-37 border
+ Passes by itself            so far │
+    · 1-17 text_muted b | 29-35 text_muted | 36-37 border
+ [x] static files                   │
+    · 1-17 text | 36-37 border
+ [x] responses                      │
+    · 1-14 text | 36-37 border
+ [x] sockets                        │
+    · 1-12 text | 36-37 border
+ [ ] anything new                   │
+    · 1-17 text_muted | 36-37 border
+                                    │
+    · 36-37 border
+ [ Forward all 1 ]                  │
+    · 1-18 text_disabled | 36-37 border
+                                    │
+    · 36-37 border
+  Apprentice                      0 │  Regex  ▾  / (\w+)/1\.1                               1/1 ‹ ›  Aa  sel                                                                                      103 B
+    · 2-12 text | 34-35 text_disabled | 36-37 border | 38-39 @accent | 39-48 accent_fg@accent b | 49-50 text_muted | 51-61 text u | 92-95 text_muted | 96-99 text | 101-199 text_muted
+  ○ off                             │            → ${1}/1.0                                  Replace  All
+    · 2-7 text_muted | 36-37 border | 49-50 accent b | 51-59 text u | 93-105 text
+ Message │ Intercept on · 1 pending                                                        ^Space forward · ^D drop · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-9 text@surface | 9-11 text_muted@surface | 11-24 warn@surface b | 24-26 text_muted@surface | 26-91 warn@surface b | 91-98 key@surface b | 98-106 text@surface | 106-108 border@surface | 108-111 key@surface b | 111-116 text@surface | 116-118 border@surface | 118-121 key@surface b | 121-131 text@surface | 131-133 border@surface | 133-137 key@surface b | 137-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface

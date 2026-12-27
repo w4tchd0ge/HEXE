@@ -12,6 +12,7 @@ use hexe_core::findings::{
 };
 use hexe_core::history::HistoryId;
 
+use crate::engine::findings_keep::LeftEdit;
 use crate::engine::{EngineHandle, RequestId};
 
 /// The findings calls the tool makes; every one returns at once and is
@@ -41,10 +42,17 @@ pub trait FindingsCalls {
     ) -> RequestId;
     /// Replaces the editable fields if still at `version`.
     fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId;
+    /// HEXE closes: saves these edits, or writes them to a file. Shutdown
+    /// waits for it; nothing answers.
+    fn keep(&self, left: Vec<LeftEdit>);
     /// Deletes a finding.
     fn delete(&self, id: FindingId) -> RequestId;
     /// A finding's evidence.
     fn evidence(&self, id: FindingId) -> RequestId;
+    /// A finding's places, cut at their marks.
+    fn places(&self, id: FindingId) -> RequestId;
+    /// A finding as Markdown for the clipboard.
+    fn markdown(&self, id: FindingId) -> RequestId;
     /// Adds evidence.
     fn add_evidence(&self, finding: FindingId, evidence: NewEvidence) -> RequestId;
     /// Pins history row `row` as evidence.
@@ -74,6 +82,9 @@ pub trait FindingsCalls {
     fn merge_evidence(&self, from: FindingId, into: FindingId) -> RequestId;
     /// Remembers a pair as not duplicates (V4).
     fn dismiss_duplicate(&self, a: FindingId, b: FindingId) -> RequestId;
+    /// Completes the typed export/import path (rule 12); `None` when there
+    /// is nothing to complete. Asks the engine's assets off the UI thread.
+    fn complete_path(&self, typed: String) -> Option<RequestId>;
 }
 
 impl FindingsCalls for EngineHandle {
@@ -107,11 +118,20 @@ impl FindingsCalls for EngineHandle {
     fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId {
         self.findings().update(id, version, draft)
     }
+    fn keep(&self, left: Vec<LeftEdit>) {
+        self.findings().keep(left);
+    }
     fn delete(&self, id: FindingId) -> RequestId {
         self.findings().delete(id)
     }
     fn evidence(&self, id: FindingId) -> RequestId {
         self.findings().evidence(id)
+    }
+    fn places(&self, id: FindingId) -> RequestId {
+        self.findings().places(id)
+    }
+    fn markdown(&self, id: FindingId) -> RequestId {
+        self.findings().markdown(id)
     }
     fn add_evidence(&self, finding: FindingId, evidence: NewEvidence) -> RequestId {
         self.findings().add_evidence(finding, evidence)
@@ -151,5 +171,8 @@ impl FindingsCalls for EngineHandle {
     }
     fn dismiss_duplicate(&self, a: FindingId, b: FindingId) -> RequestId {
         self.findings().dismiss_duplicate(a, b)
+    }
+    fn complete_path(&self, typed: String) -> Option<RequestId> {
+        Some(self.assets().complete(typed))
     }
 }

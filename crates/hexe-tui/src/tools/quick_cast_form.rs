@@ -500,6 +500,17 @@ impl CastForm {
         }
     }
 
+    /// The text field with the keys.
+    pub fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        let f = self.focus;
+        let help = match f {
+            Field::Path | Field::File => help::PATH,
+            _ => help::LINE,
+        };
+        self.input_mut(f).map(|i| TextField::new(i, help))
+    }
+
     /// The input behind text field `f`.
     pub fn input(&self, f: Field) -> Option<&LineInput> {
         self.inputs.iter().find(|(g, _)| *g == f).map(|(_, i)| i)

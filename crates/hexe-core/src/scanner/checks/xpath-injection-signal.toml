@@ -1,0 +1,55 @@
+# XPath injection signal (SR3, roadmap §5 M3). User decision 2026-12-22 —
+# payload rule loosened for all checks: the two in-box probes are minimal
+# non-destructive syntax breakers, `hexeXPath(` and `hexeXPath)`, one
+# unbalanced parenthesis each. No wildcards, no always-true expressions,
+# nothing that widens or changes a query; working exploit strings stay
+# user-supplied (payloads = "@xpath.txt" in a project copy). Detection is
+# XPath parser error text new versus the baseline (new_only signature) AND a
+# calibrated divergence from the controls (diff) — the error-dialect
+# configuration: a lone diff reads WAF block pages and dynamic pages as
+# injection, and the boolean-blind channel stays with
+# `boolean-differential`'s user-pointed pair.
+[check]
+id = "xpath-injection-signal"
+name = "XPath query altered by input (template)"
+kind = "single"
+severity = "high"
+tags = ["injection", "xpath"]
+contexts = ["param.value", "body.form.value", "body.json.value", "body.multipart.value", "cookie.value", "header.value"]
+payloads = [
+  "hexeXPath(",
+  "hexeXPath)",
+]
+description = "A shape sent at this input answered with XPath parser error text the original page did not show, and its response diverged from the calibrated controls: the input may reach an XPath query the server builds."
+verify = "Send your own XPath-metacharacter shapes for the backend you suspect (payloads = \"@xpath.txt\" in a project copy) and confirm the error text and the divergence follow the expression syntax, not the characters."
+remediation = "Do not build XPath expressions from input; bind values as variables (parameterised XPath) or validate the value against what the field expects."
+references = ["CWE-91"]
+
+# Suggested (listed first) where a query-built lookup field name holds:
+# login, user, query, search, lookup, node, config … Hints only order the
+# list; they never hide the check.
+[check.hints]
+name = '(?i:(?:^|[_\-.\[])(?:user|username|login|logon|query|xpath|search|lookup|node|config|filter)(?:[_\-.\]]|$))|[a-z0-9](?:User|Login|Query|Xpath|Search|Lookup|Node|Config)(?:[A-Z]|$)'
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # text the original page already shows is not news
+  max_confidence = 0.8       # family error text: firm (a generic pattern stays tentative)
+  case_insensitive = true
+  patterns = [
+    "XPathExpressionException",
+    "XPathException",
+    "XPathSyntaxError",
+    { pattern = "xpath.{0,40}(error|invalid|exception|failed|syntax)", weight = 0.3 },
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

@@ -12,6 +12,7 @@ mod common;
 mod json_beautify;
 pub mod json_fmt;
 mod json_minify;
+pub mod pretty_view;
 mod sql_beautify;
 mod sql_lex;
 mod sql_minify;

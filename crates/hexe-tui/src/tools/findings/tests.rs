@@ -10,8 +10,9 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use hexe_core::findings::{
     BlobRef, DuplicateHint, DuplicateProbe, DuplicateReason, Evidence, EvidenceId, EvidenceKind,
-    Exchange, Finding, FindingDraft, FindingId, FindingSort, FindingSummary, FindingsQuery,
-    Highlight, NewEvidence, NewEvidenceKind, Reference, Severity, Side, SortDir, Status,
+    Exchange, Finding, FindingDraft, FindingId, FindingSort, FindingSummary, FindingTally,
+    FindingsQuery, Highlight, NewEvidence, NewEvidenceKind, PlaceCut, Reference, Severity, Side,
+    SortDir, Status,
 };
 use hexe_core::history::HistoryId;
 use hexe_core::http::HttpMessage;
@@ -38,6 +39,7 @@ enum Call {
     CreateFromHistory(FindingDraft, HistoryId, Vec<Highlight>),
     CreateFromHistoryWith(FindingDraft, HistoryId, Vec<NewEvidence>),
     Update(FindingId, u64, FindingDraft),
+    Keep(Vec<crate::engine::findings_keep::LeftEdit>),
     Delete(FindingId),
     Evidence(FindingId),
     AddEvidence(FindingId, NewEvidence),
@@ -54,6 +56,8 @@ enum Call {
     Import(std::path::PathBuf),
     Merge(FindingId, FindingId),
     Dismiss(FindingId, FindingId),
+    Places(FindingId),
+    Markdown(FindingId),
 }
 
 #[derive(Debug, Default)]
@@ -105,6 +109,9 @@ impl FindingsCalls for Fake {
     fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId {
         self.push(Call::Update(id, version, draft))
     }
+    fn keep(&self, left: Vec<crate::engine::findings_keep::LeftEdit>) {
+        self.push(Call::Keep(left));
+    }
     fn delete(&self, id: FindingId) -> RequestId {
         self.push(Call::Delete(id))
     }
@@ -149,6 +156,17 @@ impl FindingsCalls for Fake {
     fn dismiss_duplicate(&self, a: FindingId, b: FindingId) -> RequestId {
         self.push(Call::Dismiss(a, b))
     }
+    fn places(&self, id: FindingId) -> RequestId {
+        self.push(Call::Places(id))
+    }
+    fn markdown(&self, id: FindingId) -> RequestId {
+        self.push(Call::Markdown(id))
+    }
+    fn complete_path(&self, _typed: String) -> Option<RequestId> {
+        // The fake answers through `EngineNotice::Findings` only; a path
+        // completion goes through `Assets`, so the unit tests do not drive it.
+        None
+    }
 }
 
 /// An in-memory findings store answering the fake's calls.
@@ -160,6 +178,11 @@ struct World {
     duplicates: Vec<DuplicateHint>,
     /// Export targets that exist already.
     existing: Vec<std::path::PathBuf>,
+    /// Lists come by severity with their counts, as the engine sends them.
+    /// Off, a list is its rows alone (tests of paging, menus and Detail).
+    grouped: bool,
+    /// The cut-outs [`World::answer`] gives.
+    places: BTreeMap<FindingId, Vec<PlaceCut>>,
 }
 
 fn id(n: u32) -> FindingId {
@@ -206,6 +229,7 @@ fn summary(f: &Finding) -> FindingSummary {
         host: f.draft.assets.first().map(|a| a.host.clone()),
         tags: f.draft.tags.iter().cloned().collect(),
         evidence_count: 0,
+        exchange_count: 0,
         created_at: f.created_at,
         updated_at: f.updated_at,
         version: f.version,
@@ -303,10 +327,14 @@ impl World {
             .iter()
             .filter(|f| q.severities.is_empty() || q.severities.contains(&f.draft.severity))
             .filter(|f| q.statuses.is_empty() || q.statuses.contains(&f.draft.status))
+            .filter(|f| !q.hidden.contains(&f.draft.status))
             .filter(|f| {
-                q.text
-                    .as_ref()
-                    .is_none_or(|t| f.draft.title.to_lowercase().contains(&t.to_lowercase()))
+                q.text.as_ref().is_none_or(|t| {
+                    let t = t.to_lowercase();
+                    [&f.draft.title, &f.draft.note]
+                        .iter()
+                        .any(|s| s.to_lowercase().contains(&t))
+                })
             })
             .map(summary)
             .collect();
@@ -317,7 +345,37 @@ impl World {
         if q.dir == SortDir::Desc {
             rows.reverse();
         }
+        if self.grouped {
+            rows.sort_by_key(|r| std::cmp::Reverse(r.severity.rank()));
+            for r in &mut rows {
+                r.exchange_count = self
+                    .places
+                    .get(&r.id)
+                    .map_or(0, |p| u32::try_from(p.len()).unwrap_or(0));
+            }
+        }
         rows
+    }
+
+    /// What the engine counts beside a grouped list.
+    fn tally(&self, q: &FindingsQuery) -> Vec<FindingTally> {
+        let mut all = q.clone();
+        all.hidden.clear();
+        let mut out: Vec<FindingTally> = Vec::new();
+        for r in self.rows(&all) {
+            match out
+                .iter_mut()
+                .find(|t| t.severity == r.severity && t.status == r.status)
+            {
+                Some(t) => t.count += 1,
+                None => out.push(FindingTally {
+                    severity: r.severity,
+                    status: r.status,
+                    count: 1,
+                }),
+            }
+        }
+        out
     }
 
     fn answer(&mut self, call: &Call) -> Result<FindingsReply, String> {
@@ -326,7 +384,12 @@ impl World {
                 let all = self.rows(q);
                 let total = all.len() as u64;
                 let rows = all.into_iter().skip(q.offset).take(q.limit).collect();
-                FindingsReply::Page { rows, total }
+                let tally = if self.grouped {
+                    self.tally(q)
+                } else {
+                    Vec::new()
+                };
+                FindingsReply::Page { rows, total, tally }
             }
             Call::Get(id) => FindingsReply::Finding(
                 self.findings
@@ -351,6 +414,18 @@ impl World {
                 f.draft = draft.clone().normalise().map_err(|e| e.to_string())?;
                 f.version += 1;
                 FindingsReply::Saved(Box::new(f.clone()))
+            }
+            Call::Keep(left) => {
+                for e in left {
+                    let Some(f) = self.findings.iter_mut().find(|f| f.id == e.id) else {
+                        return Err(format!("finding {} not found", e.id));
+                    };
+                    if let Some(next) = e.onto(&f.draft).map_err(|e| e.to_string())? {
+                        f.draft = next;
+                        f.version += 1;
+                    }
+                }
+                FindingsReply::Reordered
             }
             Call::Create(draft, _)
             | Call::CreateFromHistory(draft, ..)
@@ -398,6 +473,22 @@ impl World {
                 version: 2,
             }),
             Call::Dismiss(..) => FindingsReply::Dismissed,
+            Call::Places(id) => {
+                FindingsReply::Places(self.places.get(id).cloned().unwrap_or_default())
+            }
+            Call::Markdown(id) => {
+                let f = self.findings.iter().find(|f| f.id == *id);
+                FindingsReply::Markdown {
+                    copy: hexe_core::findings::export::MarkdownCopy {
+                        text: f.map_or_else(String::new, |f| {
+                            format!("# {}\n\n{}\n", f.draft.title, f.draft.note)
+                        }),
+                        cut: 0,
+                        left_out: 0,
+                    },
+                    redacted: 0,
+                }
+            }
         })
     }
 }
@@ -454,10 +545,14 @@ fn toasts(reqs: &[AppRequest]) -> Vec<String> {
 
 /// A tool attached to `w`, listed, with the first row open.
 fn loaded(w: &mut World, fake: &Fake) -> Findings {
-    let mut f = Findings::default();
-    let mut cx = ToolCx::default();
+    // Every finding, with the rare fields beside the list; the page has
+    // its own tests (`page_tests`).
+    let mut f = Findings {
+        show_rejected: true,
+        content: Content::Details,
+        ..Findings::default()
+    };
     f.refresh(Some(fake));
-    let _ = &mut cx;
     serve(&mut f, fake, w);
     f
 }
@@ -635,7 +730,7 @@ fn edits_save_with_the_version_and_queue_while_saving() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     // Title row: Enter opens the field, typing and Enter save.
     f.select_detail(Row::Title);
     act(&mut f, &fake, Action::Confirm);
@@ -677,7 +772,7 @@ fn a_conflict_reloads_and_never_overwrites() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     // Someone else saved meanwhile.
     if let Some(x) = w.findings.iter_mut().find(|x| x.seq == 5) {
         x.version = 4;
@@ -729,7 +824,7 @@ fn opening_and_cancelling_the_cvss_editor_changes_nothing() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Cvss);
     let before = f
         .open
@@ -760,7 +855,7 @@ fn cvss_is_picked_never_typed_and_severity_follows() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Cvss);
     let before = f
         .open
@@ -848,7 +943,7 @@ fn assets_references_and_tags_are_parsed_or_refused() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     let type_in = |f: &mut Findings, text: &str| {
         for c in text.chars() {
             act(f, &fake, key(Key::Char(c)));
@@ -905,7 +1000,7 @@ fn markdown_text_saves_when_focus_leaves_or_on_save() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Text(TextField::Risk));
     act(&mut f, &fake, Action::Confirm);
     assert_eq!(f.panes.focus(), VIEWER);
@@ -945,7 +1040,7 @@ fn evidence_opens_with_its_highlights_as_overlays() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Evidence(0));
     act(&mut f, &fake, Action::Confirm);
     serve(&mut f, &fake, &mut w);
@@ -969,7 +1064,7 @@ fn evidence_opens_with_its_highlights_as_overlays() {
     assert_eq!(ed.overlays().len(), 1);
     // The bytes are never changed.
     let before = ed.message().as_bytes().to_vec();
-    f.panes.set_focus(VIEWER);
+    f.focus(VIEWER);
     let reqs = act(&mut f, &fake, key(Key::Char('x')));
     assert_eq!(toasts(&reqs), vec!["Read-only message".to_owned()]);
     let ed = f.viewer.ed().unwrap_or_else(|| panic!("no viewer"));
@@ -1422,35 +1517,31 @@ fn alt_f_and_the_menu_create_from_any_tool_without_switching() {
 
 // ---- rendering ------------------------------------------------------------
 
+/// The rare fields beside the list: the list is the left bar's page from
+/// 100 columns; below them the body shows one of the two.
 #[test]
-fn list_snapshots_at_80x24_and_200x60() {
+fn details_snapshots_at_80x24_and_200x60() {
     for (w_, h_) in [(80, 24), (200, 60)] {
         let mut w = World::sample();
         let fake = Fake::default();
         let mut f = loaded(&mut w, &fake);
         open_seq(&mut f, &fake, &mut w, 3);
+        f.focus(DETAIL);
         let mut app = App::with_state(state_with(f), w_, h_);
         app.settle();
         let screen = app.screen();
-        assert!(screen.contains("Findings · 5"), "{screen}");
         assert!(screen.contains("SQL injection in login"), "{screen}");
         assert!(screen.contains("Detail · F-3 · v1"), "{screen}");
-        insta::assert_snapshot!(format!("findings_list_{w_}x{h_}"), screen);
-        for want in [
-            HitTarget::Button(Box::new(Action::Findings(FindingsCmd::SortBy(
-                FindingColumn::Severity,
-            )))),
-            HitTarget::Button(Box::new(Action::Findings(FindingsCmd::FilterSeverity(
-                Severity::High,
-            )))),
-            HitTarget::Button(Box::new(Action::Findings(FindingsCmd::SetStatus(
-                Status::Confirmed,
-            )))),
-        ] {
-            app.find(|t| *t == want);
-        }
-        app.find(|t| matches!(t, HitTarget::Row { pane: LIST, .. }));
+        insta::assert_snapshot!(format!("findings_details_{w_}x{h_}"), screen);
+        let want = HitTarget::Button(Box::new(Action::Findings(FindingsCmd::SetStatus(
+            Status::Confirmed,
+        ))));
+        app.find(|t| *t == want);
         app.find(|t| matches!(t, HitTarget::Row { pane: DETAIL, .. }));
+        if w_ >= 100 {
+            assert!(screen.contains("← Places"), "{screen}");
+            app.find(|t| matches!(t, HitTarget::Row { pane: LIST, .. }));
+        }
     }
 }
 
@@ -1461,15 +1552,32 @@ fn empty_state_teaches_the_create_key() {
     let screen = app.screen();
     assert!(screen.contains("No findings yet"), "{screen}");
     assert!(
-        screen.contains("Right-click a request in any tool"),
+        screen.contains("Right-click a request › Create finding"),
         "{screen}"
     );
-    assert!(screen.contains("› Create finding (Alt+F)"), "{screen}");
     assert!(
         screen.contains("N starts a blank one") || screen.contains("n starts a blank one"),
         "{screen}"
     );
     insta::assert_snapshot!("findings_empty_80x24", screen);
+}
+
+/// Beside an empty list on the left bar the page alone says that there is
+/// nothing and what to do, before a project answered too.
+#[test]
+fn an_empty_list_on_the_bar_leaves_the_words_to_the_page() {
+    for total in [None, Some(0)] {
+        let f = Findings {
+            total,
+            ..Findings::default()
+        };
+        let mut app = App::with_state(state_with(f), 160, 40);
+        app.settle();
+        let screen = app.screen();
+        assert_eq!(screen.matches("No findings yet").count(), 1, "{screen}");
+        assert!(screen.contains("or press n for a blank one"), "{screen}");
+        assert!(!screen.contains("No finding selected"), "{screen}");
+    }
 }
 
 #[test]
@@ -1478,7 +1586,7 @@ fn cvss_pickers_snapshot() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Cvss);
     act(&mut f, &fake, Action::Confirm);
     assert!(f.cvss_open);
@@ -1506,11 +1614,17 @@ fn cvss_pickers_snapshot() {
 /// E6: an app state with Findings showing evidence 1 (an exchange; its
 /// response side when `response`, else its request) in the viewer.
 pub(crate) fn evidence_state(response: bool) -> AppState {
+    state_with(evidence_open(response))
+}
+
+/// The Findings of [`evidence_state`]: Detail over Viewer, whose divider is
+/// the view's only one.
+pub(crate) fn evidence_open(response: bool) -> Findings {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Evidence(0));
     act(&mut f, &fake, Action::Confirm);
     serve(&mut f, &fake, &mut w);
@@ -1519,7 +1633,7 @@ pub(crate) fn evidence_state(response: bool) -> AppState {
         f.show(Shown::Evidence(0, Side::Response), Some(&fake));
         serve(&mut f, &fake, &mut w);
     }
-    state_with(f)
+    f
 }
 
 #[test]
@@ -1528,7 +1642,7 @@ fn evidence_snapshot_shows_the_exchange_and_its_highlight() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Evidence(0));
     act(&mut f, &fake, Action::Confirm);
     serve(&mut f, &fake, &mut w);
@@ -1662,7 +1776,7 @@ fn serve_but_updates(f: &mut Findings, fake: &Fake, w: &mut World) -> Vec<(Reque
 
 /// Title edit (`!` appended) on the open finding; returns its update.
 fn edit_title(f: &mut Findings, fake: &Fake) -> (RequestId, Call) {
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Title);
     act(f, fake, Action::Confirm);
     act(f, fake, key(Key::Char('!')));
@@ -1691,7 +1805,7 @@ fn switching_findings_while_saving_keeps_the_queued_edit() {
     act(&mut f, &fake, Action::Findings(FindingsCmd::StepNext));
     assert!(fake.take().is_empty(), "queued, not sent");
     // Open F-4 before the save answers.
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     act(&mut f, &fake, Action::ScrollDown);
     let held = serve_but_updates(&mut f, &fake, &mut w);
     assert!(held.is_empty(), "{held:?}");
@@ -1724,7 +1838,7 @@ fn a_failed_save_of_a_finding_left_is_toasted() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     let (save, call) = edit_title(&mut f, &fake);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     act(&mut f, &fake, Action::ScrollDown);
     serve_but_updates(&mut f, &fake, &mut w);
     // Someone else saved F-5 meanwhile.
@@ -1748,7 +1862,7 @@ fn returning_to_a_finding_still_saving_keeps_its_draft() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     let (save, call) = edit_title(&mut f, &fake);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     act(&mut f, &fake, Action::ScrollDown);
     serve_but_updates(&mut f, &fake, &mut w);
     act(&mut f, &fake, Action::ScrollUp);
@@ -1793,7 +1907,7 @@ fn a_conflict_keeps_viewer_text_marked_unsaved() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Text(TextField::Risk));
     act(&mut f, &fake, Action::Confirm);
     for c in "Takeover".chars() {
@@ -1831,7 +1945,7 @@ fn a_reload_refreshes_unedited_viewer_text() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Text(TextField::Description));
     act(&mut f, &fake, Action::Confirm);
     w.findings[4].version = 2;
@@ -1861,7 +1975,7 @@ fn an_unchanged_title_does_not_probe_for_duplicates() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Title);
     act(&mut f, &fake, Action::Confirm);
     act(&mut f, &fake, Action::Confirm);
@@ -1881,7 +1995,7 @@ fn a_bad_pasted_vector_toasts_without_controls() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Cvss);
     let reqs = act(
         &mut f,
@@ -1922,7 +2036,7 @@ fn hostile_content_renders_escaped() {
     for (wd, ht) in [(60, 16), (80, 24), (200, 60)] {
         let fake = Fake::default();
         let mut f = loaded(&mut w, &fake);
-        f.panes.set_focus(DETAIL);
+        f.focus(DETAIL);
         f.select_detail(Row::Text(TextField::Description));
         act(&mut f, &fake, Action::Confirm);
         let mut app = App::with_state(state_with(f), wd, ht);
@@ -1947,7 +2061,7 @@ fn detail_hints_follow_the_selected_row() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     let verbs = |f: &Findings| -> Vec<&'static str> { f.hints().iter().map(|h| h.verb).collect() };
     f.select_detail(Row::Title);
     assert_eq!(verbs(&f), ["edit", "status"]);
@@ -2000,17 +2114,13 @@ fn with_duplicate(seq_open: u32) -> (World, Fake, Findings) {
             },
         }],
     );
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     (w, fake, f)
 }
 
-fn list_marker_on(screen: &str, label: &str) -> bool {
-    screen.lines().any(|l| {
-        l.contains(&format!(
-            "{FOCUS} {label} ",
-            FOCUS = crate::tools::FOCUS_MARKER.trim()
-        ))
-    })
+/// Whether the finding `label` is the open one.
+fn opened(screen: &str, label: &str) -> bool {
+    screen.contains(&format!("Detail · {label} · "))
 }
 
 /// Section 5 / request 7: `F-n` is a link (accent, underlined); a single
@@ -2021,11 +2131,11 @@ fn the_duplicate_link_opens_and_the_row_selects() {
     let (_, _, f) = with_duplicate(3);
     let mut app = App::with_state(state_with(f), 200, 60);
     app.settle();
-    assert!(list_marker_on(&app.screen(), "F-3"), "{}", app.screen());
+    assert!(opened(&app.screen(), "F-3"), "{}", app.screen());
     // Elsewhere on the row: selects it, F-3 stays.
     let (x, y) = app.find_text("Possible duplicate");
     app.click(x, y);
-    assert!(list_marker_on(&app.screen(), "F-3"), "{}", app.screen());
+    assert!(opened(&app.screen(), "F-3"), "{}", app.screen());
     // The link: opens F-2.
     let link = HitTarget::Button(Box::new(Action::Findings(FindingsCmd::Open(2))));
     let (lx, ly) = app.find(|t| *t == link);
@@ -2058,7 +2168,7 @@ fn the_duplicate_link_opens_and_the_row_selects() {
     let (px, _) = app.find_text("Possible duplicate");
     assert_eq!(app.buffer()[(px, ly)].fg, theme.warn);
     app.click(lx, ly);
-    assert!(list_marker_on(&app.screen(), "F-2"), "{}", app.screen());
+    assert!(opened(&app.screen(), "F-2"), "{}", app.screen());
 
     // A double click elsewhere on the row opens too.
     let (_, _, f) = with_duplicate(3);
@@ -2066,44 +2176,38 @@ fn the_duplicate_link_opens_and_the_row_selects() {
     app.settle();
     let (x, y) = app.find_text("Possible duplicate");
     app.dbl(x, y);
-    assert!(list_marker_on(&app.screen(), "F-2"), "{}", app.screen());
+    assert!(opened(&app.screen(), "F-2"), "{}", app.screen());
 }
 
-/// Request 5: below 80 columns the list is on top and Detail and Viewer
-/// share one deck slot; below 24 rows the chip rows are hidden.
+/// A small terminal: the list, or Detail and Viewer in one deck slot.
 #[test]
 fn narrow_layout_snapshots_at_60x16() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     let mut app = App::with_state(state_with(f), 60, 16);
     app.settle();
     let screen = app.screen();
-    assert!(screen.contains("Findings · 5"), "{screen}");
-    assert!(!screen.contains("crit high"), "chip rows hidden: {screen}");
-    assert!(
-        screen.contains("Detail · F-3 · v1 │ Description"),
-        "{screen}"
-    );
+    assert!(screen.contains("Default credentials on admin"), "{screen}");
+    assert!(!screen.contains("Detail · "), "the list alone: {screen}");
     insta::assert_snapshot!("findings_list_60x16", screen);
-    // The deck's Viewer title is a button that flips the deck.
-    let show = HitTarget::Button(Box::new(Action::Findings(FindingsCmd::ShowPane(
-        u8::try_from(VIEWER).unwrap_or(0),
-    ))));
-    app.find(|t| *t == show);
 
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Title);
     let mut app = App::with_state(state_with(f), 60, 16);
     app.settle();
     let screen = app.screen();
     assert!(screen.contains("SQL injection in login"), "{screen}");
-    assert!(screen.contains("more"), "scroll cue: {screen}");
     insta::assert_snapshot!("findings_detail_60x16", screen);
+    // The deck's Viewer title is a button that flips the deck.
+    let show = HitTarget::Button(Box::new(Action::Findings(FindingsCmd::ShowPane(
+        u8::try_from(VIEWER).unwrap_or(0),
+    ))));
+    app.find(|t| *t == show);
     // Enter on a text row flips the deck to the viewer; Esc flips back.
     app.keys("end");
     app.keys("up up up");
@@ -2121,23 +2225,30 @@ fn narrow_layout_snapshots_at_60x16() {
     );
 }
 
-/// Request 4: a chip group never breaks across rows; filtered findings
-/// keep `· filtered` in the title when the chip rows are hidden.
+/// The list has no chips and no headers: its menu filters and sorts, and
+/// a filter that is on says so over the rows.
 #[test]
-fn chip_groups_never_break_and_hidden_filters_show_in_the_title() {
+fn the_lists_menu_filters_and_sorts() {
     let mut w = World::sample();
     let fake = Fake::default();
-    let f = loaded(&mut w, &fake);
-    let mut app = App::with_state(state_with(f), 80, 24);
-    app.settle();
-    let screen = app.screen();
-    assert!(screen.contains("crit high med low info none "), "{screen}");
-    assert!(screen.contains("draft conf fp fixed retest"), "{screen}");
     let mut f = loaded(&mut w, &fake);
-    f.filter.severities.push(Severity::High);
+    let Some(m) = f.context_menu(&MenuTarget::Keyboard) else {
+        panic!("no menu")
+    };
+    let labels: Vec<&str> = m.entries().iter().map(crate::menu::Entry::label).collect();
+    for want in ["Filter", "Sort", "Copy as Markdown", "Show not real"] {
+        assert!(labels.contains(&want), "{want}: {labels:?}");
+    }
+    // F-3 follows its CVSS vector to Critical and nothing in the sample is
+    // High, so Medium is the severity that narrows the list to one finding
+    // (Confirmed F-2).
+    f.filter.severities.push(Severity::Medium);
+    f.refresh(Some(&fake));
+    serve(&mut f, &fake, &mut w);
     let mut app = App::with_state(state_with(f), 60, 16);
     app.settle();
-    assert!(app.screen().contains("· filtered"), "{}", app.screen());
+    let screen = app.screen();
+    assert!(screen.contains("1 of 5  clear"), "{screen}");
 }
 
 /// QA-134: an open inline field and the `/` filter name the key that
@@ -2148,7 +2259,7 @@ fn open_fields_name_enter_in_the_status_bar() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Title);
     let mut app = App::with_state(state_with(f), 120, 40);
     app.settle();
@@ -2210,7 +2321,7 @@ fn an_invisible_tag_is_refused() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Tags);
     act(&mut f, &fake, Action::Confirm);
     act(
@@ -2238,7 +2349,7 @@ fn external_edit_of_markdown_is_plain_text() {
     let mut w = World::sample();
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
-    f.panes.set_focus(VIEWER);
+    f.focus(VIEWER);
     let mut app = App::with_state(state_with(f), 120, 40);
     app.state.editors = match toml::from_str(r#"default = "vi""#) {
         Ok(c) => c,
@@ -2311,7 +2422,7 @@ fn export_sends_the_dialog_choices_and_toasts_the_path() {
             Status::Fixed,
             Status::Retest
         ],
-        "False positive left out by default"
+        "Not real left out by default"
     );
     assert_eq!(
         options.format,
@@ -2611,7 +2722,9 @@ fn export_dialog_snapshots_at_80x24_and_60x16() {
             "Export findings",
             "[Markdown]",
             "Selected F-3",
-            "[draft]",
+            "[new]",
+            // The off False-positive chip stays cryptic `fp` for now; full
+            // labels are the deferred fold item (findings.md §16 request 9).
             " fp ",
             "[x] include",
             "[x] mask credential headers",
@@ -2649,13 +2762,13 @@ fn the_export_dialog_works_by_mouse() {
     app.click(x + 1, y);
     let (x, y) = app.find_text("[ ] mask");
     app.click(x + 1, y);
-    let (x, y) = app.find_text("[draft]");
+    let (x, y) = app.find_text("[new]");
     app.click(x + 1, y);
     let screen = app.screen();
     assert!(screen.contains("[JSON]"), "{screen}");
     assert!(screen.contains("~/hexe-findings.json"), "{screen}");
     assert!(screen.contains("[x] mask"), "{screen}");
-    assert!(screen.contains(" draft "), "{screen}");
+    assert!(screen.contains(" new "), "{screen}");
     let (x, y) = app.find_text("[ Cancel ]");
     app.click(x + 2, y);
     assert!(
@@ -2707,7 +2820,7 @@ fn opening_a_finding_asks_for_duplicates() {
     assert_eq!(probes[0].1.exclude, open);
     let r = w.answer(&Call::Duplicates(probes[0].1.clone()));
     reply(&mut f, &fake, probes[0].0, r);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     assert_eq!(f.detail_rows().first(), Some(&Row::Duplicate(0)));
     // Moving on before the quiet time ends probes only the last one.
     open_seq(&mut f, &fake, &mut w, 2);
@@ -2895,7 +3008,7 @@ fn the_title_threshold_comes_from_the_config() {
     let mut cx = ToolCx::default();
     f.create_from(&history_source(), Some(&fake), &mut cx);
     serve(&mut f, &fake, &mut w);
-    f.panes.set_focus(DETAIL);
+    f.focus(DETAIL);
     f.select_detail(Row::Title);
     act(&mut f, &fake, Action::Confirm);
     for c in " v2".chars() {
@@ -2924,7 +3037,7 @@ async fn engine_exports_asks_before_replacing_and_refuses_reimport() {
     use crate::testkit::RealEngine;
     /// Pumps until the dialog titled `title` has closed.
     async fn closed(app: &mut App, rig: &mut RealEngine, title: &str) {
-        for _ in 0..200 {
+        for _ in 0..crate::testkit::engine::polls(25) {
             app.pump(rig, Duration::from_millis(25)).await;
             if !app.screen().contains(title) {
                 return;
@@ -3559,6 +3672,25 @@ fn duplicate_snapshots_at_80x24_and_200x60() {
     insta::assert_snapshot!("findings_duplicate_200x60", app.screen());
 }
 
+/// Shell L12: the lens's name gives way before the row's third verb does,
+/// and is there where both fit.
+#[test]
+fn the_lens_name_gives_way_before_a_rows_third_verb() {
+    let bar = |w: u16| {
+        let (_, _, mut f) = with_duplicate(3);
+        f.select_detail(Row::Duplicate(0));
+        let mut app = App::with_state(state_with(f), w, 30);
+        app.settle();
+        app.screen().lines().last().unwrap_or_default().to_owned()
+    };
+    let narrow = bar(100);
+    assert!(narrow.starts_with(" 3/5 │"), "{narrow}");
+    assert!(narrow.contains("Del dismiss"), "{narrow}");
+    let wide = bar(120);
+    assert!(wide.starts_with(" Findings › 3/5 │"), "{wide}");
+    assert!(wide.contains("Del dismiss"), "{wide}");
+}
+
 // ---- UA2: evidence out ------------------------------------------------------
 
 fn sent_recast(reqs: &[AppRequest]) -> Option<(&HttpMessage, &Target)> {
@@ -3576,7 +3708,7 @@ fn send_to_recast_from_the_list_row_reads_and_sends_the_pinned_request() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     let mut reqs = act(&mut f, &fake, Action::SendToRecast);
     reqs.extend(serve(&mut f, &fake, &mut w));
     let (request, target) = sent_recast(&reqs).unwrap_or_else(|| panic!("{reqs:?}"));
@@ -3597,7 +3729,7 @@ fn send_to_recast_from_the_viewer_and_without_an_exchange() {
     open_seq(&mut f, &fake, &mut w, 3);
     f.show(Shown::Evidence(0, Side::Request), Some(&fake));
     serve(&mut f, &fake, &mut w);
-    f.panes.set_focus(VIEWER);
+    f.focus(VIEWER);
     let reqs = act(&mut f, &fake, Action::SendToRitual);
     assert!(
         reqs.iter()
@@ -3605,7 +3737,7 @@ fn send_to_recast_from_the_viewer_and_without_an_exchange() {
         "{reqs:?}"
     );
     open_seq(&mut f, &fake, &mut w, 1);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     let reqs = act(&mut f, &fake, Action::SendToRecast);
     assert_eq!(toasts(&reqs), ["No request in this finding"]);
 }
@@ -3620,7 +3752,7 @@ fn the_evidence_menus_send_and_show_in_traffic() {
     open_seq(&mut f, &fake, &mut w, 3);
     f.show(Shown::Evidence(0, Side::Response), Some(&fake));
     serve(&mut f, &fake, &mut w);
-    f.panes.set_focus(VIEWER);
+    f.focus(VIEWER);
     // The viewer's menu is the message role's: Show in Traffic under the
     // one id every message viewer uses; Findings' own id stays an alias.
     let traffic = Action::Findings(FindingsCmd::ShowInTraffic);
@@ -3657,7 +3789,7 @@ fn the_evidence_menus_send_and_show_in_traffic() {
         })
     );
     assert!(!src.pasted);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     let m = f.context_menu(&MenuTarget::Keyboard).expect("menu");
     assert!(m
         .item(&Action::SendToRecast)
@@ -3675,7 +3807,7 @@ fn the_evidence_viewer_switches_views_and_keeps_them_across_sides() {
     open_seq(&mut f, &fake, &mut w, 3);
     f.show(Shown::Evidence(0, Side::Request), Some(&fake));
     serve(&mut f, &fake, &mut w);
-    f.panes.set_focus(VIEWER);
+    f.focus(VIEWER);
     let before = f.viewer.ed().map(|e| e.message().as_bytes().to_vec());
     let hex = Action::MessageView {
         response: false,
@@ -3703,7 +3835,7 @@ fn a_queued_send_is_dropped_when_another_finding_opens() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     // Not read yet (opening prefetches it; forget it to queue the send).
     f.blobs.clear();
     let reqs = act(&mut f, &fake, Action::SendToRecast);
@@ -3728,7 +3860,7 @@ fn a_queued_send_whose_blob_is_gone_says_so_and_stays_dropped() {
     let fake = Fake::default();
     let mut f = loaded(&mut w, &fake);
     open_seq(&mut f, &fake, &mut w, 3);
-    f.panes.set_focus(LIST);
+    f.focus(LIST);
     f.blobs.clear();
     act(&mut f, &fake, Action::SendToRecast);
     let held = fake.take();
@@ -3755,5 +3887,7 @@ fn a_queued_send_whose_blob_is_gone_says_so_and_stays_dropped() {
     }
 }
 
+#[path = "page_tests.rs"]
+mod page_tests;
 #[path = "tree_tests.rs"]
 mod tree_tests;

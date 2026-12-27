@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Ritual ▾ 1 POST /login?q=abc  +                                                                                        
- Positions  Payloads  Options  Results                                                         no positions  ▶ Start F4 
- Target https://a.test:443                                                                                      ^L edit 
-━ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Single ──────────────────────────
-  1 POST /login?q=abc HTTP/1.1                                          │  Attack ‹ Single ›                            
-  2 Host: a.test                                                        │  Encode payloads default                      
-  3 Cookie: s=1                                                         │  [Add point] [Clear points] [Auto points]     
-  4 Content-Type: application/x-www-form-urlencoded                     │                                               
-  5 Content-Length: 15                                                  │                                               
-  6                                                                     │                                               
-  7 user=al&pass=pw                                                     │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                No positions yet               
-                                                                        │           Select text in the template         
-                                                                        │                 and press Alt+A               
-                                                                        │         or Alt+U marks every parameter        
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
-                                                                        │                                               
- 141 B │ / find                                                         │                                               
+ ← Places                         │ Ritual ▾ a.test                                                                     
+                                  │━ ▸ Template ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Payloads ──────────────────────────────
+ POST /login                      │  1 POST /login?q=abc HTTP/1.1             │               No point yet              
+                                  │  2 Host: a.test                           │               Select text · Alt+A       
+ Points                           │  3 Cookie: s=1                            │               Alt+U finds them          
+▸ Payloads            no payloads │  4 Content-Type: application/x-www-form-ur│                                         
+  + Add point   Auto points       │    lencoded                               │  Payloads     ‹ Simple list ›           
+                                  │  5 Content-Length: 15                     │  + Add item · or paste lines here       
+ Run                              │  6                                        │                                         
+  Attack                   Single │  7 user=al&pass=pw                        │  Then         + ‹ Add prefix ›          
+  Checks                     none │                                           │                                         
+  Options               8 at once │                                           │  Sends        no positions              
+                                  │                                           │ Payloads: The list is empty             
+  ▶ Start            no positions │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+                                  │                                           │                                         
+  Apprentice                    0 │                                           │                                         
+  ○ off                           │ 141 B │ / find                            │                                         
  Ritual │ Intercept off  1:1  M-A add point · F4 start · M-Right view · ^N new tab · ^G go to · ^P palette · M-; menu

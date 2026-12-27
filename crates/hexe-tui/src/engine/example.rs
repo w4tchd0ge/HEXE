@@ -111,6 +111,9 @@ pub struct ExampleOptions {
     /// Records every resolution and dial of every client (the egress
     /// test); `None` in the app.
     pub probe: Option<DialProbe>,
+    /// The full engagement ([`super::engagement`]) rather than the
+    /// tutorial's twenty requests.
+    pub full: bool,
 }
 
 impl Default for ExampleOptions {
@@ -119,6 +122,7 @@ impl Default for ExampleOptions {
             shop_port: DEFAULT_PORT,
             seed: true,
             probe: None,
+            full: false,
         }
     }
 }
@@ -138,6 +142,8 @@ pub struct ExampleInfo {
     /// Every engine client is under the loopback-only policy. The
     /// `nothing leaves this machine` line is shown only while this holds.
     pub loopback_only: bool,
+    /// The full engagement, not the tutorial's twenty requests.
+    pub full: bool,
 }
 
 /// What changed in the example project.
@@ -171,6 +177,8 @@ pub struct ExampleSlot {
     info: StdMutex<ExampleInfo>,
     /// The policy every engine client gets.
     pub connect: ConnectPolicy,
+    /// The full engagement's in-process Oracle.
+    pub oracle: Option<hexe_core::oast::MemoryBackend>,
 }
 
 impl ExampleSlot {
@@ -205,7 +213,9 @@ impl ExampleSlot {
                 seeded: None,
                 degraded,
                 loopback_only: connect.is_loopback_only(),
+                full: options.full,
             }),
+            oracle: None,
             options,
             shop: StdMutex::new(shop),
             connect,
@@ -213,9 +223,11 @@ impl ExampleSlot {
     }
 
     /// The scope: the shop's origin and nothing else (empty, so nothing
-    /// is in scope, when the shop did not start).
+    /// is in scope, when the shop did not start); the full engagement adds
+    /// its made-up networks, which the connect policy still refuses.
     pub fn scope(&self) -> Scope {
         match self.info().shop {
+            Some(a) if self.options.full => super::engagement::scope(shop_scope(a)),
             Some(a) => shop_scope(a),
             None => Scope::new(),
         }
@@ -277,6 +289,8 @@ impl ExampleSlot {
 /// `127.0.0.1:8080` (never a configured address).
 pub fn force_options(o: &mut super::EngineOptions) {
     o.oracle = None;
+    // Off, and a handle of its own: the example never leaves loopback.
+    o.upstream = hexe_core::net::Upstream::default();
     o.plugins_dir = None;
     o.data_dir = None;
     o.checks_dir = None;
@@ -362,14 +376,17 @@ pub fn proxy_listen() -> SocketAddr {
     SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), PROXY_PORT)
 }
 
-/// Records the session (see the module docs) and says so on `ui`.
-pub async fn seed(
+/// Records the session (see the module docs) and says so on `ui`; with
+/// `full`, also the engagement's traffic and what a tester made of it.
+pub(super) async fn seed(
     slot: Arc<ExampleSlot>,
     history: Option<HistoryStore>,
     assets: Option<hexe_core::assets::AssetStore>,
     ui: NoticeTx,
     cancel: CancellationToken,
+    full: Option<super::EngineHandle>,
 ) {
+    let begun = std::time::Instant::now();
     let info = slot.info();
     let (Some(shop), Some(store)) = (info.shop, history) else {
         return;
@@ -393,6 +410,9 @@ pub async fn seed(
     let Some(client) = slot.seed_client() else {
         return;
     };
+    if let Some(handle) = &full {
+        super::engagement::plant_canary(handle);
+    }
     let via_proxy = info.proxy;
     let mut sid = hexe_core::demo::session::FIRST_SID.to_owned();
     let mut rows = 0usize;
@@ -449,6 +469,21 @@ pub async fn seed(
         }
         rows += 1;
     }
+    if let (Some(_), None) = (&full, &failure) {
+        use super::engagement::browse_on;
+        match browse_on(&client, &store, shop, via_proxy, &sid, &cancel).await {
+            Ok(n) => {
+                rows += n;
+                if !wait_rows(&store, rows as u64, &cancel).await {
+                    failure = Some("some rows were not recorded".to_owned());
+                }
+            }
+            Err(e) => failure = Some(e),
+        }
+    }
+    if cancel.is_cancelled() {
+        return;
+    }
     let info = slot.update(|i| {
         i.seeded = Some(rows);
         if let Some(f) = &failure {
@@ -458,13 +493,17 @@ pub async fn seed(
                 Some("The proxy is not listening · the example traffic was sent directly".into());
         }
     });
-    tracing::info!(rows, failure = ?failure, "example session seeded");
+    let ms = begun.elapsed().as_millis();
+    tracing::info!(rows, ms, failure = ?failure, "example session seeded");
     let update = if failure.is_some() {
         ExampleUpdate::Degraded(info)
     } else {
         ExampleUpdate::Seeded(info)
     };
     ui.deliver(EngineNotice::Example(update)).await;
+    if let (Some(handle), Some(oracle)) = (full, slot.oracle.clone()) {
+        super::engagement::work(handle, shop, oracle, cancel).await;
+    }
 }
 
 /// Waits until the store holds `n` rows.

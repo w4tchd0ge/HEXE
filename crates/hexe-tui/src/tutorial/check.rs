@@ -101,6 +101,11 @@ pub struct ListFacts {
     /// shows all` holds, as it does once the user's own filters are off
     /// by whatever route (QA-2903).
     pub list_only: bool,
+    /// The list is still reading its count or first page off the UI thread
+    /// (QA-TUT-1): a scripted move that needs a row (`nav.top` after a
+    /// restore) waits for this to clear, so a selection has settled before
+    /// the step's start is read. A tool that lists no rows keeps it `false`.
+    pub loading: bool,
 }
 
 /// Most rows a tool lists for the checks (the Map's tree, U9).
@@ -162,6 +167,8 @@ pub struct Baseline {
     pub point: Option<String>,
     /// Scan tasks then.
     pub tasks: Option<usize>,
+    /// The overlay open then ([`Probe::overlay`]).
+    pub overlay: Option<&'static str>,
 }
 
 impl Baseline {
@@ -173,6 +180,7 @@ impl Baseline {
             attempts: probe.tool.attempts,
             point: probe.point.clone(),
             tasks: probe.tool.tasks,
+            overlay: probe.overlay,
         }
     }
 }
@@ -597,7 +605,7 @@ impl NamedCheck {
 }
 
 /// A message view mode a view path may end in.
-const MODES: [&str; 3] = ["brief", "raw", "hex"];
+const MODES: [&str; 4] = ["brief", "raw", "pretty", "hex"];
 
 /// `view is want` against the shown `path`: the same path, or `want` with
 /// one message view mode after it (`traffic › exchange` holds for
@@ -700,6 +708,7 @@ mod tests {
                     editing: false,
                     query: "export".into(),
                     list_only: false,
+                    loading: false,
                 }),
                 request: Some(b"POST /c HTTP/1.1\r\nA: \"qty\":-3\r\n\r\n{\"qty\":3}".to_vec()),
                 attempts: Some(2),

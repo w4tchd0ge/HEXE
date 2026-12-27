@@ -8,6 +8,19 @@ use hexe_core::findings::{FindingSort, Severity, Status};
 
 use crate::action::Category;
 
+/// The word for a finding nobody has decided on (a draft), as every view
+/// says it: rename it here, in both forms. A macro because the palette's
+/// titles are put together from it at compile time.
+macro_rules! new_word {
+    () => {
+        "New"
+    };
+    (lower) => {
+        "new"
+    };
+}
+pub(crate) use new_word;
+
 /// A sortable list column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FindingColumn {
@@ -164,6 +177,65 @@ pub enum FindingsCmd {
     /// Show the selected evidence's exchange in Traffic, its row selected
     /// (the finding's first exchange from the list; UA2).
     ShowInTraffic,
+    /// Show the selected place's host on the Map.
+    ShowOnMap,
+    /// Copy the open finding as Markdown (for a report tool).
+    CopyMarkdown,
+    /// Show the open finding's rare fields (assets, references, CVSS,
+    /// every evidence item) in place of its page, or go back.
+    Details,
+    /// Show the selected place's whole message in place of the page.
+    WholeMessage,
+    /// Write in the open finding's note.
+    Note,
+    /// Save the note as typed (after a failed save, or over a change made
+    /// elsewhere).
+    NoteKeep,
+    /// Drop what was typed in the note for the text saved elsewhere.
+    NoteTake,
+    /// List the findings marked `Not real` too, or hide them again.
+    ShowRejected,
+    /// Open the severity menu for the open finding.
+    SetSeverityMenu,
+    /// `← Places`: the left bar shows the places again.
+    Places,
+    /// The findings on the left bar, with the keys.
+    List,
+    /// Scroll the list by a row (`true`: down; the wheel over it).
+    ListScroll(bool),
+    /// A press on place `at` of the page, or on one of its words.
+    Place {
+        /// Its position, from 0.
+        at: u16,
+        /// What to do with it.
+        verb: PlaceVerb,
+    },
+}
+
+/// What a press on a place of a finding's page does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PlaceVerb {
+    /// Select it.
+    Select,
+    /// Open its request in Recast (never sent).
+    Recast,
+    /// Show it in Traffic.
+    Traffic,
+    /// Show its host on the Map.
+    Map,
+    /// Show its whole message.
+    Whole,
+}
+
+/// The word the view shows for a status. `New` and `Not real` say what to
+/// do with a finding; the stored values, exports and action ids keep
+/// `draft` and `false_positive`.
+pub fn status_word(s: Status) -> &'static str {
+    match s {
+        Status::Draft => new_word!(),
+        Status::FalsePositive => "Not real",
+        Status::Confirmed | Status::Fixed | Status::Retest => s.label(),
+    }
 }
 
 /// Severity filter chips, most severe first.
@@ -229,6 +301,17 @@ impl FindingsCmd {
             Self::Import,
             Self::MergeDuplicate,
             Self::ShowInTraffic,
+            Self::ShowOnMap,
+            Self::CopyMarkdown,
+            Self::Details,
+            Self::WholeMessage,
+            Self::Note,
+            Self::NoteKeep,
+            Self::NoteTake,
+            Self::ShowRejected,
+            Self::SetSeverityMenu,
+            Self::Places,
+            Self::List,
         ]);
         v
     }
@@ -247,6 +330,8 @@ impl FindingsCmd {
                 | Self::TransferPick { .. }
                 | Self::MergeInto(_)
                 | Self::DismissDuplicate(_)
+                | Self::ListScroll(_)
+                | Self::Place { .. }
         )
     }
 
@@ -276,13 +361,15 @@ impl FindingsCmd {
             Self::Delete => ("findings.delete", "Delete finding…", f),
             Self::SetStatusMenu => ("findings.set_status", "Set finding status…", f),
             Self::SetStatus(s) => match s {
-                Status::Draft => ("findings.status.draft", "Set status: Draft", f),
-                Status::Confirmed => ("findings.status.confirmed", "Set status: Confirmed", f),
-                Status::FalsePositive => (
-                    "findings.status.false_positive",
-                    "Set status: False positive",
+                Status::Draft => (
+                    "findings.status.draft",
+                    concat!("Set status: ", new_word!()),
                     f,
                 ),
+                Status::Confirmed => ("findings.status.confirmed", "Set status: Confirmed", f),
+                Status::FalsePositive => {
+                    ("findings.status.false_positive", "Set status: Not real", f)
+                }
                 Status::Fixed => ("findings.status.fixed", "Set status: Fixed", f),
                 Status::Retest => ("findings.status.retest", "Set status: Retest", f),
             },
@@ -307,11 +394,15 @@ impl FindingsCmd {
                 ),
             },
             Self::FilterStatus(s) => match s {
-                Status::Draft => ("findings.filter.draft", "Filter findings: Draft", f),
+                Status::Draft => (
+                    "findings.filter.draft",
+                    concat!("Filter findings: ", new_word!()),
+                    f,
+                ),
                 Status::Confirmed => ("findings.filter.confirmed", "Filter findings: Confirmed", f),
                 Status::FalsePositive => (
                     "findings.filter.false_positive",
-                    "Filter findings: False positive",
+                    "Filter findings: Not real",
                     f,
                 ),
                 Status::Fixed => ("findings.filter.fixed", "Filter findings: Fixed", f),
@@ -364,6 +455,49 @@ impl FindingsCmd {
                 f,
             ),
             Self::ShowInTraffic => ("findings.show_in_traffic", "Show evidence in Traffic", f),
+            Self::ShowOnMap => ("findings.show_on_map", "Show place on the Map", f),
+            Self::CopyMarkdown => ("findings.copy_markdown", "Copy finding as Markdown", f),
+            Self::Details => ("findings.details", "Finding details (or back)", f),
+            Self::WholeMessage => ("findings.whole_message", "Show the whole message", f),
+            Self::Note => ("findings.note", "Write a note on the finding", f),
+            Self::NoteKeep => ("findings.note_keep", "Save the note as typed", f),
+            Self::NoteTake => ("findings.note_take", "Take the note saved elsewhere", f),
+            Self::ShowRejected => (
+                "findings.show_rejected",
+                "Show or hide findings that are not real",
+                f,
+            ),
+            Self::SetSeverityMenu => ("findings.set_severity", "Set finding severity…", f),
+            Self::Places => (
+                "findings.places",
+                "Findings: back to Places on the left bar",
+                f,
+            ),
+            Self::List => ("findings.list", "Findings: the list on the left bar", f),
+            Self::ListScroll(_) => ("mouse.findings_scroll", "Scroll the findings", C::Mouse),
+            Self::Place { verb, .. } => match verb {
+                PlaceVerb::Select => ("mouse.findings_place", "Select this place", C::Mouse),
+                PlaceVerb::Recast => (
+                    "mouse.findings_place_recast",
+                    "Send this place to Recast",
+                    C::Mouse,
+                ),
+                PlaceVerb::Traffic => (
+                    "mouse.findings_place_traffic",
+                    "Show this place in Traffic",
+                    C::Mouse,
+                ),
+                PlaceVerb::Map => (
+                    "mouse.findings_place_map",
+                    "Show this place on the Map",
+                    C::Mouse,
+                ),
+                PlaceVerb::Whole => (
+                    "mouse.findings_place_whole",
+                    "Show this place's whole message",
+                    C::Mouse,
+                ),
+            },
             Self::TransferPick { .. } => {
                 ("mouse.findings_transfer", "Pick an export option", C::Mouse)
             }

@@ -1,0 +1,63 @@
+# Negative value accepted (M4/SR4, roadmap §5 M4, WSTG-BUSL-01, CWE-20).
+# INTRUSIVE (class below): an accepted negative or out-of-range number can
+# already have changed data on the target (a negative line item, a
+# zero-price order) — off by default, in NO default profile, offered only
+# when intrusive checks are enabled (`[scanner] intrusive_checks`).
+#
+# Payloads (coordinator Review 3, 2026-12-23): fixed numeric shapes — `-1`,
+# `0`, one far-too-large value `999999999999` (fits i64, so it tests range
+# validation rather than overflow). The record wanted @base-derived twins
+# (negate / zero / above-max); the engine's derivations (derive.rs) have no
+# negate, zero or above-max, so fixed shapes ship and the gap is listed in
+# REPORT.md. Nothing here reads, writes or exfiltrates anything by itself.
+#
+# The success markers are a REQUIRED scan-time parameter: without them the
+# run is refused before any send (ScanError::MissingParams), and a marker
+# shorter than 4 characters is refused too (ScanError::ParamRefused) — no
+# traffic happens on a run that cannot judge, which matters for an
+# intrusive check. This deviates from the record's "inconclusive without
+# success markers" wording (the engine refuses pre-send instead of judging
+# inconclusive); the record's Built note records the deviation.
+#
+# No [check.hints] table, deliberately (QA-2821 in tests/sc8_hints.rs): a
+# numeric value hint would match `next=5`, where the SC8 contract says
+# nothing may be hinted, and numeric-ness is not specific to this check.
+# Hints only reorder and never hide, so the check takes its severity-order
+# place.
+[check]
+id = "negative-value-accepted"
+name = "Negative or out-of-range number accepted by business logic"
+kind = "single"
+severity = "high"
+class = "intrusive"
+tags = ["business-logic", "data-validation", "negative-value"]
+contexts = ["param.value", "body.form.value", "body.json.value"]
+payloads = ["-1", "0", "999999999999"]
+description = "A negative, zero or far-too-large number sent at this input was accepted with the workflow's success markers where the calibration controls were refused: the validation boundary may be missing — and the accepted shape may already have changed data on the target (a negative line item, a zero-price order)."
+verify = "A hit may already have changed data on the target: look at what the accepted value did (cart, order, account balance) before anything else, and prefer read-only workflows (cart preview) when re-testing. Confirm the success markers are the workflow's own (not help text shown on every answer) and that in-range values answer differently."
+remediation = "Validate numeric input against the workflow's range at input time (quantity >= 1, price >= 0, age within bounds) and reject out-of-range values with a 4xx validation error before any state change; re-check the range at commit time as well."
+references = ["CWE-20"]
+
+[check.params.success_markers]
+label = "Success markers (regex, only on a successful answer, at least 4 characters)"
+required = true
+min_length = 4
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # markers the baseline already shows (help text) are not news
+  refuse_generic = true      # a marker matching every answer that says different things after it: inconclusive, never a fire
+  max_confidence = 0.8       # firm: the workflow's own success text
+  case_insensitive = true
+  patterns = ["{{params.success_markers}}"]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6               # the accepted answer must also diverge from the refused controls
+
+[check.run]
+calibrate = true             # the controls (benign canaries) show the refusal distribution
+control_samples = 2
+max_requests = 20

@@ -381,6 +381,12 @@ pub struct JobMeta {
     /// the job directory itself (one plain name; `MAP-SRC2`): for a tool
     /// that writes a file under a name the target chose.
     pub workdir: Option<String>,
+    /// The run is one step of the Map's file browser: its parser compares
+    /// the output with the names HEXE asked for, so it reads the output
+    /// before secrets are masked (the results are masked after, all but
+    /// those names), and its command alone is not worth keeping for a
+    /// re-run (RT8, RT9).
+    pub browse: bool,
 }
 
 /// A file a job leaves in its private directory for hexe to keep: moved
@@ -398,6 +404,11 @@ pub struct JobCollect {
     pub rel: std::path::PathBuf,
     /// The largest file kept.
     pub max_bytes: u64,
+    /// Its exact size as the listing said, if it did: a shorter file is
+    /// incomplete (RT3).
+    pub expect: Option<u64>,
+    /// The nxc subcommand whose output says how the transfer ended.
+    pub proto: &'static str,
     /// What it is; hash, length and final path are filled in.
     pub what: crate::rtree::Downloaded,
 }
@@ -447,6 +458,7 @@ impl JobMeta {
             private_home: false,
             collect: None,
             workdir: None,
+            browse: false,
         }
     }
 }
@@ -1428,7 +1440,8 @@ pub struct JobSummary {
     pub results: usize,
     /// Whether output was cut at a cap.
     pub truncated: bool,
-    /// Why it failed to start or parse (short, local text).
+    /// Why it failed: to start or to parse (local text), else the last line
+    /// the tool wrote on stderr. Untrusted: render it escaped.
     pub error: Option<String>,
     /// Output lines so far.
     pub lines: u64,
@@ -1623,6 +1636,10 @@ pub struct JobRecord {
     pub output: Vec<u8>,
     /// The parsed results.
     pub parsed: Vec<Discovery>,
+    /// For each result (same index): `Some(true)` when this job was the
+    /// first to find it, `Some(false)` when the project had it before,
+    /// `None` when that cannot be told. Empty means none can.
+    pub fresh: Vec<Option<bool>>,
     /// The output lines, oldest first, capped.
     pub transcript: Vec<OutputLine>,
     /// The command to re-run, if kept.

@@ -70,6 +70,8 @@ use crate::shell::context_line::{
 };
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
+use crate::ui::roles::message::find::{Meta as FindMeta, Subject as FindSubject};
+use crate::ui::roles::message::Find;
 use recipe::cmd::RecipeCmd;
 use recipe::RecipeView;
 
@@ -186,6 +188,9 @@ pub struct Panel {
     jwt: Option<Box<JwtParts>>,
     /// The JWT view's text, read-only.
     jwt_text: Option<Editor>,
+    /// Find and replace over the bytes shown (PT042-A P6, the message
+    /// role's bar).
+    find: Find,
 }
 
 /// Editor options for a panel shown as `mode`.
@@ -209,7 +214,51 @@ impl Panel {
             state,
             jwt: None,
             jwt_text: None,
+            find: Find::default(),
         }
+    }
+
+    /// The bar's find state.
+    fn find(&self) -> &Find {
+        &self.find
+    }
+
+    /// The panel has a find bar: there is something to search.
+    fn barred(&self) -> bool {
+        !self.bytes().is_empty()
+    }
+
+    /// A field of the bar has the keys.
+    fn typing(&self) -> bool {
+        self.barred() && self.find.typing()
+    }
+
+    /// The bytes shown can be edited: the bar offers replace. Hex and JWT
+    /// are views to read.
+    fn editable(&self) -> bool {
+        self.view == PanelView::Text
+    }
+
+    /// What the bar says beside the field.
+    fn meta(&self) -> FindMeta {
+        FindMeta {
+            size: self.bytes().len(),
+            time: None,
+        }
+    }
+
+    /// The bar and what it acts on.
+    fn find_parts(&mut self) -> (&mut Find, FindSubject<'_>) {
+        let editable = self.editable();
+        let editor = match (&self.view, &mut self.jwt_text) {
+            (PanelView::Jwt, Some(j)) => j,
+            _ => &mut self.text,
+        };
+        let subject = FindSubject {
+            editable,
+            ..FindSubject::of(editor)
+        };
+        (&mut self.find, subject)
     }
 
     /// The bytes.
@@ -1005,8 +1054,47 @@ impl Transmuter {
             }
             PanelCmd::Remove => self.remove_step(i, cx),
             PanelCmd::Focus => self.set_focus(i),
+            PanelCmd::Find(c) => {
+                self.set_focus(i);
+                self.find_action(&Action::Find(c), cx);
+            }
         }
         Handled::Yes
+    }
+
+    /// The focused panel's find bar (the message role's): a `find.*`
+    /// command, a row of its menus and, while a field of it has the keys,
+    /// typing. A replace is an edit of the panel like a typed one.
+    fn find_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        let i = self.focus();
+        let Some(p) = self.panels.get_mut(i).filter(|p| p.barred()) else {
+            return false;
+        };
+        if !p.find.typing() && !matches!(action, Action::Find(_) | Action::FindPick(_)) {
+            return false;
+        }
+        let before = p.text.revision();
+        let (find, mut subject) = p.find_parts();
+        let took = find.handle(action, &mut subject, cx);
+        self.find_edited(i, before, cx);
+        took
+    }
+
+    /// Runs the chain again when a replace changed panel `i`.
+    fn find_edited(&mut self, i: usize, before: u64, cx: &mut ToolCx) {
+        let Some(p) = self.panels.get_mut(i) else {
+            return;
+        };
+        if p.text.revision() != before {
+            p.state = State::Ready;
+            self.want(
+                Want {
+                    from: i,
+                    smart: false,
+                },
+                cx,
+            );
+        }
     }
 
     /// Routes `action` to panel `i`'s editor.
@@ -1061,6 +1149,9 @@ impl Transmuter {
         }
         // Any action ends a pending picker request (module docs).
         self.picker = None;
+        if self.find_action(action, cx) {
+            return Handled::Yes;
+        }
         let focus = self.focus();
         match action {
             Action::Transmuter(cmd) => match *cmd {
@@ -1362,10 +1453,71 @@ impl ToolView for Transmuter {
         tree::lens_tree(self)
     }
 
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        // The recipe view's Operations; the panels keep the places.
+        (self.view == TxView::Recipe)
+            .then(|| recipe::shelf::side_page(&self.recipe))
+            .flatten()
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        recipe::shelf::side_entry(&self.recipe, id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        self.view == TxView::Recipe
+            && !self.recipe.modal_open()
+            && self.recipe.focus_pane(recipe::CATALOG)
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        recipe::shelf::side_item(&self.recipe, id, node, view, cx)
+    }
+
+    fn side_wheel(&self) -> bool {
+        true
+    }
+
+    fn selected_row(&self) -> Option<hexe_core::tree::NodeId> {
+        // Not every selection: only the step a drop just put down.
+        self.recipe
+            .landed()
+            .filter(|_| self.view == TxView::Recipe)
+            .map(recipe::tree::Ids::step)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         match self.view {
             TxView::Recipe => self.recipe.pane_chain(pane),
+            TxView::Panels if self.panels.get(pane).is_some_and(Panel::typing) => {
+                vec![Context::TextInput, Context::Transmuter]
+            }
             TxView::Panels => vec![Context::Editor, Context::Transmuter],
+        }
+    }
+
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        match self.view {
+            TxView::Recipe => self.recipe.text_field(),
+            TxView::Panels => {
+                let i = self.focus();
+                self.panels
+                    .get_mut(i)
+                    .filter(|p| p.typing())?
+                    .find
+                    .text_field()
+            }
         }
     }
 
@@ -1541,13 +1693,29 @@ impl ToolView for Transmuter {
                 }
             }
         }
+        let mut moved = false;
+        for p in &mut self.panels {
+            let (find, mut subject) = p.find_parts();
+            moved |= find.sync(&mut subject);
+        }
         let before = self.top;
         self.ensure_top();
-        before != self.top
+        moved || before != self.top
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
         self.recipe.on_engine(notice, cx);
+        if let EngineNotice::Find { .. } = notice {
+            for i in 0..self.panels.len() {
+                let Some(p) = self.panels.get_mut(i) else {
+                    break;
+                };
+                let before = p.text.revision();
+                let (find, mut subject) = p.find_parts();
+                find.on_engine(notice, &mut subject);
+                self.find_edited(i, before, cx);
+            }
+        }
         if let EngineNotice::Transmuted { request, result } = notice {
             let api = api_of(cx);
             self.on_decoded(
@@ -1651,6 +1819,7 @@ impl crate::tools::LensData for Transmuter {
         }
         let r = |c| Action::Transmuter(TransmuterCmd::Recipe(c));
         vec![
+            (r(R::PreviewStep), "whole step value"),
             (r(R::Details), "recipe details…"),
             (r(R::Share), "share string…"),
             (r(R::Import), "import recipe…"),
@@ -1678,6 +1847,12 @@ impl crate::tools::LensData for Transmuter {
             return line;
         }
         let bar = render::recipe_bar(&self.recipe);
+        // The recipe's name outlasts the command chips (§1); one that has
+        // none yet is no news and gives way first.
+        let name = &self.recipe.recipe().name;
+        if !name.is_empty() && name != hexe_core::recipe::UNTITLED {
+            line.crumb_forms = vec![crate::ui::ellipsize(&bar.name, 14)];
+        }
         line.crumbs.push(Crumb {
             text: bar.name,
             action: Some(Action::Transmuter(TransmuterCmd::Recipe(
@@ -1725,13 +1900,14 @@ impl crate::tools::Resizable for Transmuter {
         ToolView::panes_mut(self)
     }
 
-    // TX-T9: the panels view, then the recipe view's three wide forms,
-    // each in its own `[layout.transmuter.<view>]` table.
+    // TX-T9: the panels view, then the recipe view's wide forms, each in
+    // its own `[layout.transmuter.<view>]` table. (`recipe` and
+    // `recipe_two_ops` held the forms with Operations as a pane; they are
+    // no longer read.)
     fn layout_views(&self) -> &'static [&'static str] {
         &[
             crate::tools::layout::MAIN_VIEW,
-            "recipe",
-            "recipe_two_ops",
+            "recipe_shelf",
             "recipe_two",
         ]
     }
@@ -1813,6 +1989,11 @@ impl crate::tools::Lifecycle for Transmuter {
 
     fn on_hide(&mut self, _cx: &mut ToolCx) {
         self.recipe.hidden();
+    }
+
+    fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, _cx: &mut ToolCx) {
+        self.recipe
+            .set_favourites(&config.settings.transmutations.favourites);
     }
 
     fn on_show(&mut self, cx: &mut ToolCx) {

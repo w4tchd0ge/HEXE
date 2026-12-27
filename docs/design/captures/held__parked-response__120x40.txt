@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept on │ held 1                       0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Held ▾ proxy 127.0.0.1:8080                                                                                  1 pending
- [ Forward ] [ Drop ] [ Forward all ]                                             [ Intercept is on ] [ Responses off ]
-━ ▸ Intercept · response 1 of 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- ← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21
-  1 HTTP/1.1 200 OK
-  2 Content-Type: text/plain
-  3 Content-Length: 38
-  4
-  5 {"id":42,"name":"Alice","role":"user"}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- 103 B │ / find
-─ Pending · 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
- ▸  1 ← 200     http://example.com/a                                                                            22:13:21
-
- Held │ Intercept on · 1 pending  1:1   Content-Type sa…  ^Space forward · ^D drop · ^G go to · ^P palette · M-; menu
+ ← Places                      Held │ http://example.com
+                                    │   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
+ Stopped                     oldest │━ ▸ Response · 200 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+▸ ← GET  /a                  1m 30s │  1 HTTP/1.1 200 OK
+                                    │  2 Content-Type: text/plain
+                                    │  3 Content-Length: 38
+                                    │  4
+                                    │  5 {"id":42,"name":"Alice","role":"user"}
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+ Passes by itself            so far │
+ [x] static files                   │
+ [x] responses                      │
+ [x] sockets                        │
+ [ ] anything new                   │
+                                    │
+ [ Forward all 1 ]                  │
+                                    │
+  Apprentice                      0 │
+  ○ off                             │ 103 B │ / find
+ Message │ Intercept on · 1 pending  1:1   Content-Type…  ^Space forward · ^D drop · ^G go to · ^P palette · M-; menu

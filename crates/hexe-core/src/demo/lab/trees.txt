@@ -1,0 +1,138 @@
+# The example engagement's file trees (docs/design/tour-demo.md §15). All made
+# up. Read by `nxc.rs`.
+#
+# = <smb|nfs|ftp> <root> | <access> | <remark>     a share, an export, the FTP root
+# @ <listed> <folder>                              a folder ("." is the top)
+#     listed: 2 seeded twice, 1 once, 0 answers only when asked for
+# ! <folder>                                       a folder that is refused (seeded)
+# <mark><d|f> <date> <time> <size> <name>          an entry
+#     mark: "+" since the second listing, "-" only in the first, "." in both
+
+= smb Backups | READ | Nightly copies
+@ 2 .
+.d 2026-11-14 02:00 0 Databases
+.d 2026-10-30 18:20 0 Config
+.d 2025-06-02 11:05 0 Old laptops
++d 2026-11-17 02:00 0 Mail
+.f 2026-01-09 08:12 1834 README - restore.txt
+-f 2026-11-10 02:14 48234496 shop_2026-11-10.bak
++f 2026-11-17 02:14 48893952 shop_2026-11-17.bak
+@ 2 Databases
+.f 2026-11-01 02:10 73400320 erp_full.bak
+-f 2026-11-15 02:11 2097152 erp_diff.bak
++f 2026-11-17 02:11 3145728 erp_diff.bak
+.f 2026-10-04 02:30 912384 customers.sql
+.f 2024-03-18 02:30 655360 customers.sql.old
+@ 1 Config
+.d 2026-10-30 18:20 0 web
+.d 2026-10-30 18:21 0 switches
+.f 2026-10-30 18:20 2411 appsettings.json
+.f 2026-10-30 18:22 1190 vpn-office.ovpn
+@ 1 Config/web
+.f 2026-10-30 18:20 3127 web.config
+.f 2026-10-30 18:20 512 robots.txt
+.d 2026-08-11 10:02 0 certs
+@ 1 Config/web/certs
+.f 2026-08-11 10:02 1704 www.acme.example.key
+.f 2026-08-11 10:02 2048 www.acme.example.crt
+.f 2025-08-10 09:40 3265 www.acme.example.pfx
+@ 0 Config/switches
+.f 2026-10-30 18:21 9211 sw-floor1.cfg
+.f 2026-10-30 18:21 9340 sw-floor2.cfg
+@ 0 Old laptops
+.f 2025-06-02 11:05 21474836480 NB-0042.vhdx
+.f 2025-06-02 13:51 19327352832 NB-0057.vhdx
+@ 0 Mail
+.f 2026-11-17 02:00 104857600 mailstore.bkf
+= smb Projects | READ,WRITE | Team files
+@ 2 .
+.d 2026-11-16 16:32 0 Webshop
+.d 2026-09-22 09:00 0 Warehouse
+.d 2026-04-01 12:00 0 Templates
+.d 2026-11-12 08:44 0 HR
+-f 2026-11-13 17:20 14336 meeting-notes.docx
++f 2026-11-16 17:48 15360 meeting-notes.docx
++f 2026-11-16 19:03 418 todo-elke.txt
+@ 1 Webshop
+.d 2026-11-16 16:32 0 deploy
+.d 2026-11-10 10:10 0 design
+.f 2026-11-16 16:30 6210 CHANGELOG.md
+.f 2026-07-21 15:14 288 .env
+@ 1 Webshop/deploy
+.f 2026-11-16 16:32 1532 deploy.sh
+.f 2026-11-16 16:31 407 id_ed25519
+.f 2026-11-16 16:31 101 id_ed25519.pub
+.f 2026-05-05 14:02 734 inventory.ini
+@ 0 Webshop/design
+.f 2026-11-10 10:10 2411724 homepage-v3.png
+.f 2026-11-09 17:31 188416 colours.pdf
+@ 1 Warehouse
+.f 2026-09-22 09:00 40960 stock-2026-09.xlsx
+.f 2026-09-22 09:04 88064 suppliers.xlsx
+@ 0 Templates
+.f 2026-04-01 12:00 22528 letter.dotx
+.f 2026-04-01 12:00 31744 offer.xltx
+! HR
+= smb IT | READ | Admin tools
+@ 1 .
+.d 2026-10-02 07:55 0 Scripts
+.d 2026-02-13 13:13 0 Images
+.f 2026-11-05 11:26 24110 Team-Vault.kdbx
+.f 2025-12-01 09:09 11264 Passwords 2025.xlsx
+@ 1 Scripts
+.f 2026-10-02 07:55 2210 join-domain.ps1
+.f 2026-10-02 07:55 904 map-drives.bat
+.f 2026-03-03 10:40 4801 unattend.xml
+@ 0 Images
+.f 2026-02-13 13:13 6442450944 win11-base.vhdx
+= smb Public | READ,WRITE | Everyone
+@ 1 .
+.f 2026-10-12 12:00 48211 canteen-menu.pdf
+.f 2026-11-02 09:14 1048576 summer-party.jpg
+.f 2026-06-19 15:30 5120 printer-setup.txt
+= smb HR$ | | Personnel
+= smb ADMIN$ | | Remote Admin
+= smb C$ | | Default share
+= smb IPC$ | READ | Remote IPC
+= nfs /srv/export/media | r-- | 192.0.2.0/24
+@ 2 .
+.d 2026-09-01 00:00 0 photos
+.d 2026-09-01 00:00 0 video
+-f 2026-11-01 00:00 2048 index.db
++f 2026-11-16 00:00 4096 index.db
+@ 1 photos
+.f 2026-05-01 00:00 3145728 boots-front.jpg
+.f 2026-05-01 00:00 2097152 boots-side.jpg
+.f 2026-05-03 00:00 4194304 coat-wool.jpg
+@ 0 video
+.f 2026-08-20 00:00 734003200 spot-autumn.mp4
+= nfs /srv/export/backup | rw- | *
+@ 1 .
+.d 2026-11-16 00:00 0 etc
+.d 2026-11-16 00:00 0 home
+.f 2026-11-16 00:00 94371840 nas-config.tib
+@ 1 etc
+.f 2026-11-16 00:00 1536 exports
+.f 2026-11-16 00:00 2048 passwd
+.f 2026-11-16 00:00 1024 smb.conf
+@ 1 home
+.d 2026-11-16 00:00 0 backup
+.d 2026-11-16 00:00 0 elke
+@ 1 home/backup
+.f 2026-11-16 00:00 3072 id_rsa
+.f 2026-11-16 00:00 1024 known_hosts
+! home/elke
+= ftp / | r-- |
+@ 2 .
+.d 2026-11-03 10:00 0 incoming
+.d 2026-10-20 08:30 0 pub
+.f 2026-02-02 06:00 220 welcome.msg
++f 2026-11-16 21:15 51200 stocklist.csv.old
+@ 1 pub
+.f 2026-10-20 08:30 204800 catalogue-autumn.pdf
+.f 2026-10-20 08:31 1310720 firmware-label-printer.bin
+.d 2026-10-20 08:30 0 drivers
+@ 0 pub/drivers
+.f 2026-10-20 08:30 9437184 label-printer-linux.tar.gz
+.f 2026-10-20 08:30 11534336 label-printer-win.zip
+! incoming

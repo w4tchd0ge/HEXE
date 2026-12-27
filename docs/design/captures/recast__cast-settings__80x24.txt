@@ -1,7 +1,7 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
  Recast ▾ 1 POST /api/login  shop.test
-   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual     Tab list
-━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ───── raw  decoded  render ─
+   ▶ Cast    ‹   1 200   ›  POST ▾  redirects off  → Ritual            Tab list
+━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ───── raw  decoded  render ─
   1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK
   2 Host: shop.test                     │  2 Content-Type: application/json
   3 Content-Type: application/json      │  3 Content-Length: 27
@@ -16,9 +16,9 @@
                                         │   Body 2      user = alice
                                         │               pass = x
                                         │   Cookies 1   sid = abc123
-                                        │   Headers 4   Host · Content-Type ·
-                                        │               Content-Length · Cookie
-                                        │   Points 6    F9 reveals them
-                                        │
- 144 B │ / find                         │
+                                        │   Headers 4   Host: shop.test
+                                        │               Content-Type: applicatio
+                                        │               n/json
+                                        │               Content-Length: 27
+ 144 B │ / find                         │               Cookie: sid=abc123
  Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu

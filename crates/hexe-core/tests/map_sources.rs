@@ -78,6 +78,15 @@ if [ -n "$remote" ]; then
     '\Backups\link.txt')
       ln -s /etc/hostname "$dest"
       printf '%s[+] File "%s" was downloaded to "%s"\n' "$P" "$remote" "$dest" ;;
+    '\Backups\cut.kdbx')
+      printf 'half' > "$dest"
+      printf '%s[-] Error writing file "%s" from share "%s": STATUS_CONNECTION_RESET\n' "$P" "$remote" "$share" ;;
+    '\Backups\quiet.kdbx')
+      printf 'half' > "$dest"
+      printf '%s[+] File "%s" was downloaded to "%s"\n' "$P" "$remote" "$dest" ;;
+    '\Backups\endless.bin')
+      i=0
+      while [ $i -lt 300 ]; do head -c 4096 /dev/zero >> "$dest"; i=$((i+1)); sleep 0.1; done ;;
     '\Backups\big.bak')
       head -c 4096 /dev/zero > "$dest"
       printf '%s[+] File "%s" was downloaded to "%s"\n' "$P" "$remote" "$dest" ;;
@@ -270,11 +279,17 @@ impl Fixture {
     }
 
     fn get(&self, path: &[&str], max_bytes: u64) -> JobRequest {
+        self.get_sized(path, max_bytes, None)
+    }
+
+    /// A download of a file the listing gave a size for.
+    fn get_sized(&self, path: &[&str], max_bytes: u64, size: Option<u64>) -> JobRequest {
         let evidence_root = self.evidence();
         self.request(What::Get {
             path: path.iter().map(|d| (*d).to_owned()).collect(),
             evidence_root,
             max_bytes,
+            size,
         })
     }
 
@@ -538,6 +553,118 @@ async fn a_download_lands_in_the_evidence_folder_with_its_hash_and_nowhere_else(
     assert_eq!(std::fs::read_dir(fx.dir.join("jobs")).unwrap().count(), 0);
 }
 
+/// RT1: the server decides how much it sends, so the cap holds while the
+/// tool runs, not only once it has exited.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_download_over_the_cap_is_stopped_while_it_runs() {
+    let fx = fixture("endless").await;
+    let start = Instant::now();
+    let job = fx.run(fx.get(&["Backups", "endless.bin"], 1024)).await;
+    // The fake writes for 30 s; its first write passes the cap.
+    assert!(start.elapsed() < Duration::from_secs(10), "ran to the end");
+    assert_eq!(job.state, JobState::Failed, "{job:?}");
+    assert!(
+        job.error.as_deref().unwrap().contains("download cap"),
+        "{job:?}"
+    );
+    assert!(!fx
+        .evidence()
+        .join("127.0.0.3/Finance$/Backups/endless.bin")
+        .exists());
+    assert_eq!(std::fs::read_dir(fx.dir.join("jobs")).unwrap().count(), 0);
+}
+
+/// RT3: a transfer the tool reports as broken, or one shorter than the
+/// listing said, is kept under a name that says so and never recorded as
+/// the file's download.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_short_transfer_is_marked_incomplete_and_is_no_evidence() {
+    let fx = fixture("cut").await;
+    let (cut, quiet) = (["Backups", "cut.kdbx"], ["Backups", "quiet.kdbx"]);
+    for (req, name, why) in [
+        (fx.get(&cut, 1024), "cut.kdbx", "STATUS_CONNECTION_RESET"),
+        (
+            fx.get_sized(&quiet, 1024, Some(10)),
+            "quiet.kdbx",
+            "4 of 10 bytes",
+        ),
+    ] {
+        let job = fx.run(req).await;
+        let error = job.error.clone().unwrap_or_default();
+        assert!(
+            error.starts_with("incomplete") && error.contains(why),
+            "{job:?}"
+        );
+        let dir = fx.evidence().join("127.0.0.3/Finance$/Backups");
+        assert!(!dir.join(name).exists());
+        assert_eq!(
+            std::fs::read(dir.join(format!("{name}.incomplete"))).unwrap(),
+            b"half"
+        );
+        let parsed = fx.jobs.record(job.id).await.unwrap().parsed;
+        assert!(parsed.is_empty(), "{parsed:?}");
+    }
+    // The size the listing gave, all of it: good evidence.
+    let job = fx.run(fx.get_sized(&quiet, 1024, Some(4))).await;
+    assert_eq!(job.error, None);
+}
+
+/// RT8: listing a folder whose name is the password works, and the secret
+/// is still in nothing that is stored.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_named_like_the_password_can_be_listed() {
+    let fx = fixture("named").await;
+    let mut req = fx.list(&["Backups"]);
+    // The fake prints `Backups\…` in every row.
+    let secret = Secret::new("Backups");
+    req.meta.redactions = hexe_core::creds::scrub_list(&secret, "pw", "svc", "");
+    let job = fx.run(req).await;
+    assert_eq!(job.state, JobState::Done, "{job:?}");
+    assert!(names(&fx.children(&["Backups"]).await).contains(&"vault.kdbx"));
+    assert!(!fx.output(job.id).await.contains("Backups\\vault"));
+}
+
+/// RT9: after a restart only the command would be left of a download, and
+/// running it again would fetch the file and drop it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stored_download_is_not_run_again_without_its_evidence_step() {
+    let fx = fixture("rerun").await;
+    let mut grants = Grants::default();
+    let sources = hexe_core::rtree::source::SourceRegistry::default();
+    let req = browse::prepare(
+        &Request {
+            host: &fx.host,
+            service: &fx.smb,
+            kind: hexe_core::rtree::RootKind::SmbShare,
+            share: "Finance$",
+            account: Account::Guest,
+            what: What::Get {
+                path: vec!["Backups".into(), "vault.kdbx".into()],
+                evidence_root: fx.evidence(),
+                max_bytes: 1024,
+                size: None,
+            },
+        },
+        &Env {
+            policy: &AlwaysAllow,
+            program: &fx.nxc,
+            grants: &grants,
+            sources: &sources,
+        },
+    )
+    .unwrap()
+    .job_request(Confirmed::Yes, None, &mut grants)
+    .unwrap();
+    let job = fx.run(req).await;
+    assert_eq!(job.error, None);
+    // This session still has all of it.
+    let again = fx.jobs.rerun_request(job.id).await.unwrap();
+    assert!(again.meta.collect.is_some());
+    // A second manager on the same store: what a restart sees.
+    let later = JobManager::open(JobsConfig::default(), Some(fx.store.clone())).await;
+    assert!(later.rerun_request(job.id).await.is_err());
+}
+
 /// MAP-SRC2: `nxc ftp --get` names the file it writes after the remote
 /// one. A remote file named like one of the job's own files (`output`)
 /// must neither overwrite it nor be mistaken for it: the run gets a new,
@@ -567,6 +694,7 @@ async fn an_ftp_download_cannot_collide_with_the_jobs_own_files() {
                     path: vec!["pub".into(), name.into()],
                     evidence_root: fx.evidence(),
                     max_bytes: 1024,
+                    size: None,
                 },
             },
             &Env {

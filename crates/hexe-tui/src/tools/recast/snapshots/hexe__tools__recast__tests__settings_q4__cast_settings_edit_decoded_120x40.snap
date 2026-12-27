@@ -1,13 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 433
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
  1 tab · http 127.0.0.1:9000        │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
 ▸ 1 GET    /search?q=%3Cscript…     │    HTTP/1.1                              │                                        
                                     │  2 Host: 127.0.0.1:9000                  │                                        
@@ -24,11 +25,10 @@ expression: app.screen()
                                     │     ┃ encodes back through url-decode ↔ url-encode-key                     ┃      
                                     │     ┃ replaces with  %3Cscript%3E                                          ┃      
                                     │     ┃                                                                      ┃      
-                                    │     ┃                                                                      ┃      
-                                    │     ┃ [ Apply ]  [ Cancel ]                                                ┃opts ─
-                                    │     ┃ Enter applies · Esc cancels                                          ┃15 ·  
+                                    │     ┃                                                                      ┃opts ─
+                                    │     ┃ [ Apply ]  [ Cancel ]                                                ┃15 ·  
+                                    │     ┃ Enter applies · Esc cancels                                          ┃      
                                     │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
-                                    │                                          │   as sent     %3Cscript%3E             
                                     │                                          │ ▸ url-decode  <script>   8 B · nothing 
                                     │                                          │               left to decode           
                                     │                                          │                                        
@@ -37,8 +37,9 @@ expression: app.screen()
                                     │                                          │               [ Copy decoded ]         
                                     │                                          │                                        
                                     │                                          │   Query 2     q = <script>             
+                                    │                                          │               [ Edit value ]           
                                     │                                          │               sort = price             
                                     │                                          │   Cookies 1   sid = c0ffee1234         
-  Apprentice                      0 │                                          │   Headers 4   Host · User-Agent ·      
-  ○ off                             │ 134 B │ / find                           │               Accept · Cookie          
+  Apprentice                      0 │                                          │   Headers 4   Host: 127.0.0.1:9000     
+  ○ off                             │ 134 B │ / find                           │               User-Agent: Mozilla/5.0  
  Recast › Cast Settings │ Intercept off

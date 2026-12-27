@@ -15,12 +15,12 @@ You will build a three-step recipe in Transmuter's recipe view that decodes a va
 
 ## Steps
 
-1. Open the palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and run `Transmuter: Recipe view`, or click the `recipe` chip in Transmuter. The view has four panes: **Operations**, **Recipe**, **Input** and **Output**. On narrower terminals the panes stack (Operations over Recipe from 100 columns, Operations as an overlay picker below that).
+1. Open the palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and run `Transmuter: Recipe view`, or click the `recipe` chip in Transmuter. **Operations** is on the left bar (from 100 columns), your favourites first; **Recipe** is beside **Input** over **Output**. On narrower terminals `+ add step…` opens Operations as an overlay. `← Places` puts the places back on the bar, `Add step…` brings Operations again.
 2. Put the value in **Input**: click it and paste `eyJ0aGVtZSI6ImxpZ2h0In0=`. Send to Transmuter while this view is shown fills Input too.
 
-   ![The empty recipe view: the Operations catalog with 146 operations grouped under Text, Encoding and more, an empty Recipe pane saying "No steps yet", and Input holding eyJ0aGVtZSI6ImxpZ2h0In0=.](../../assets/shots/req-recipe-view.svg)
+   ![The empty recipe view: the Operations catalog on the left bar with 146 operations, 12 favourites first and then groups Text, Encoding and more, an empty Recipe pane saying "No steps yet · Drag or double-click an operation", and Input holding eyJ0aGVtZSI6ImxpZ2h0In0=.](../../assets/shots/req-recipe-view.svg)
 
-3. In **Operations**, type to search (titles, other names, ids and help lines), here `base64 decode`, and press <kbd>Enter</kbd>. The step is added after the selected step and Output updates at once. Press <kbd>Esc</kbd> to clear the search, then add `find & replace` and `base64 encode` the same way. The palette's `Add step…` and `Transmuter: Add step: <name>` do the same; `Describe operation` shows the highlighted operation's help.
+3. Drag an operation from **Operations** into the recipe: a row says which step it becomes. Or add it by keyboard: run `Add step…`, type to search (titles, other names, ids and help lines), here `base64 decode`, and press <kbd>Enter</kbd>. The step is added after the selected step and Output updates at once. Press <kbd>Esc</kbd> to clear the search, then add `find & replace` and `base64 encode` the same way. A double click adds an operation too, and the palette's `Transmuter: Add step: <name>` does the same; `Describe operation` shows the highlighted operation's help.
 4. Click the title of step 2, `Find & replace` (or press <kbd>Enter</kbd> on it), to open its arguments. Type `light` in **Find**, press <kbd>Tab</kbd>, type `dark` in **Replace**. Output now reads `eyJ0aGVtZSI6ImRhcmsifQ==`. In the argument form, <kbd>Enter</kbd> is done, <kbd>Esc</kbd> reverts, <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> move between fields, <kbd>Space</kbd> toggles a checkbox, <kbd>Left</kbd> / <kbd>Right</kbd> cycle a choice, <kbd>Up</kbd> / <kbd>Down</kbd> step a number.
 5. Click the `save` chip. In **Save recipe as**, give a **Name** and an optional **Description** and press <kbd>Enter</kbd>. The recipe is written to `recipes/<slug>.toml` next to your `config.toml`, here `prefs-theme-dark.toml`.
 
@@ -28,21 +28,23 @@ You will build a three-step recipe in Transmuter's recipe view that decodes a va
 
 ### Working with steps
 
-Each step row reads `≡ N [x] ✓ <title> <summary> <size> ✕`. The recipe actions have no default keys; run them from the palette (search `Transmuter: …`), the Space menu of the step list, the hint bar or the mouse, or bind your own keys in [the keymap](/docs/guides/workspace/keymap).
+Each step row reads `≡ N [x] ✓ <title> <summary> <size> ✕`, and the line under it (`→ …`) shows the start of what the step made. Click that line to read the whole value in Output; click it again to go back to the final output. The recipe actions have no default keys; run them from the palette (search `Transmuter: …`), the Space menu of the step list, the hint bar or the mouse, or bind your own keys in [the keymap](/docs/guides/workspace/keymap).
 
 | Action | What it does |
 |---|---|
-| Drag `≡`, `Move step up` / `Move step down` | Reorders steps. |
+| Drag a step up or down, `Move step up` / `Move step down` | Reorders steps. A row shows where it lands; <kbd>Esc</kbd> cancels. |
+| Drag a step out of the recipe | Removes it (undo brings it back). |
+| `★` on an operation, `Add or remove favourite operation` | Lists the operation first, or no longer. Saved as `[transmutations] favourites` in `config.toml`. |
 | `[x]`, `Turn step on or off` | Skips a step without deleting it. |
 | `✕`, `Delete step` | Deletes the step (undo brings it back). `Duplicate step` copies it. |
-| `Preview step output` | Shows Output after the selected step; `final` returns to the end result. In a previewed Fork or Subsection, `Next branch` / `Previous branch` step through its pieces. |
+| `Preview step output` | Shows Output after the selected step (as a click on its `→` line does); `final` returns to the end result. In a previewed Fork or Subsection, `Next branch` / `Previous branch` step through its pieces. |
 | `Go to next problem step (error or fill in)` | Jumps to a step with an error or an argument still to fill in. |
 | `Go to next step refused in payloads` | Jumps to a step marked `⊘` (see below). |
 | `Bake now`, `Turn auto-bake on or off`, `Cancel bake` | Runs the recipe now, switches baking on every change (on by default; `auto-bake off` is suggested when a bake takes over 1 s), or stops a running bake (<kbd>Esc</kbd>). |
 | `Undo recipe change`, `Redo recipe change` | Undo and redo, 100 levels. |
 | `Change byte format or option` | For a byte argument (a key, an IV), switches its format: hex, Base64, UTF-8, Latin-1, escaped, decimal, binary (the `hex ▾` chip). |
 | `reveal` / `hide` (`Reveal or hide secret`), `random` (`Fill with random bytes`) | Shows a masked secret argument; fills a field with random bytes once. |
-| Output `text` / `hex` (`Switch output text and hex`), `Copy output`, `Use output as input`, `Clear input` | Switches Output's view, copies it (non-UTF-8 bytes become U+FFFD), moves it to Input (undo in Input restores), or empties Input. |
+| Output `text` / `hex` (`Switch output text and hex`), `copy` (`Copy output`), `Use output as input`, `Clear input` | Switches Output's view, copies it (non-UTF-8 bytes become U+FFFD), moves it to Input (undo in Input restores), or empties Input. |
 
 ### Operation families
 

@@ -4,9 +4,10 @@
 //! starting at the anchor's column, and flips above it when there is no
 //! room below; a submenu opens beside its row, to the right if it fits,
 //! else to the left. Every list is clamped to the screen; a list taller
-//! than the screen scrolls to keep its highlighted row visible, and its
-//! `▾ n more` / `▴ n above` cues scroll it a page on their own (so rows
-//! that cannot be highlighted can still be read).
+//! than the screen keeps the page the last frame showed and scrolls only as
+//! far as its highlighted row makes it, and its `▾ n more` / `▴ n above`
+//! cues scroll it a page on their own (so rows that cannot be highlighted
+//! can still be read).
 //!
 //! Rows read `▸ ✓ Label ······ Ctrl+C`: the `▸` marks the highlighted row
 //! (so it survives no-colour terminals), `✓` a toggle that is on, and the
@@ -113,7 +114,10 @@ fn row_text(entry: &Entry, labels: &Labeler, chain: &[Context], wide: bool) -> R
                 ),
                 (None, Some(tag), _) => tag.to_owned(),
                 (None, None, Some(note)) => note.to_owned(),
-                (None, None, None) => labels.primary_full(&i.action, chain).unwrap_or_default(),
+                (None, None, None) => {
+                    let keyed = i.chord.as_deref().unwrap_or(&i.action);
+                    labels.primary_full(keyed, chain).unwrap_or_default()
+                }
             },
             checked: i.checked,
             tagged: i.disabled.is_none() && i.tag.is_some(),
@@ -285,18 +289,23 @@ fn place_sub(area: Rect, (w, h): (u16, u16), parent: Rect, row_y: u16) -> Rect {
     Rect::new(x, y, w, h)
 }
 
-/// First visible row of a level drawn in `rows` rows: its own scroll
-/// (a cue click) if it has one, else what keeps the highlight in
-/// view; clamped so the last page is full.
-fn scroll_offset(level: &Level, rows: u16) -> usize {
+/// First visible row of a level drawn in `rows` rows: its page
+/// ([`Level::drawn`]: what the last frame showed, or a cue asked for),
+/// moved only as far as the highlight makes it; clamped so the last page is
+/// full. So no row moves under the pointer (QA-MENU-1), and the highlight
+/// is always in view (QA-MENU-3). Before its first frame a list starts at
+/// its top, or around the row the tutorial's step lights (`lit`), which
+/// stays in sight while one page holds it and the highlight.
+fn scroll_offset(level: &Level, rows: u16, lit: Option<usize>) -> usize {
     let visible = usize::from(rows).max(1);
     let max = level.entries.len().saturating_sub(visible);
-    let follow = || {
-        level
-            .selected
-            .map_or(0, |s| (s + 1).saturating_sub(visible))
-    };
-    level.scroll.unwrap_or_else(follow).min(max)
+    let opens = lit.map_or(0, |l| l.saturating_sub(visible / 2));
+    let from = level.drawn.map_or(opens, |(top, _)| top);
+    let top = level.selected.map_or(from, |row| {
+        // Never past `row`: a page holds at least one row.
+        from.clamp((row + 1).saturating_sub(visible), row)
+    });
+    top.min(max)
 }
 
 /// The rows of a level drawn in `rows` rows from `offset`: a page, less
@@ -329,8 +338,15 @@ struct Placed {
 /// Every open level placed, root first. A clamped page that would end on
 /// a separator right above the `▾ n more` cue draws one row less *and*
 /// is one row shorter, so its last row is an item and the cue sits right
-/// under it (QA-137), never under a blank row.
-fn place(menu: &Menu, area: Rect, labels: &Labeler, icons: bool) -> Vec<Placed> {
+/// under it (QA-137), never under a blank row. `lit` is the root row the
+/// tutorial's step lights ([`scroll_offset`]).
+fn place(
+    menu: &Menu,
+    area: Rect,
+    lit: Option<usize>,
+    labels: &Labeler,
+    icons: bool,
+) -> Vec<Placed> {
     let mut out: Vec<Placed> = Vec::new();
     for (i, level) in menu.levels().iter().enumerate() {
         let mut want = size(level, labels, &menu.chain, icons);
@@ -377,7 +393,7 @@ fn place(menu: &Menu, area: Rect, labels: &Labeler, icons: bool) -> Vec<Placed> 
             },
         };
         let rows = rect.height.saturating_sub(2);
-        let offset = scroll_offset(level, rows);
+        let offset = scroll_offset(level, rows, lit.filter(|_| i == 0));
         let shown = shown_rows(level, rows, offset);
         let unused = usize::from(rows).saturating_sub(shown);
         rect.height = rect
@@ -398,7 +414,7 @@ fn place(menu: &Menu, area: Rect, labels: &Labeler, icons: bool) -> Vec<Placed> 
 /// Rects of every open level, root first (tests).
 #[cfg(test)]
 fn rects(menu: &Menu, area: Rect, labels: &Labeler) -> Vec<Rect> {
-    place(menu, area, labels, false)
+    place(menu, area, None, labels, false)
         .into_iter()
         .map(|p| p.rect)
         .collect()
@@ -420,7 +436,16 @@ fn menu_area(area: Rect) -> Rect {
 pub fn render(state: &AppState, menu: &Menu, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
     let labels = state.labeler();
-    let placed = place(menu, menu_area(area), &labels, theme.menu_icons);
+    // While a tutorial step is on, a list leaves the callout its rows and
+    // keeps the row the step lights in sight: neither covers the other,
+    // however many rows the list has (`tour.md` §5.3).
+    let lit = state.tutorial_lit_row(menu);
+    let mut room = menu_area(area);
+    if state.tutorial_live() {
+        let callout = super::tutorial::callout_rows(frame.area().height, lit.is_some());
+        room.height = room.height.saturating_sub(callout);
+    }
+    let placed = place(menu, room, lit, &labels, theme.menu_icons);
     for (li, (level, p)) in menu.levels().iter().zip(placed).enumerate() {
         let rect = p.rect;
         frame.render_widget(Clear, rect);
@@ -722,11 +747,13 @@ fn overflow_cue(
     }
     let more = n.saturating_sub(offset.saturating_add(shown));
     let style = Style::default().fg(theme.text_muted).bg(theme.surface);
-    let mut put = |text: String, y: u16, top: usize| {
-        let w = width(&text);
-        if w.saturating_add(2) > rect.width {
+    let mut put = |text: String, short: String, y: u16, top: usize| {
+        // A list too narrow for the words keeps the arrow and the number.
+        let fits = |t: &String| width(t).saturating_add(2) <= rect.width;
+        let Some(text) = [text, short].into_iter().find(fits) else {
             return;
-        }
+        };
+        let w = width(&text);
         let x = rect.right().saturating_sub(1 + w);
         frame.buffer_mut().set_string(x, y, &text, style);
         hits.push(
@@ -741,6 +768,7 @@ fn overflow_cue(
     if offset > 0 {
         put(
             format!(" ▴ {offset} above "),
+            format!(" ▴ {offset} "),
             rect.y,
             offset.saturating_sub(visible),
         );
@@ -754,6 +782,7 @@ fn overflow_cue(
         };
         put(
             format!(" ▾ {more} more "),
+            format!(" ▾ {more} "),
             rect.bottom().saturating_sub(1),
             next,
         );
@@ -923,20 +952,55 @@ mod tests {
             .into()
     }
 
-    /// findings.md section 14 fold 14: a level's own scroll wins over the
-    /// highlight and is clamped so the last page is full.
+    /// findings.md section 14 fold 14: a page asked for with nothing lit
+    /// (a cue past the last enabled row) is shown, clamped so the last page
+    /// is full. With a row lit the page is the nearest one that shows it
+    /// (QA-MENU-3: a terminal that got smaller, a submenu opened by its
+    /// letter).
     #[test]
-    fn own_scroll_wins_and_is_clamped_to_the_content() {
+    fn a_page_is_clamped_to_the_content_and_always_shows_the_lit_row() {
         let mut l = level((0..10).map(|i| row(&format!("r{i}"))).collect());
         l.selected = Some(0);
-        assert_eq!(scroll_offset(&l, 4), 0);
+        assert_eq!(scroll_offset(&l, 4, None), 0);
         l.selected = Some(7);
-        assert_eq!(scroll_offset(&l, 4), 4, "follows the highlight");
-        l.scroll = Some(2);
-        assert_eq!(scroll_offset(&l, 4), 2, "independent of the highlight");
-        l.scroll = Some(99);
-        assert_eq!(scroll_offset(&l, 4), 6, "clamped to the content");
-        assert_eq!(scroll_offset(&l, 20), 0, "everything fits");
+        assert_eq!(scroll_offset(&l, 4, None), 4, "follows the highlight");
+        l.drawn = Some((2, 4));
+        assert_eq!(scroll_offset(&l, 4, None), 4, "as far as it needs");
+        assert_eq!(scroll_offset(&l, 3, None), 5, "in a smaller list too");
+        l.selected = None;
+        assert_eq!(scroll_offset(&l, 4, None), 2, "a page of its own");
+        assert_eq!(scroll_offset(&l, 4, Some(9)), 2, "whatever a tour lights");
+        l.drawn = Some((99, 4));
+        assert_eq!(scroll_offset(&l, 4, None), 6, "clamped to the content");
+        assert_eq!(scroll_offset(&l, 20, None), 0, "everything fits");
+    }
+
+    /// The row a tutorial step lights sets the page: it is in sight as long
+    /// as one page can hold it and the highlight, and no row moves while
+    /// the highlight (a key, the pointer) stays on the page the list opened
+    /// with.
+    #[test]
+    fn a_lit_row_sets_the_page_and_holds_it() {
+        for (n, rows) in [(18_usize, 1_u16), (18, 10), (22, 5), (22, 11), (40, 30)] {
+            let mut l = level((0..n).map(|i| row(&format!("r{i}"))).collect());
+            let page = |top: usize| top..top + usize::from(rows);
+            for lit in [0, n / 2, n - 2, n - 1] {
+                l.selected = None;
+                let opened = scroll_offset(&l, rows, Some(lit));
+                for at in 0..n {
+                    l.selected = Some(at);
+                    let top = scroll_offset(&l, rows, Some(lit));
+                    let case = format!("{rows} of {n} rows, lit {lit}, on {at}: from {top}");
+                    assert!(page(top).contains(&at), "the highlight is off: {case}");
+                    if page(opened).contains(&at) {
+                        assert_eq!(top, opened, "the rows moved: {case}");
+                    }
+                    if at.abs_diff(lit) < usize::from(rows) {
+                        assert!(page(top).contains(&lit), "the lit row is off: {case}");
+                    }
+                }
+            }
+        }
     }
 
     /// findings.md section 14 fold 14: a clamped page never ends on a
@@ -970,14 +1034,14 @@ mod tests {
         let menu = Menu::new(entries).at(Position::new(0, 0));
         // Six rows of screen: four list rows, the fourth the separator.
         let area = Rect::new(0, 0, 40, 6);
-        let placed = place(&menu, area, &labeler(&km), false);
+        let placed = place(&menu, area, None, &labeler(&km), false);
         let p = placed.first().copied().unwrap_or_else(|| panic!("root"));
         assert_eq!(p.page.shown, 3);
         assert_eq!(p.page.visible, 4, "pages keep their size");
         assert_eq!(p.rect.height, 5, "three rows and the borders");
         assert_eq!(rects(&menu, area, &labeler(&km)), vec![p.rect]);
         // With room for all, nothing shrinks.
-        let p = place(&menu, Rect::new(0, 0, 40, 12), &labeler(&km), false);
+        let p = place(&menu, Rect::new(0, 0, 40, 12), None, &labeler(&km), false);
         assert_eq!(p.first().map(|p| p.rect.height), Some(9));
     }
 
@@ -996,7 +1060,7 @@ mod tests {
         assert!(menu.refresh(Menu::new(grown)));
         assert_eq!(menu.under_pointer, Some(6), "follows tool0");
         let area = Rect::new(0, 0, 80, 23);
-        let p = place(&menu, area, &labeler(&km), false);
+        let p = place(&menu, area, None, &labeler(&km), false);
         let p = p.first().copied().unwrap_or_else(|| panic!("root"));
         assert_eq!(p.page.offset, 0, "nothing scrolled away");
         assert_eq!(p.page.shown, 10, "every row");
@@ -1004,7 +1068,7 @@ mod tests {
         // Lower down there is room: the pointer row stays under the pointer.
         let mut menu2 = menu.clone();
         menu2.anchor = Some(Position::new(10, 15));
-        let p = place(&menu2, area, &labeler(&km), false);
+        let p = place(&menu2, area, None, &labeler(&km), false);
         let p = p.first().copied().unwrap_or_else(|| panic!("root"));
         assert_eq!(p.page.shown, 10);
         assert_eq!(p.rect.y + 1 + 6, 15, "tool0 under the pointer");

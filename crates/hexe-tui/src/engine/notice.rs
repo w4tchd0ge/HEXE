@@ -22,8 +22,7 @@ use hexe_core::history::{HistoryRecord, HistorySummary, HistoryTally, WsRecord, 
 use hexe_core::intercept::{InterceptAction, InterceptId, InterceptSummary};
 use hexe_core::net::Target;
 use hexe_core::oast::{
-    BackendStatus, InteractionSummary, PayloadHit, PayloadId, PayloadRecord, PayloadSummary,
-    PollReport, StoredInteraction,
+    BackendStatus, InteractionSummary, PayloadHit, PayloadId, PollReport, StoredInteraction,
 };
 use hexe_core::proxy::ProxyErrorKind;
 use hexe_core::recast::RecastEvent;
@@ -140,6 +139,30 @@ pub struct Snapshot {
     pub dropped: u64,
 }
 
+/// What Oracle asks before it reaches a server
+/// ([`EngineNotice::OastConsent`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OastAsk {
+    /// The privacy notice for a server (as the user wrote it).
+    Server {
+        /// The configured server.
+        server: String,
+    },
+    /// The privacy notice for a plugin's provider.
+    Provider {
+        /// The plugin.
+        plugin: String,
+        /// Every host it was granted: a yes covers these.
+        hosts: Vec<String>,
+        /// Those of `hosts` granted since the user agreed to the provider;
+        /// empty for a first notice.
+        new_hosts: Vec<String>,
+    },
+    /// The project folder holds a client HEXE has no record of making on
+    /// this machine: a new one, or that one (QA-3105)?
+    Identity,
+}
+
 /// A message from the engine to the UI. Never carries proxied bodies, except
 /// [`EngineNotice::HistoryRecord`], [`EngineNotice::OastRecord`] and
 /// [`EngineNotice::Recast`], which a tool asked for explicitly.
@@ -196,6 +219,9 @@ pub enum EngineNotice {
         /// The row as it is now, without bodies.
         summary: Box<HistorySummary>,
     },
+    /// A row's mark or note was stored (here or by an agent): lists read
+    /// their counts again, and themselves when their filter may name it.
+    HistoryAnnotated,
     /// The history changed in bulk (rows deleted, cleared, or the fan-out
     /// lost track); tools listing rows should re-query.
     HistoryChanged {
@@ -393,20 +419,14 @@ pub enum EngineNotice {
         /// error text.
         result: Result<Option<Box<StoredInteraction>>, String>,
     },
-    /// Reply to [`EngineHandle::oast_payloads`](super::EngineHandle::oast_payloads).
+    /// Reply to `EngineHandle::oast_payloads` (tests only).
+    #[cfg(test)]
     OastPayloads {
         /// The request this answers.
         request: RequestId,
         /// Generated payloads with their hit counts, newest first, or the
         /// error text.
-        result: Result<Vec<PayloadSummary>, String>,
-    },
-    /// Reply to [`EngineHandle::oast_payload_records`](super::EngineHandle::oast_payload_records).
-    OastPayloadRecords {
-        /// The request this answers.
-        request: RequestId,
-        /// The records found (unknown ids left out), or the error text.
-        result: Result<Vec<PayloadRecord>, String>,
+        result: Result<Vec<hexe_core::oast::PayloadSummary>, String>,
     },
     /// Reply to [`EngineHandle::oast_hits_for`](super::EngineHandle::oast_hits_for):
     /// the stored interactions of a Ritual attack's Oracle
@@ -419,12 +439,25 @@ pub enum EngineNotice {
     },
     /// An Oracle poll finished (the heartbeat; E1/E5).
     OastPolled(PollReport),
-    /// Oracle waits for the privacy consent before registering with
-    /// `server`; answer with
+    /// What Oracle links answer changed, or whether their server lets it be
+    /// changed (K10). Always the whole state; the newest is kept.
+    OastResponses(std::sync::Arc<hexe_core::oast::responses::ResponsesView>),
+    /// Reply to [`EngineHandle::waiting`](super::EngineHandle::waiting):
+    /// what waits in the project.
+    Waiting {
+        /// The request this answers.
+        request: RequestId,
+        /// The counts and their previews (untrusted text).
+        result: hexe_core::waiting::Waiting,
+    },
+    /// Oracle waits for an answer before it reaches its server; give it with
     /// [`EngineHandle::oast_consent`](super::EngineHandle::oast_consent).
+    /// A newer question replaces an open one.
     OastConsent {
-        /// The configured server (as the user wrote it).
-        server: String,
+        /// The question's number, which the answer carries.
+        id: u64,
+        /// What is asked.
+        ask: OastAsk,
     },
     /// Progress of a Recast send (from
     /// [`EngineHandle::recast`](super::EngineHandle::recast)); apply
@@ -706,6 +739,14 @@ pub enum EngineNotice {
         /// Size of the regular file, or the reason it is refused.
         result: Result<u64, String>,
     },
+    /// Reply to
+    /// [`EngineHandle::ritual_work`](super::EngineHandle::ritual_work).
+    RitualWorked {
+        /// The request this answers.
+        request: RequestId,
+        /// What was worked out.
+        done: super::ritual::RitualWorked,
+    },
     /// Reply to [`EngineHandle::cast_save`](super::EngineHandle::cast_save)
     /// (QC2): where the Cast was written (the registry already reloaded),
     /// or why not ([`CastSaveError::Exists`](hexe_core::cast::CastSaveError)
@@ -915,6 +956,8 @@ pub enum EngineNotice {
         /// What it produced.
         outcome: super::plugin_commands::CommandOutcome,
     },
+    /// The upstream proxy: its setting, a password, a test.
+    Upstream(super::upstream::UpstreamNotice),
     /// A plugin secret was stored in or removed from the keychain (PC2).
     /// Never carries the value.
     PluginSecretSaved {
@@ -1006,6 +1049,21 @@ pub enum EngineNotice {
         canary: hexe_core::canary::CanaryId,
         /// The report, or why it could not be read.
         result: Result<hexe_core::canary::pairing::PairReport, String>,
+    },
+    /// Reply to [`EngineHandle::signals`](super::EngineHandle::signals).
+    Signals {
+        /// The request this answers.
+        request: RequestId,
+        /// What was planted and what came back, or the error text.
+        result: Result<std::sync::Arc<hexe_core::signals::Snapshot>, String>,
+    },
+    /// Reply to
+    /// [`EngineHandle::signal_exchange`](super::EngineHandle::signal_exchange).
+    SignalExchange {
+        /// The request this answers.
+        request: RequestId,
+        /// The row; `None` when it is gone or no longer carries the token.
+        result: Result<Option<Box<HistoryRecord>>, String>,
     },
     /// The example project (Q7): the shop is up, the session is recorded,
     /// or something degraded. Delivered, not coalesced.
@@ -1125,6 +1183,11 @@ pub enum RitualUpdate {
         progress: AttackProgress,
         /// Requests still finishing.
         in_flight: usize,
+        /// Why the attack paused itself; `None`: the user paused it.
+        reason: Option<Arc<str>>,
+        /// The refused request may have reached the target all the same,
+        /// and a resume sends it once more.
+        may_have_arrived: bool,
     },
     /// Requests start again.
     Resumed,
@@ -1154,6 +1217,11 @@ pub enum ScanUpdate {
         /// The insertion context being probed (taxonomy label).
         context: String,
     },
+    /// The upstream proxy refused the login: nothing more is sent until the
+    /// user corrects it (the scan then goes on by itself) or cancels.
+    Paused(String),
+    /// The login was corrected.
+    Resumed,
     /// The check fired: an issue to list under Issues.
     Issue(Box<ScanIssueView>),
     /// The scan ended (always the last update for an id).
@@ -1267,6 +1335,16 @@ pub struct ScanIssueView {
     /// The finding this issue promotes to (the check's title, severity,
     /// tags, description and remediation; UA2, FINDINGS-04).
     pub finding: Box<hexe_core::findings::FindingDraft>,
+}
+
+impl ScanIssueView {
+    /// True when the evidence request went to a host out of scope (SR8.a):
+    /// it is shown, and no surface offers to send it again.
+    pub fn third_party(&self) -> bool {
+        self.finding
+            .tags
+            .contains(hexe_core::scanner::THIRD_PARTY_TAG)
+    }
 }
 
 /// One evidence highlight the Scanner detail viewer can open to (M6).

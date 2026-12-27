@@ -25,12 +25,15 @@ impl AppState {
     /// What the probe answered so far (detection asks the terminal nothing).
     pub fn probe_facts(&self) -> ProbeFacts {
         ProbeFacts {
-            keyboard: self.keyboard_known.then_some(self.enhanced_keyboard),
+            keyboard: self.keyboard_known.then_some(self.terminal.caps.enhanced),
         }
     }
 
     /// True if the first start should ask "Your terminal": not answered
     /// before and `[ui] terminal` not set (§6.3 "Not shown").
+    // FIRSTRUN: the first-start chain no longer asks (the step is a row
+    // of "Your setup"); the tests still read what "answered" means.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn terminal_step_due(&self) -> bool {
         !self.terminal_seen && self.terminal.terminal == TerminalSetting::Auto
     }
@@ -50,11 +53,43 @@ impl AppState {
         self.dirty = true;
     }
 
-    /// The walkthrough's statement was just acknowledged: when the step is
-    /// due, the walkthrough (now at step 2) waits under it (§1 order).
+    /// The walkthrough's statement was just acknowledged. FIRSTRUN (D1):
+    /// at a first start "Your setup" comes next, the walkthrough (now at
+    /// step 2) waiting under it; this step and "Your colours" no longer
+    /// open by themselves (they are rows of that card, and
+    /// `terminal.choose` / `theme.choose` reopen them). Otherwise the
+    /// tutorial question follows (§1 order).
     pub(super) fn walkthrough_acknowledged(&mut self) {
+        #[cfg(test)]
+        if self.chain_before_setup {
+            self.walkthrough_seen_now();
+            self.walkthrough_acknowledged_before_setup();
+            return;
+        }
+        if self.tutorial.first_start && self.setup_after_statement() {
+            // `walkthrough_seen` is saved with the card's answer: HEXE
+            // killed on the card starts the first start over, instead of
+            // counting as a setup that never had the card.
+            return;
+        }
+        self.walkthrough_seen_now();
+        self.question_after_statement();
+    }
+
+    /// Writes `[startup] walkthrough_seen` if this start acknowledged the
+    /// statement and no setup card will write it.
+    fn walkthrough_seen_now(&mut self) {
+        if std::mem::take(&mut self.walkthrough_unsaved) {
+            self.write_walkthrough_seen();
+        }
+    }
+
+    /// The chain before "Your setup": this step when it is due, the
+    /// walkthrough waiting under it, else "Your colours" or the question.
+    /// The two cards' first-start forms are tested through it.
+    #[cfg(test)]
+    fn walkthrough_acknowledged_before_setup(&mut self) {
         if !self.terminal_step_due() {
-            // "Your colours" (or the Q8 tutorial question) comes next.
             self.after_terminal_step();
             return;
         }
@@ -89,6 +124,7 @@ impl AppState {
         if first_start && run.is_none() {
             self.after_terminal_step();
         }
+        let ran = run.is_some();
         if let Some(run) = run {
             if let Some(Overlay::Walkthrough(_)) = &self.overlay {
                 // The palette / quit go over the app, not the walkthrough.
@@ -96,6 +132,8 @@ impl AppState {
             }
             self.apply(run);
         }
+        // Opened from "Your setup": that card comes back.
+        self.setup_child_closed(ran);
     }
 
     /// Applies the step's answer now (so the hints change at once) and

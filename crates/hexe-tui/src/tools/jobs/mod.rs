@@ -5,9 +5,11 @@
 //!
 //! The engine's [`JobManager`](hexe_core::jobs::JobManager) runs every
 //! external tool as a job and stores it in the project. This tab mirrors
-//! it: the **jobs table** (status, action, target, started, duration,
-//! exit) lists the stored jobs plus live ones, kept current by
-//! [`EngineNotice::JobChanged`]; the **lower pane** shows the selected
+//! it **by host** ([`hosts`]): the left bar's page lists the hosts, the
+//! first pane the chosen host's jobs, and the Scanner's scans of it, as
+//! sections ([`sections`]), kept current by [`EngineNotice::JobChanged`]
+//! and the Scanner's feed; the **second pane** (beside the sections from
+//! [`WIDE`] cells, instead of them below) shows the selected
 //! job's **output** (the live scrollback, then the stored transcript) or
 //! its parsed **results**. Output is the tool's, so it is untrusted and
 //! drawn through the escape model (`\xNN`, `\u{…}`): nothing it prints
@@ -35,8 +37,12 @@ pub mod browser;
 mod edit;
 mod find;
 pub mod form;
+pub mod hosts;
 pub mod notify;
+mod page;
 pub(crate) mod render;
+mod requests;
+mod sections;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -56,6 +62,7 @@ use ratatui::layout::Rect;
 
 use self::actions::{JobColumn, JobsCmd};
 use self::form::{FormOutcome, FormTool, RunForm};
+use self::hosts::Item;
 use super::{
     handle_pane_navigation, AppRequest, Handled, Hint, PaneSet, PaneSpec, RenderCx, Split, ToolCx,
     ToolId, ToolView,
@@ -70,11 +77,12 @@ use crate::keymap::{Context, Mods};
 use crate::menu::{Entry, Item as MenuItem, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::proxy::columns;
+use crate::tools::scanner::ScannerCmd;
 use crate::tools::tab::TabId;
 use crate::ui::escape::escaped_text;
 use crate::ui::roles::table::SortState;
 
-/// Pane index of the jobs table.
+/// Pane index of the chosen host's sections.
 pub const TABLE: usize = 0;
 /// Pane index of the output / results pane.
 pub const OUTPUT: usize = 1;
@@ -88,6 +96,15 @@ const SLOT_BODY: usize = 2;
 const EDIT_SHORT: &str = "Edit…";
 /// Layout-note slot of the typed Edit command's fields (PT-G2.3).
 pub(crate) const SLOT_EDIT_FIELDS: usize = 3;
+/// Layout-note slot of the hosts page's rows (present: the page is drawn).
+const SLOT_PAGE: usize = 4;
+/// Layout-note slot of the area both panes share.
+const SLOT_AREA: usize = 5;
+/// From this many cells the output stands beside the sections; below, the
+/// pane with the focus has the whole view.
+pub const WIDE: u16 = 110;
+/// Rows the view needs before *Running now* takes one.
+const RUNNING_MIN_ROWS: u16 = 8;
 
 /// Output lines the pane keeps for the shown job (the engine keeps
 /// `[jobs] scrollback_lines`; this only bounds the UI's copy).
@@ -100,6 +117,7 @@ const PANES: &[PaneSpec] = &[
         empty: &[
             "No jobs yet",
             "{jobs.new} runs nmap, ffuf, subfinder or sslscan on a target",
+            "Scans you start from a request show up here too",
             "You see the exact command before it runs",
             "Out-of-scope targets ask first · excluded never run",
         ],
@@ -117,24 +135,36 @@ const PANES: &[PaneSpec] = &[
 ];
 
 const HINT_NEW: Hint = Hint::new(Action::Jobs(JobsCmd::New), "run");
-const HINT_CANCEL: Hint = Hint::new(Action::Jobs(JobsCmd::Cancel), "cancel");
+const HINT_CANCEL: Hint = Hint::new(Action::Jobs(JobsCmd::Cancel), "stop");
 const HINT_RERUN: Hint = Hint::new(Action::Jobs(JobsCmd::Rerun), "again");
-const HINT_RESULTS: Hint = Hint::with_key(Action::Confirm, "results", "enter");
-/// Enter toggles: while Results show, it goes back to the output.
-const HINT_OUTPUT: Hint = Hint::with_key(Action::Confirm, "output", "enter");
+/// Enter on a section opens its output, results or requests.
+const HINT_OPEN: Hint = Hint::with_key(Action::Confirm, "open", "enter");
+/// Esc in the opened pane goes back to the sections.
+const HINT_BACK: Hint = Hint::with_key(Action::Cancel, "jobs", "esc");
 const HINT_FORM: &[Hint] = &[
     super::hint_field_enter("review"),
     Hint::new(Action::Cancel, "cancel"),
 ];
 const NO_JOB_HINTS: &[Hint] = &[HINT_NEW];
-const ACTIVE_HINTS: &[Hint] = &[HINT_CANCEL, HINT_NEW, HINT_RESULTS];
-const DONE_HINTS: &[Hint] = &[HINT_RERUN, HINT_RESULTS, HINT_NEW];
-const ACTIVE_HINTS_RESULTS: &[Hint] = &[HINT_CANCEL, HINT_NEW, HINT_OUTPUT];
-const DONE_HINTS_RESULTS: &[Hint] = &[HINT_RERUN, HINT_OUTPUT, HINT_NEW];
+const ACTIVE_HINTS: &[Hint] = &[HINT_CANCEL, HINT_NEW, HINT_OPEN];
+const DONE_HINTS: &[Hint] = &[HINT_RERUN, HINT_OPEN, HINT_NEW];
+const ACTIVE_HINTS_PANE: &[Hint] = &[HINT_CANCEL, HINT_BACK, HINT_NEW];
+const DONE_HINTS_PANE: &[Hint] = &[HINT_BACK, HINT_RERUN, HINT_NEW];
+/// The keys walk the hosts of the page.
+const HOST_HINTS: &[Hint] = &[
+    Hint::with_key(Action::Confirm, "its jobs", "enter"),
+    HINT_NEW,
+];
+/// A scan's requests: Enter opens one in Traffic.
+const REQUEST_HINTS: &[Hint] = &[
+    Hint::with_key(Action::Confirm, "Traffic", "enter"),
+    HINT_BACK,
+    HINT_RERUN,
+];
 /// L1: a job whose output went into Target › Services.
 const HINT_SERVICES: Hint = Hint::new(Action::Jobs(JobsCmd::ShowInServices), "Map");
-const IMPORTED_HINTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_RESULTS, HINT_NEW];
-const IMPORTED_HINTS_RESULTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_OUTPUT, HINT_NEW];
+const IMPORTED_HINTS: &[Hint] = &[HINT_SERVICES, HINT_RERUN, HINT_OPEN, HINT_NEW];
+const IMPORTED_HINTS_PANE: &[Hint] = &[HINT_SERVICES, HINT_BACK, HINT_RERUN, HINT_NEW];
 /// F1: the Results cursor is on a row that names a URL.
 const URL_ROW_HINTS: &[Hint] = &[
     Hint::new(Action::SendToRecast, "recast"),
@@ -216,6 +246,15 @@ pub trait JobsPort {
     fn complete_path(&self, _typed: String) -> Option<RequestId> {
         None
     }
+    /// Reads a job's results without its output (the sections' first
+    /// lines); answered like [`Self::record`].
+    fn results(&self, id: JobId) -> RequestId;
+    /// Reads the history rows of the scan whose session is `session`,
+    /// oldest first; answered by [`EngineNotice::HistoryPage`]. `None`: no
+    /// history to read.
+    fn scan_requests(&self, _session: String) -> Option<RequestId> {
+        None
+    }
 }
 
 impl JobsPort for EngineHandle {
@@ -239,6 +278,10 @@ impl JobsPort for EngineHandle {
         self.jobs().record(id)
     }
 
+    fn results(&self, id: JobId) -> RequestId {
+        self.jobs().results(id)
+    }
+
     fn rerun_request(&self, id: JobId) -> RequestId {
         self.jobs().rerun_request(id)
     }
@@ -253,6 +296,15 @@ impl JobsPort for EngineHandle {
 
     fn complete_path(&self, typed: String) -> Option<RequestId> {
         Some(self.assets().complete(typed))
+    }
+
+    fn scan_requests(&self, session: String) -> Option<RequestId> {
+        let query = hexe_core::history::HistoryQuery {
+            session_id: Some(session),
+            limit: requests::MAX_ROWS,
+            ..hexe_core::history::HistoryQuery::default()
+        };
+        Some(self.query_history(query, None))
     }
 
     fn policy(&self) -> Arc<dyn TargetPolicy> {
@@ -362,6 +414,9 @@ struct Waits {
     list: Option<RequestId>,
     output: Option<(RequestId, JobId)>,
     record: Option<(RequestId, JobId)>,
+    /// A result was clicked before its record was here: scroll to it once
+    /// the record is.
+    result: bool,
     /// The submit and the request it sent: a refusal re-asks with it.
     submit: Option<(RequestId, Box<JobRequest>)>,
     /// The re-run asked for, and the job it is for.
@@ -374,12 +429,21 @@ pub struct Jobs {
     panes: PaneSet,
     /// Jobs, newest first.
     pub rows: Vec<JobSummary>,
-    /// The table's sort (roles-tables): `#` descending, the order the
-    /// table has always opened in.
+    /// The order of a host's jobs (running ones always first): `#`
+    /// descending, newest first.
     pub sort: SortState<JobColumn>,
     /// The selected job.
     pub selected: Option<JobId>,
-    /// First visible table row.
+    /// The hosts, the chosen one's jobs and scans, the hosts page.
+    pub by: hosts::ByHost,
+    /// The selected scan's requests.
+    requests: requests::Requests,
+    /// The pane with the focus has the whole view (under [`WIDE`] cells,
+    /// from the last layout).
+    solo: bool,
+    /// The view is the one on screen.
+    visible: bool,
+    /// First section drawn (index into the host's items).
     top: usize,
     /// Table rows that fit (from the last layout).
     table_rows: u16,
@@ -409,6 +473,11 @@ pub struct Jobs {
     pub shown: Shown,
     /// Output or results.
     pub lower: Lower,
+    /// The user picked [`Self::lower`] for the shown job (Show, or the
+    /// row menu's Output/Results): `Enter` opens that view instead of the
+    /// finished-job default (results when there are any). Cleared when a
+    /// different job is selected afresh.
+    lower_picked: bool,
     /// The shown job's record (results), once loaded.
     pub record: Option<Box<JobRecord>>,
     waits: Waits,
@@ -494,7 +563,11 @@ fn cmp_rows(
 impl Default for Jobs {
     fn default() -> Self {
         Self {
-            panes: PaneSet::new(PANES, Split::Rows(&[45, 55])),
+            panes: PaneSet::new(PANES, Split::Cols(&[55, 45])),
+            by: hosts::ByHost::default(),
+            requests: requests::Requests::default(),
+            solo: false,
+            visible: false,
             rows: Vec::new(),
             sort: SortState {
                 column: JobColumn::Id,
@@ -518,6 +591,7 @@ impl Default for Jobs {
                 ..Shown::default()
             },
             lower: Lower::Output,
+            lower_picked: false,
             record: None,
             waits: Waits::default(),
             form: None,
@@ -585,7 +659,7 @@ pub fn status_word(s: &JobSummary) -> &'static str {
     }
 }
 
-/// The jobs table through the shared list navigation (roles-tables
+/// The host's sections through the shared list navigation (roles-tables
 /// §2.2). The port rides along because selecting a row loads it, and
 /// tests hand the port in as a parameter, not through cx.
 struct TableNav<'a> {
@@ -595,15 +669,15 @@ struct TableNav<'a> {
 
 impl super::list_nav::ListNav for TableNav<'_> {
     fn nav_len(&self) -> usize {
-        self.jobs.rows.len()
+        self.jobs.by.items.len()
     }
 
     fn nav_selected(&self) -> Option<usize> {
-        self.jobs.selected.and_then(|id| self.jobs.position(id))
+        self.jobs.picked_at()
     }
 
-    fn nav_select(&mut self, i: usize, _cx: &mut ToolCx) {
-        self.jobs.select_row(i, self.port);
+    fn nav_select(&mut self, i: usize, cx: &mut ToolCx) {
+        self.jobs.pick_at(i, self.port, cx);
     }
 }
 
@@ -653,27 +727,18 @@ impl Jobs {
 
     // ---- selection -----------------------------------------------------------
 
-    /// Selects row `i` (clamped) and loads what the lower pane needs.
-    fn select_row(&mut self, i: usize, port: Option<&dyn JobsPort>) {
-        let Some(id) = self
-            .rows
-            .get(i.min(self.rows.len().saturating_sub(1)))
-            .map(|r| r.id)
-        else {
-            return;
-        };
-        self.select(id, port);
-    }
-
     fn select(&mut self, id: JobId, port: Option<&dyn JobsPort>) {
+        self.by.scan = None;
         if self.selected != Some(id) || self.shown.job != Some(id) {
             self.selected = Some(id);
             self.shown.reset(Some(id));
             self.reset_lower();
+            // A fresh job has no picked view: Enter opens the default.
+            self.lower_picked = false;
             self.record = None;
             self.load(port);
         }
-        self.reveal();
+        self.show_host_of(Item::Job(id));
     }
 
     /// Asks for the shown job's output (and results, when shown).
@@ -687,24 +752,18 @@ impl Jobs {
         }
     }
 
-    fn move_selection(&mut self, delta: isize, port: Option<&dyn JobsPort>) {
-        if self.rows.is_empty() {
-            return;
-        }
+    fn move_selection(&mut self, delta: isize, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
         let at = self
-            .selected
-            .and_then(|id| self.position(id))
-            .map_or(0, |i| {
-                i.saturating_add_signed(delta)
-                    .min(self.rows.len().saturating_sub(1))
-            });
-        self.select_row(at, port);
+            .picked_at()
+            .map_or(0, |i| i.saturating_add_signed(delta));
+        self.pick_at(at, port, cx);
     }
 
-    /// Scrolls the table so the selection is visible.
+    /// Scrolls the sections so the selected one is on screen whole (its
+    /// title at least, when it is taller than the pane).
     fn reveal(&mut self) {
         let rows = usize::from(self.table_rows);
-        let Some(at) = self.selected.and_then(|id| self.position(id)) else {
+        let Some(at) = self.picked_at() else {
             self.top = 0;
             return;
         };
@@ -713,13 +772,31 @@ impl Jobs {
         }
         if at < self.top {
             self.top = at;
-        } else if at >= self.top + rows {
-            self.top = at + 1 - rows;
+            return;
         }
-        self.top = self.top.min(self.rows.len().saturating_sub(rows));
+        let cols = self.table_cols();
+        // The blank row after the last section may be off screen.
+        let mut used = 0usize;
+        let mut first = at;
+        for i in (self.top..=at).rev() {
+            let Some(item) = self.by.items.get(i) else {
+                break;
+            };
+            used += self.section_rows(*item, cols);
+            if used > rows + 1 {
+                break;
+            }
+            first = i;
+        }
+        self.top = first;
     }
 
-    /// First visible table row.
+    /// Cells a section is laid out in: the scroll bar has the last one.
+    fn table_cols(&self) -> u16 {
+        self.rows_area.map_or(80, |r| r.width).saturating_sub(1)
+    }
+
+    /// First section drawn.
     pub fn top(&self) -> usize {
         self.top
     }
@@ -756,14 +833,10 @@ impl Jobs {
                     .position(|r| cmp_rows(sort, clock, s, r) == std::cmp::Ordering::Less)
                     .unwrap_or(self.rows.len());
                 self.rows.insert(at, s.clone());
-                if at < self.top + usize::from(self.table_rows) && self.top > 0 {
-                    self.top += 1;
-                }
-                // A new job above must not push the selection off screen
-                // (seen at 60x16: the selected row was hidden).
-                self.reveal();
             }
         }
+        // It keeps what is on screen in place, and the selection in view.
+        self.regroup();
     }
 
     fn on_reply(
@@ -789,10 +862,14 @@ impl Jobs {
                         .map(|r| r.id)
                         .collect();
                     self.live.retain(|id, _| running.contains(id));
+                    self.by.previews.clear();
+                    self.regroup();
                     // Playtest F4: a job a Map card asked for comes first.
                     if let Some(want) = self.want.take() {
                         if self.position(want).is_some() {
+                            self.by.scan = None;
                             self.selected = Some(want);
+                            self.show_host_of(Item::Job(want));
                             self.lower = Lower::Output;
                             self.panes.set_focus(TABLE);
                         } else {
@@ -809,7 +886,9 @@ impl Jobs {
                             self.load(port);
                             self.reveal();
                         }
-                        None if !self.rows.is_empty() => self.select_row(0, port),
+                        // A scan is selected: it stays.
+                        None if self.picked_scan().is_some() => {}
+                        None if !self.by.items.is_empty() => self.pick_at(0, port, cx),
                         None => {
                             self.selected = None;
                             self.shown.reset(None);
@@ -820,6 +899,10 @@ impl Jobs {
                 Ok(_) => {}
                 Err(e) => cx.toast(format!("Jobs not listed · {e}"), ToastLevel::Error),
             }
+            return;
+        }
+        if self.preview_reply(request, result) {
+            self.reveal();
             return;
         }
         if let Some((r, id)) = self.waits.output {
@@ -846,7 +929,18 @@ impl Jobs {
                 self.waits.record = None;
                 match result {
                     Ok(JobsReply::Record(rec)) if self.shown.job == Some(id) => {
+                        // The shown job reads no preview of its own
+                        // (`read_previews`); its section's preview comes
+                        // from the record it loads for the pane.
+                        if rec.summary.results > 0 {
+                            self.by.previews.insert(id, hosts::Preview::of(rec));
+                        }
                         self.record = Some(rec.clone());
+                        // Only then: a record read again must not move a
+                        // list the user scrolled.
+                        if std::mem::take(&mut self.waits.result) {
+                            self.set_result_cursor(self.result_cursor);
+                        }
                     }
                     Ok(_) => {}
                     Err(e) => cx.toast(format!("No results · {e}"), ToastLevel::Warn),
@@ -866,7 +960,10 @@ impl Jobs {
                     if self.position(*id).is_some() {
                         self.select(*id, port);
                     } else {
-                        // The row arrives with its JobChanged notice.
+                        // The row arrives with its JobChanged notice, and
+                        // its host is chosen then.
+                        self.by.scan = None;
+                        self.want = Some(*id);
                         self.selected = Some(*id);
                         self.shown.reset(Some(*id));
                         self.reset_lower();
@@ -941,21 +1038,38 @@ impl Jobs {
         } else {
             "run its action again from Map › surface"
         };
-        form.note = Some(format!(
-            "Job {} held a secret, so its command was not kept · {tail}. It ran as: {}",
-            row.id, row.display_command
-        ));
+        // RT9: the Map's file browser runs are not repeated from here.
+        let browse = [".nxc.dir", ".nxc.get"]
+            .iter()
+            .any(|s| row.action_id.ends_with(s));
+        form.note = Some(if browse {
+            format!(
+                "Job {} was a step of the Map's file browser · do it again there. It ran as: {}",
+                row.id, row.display_command
+            )
+        } else {
+            format!(
+                "Job {} held a secret, so its command was not kept · {tail}. It ran as: {}",
+                row.id, row.display_command
+            )
+        });
         self.form = Some(form);
     }
 
     fn on_changed(&mut self, s: &JobSummary, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
         let was = self.rows.iter().find(|r| r.id == s.id).map(|r| r.state);
+        self.forget_preview(s.id);
         self.upsert(s);
+        // The job just started from here: its host comes with it.
+        if self.want.take_if(|w| *w == s.id).is_some() {
+            self.by.host = None;
+            self.select(s.id, port);
+        }
         // A new job: Target's queued toast names it.
         if was.is_none() && !s.state.is_finished() {
             self.told = Some(s.id);
         }
-        if self.selected.is_none() || self.selected == Some(s.id) && self.shown.job.is_none() {
+        if self.picked().is_none() || self.selected == Some(s.id) && self.shown.job.is_none() {
             self.select(s.id, port);
         }
         if s.state.is_finished() && was.is_some_and(|w| !w.is_finished()) {
@@ -1002,19 +1116,29 @@ impl Jobs {
             // The app switches to this tool; the job the last toast named
             // is selected, its Output shown (L2 UX 1).
             JobsCmd::Show => {
+                self.by.places = false;
                 if let Some(id) = self.told.filter(|id| self.position(*id).is_some()) {
-                    self.lower = Lower::Output;
                     self.select(id, port);
+                    // L2 UX 1: the toast's key shows the job's Output, and
+                    // `Enter` opens it there (not the results default).
+                    self.lower = Lower::Output;
+                    self.lower_picked = true;
                     self.panes.set_focus(TABLE);
                 }
             }
             JobsCmd::Cancel => self.cancel(port, cx),
             JobsCmd::Rerun => self.rerun(port, cx),
+            // A scan has neither: its requests stand in the same pane.
+            JobsCmd::Results | JobsCmd::Output if self.by.scan.is_some() => {
+                self.open_pane();
+            }
             JobsCmd::Results => {
+                self.open_pane();
                 if self.lower != Lower::Results {
                     self.sel.clear();
                 }
                 self.lower = Lower::Results;
+                self.lower_picked = true;
                 if self.record.as_ref().map(|r| r.summary.id) != self.shown.job {
                     if let (Some(id), Some(port)) = (self.shown.job, port) {
                         self.waits.record = Some((port.record(id), id));
@@ -1022,10 +1146,12 @@ impl Jobs {
                 }
             }
             JobsCmd::Output => {
+                self.open_pane();
                 if self.lower != Lower::Output {
                     self.sel.clear();
                 }
                 self.lower = Lower::Output;
+                self.lower_picked = true;
             }
             JobsCmd::ShowInServices => self.show_in_services(cx),
             JobsCmd::RunFromHere => match self.run_from_here_target() {
@@ -1054,6 +1180,9 @@ impl Jobs {
                     ToastLevel::Info,
                 );
             }
+            JobsCmd::CopyCommand if self.by.scan.is_some() => {
+                cx.toast("A scan has no command to copy", ToastLevel::Info);
+            }
             JobsCmd::CopyCommand => match self.selected_row() {
                 Some(r) => cx.request(AppRequest::Copy {
                     text: r.display_command.clone(),
@@ -1064,9 +1193,46 @@ impl Jobs {
             JobsCmd::SortBy(col) => {
                 self.sort.sort_by(col);
                 self.sort_rows();
+                self.regroup();
                 // The selection is by id, so it survives the re-order;
                 // keep it visible.
                 self.reveal();
+            }
+            JobsCmd::HostNext => self.step_host(true, port, cx),
+            JobsCmd::HostPrev => self.step_host(false, port, cx),
+            JobsCmd::NextRunning => self.next_running(port, cx),
+            JobsCmd::Places => {
+                self.by.places = true;
+                self.by.keys = false;
+            }
+            JobsCmd::Host(n) => {
+                self.pick_host(usize::try_from(n).unwrap_or(usize::MAX), port, cx);
+                self.panes.set_focus(TABLE);
+                self.by.keys = self.by.on_page;
+            }
+            JobsCmd::HostsScroll(down) => {
+                let rows = usize::from(self.by.page_rows);
+                let max = self.by.hosts.len().saturating_sub(rows);
+                self.by.page_top = if down {
+                    (self.by.page_top + 1).min(max)
+                } else {
+                    self.by.page_top.saturating_sub(1)
+                };
+            }
+            JobsCmd::GoJob(id) => self.go(Item::Job(id), port, cx),
+            JobsCmd::GoScan(n) => self.go(Item::Scan(n), port, cx),
+            JobsCmd::GoResult(id, n) => {
+                if self.position(id).is_none() {
+                    return;
+                }
+                self.pick(Item::Job(id), port, cx);
+                self.command(JobsCmd::Results, port, cx);
+                // Its record may still be on the way: the cursor waits.
+                let n = usize::try_from(n).unwrap_or(usize::MAX);
+                self.sel.clear();
+                self.result_cursor = n;
+                self.waits.result = self.results().is_empty();
+                self.set_result_cursor(n);
             }
             JobsCmd::FormField(n) => {
                 if let Some(f) = self.form.as_mut() {
@@ -1086,6 +1252,42 @@ impl Jobs {
                 }
             }
         }
+    }
+
+    /// Gives the second pane the keys (under [`WIDE`] cells that opens it).
+    fn open_pane(&mut self) {
+        self.by.keys = false;
+        self.panes.set_focus(OUTPUT);
+    }
+
+    /// Goes to `item` on whichever host it is, the sections in front.
+    fn go(&mut self, item: Item, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
+        self.pick(item, port, cx);
+        self.by.keys = false;
+        self.panes.set_focus(TABLE);
+    }
+
+    /// Opens the selected section: a finished job's results when it has
+    /// any, else its output; a scan's requests.
+    fn open_picked(&mut self, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
+        // A view the user already picked for this job (Show, or the row
+        // menu) stands; `Enter` only opens it.
+        let cmd = if self.lower_picked {
+            match self.lower {
+                Lower::Output => JobsCmd::Output,
+                Lower::Results => JobsCmd::Results,
+            }
+        } else {
+            let results = self
+                .selected_row()
+                .is_some_and(|r| r.state.is_finished() && r.results > 0);
+            if results {
+                JobsCmd::Results
+            } else {
+                JobsCmd::Output
+            }
+        };
+        self.command(cmd, port, cx);
     }
 
     /// Reads what the probe found (cached, nothing is looked up here):
@@ -1235,6 +1437,10 @@ impl Jobs {
     }
 
     fn cancel(&mut self, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
+        // The Scanner asks and stops its own.
+        if self.scan_do(ScannerCmd::Cancel, cx) {
+            return;
+        }
         let Some(row) = self.selected_row().cloned() else {
             cx.toast("No job selected", ToastLevel::Info);
             return;
@@ -1269,6 +1475,10 @@ impl Jobs {
     }
 
     fn rerun(&mut self, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
+        // The Scanner asks, checks the scope and runs its own.
+        if self.scan_do(ScannerCmd::Rerun, cx) {
+            return;
+        }
         let Some(row) = self.selected_row() else {
             cx.toast("No job selected", ToastLevel::Info);
             return;
@@ -1327,6 +1537,8 @@ impl Jobs {
         let mut opts = ToolOptions {
             // PT-G2.2: subfinder's `All sources` cleared leaves `-all` out.
             args: form.tool_args(),
+            // nmap's report goes to the job's file, its text to the Output.
+            output_file: (form.tool_id() == "nmap").then(|| OUTPUT_FILE.into()),
             ..ToolOptions::default()
         };
         if form.wants_wordlist() {
@@ -1484,6 +1696,19 @@ impl Jobs {
         // out, and in scope or not it is never one Enter away.
         cidr_lines(&mut d, &request);
         guard_wide_range(&mut d, &request);
+        // Before anything is added below the scope line: it goes above it.
+        note_direct(&mut d, cx);
+        // A rerun says it becomes a new job. A retargeting run already
+        // carries its own `· runs only if you confirm (recorded)` scope
+        // line and the "points the run elsewhere" line, so the plain
+        // note would be a fourth line that costs a small terminal the
+        // confirm (and reads oddly after the scope warning): drop it.
+        let retargets =
+            !hexe_core::tools::retargeting_args(&request.tool_id(), &request.user_args())
+                .is_empty();
+        if ask == Ask::Again && !retargets {
+            d.message.push(AGAIN_LINE.to_owned());
+        }
         // CQ-4: an out-of-scope host can be added from the question. It
         // runs nothing: the form stays, and its next review is in scope.
         let add = own != Decision::Allowed && scope_host(&request).is_some();
@@ -1581,16 +1806,10 @@ impl Jobs {
                     cx,
                 );
             }
-            Action::Key(k) if plain(k) && k.key == Key::Up => self.move_selection(-1, port),
-            Action::Key(k) if plain(k) && k.key == Key::Down => self.move_selection(1, port),
-            // Enter toggles the lower pane (a double-click opens Results).
-            Action::Confirm => {
-                let cmd = match self.lower {
-                    Lower::Output => JobsCmd::Results,
-                    Lower::Results => JobsCmd::Output,
-                };
-                self.command(cmd, port, cx);
-            }
+            Action::Key(k) if plain(k) && k.key == Key::Up => self.move_selection(-1, port, cx),
+            Action::Key(k) if plain(k) && k.key == Key::Down => self.move_selection(1, port, cx),
+            // Enter opens the section's output, results or requests.
+            Action::Confirm => self.open_picked(port, cx),
             _ => return handle_pane_navigation(&mut self.panes, action),
         }
         Handled::Yes
@@ -1701,6 +1920,16 @@ impl Jobs {
     }
 
     fn output_action(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
+        if self.by.scan.is_some() {
+            if self.requests_action(action, cx) {
+                return Handled::Yes;
+            }
+            if matches!(action, Action::Cancel) {
+                self.panes.set_focus(TABLE);
+                return Handled::Yes;
+            }
+            return handle_pane_navigation(&mut self.panes, action);
+        }
         // A5/F1: the selection, copy and the result rows come first.
         if self.lower_action(action, cx).is_some() {
             return Handled::Yes;
@@ -1711,6 +1940,10 @@ impl Jobs {
             // L1: Enter on Results is the `[ Show in Map ]` button.
             Action::Confirm if self.lower == Lower::Results && self.map_target().is_some() => {
                 self.show_in_services(cx);
+            }
+            // Back to the sections (a text selection went first).
+            Action::Cancel => {
+                self.panes.set_focus(TABLE);
             }
             Action::ScrollUp => self.scroll_output(-1),
             Action::ScrollDown => self.scroll_output(1),
@@ -1748,6 +1981,7 @@ impl Jobs {
         cx: &mut ToolCx,
     ) -> Handled {
         let handled = self.handle_inner(action, port, cx);
+        self.read_previews(port);
         // Playtest F2: the matches follow whatever the action changed.
         self.find_refresh();
         handled
@@ -1781,6 +2015,17 @@ impl Jobs {
             self.form_action(action, port, cx);
             return Handled::Yes;
         }
+        if self.by.scan.is_some() && matches!(action, Action::Search) {
+            cx.toast(
+                "A scan has no output to search · its requests are in Traffic",
+                ToastLevel::Info,
+            );
+            return Handled::Yes;
+        }
+        // The keys walk the hosts of the page.
+        if self.page_action(action, port, cx) {
+            return Handled::Yes;
+        }
         // Playtest F2: the find field of the lower pane.
         if self.find_action(action) {
             return Handled::Yes;
@@ -1791,28 +2036,41 @@ impl Jobs {
                 Handled::Yes
             }
             Action::FocusNext | Action::FocusPrev => {
-                handle_pane_navigation(&mut self.panes, action)
+                self.step_focus(*action == Action::FocusNext);
+                Handled::Yes
             }
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 match at.target {
                     Some(HitTarget::Row {
                         pane: TABLE, row, ..
                     }) => {
+                        self.by.keys = false;
                         self.panes.set_focus(TABLE);
-                        self.select_row(usize::try_from(row).unwrap_or(usize::MAX), port);
+                        self.pick_at(usize::try_from(row).unwrap_or(usize::MAX), port, cx);
                         if matches!(action, Action::DoubleClick(_)) {
-                            self.command(JobsCmd::Results, port, cx);
+                            self.open_picked(port, cx);
                         }
+                        Handled::Yes
+                    }
+                    // A request of the selected scan.
+                    Some(HitTarget::Row {
+                        pane: OUTPUT, row, ..
+                    }) if self.by.scan.is_some() => {
+                        self.open_pane();
+                        self.request_click(row, matches!(action, Action::DoubleClick(_)), cx);
                         Handled::Yes
                     }
                     // A5/F1: a press in the lower pane's text or on a
                     // result row.
                     Some(ref t) if t.pane().is_some_and(|(_, p)| p == OUTPUT) => {
-                        self.panes.set_focus(OUTPUT);
+                        self.open_pane();
                         self.lower_click(action, cx);
                         Handled::Yes
                     }
-                    _ => handle_pane_navigation(&mut self.panes, action),
+                    _ => {
+                        self.by.keys = false;
+                        handle_pane_navigation(&mut self.panes, action)
+                    }
                 }
             }
             Action::Drag { from, .. } | Action::DragEnd { from, .. }
@@ -1828,6 +2086,60 @@ impl Jobs {
             _ if self.panes.focus() == TABLE => self.table_action(action, port, cx),
             _ => self.output_action(action, cx),
         }
+    }
+
+    /// Tab: hosts page (while it is drawn), sections, output, and round.
+    fn step_focus(&mut self, forward: bool) {
+        let page = self.by.on_page && !self.by.places && !self.by.hosts.is_empty();
+        let at = match (self.keys_on_page(), self.panes.focus()) {
+            (true, _) => 0,
+            (false, TABLE) => 1,
+            _ => 2,
+        };
+        let to = match (at, forward) {
+            (0, true) => 1,
+            (1, true) => 2,
+            (_, true) if page => 0,
+            (_, true) => 1,
+            (0, false) => 2,
+            (1, false) if page => 0,
+            (1, false) => 2,
+            (_, false) => 1,
+        };
+        self.by.keys = to == 0;
+        self.panes.set_focus(if to == 2 { OUTPUT } else { TABLE });
+    }
+
+    /// The rows *Running now* takes of `area`, and the panes'.
+    pub(crate) fn areas(&self, area: Rect) -> (Option<Rect>, Rect) {
+        if self.by.running.is_empty() || area.height < RUNNING_MIN_ROWS {
+            return (None, area);
+        }
+        (
+            Some(Rect { height: 1, ..area }),
+            Rect {
+                y: area.y + 1,
+                height: area.height - 1,
+                ..area
+            },
+        )
+    }
+
+    /// The panes' rects in `area` (below *Running now*): side by side from
+    /// [`WIDE`] cells, else the one with the focus alone.
+    pub(crate) fn rects(&self, area: Rect, geo: crate::shell::Geometry) -> Vec<Rect> {
+        if area.width >= WIDE {
+            return self.panes.rects_in(area, geo);
+        }
+        (0..PANES.len())
+            .map(|p| {
+                if p == self.panes.focus() {
+                    area
+                } else {
+                    Rect::new(area.x, area.y, 0, 0)
+                }
+            })
+            .collect()
     }
 
     /// Where the selected job's results are in the Map: an nmap job's
@@ -1885,6 +2197,9 @@ impl Jobs {
     /// The menu of the selected job; with `lower`, the lower pane's own
     /// rows (the result row, the text selection) lead it.
     fn row_menu(&self, lower: bool) -> Menu {
+        if let Some(l) = self.picked_scan() {
+            return self.scan_menu(l);
+        }
         let row = self.selected_row();
         let has = row.is_some();
         let active = row.is_some_and(|r| !r.state.is_finished());
@@ -1940,9 +2255,46 @@ impl Jobs {
         }
     }
 
+    /// The menu of the selected scan. What the Scans view alone has (an
+    /// issue's evidence, its diff, Create finding) is one row away.
+    fn scan_menu(&self, l: &crate::tools::scanner::feed::ScanLine) -> Menu {
+        let running = l.task.state == hexe_core::scanner::TaskState::Running;
+        let scan = |c| Action::Scanner(c);
+        let menu = Menu::new(vec![
+            MenuItem::new(Action::Jobs(JobsCmd::New)).into(),
+            Entry::Separator,
+            MenuItem::new(Action::Jobs(JobsCmd::Cancel))
+                .label("Stop scan")
+                .enabled_if(running, "scan ended")
+                .into(),
+            MenuItem::new(Action::Jobs(JobsCmd::Rerun))
+                .label("Run again…")
+                .enabled_if(!running, "still running")
+                .into(),
+            MenuItem::new(scan(ScannerCmd::RerunEdit))
+                .label("Change and run…")
+                .enabled_if(!running, "still running")
+                .into(),
+            Entry::Separator,
+            MenuItem::new(scan(ScannerCmd::OpenTraffic))
+                .label("Show in Traffic")
+                .enabled_if(l.task.requests_sent > 0, "it sent nothing")
+                .into(),
+            MenuItem::new(scan(ScannerCmd::Show))
+                .label("Open in Scans")
+                .into(),
+            MenuItem::new(scan(ScannerCmd::ClearFinished)).into(),
+        ]);
+        match render::row_cell(self) {
+            Some(p) => menu.at(p),
+            None => menu,
+        }
+    }
+
     /// Asks for a clock tick in a second while something runs.
     fn arm_clock(&mut self) {
-        self.next_tick = (self.active() > 0).then(|| Instant::now() + Duration::from_secs(1));
+        self.next_tick =
+            (!self.by.running.is_empty()).then(|| Instant::now() + Duration::from_secs(1));
     }
 }
 
@@ -2015,6 +2367,22 @@ pub(crate) fn run_dialog(
         d.keys = "Tab then Enter runs it · Esc cancels".to_owned();
     }
     d
+}
+
+/// True while HEXE's own requests go through an upstream proxy and a tool's
+/// do not.
+pub(crate) fn goes_direct(cx: &ToolCx) -> bool {
+    cx.engine().is_some_and(|e| e.upstream().is_active())
+}
+
+/// Says before the scope line that the tool will not use the upstream
+/// proxy, while one is set.
+pub(crate) fn note_direct(d: &mut Dialog, cx: &ToolCx) {
+    if goes_direct(cx) {
+        let at = d.message.len().saturating_sub(1);
+        d.message
+            .insert(at, crate::tools::target::run::UPSTREAM_NOTE.to_owned());
+    }
 }
 
 /// The CIDR blocks a run names (CQ-2): its target's and its stored
@@ -2142,6 +2510,8 @@ fn scope_line(target: &str, in_scope: bool, own: Decision, retargets: bool) -> S
     }
 }
 
+/// What running a job again leaves as it is.
+const AGAIN_LINE: &str = "It becomes a new job. This one and its output stay.";
 /// The run confirmation's extra button on an out-of-scope host (CQ-4).
 const ADD_TO_SCOPE: &str = "Add to scope";
 /// What that button does, the last line of the dialog's body.
@@ -2248,6 +2618,45 @@ impl ToolView for Jobs {
         &mut self.panes
     }
 
+    fn pane_rects(&self, area: Rect) -> Vec<Rect> {
+        self.rects(self.areas(area).1, crate::shell::Geometry::Flush)
+    }
+
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        (!self.by.places).then(|| crate::shell::bars::SidePage {
+            entries: page::ENTRIES.to_vec(),
+            width: Some(page::WIDTH),
+        })
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        page::entry(self, id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        if self.form.is_some() || self.editing.is_some() || self.by.hosts.is_empty() {
+            return false;
+        }
+        self.by.keys = true;
+        self.panes.set_focus(TABLE);
+        true
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        page::item(self, id, node, view, cx)
+    }
+
     fn tree(&self) -> crate::dispatch::LensTree {
         // ST5: focus as logic, not as drawn (an overlay of the app hides
         // the focus mark, never the keys' place).
@@ -2266,6 +2675,24 @@ impl ToolView for Jobs {
         }
     }
 
+    fn text_field(&mut self) -> Option<crate::ui::roles::field::TextField<'_>> {
+        use crate::ui::roles::field::{help, TextField};
+        if let Some(e) = &mut self.editing {
+            return e.dialog.text_field();
+        }
+        if let Some(f) = &mut self.form {
+            return match f.focus {
+                form::FormFocus::Target => Some(TextField::new(&mut f.target, help::HOSTS)),
+                form::FormFocus::Wordlist => Some(TextField::new(&mut f.wordlist, help::PATH)),
+                _ => None,
+            };
+        }
+        self.find
+            .as_mut()
+            .filter(|f| f.editing)
+            .map(|f| TextField::new(&mut f.input, help::FIND))
+    }
+
     fn focused_title(&self) -> &'static str {
         if self.editing.is_some() {
             return crate::tools::target::edit_command::TITLE;
@@ -2275,6 +2702,7 @@ impl ToolView for Jobs {
         }
         match (self.panes.focus(), self.lower) {
             (TABLE, _) => "Jobs",
+            _ if self.by.scan.is_some() => "Requests",
             (_, Lower::Output) => "Output",
             (_, Lower::Results) => "Results",
         }
@@ -2288,15 +2716,25 @@ impl ToolView for Jobs {
         if self.form.is_some() {
             return HINT_FORM;
         }
-        let results = self.lower == Lower::Results;
+        if self.keys_on_page() {
+            return HOST_HINTS;
+        }
+        let pane = self.panes.focus() == OUTPUT;
+        if let Some(l) = self.picked_scan() {
+            return match (pane, l.task.state == hexe_core::scanner::TaskState::Running) {
+                (true, _) => REQUEST_HINTS,
+                (false, true) => ACTIVE_HINTS,
+                (false, false) => DONE_HINTS,
+            };
+        }
         match self.selected_row() {
             None => NO_JOB_HINTS,
-            Some(_) if self.panes.focus() == OUTPUT && self.cursor_url().is_some() => URL_ROW_HINTS,
-            Some(r) if !r.state.is_finished() && results => ACTIVE_HINTS_RESULTS,
+            Some(_) if pane && self.cursor_url().is_some() => URL_ROW_HINTS,
+            Some(r) if !r.state.is_finished() && pane => ACTIVE_HINTS_PANE,
             Some(r) if !r.state.is_finished() => ACTIVE_HINTS,
-            Some(_) if results && self.map_target().is_some() => IMPORTED_HINTS_RESULTS,
+            Some(_) if pane && self.map_target().is_some() => IMPORTED_HINTS_PANE,
             Some(_) if self.map_target().is_some() => IMPORTED_HINTS,
-            Some(_) if results => DONE_HINTS_RESULTS,
+            Some(_) if pane => DONE_HINTS_PANE,
             Some(_) => DONE_HINTS,
         }
     }
@@ -2307,6 +2745,24 @@ impl ToolView for Jobs {
             e.dialog.scroll_by(delta);
             return;
         }
+        if pane == TABLE {
+            // The bar and the wheel both step by section.
+            let to = match crate::ui::kit::scrollbar::asked(wheel) {
+                Some((to, _)) => usize::try_from(to).unwrap_or(usize::MAX),
+                None => self
+                    .top
+                    .saturating_add_signed(isize::try_from(delta.signum()).unwrap_or(0)),
+            };
+            self.top = to.min(self.by.items.len().saturating_sub(1));
+            return;
+        }
+        if self.by.scan.is_some() {
+            match crate::ui::kit::scrollbar::asked(wheel) {
+                Some((to, _)) => self.requests_to(usize::try_from(to).unwrap_or(usize::MAX)),
+                None => self.scroll_requests(delta),
+            }
+            return;
+        }
         // A3: the wrapped output's bar is in lines and the Results bar in
         // results, not rows: a drag says where to go.
         if let (OUTPUT, Some((to, _))) = (pane, crate::ui::kit::scrollbar::asked(wheel)) {
@@ -2314,14 +2770,7 @@ impl ToolView for Jobs {
                 return;
             }
         }
-        if pane == TABLE {
-            let rows = usize::from(self.table_rows.max(1));
-            let max = self.rows.len().saturating_sub(rows);
-            let d = isize::try_from(delta).unwrap_or(0);
-            self.top = self.top.saturating_add_signed(d).min(max);
-        } else {
-            self.scroll_output(delta);
-        }
+        self.scroll_output(delta);
     }
 
     fn point_at(&mut self, at: &MouseAt, cx: &mut ToolCx) {
@@ -2330,17 +2779,27 @@ impl ToolView for Jobs {
         }) = at.target
         {
             let port = port_of(cx);
-            self.select_row(
-                usize::try_from(row).unwrap_or(usize::MAX),
-                port.as_ref().map(|p| p as &dyn JobsPort),
-            );
+            let port = port.as_ref().map(|p| p as &dyn JobsPort);
+            self.by.keys = false;
+            self.pick_at(usize::try_from(row).unwrap_or(usize::MAX), port, cx);
+        }
+        // A right press on a result in a section: the row the menu is about.
+        if let Some(HitTarget::Button(a)) = &at.target {
+            if let Action::Jobs(cmd @ JobsCmd::GoResult(..)) = **a {
+                let port = port_of(cx);
+                self.command(cmd, port.as_ref().map(|p| p as &dyn JobsPort), cx);
+            }
         }
         // F1: a right press on a result row moves the cursor there.
         if let Some(HitTarget::Row {
             pane: OUTPUT, row, ..
         }) = at.target
         {
-            self.set_result_cursor(usize::try_from(row).unwrap_or(usize::MAX));
+            if self.by.scan.is_some() {
+                self.request_click(row, false, cx);
+            } else {
+                self.set_result_cursor(usize::try_from(row).unwrap_or(usize::MAX));
+            }
         }
     }
 
@@ -2349,7 +2808,10 @@ impl ToolView for Jobs {
             return None;
         }
         let lower = match at {
-            MenuTarget::Pointer(p) => p.target.as_ref().and_then(HitTarget::pane)?.1 == OUTPUT,
+            MenuTarget::Pointer(p) => match p.target.as_ref()? {
+                HitTarget::Button(a) if matches!(**a, Action::Jobs(JobsCmd::GoResult(..))) => true,
+                t => t.pane()?.1 == OUTPUT,
+            },
             MenuTarget::Keyboard => self.panes.focus() == OUTPUT,
         };
         Some(self.row_menu(lower))
@@ -2357,7 +2819,9 @@ impl ToolView for Jobs {
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
         let before = (self.table_rows, self.text_rows, self.top);
-        let cols = self.text_cols;
+        let page = (self.by.on_page, self.by.page_rows, self.solo);
+        let (cols, table_cols) = (self.text_cols, self.table_cols());
+        self.by.on_page = false;
         for (slot, note) in hits.notes_for(index) {
             if let LayoutNote::Area(rect) = note {
                 match slot {
@@ -2371,6 +2835,11 @@ impl ToolView for Jobs {
                         self.text_area = rect;
                     }
                     SLOT_BODY => self.body_area = rect,
+                    SLOT_AREA => self.solo = rect.width < WIDE,
+                    SLOT_PAGE => {
+                        self.by.on_page = true;
+                        self.by.page_rows = rect.height;
+                    }
                     SLOT_EDIT_FIELDS => {
                         if let Some(e) = self.editing.as_mut() {
                             if e.dialog.set_view(rect.width, rect.height) {
@@ -2382,10 +2851,19 @@ impl ToolView for Jobs {
                 }
             }
         }
-        if before.0 != self.table_rows {
+        if !self.by.on_page {
+            self.by.keys = false;
+        }
+        let page_changed = page != (self.by.on_page, self.by.page_rows, self.solo);
+        if page_changed {
+            self.reveal_host();
+        }
+        if before.0 != self.table_rows || table_cols != self.table_cols() {
             self.reveal();
         }
-        before != (self.table_rows, self.text_rows, self.top) || cols != self.text_cols
+        before != (self.table_rows, self.text_rows, self.top)
+            || cols != self.text_cols
+            || page_changed
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
@@ -2414,6 +2892,13 @@ impl ToolView for Jobs {
             }
             AppRequest::QuietJobEnds(q) => {
                 self.quiet.apply(q);
+                true
+            }
+            AppRequest::ScanFeed(feed) => {
+                let port = port_of(cx);
+                let port = port.as_ref().map(|p| p as &dyn JobsPort);
+                self.take_scans(feed, port, cx);
+                self.arm_clock();
                 true
             }
             AppRequest::ShowJob(id) => {
@@ -2553,11 +3038,19 @@ impl crate::tools::Lifecycle for Jobs {
         if let Some(port) = port_of(cx) {
             self.probe_presence(Some(&port));
         }
+        self.by.places = false;
+        self.visible = true;
+        // The Scans view may have moved the Scanner's selection.
+        self.sync_scanner(cx);
         if !self.loaded && self.waits.list.is_none() {
             if let Some(port) = port_of(cx) {
                 self.waits.list = Some(JobsPort::list(&port));
             }
         }
+    }
+
+    fn on_hide(&mut self, _cx: &mut ToolCx) {
+        self.visible = false;
     }
 
     fn config_applied(&mut self, config: &Arc<crate::config::Config>, _cx: &mut ToolCx) {
@@ -2586,12 +3079,13 @@ impl crate::tools::LensData for Jobs {
         use crate::shell::lens::{Lens, LensView};
         // QA-2101: `tools  scans`, this tool the `tools` view.
         let mut line = ContextLine::lens(Lens::Jobs, Some(LensView::Tools));
-        let n = self.rows.len() as u64;
-        line.count = Some(Count::of(n, "jobs"));
-        let at = self
-            .selected
-            .and_then(|id| self.rows.iter().position(|r| r.id == id))
-            .map_or(0, |i| i.saturating_add(1));
+        line.count = Some(Count::of(
+            self.rows.len().saturating_add(self.by.scans.len()) as u64,
+            "jobs",
+        ));
+        // The place among the chosen host's.
+        let n = self.by.items.len() as u64;
+        let at = self.picked_at().map_or(0, |i| i.saturating_add(1));
         line.position = Some(crate::ui::position(at as u64, n));
         line
     }
@@ -2601,6 +3095,9 @@ impl Jobs {
     /// [`ToolView::on_engine`] with an explicit port (tests).
     pub fn notice(&mut self, notice: &EngineNotice, port: Option<&dyn JobsPort>, cx: &mut ToolCx) {
         self.notice_inner(notice, port, cx);
+        if !matches!(notice, EngineNotice::JobOutput { .. }) {
+            self.read_previews(port);
+        }
         // Playtest F2: new lines are searched as they arrive.
         self.find_refresh();
         // QA-473: a batch that ended with this notice is forgotten now.
@@ -2629,6 +3126,10 @@ impl Jobs {
                     self.live.insert(*id, live.clone());
                 }
             }
+            // The selected scan's requests.
+            EngineNotice::HistoryPage {
+                request, result, ..
+            } => self.requests_reply(*request, result, port),
             // The wordlist's Tab completion (a stale answer is dropped).
             EngineNotice::Assets { request, result } => {
                 if let Some(f) = self.form.as_mut() {

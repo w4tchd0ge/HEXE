@@ -1,0 +1,64 @@
+# XML external entity file read (M4/SR4, roadmap §5 M4, WSTG-INPV-07, CWE-611).
+# STANDARD class (record): the in-box documents name a MADE-UP canary file
+# that does not exist, so a vulnerable parser attempts a read that fails and
+# leaks an error naming the path — zero real file content is ever read.
+# Concrete per-parser entity syntax stays user-supplied (`payloads = "@file"`).
+#
+# Payloads (task payload rule: "XXE names a made-up canary file"): two
+# document shapes — the entity document naming the made-up canary path, and
+# the plain document (same shape, no entity) which realizes the record's
+# control document inside the payload set (calibration canaries are not
+# XML-shaped, so the plain document is the shape-matched control).
+#
+# Plumbing (recon, no engine change): the documents ride as VALUES at value
+# points — query/form/JSON encoding is decoded by the target application
+# before it parses the field as XML, so the parser sees the raw document.
+# Raw-body XML endpoints (the body IS the document) are NOT covered by value
+# points; that needs a raw-body send mode — engine gap listed in REPORT.md.
+#
+# Detection mirrors the family error-dialect configuration (mode "all":
+# signature AND diff) — a deviation from the record's "or": a lone diff
+# fires on WAF block pages and dynamic pages. Signature patterns are
+# error-phrase and content-marker only, never the canary path itself, so an
+# app that echoes the submitted XML back (the record's false-positive case)
+# stays quiet: the echo contains the path but no error phrase and no file
+# content. "DOCTYPE is disallowed" (a safe refusal) is deliberately NOT a
+# pattern. No [check.hints] table (QA-2821 contract; XML-ness is not a name
+# or value shape this check uniquely owns).
+[check]
+id = "xxe-file-read"
+name = "Local file disclosed through XML external entity"
+kind = "single"
+severity = "high"
+tags = ["xxe", "xml", "file-read"]
+contexts = ["param.value", "body.form.value", "body.json.value"]
+payloads = [
+  '<!DOCTYPE r [<!ENTITY hexe SYSTEM "file:///hexe-canary-9f2e7c1b.txt">]><r>&hexe;</r>',
+  '<r>hexe</r>',
+]
+description = "An XML document naming an external entity was sent at this input and the answer carries entity-resolution error text (or canary file content) the baseline did not show, diverging from the controls: the parser may resolve external entities and read local files."
+verify = "Confirm by hand what still has to be confirmed: that the error text comes from the XML parser resolving the entity (not a validator refusing XML), and — for content reflection — that the reflected content is the canary file's own marker and not the submitted document echoed back. Real file reads need your own canary file and document (payloads = \"@file\"); the in-box path is made up and exists nowhere."
+remediation = "Disable external entity resolution and DOCTYPE declarations in the XML parser (or use a parser that ignores them by default), and validate or reject XML that carries a DOCTYPE before parsing."
+references = ["CWE-611"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  new_only = true            # error text the baseline already shows (help text) is not news
+  refuse_generic = true      # a phrase matching every answer that says different things after it: inconclusive
+  max_confidence = 0.8       # firm: public parser error phrase / canary content marker
+  case_insensitive = true
+  patterns = [
+    'failed to load external entity',   # public libxml2 I/O warning phrase
+    'hexe-canary-content-7f3a9b2c',     # the made-up canary file's expected content marker
+  ]
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["length", "body_similarity"]
+  weight = 0.6               # the answer must also diverge from the controls
+
+[check.run]
+calibrate = true
+control_samples = 2
+max_requests = 20

@@ -20,7 +20,7 @@ use crate::tools::{Lifecycle, ToolCx, ToolView};
 
 type R = Result<(), Box<dyn std::error::Error>>;
 
-const WAIT: Duration = Duration::from_secs(10);
+use crate::testkit::engine::WAIT;
 
 fn options(dir: &Path) -> EngineOptions {
     EngineOptions {
@@ -40,6 +40,7 @@ fn options(dir: &Path) -> EngineOptions {
         hooks_file: None,
         intrusive_checks: false,
         apprentice: Default::default(),
+        upstream: Default::default(),
         example: None,
     }
 }

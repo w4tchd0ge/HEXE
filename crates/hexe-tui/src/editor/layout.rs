@@ -20,6 +20,8 @@ use std::sync::{Mutex, MutexGuard};
 
 use hexe_core::http::{DisplayOptions, Glyph, GlyphKind, Glyphs, Line, LineIndex, Span};
 
+use super::pretty::PrettyMap;
+
 /// Bytes per hex row.
 pub(super) const HEX_ROW: usize = 16;
 /// Column where hex bytes start (after `00000000  `).
@@ -287,6 +289,11 @@ pub(super) struct Row {
     pub ending: Span,
     /// Offset of hex row 0 (hex rows only; 0 otherwise).
     pub hex_base: usize,
+    /// Empty cells before the first glyph (pretty view only).
+    pub indent: usize,
+    /// The row ends at a break the pretty view added: its end offset is
+    /// the start of the next line.
+    pub soft: bool,
 }
 
 /// A glyph with its x position in the row.
@@ -396,6 +403,12 @@ pub(super) struct Layout<'a> {
     /// Wrap width, if soft wrap is on.
     pub wrap: Option<usize>,
     cache: &'a RowCache,
+    /// Offsets of the empty points drawn in a cell of their own (sorted).
+    /// The host lays out narrower by as many cells, so no row overflows.
+    points: &'a [usize],
+    /// The body's lines in the pretty view (`text_lines` are then the
+    /// lines before it).
+    pretty: Option<&'a PrettyMap>,
 }
 
 impl<'a> Layout<'a> {
@@ -431,12 +444,82 @@ impl<'a> Layout<'a> {
             opts,
             wrap: wrap.map(|w| w.max(1)),
             cache,
+            points: &[],
+            pretty: None,
         }
     }
 
-    /// Number of logical lines (text lines plus hex rows).
+    /// The layout with a cell before each offset of `points` (sorted).
+    pub fn with_points(mut self, points: &'a [usize]) -> Self {
+        self.points = points;
+        self
+    }
+
+    /// The empty points drawn in `row`: from its start, up to its end on the
+    /// line's last row (a wrap boundary, and a break the pretty view added,
+    /// belongs to the later row).
+    pub fn points_in(&self, row: &Row) -> &'a [usize] {
+        if row.kind != RowKind::Text {
+            return &[];
+        }
+        let from = self.points.partition_point(|p| *p < row.start);
+        let to = self
+            .points
+            .partition_point(|p| *p < row.end || (row.last && !row.soft && *p == row.end));
+        self.points.get(from..to).unwrap_or_default()
+    }
+
+    /// Cells the empty points of `row` take before the glyph at `offset`.
+    fn lead(&self, row: &Row, offset: usize) -> usize {
+        self.points_in(row).partition_point(|p| *p <= offset)
+    }
+
+    /// Draws the body on the lines of `map` (the pretty view). Kept to
+    /// text whose body begins on a line of its own, as after every head.
+    pub fn with_pretty(mut self, map: Option<&'a PrettyMap>) -> Self {
+        let Some(map) = map.filter(|m| self.hex_start.is_none() && m.len() > 0) else {
+            return self;
+        };
+        let first = self.lines.line_of(map.base());
+        if self.lines.line_start(first) == Some(map.base()) {
+            self.text_lines = first;
+            self.pretty = Some(map);
+        }
+        self
+    }
+
+    /// Number of logical lines (text lines plus pretty lines or hex rows).
     pub fn line_count(&self) -> usize {
-        self.text_lines + self.hex_rows
+        self.text_lines + self.hex_rows + self.pretty.map_or(0, PrettyMap::len)
+    }
+
+    /// Empty cells before the text of `line`.
+    fn indent(&self, line: usize) -> usize {
+        match (self.pretty, line.checked_sub(self.text_lines)) {
+            (Some(p), Some(i)) => p.indent(i, self.wrap),
+            _ => 0,
+        }
+    }
+
+    /// The wrap width of `line`: what its indentation leaves.
+    fn wrap_of(&self, line: usize) -> Option<usize> {
+        self.wrap.map(|w| (w - self.indent(line).min(w)).max(1))
+    }
+
+    /// The line of the raw text that `row` is part of (change marks are
+    /// kept by it).
+    pub fn raw_line(&self, row: &Row) -> usize {
+        if self.pretty.is_some() && row.at.line >= self.text_lines {
+            self.lines.line_of(row.start)
+        } else {
+            row.at.line
+        }
+    }
+
+    /// True when cell `x` of `row` shows one of its bytes (not the
+    /// indentation, not the room after the text).
+    pub fn covers(&self, row: &Row, x: usize) -> bool {
+        x >= row.indent && x < self.row_width(row)
     }
 
     /// The text line `line`, if it is one.
@@ -444,7 +527,7 @@ impl<'a> Layout<'a> {
         if line < self.text_lines {
             self.lines.line(self.buf, line)
         } else {
-            None
+            self.pretty?.line(line - self.text_lines)
         }
     }
 
@@ -467,19 +550,28 @@ impl<'a> Layout<'a> {
                 return self.text_lines + j.min(self.hex_rows.saturating_sub(1));
             }
         }
+        if let Some(p) = self.pretty.filter(|p| offset >= p.base()) {
+            return self.text_lines + p.line_of(offset);
+        }
         self.lines
             .line_of(offset)
             .min(self.text_lines.saturating_sub(1))
     }
 
-    /// The start of wrapped row `sub` of `l` and the start of the row after
-    /// it (`None` for the last row); `None` if there is no such row.
-    fn wrapped_row(&self, l: &Line, sub: usize) -> Option<(RowStart, Option<RowStart>)> {
+    /// The start of wrapped row `sub` of `l` (line `line`) and the start of
+    /// the row after it (`None` for the last row); `None` if there is no
+    /// such row.
+    fn wrapped_row(
+        &self,
+        line: usize,
+        l: &Line,
+        sub: usize,
+    ) -> Option<(RowStart, Option<RowStart>)> {
         let first = RowStart {
             byte: l.content.start,
             col: 0,
         };
-        let Some(w) = self.wrap else {
+        let Some(w) = self.wrap_of(line) else {
             return (sub == 0).then_some((first, None));
         };
         if l.content.len() <= LONG_LINE {
@@ -497,7 +589,7 @@ impl<'a> Layout<'a> {
         let Some(l) = self.text_line(line) else {
             return 1;
         };
-        match self.wrap {
+        match self.wrap_of(line) {
             None => 1,
             Some(w) if l.content.len() <= LONG_LINE => {
                 wrap_rows(self.buf, l.content, w, self.opts).len()
@@ -523,10 +615,12 @@ impl<'a> Layout<'a> {
                 last: true,
                 ending: Span::empty(span.end),
                 hex_base: h,
+                indent: 0,
+                soft: false,
             });
         }
         let l = self.text_line(at.line)?;
-        let (rs, next) = self.wrapped_row(&l, at.sub)?;
+        let (rs, next) = self.wrapped_row(at.line, &l, at.sub)?;
         let end = next.map_or(l.content.end, |n| n.byte);
         let last = next.is_none();
         Some(Row {
@@ -538,13 +632,18 @@ impl<'a> Layout<'a> {
             last,
             ending: if last { l.ending } else { Span::empty(end) },
             hex_base: 0,
+            indent: self.indent(at.line),
+            soft: last
+                && self.pretty.is_some_and(|p| end >= p.base())
+                && l.ending.is_empty()
+                && end < self.buf.len(),
         })
     }
 
     /// The row showing `offset` (a wrap boundary belongs to the later row).
     pub fn row_of(&self, offset: usize) -> Row {
         let line = self.line_of(offset);
-        let sub = match (self.text_line(line), self.wrap) {
+        let sub = match (self.text_line(line), self.wrap_of(line)) {
             (Some(l), Some(w)) if l.content.len() <= LONG_LINE => {
                 wrap_rows(self.buf, l.content, w, self.opts)
                     .partition_point(|r| r.byte <= offset)
@@ -571,6 +670,8 @@ impl<'a> Layout<'a> {
                 last: true,
                 ending: Span::empty(0),
                 hex_base: 0,
+                indent: 0,
+                soft: false,
             })
     }
 
@@ -682,32 +783,36 @@ impl<'a> Layout<'a> {
         if row.kind != RowKind::Text {
             return (out, false);
         }
-        match self.wrap {
+        let ind = row.indent;
+        match self.wrap_of(row.at.line) {
             Some(width) => {
                 let mut x = 0;
                 for g in Glyphs::new(self.buf, Span::new(row.start, row.end), row.col, self.opts) {
-                    if x >= x_to {
+                    let at = ind + x + self.lead(row, g.span.start);
+                    if at >= x_to {
                         return (out, true);
                     }
                     let w = vis_width(&g, x, width);
-                    if x + w > x_from {
-                        out.push(Placed { glyph: g, x, w });
+                    if at + w > x_from {
+                        out.push(Placed { glyph: g, x: at, w });
                     }
                     x += w;
                 }
-                (out, x > x_to)
+                (out, ind + x + self.lead(row, row.end) > x_to)
             }
             None => {
-                let from = self.seek_col(row, x_from);
+                let before = ind + self.points_in(row).len();
+                let from = self.seek_col(row, x_from.saturating_sub(before));
                 for g in Glyphs::new(self.buf, Span::new(from.byte, row.end), from.col, self.opts) {
-                    if g.col >= x_to {
+                    let left = ind + self.lead(row, g.span.start);
+                    if left + g.col >= x_to {
                         return (out, true);
                     }
-                    let clipped = g.end_col() > x_to;
-                    if g.end_col() > x_from {
+                    let clipped = left + g.end_col() > x_to;
+                    if left + g.end_col() > x_from {
                         out.push(Placed {
                             glyph: g,
-                            x: g.col,
+                            x: left + g.col,
                             w: g.width,
                         });
                     }
@@ -747,11 +852,13 @@ impl<'a> Layout<'a> {
             .unwrap_or(first)
     }
 
-    /// Row x of the cursor at `offset` (which must lie in `row`).
+    /// Row x of the cursor at `offset` (which must lie in `row`). At an
+    /// empty point the cursor stands on the point's own cell.
     pub fn x_of(&self, row: &Row, offset: usize) -> usize {
-        match row.kind {
+        let lead = self.points_in(row).partition_point(|p| *p < offset);
+        lead + match row.kind {
             RowKind::Hex => hex_x(offset.saturating_sub(row.start)),
-            RowKind::Text => match self.wrap {
+            RowKind::Text => match self.wrap_of(row.at.line) {
                 Some(width) => {
                     let mut x = 0;
                     for g in
@@ -762,9 +869,9 @@ impl<'a> Layout<'a> {
                         }
                         x += vis_width(&g, x, width);
                     }
-                    x
+                    row.indent + x
                 }
-                None => self.col_from(self.seek_byte(row, offset), row.end, offset),
+                None => row.indent + self.col_from(self.seek_byte(row, offset), row.end, offset),
             },
         }
     }
@@ -788,7 +895,7 @@ impl<'a> Layout<'a> {
         let row = self.row_of(offset);
         match (row.kind, self.wrap) {
             (RowKind::Hex, _) => offset.saturating_sub(row.start),
-            (RowKind::Text, None) => self.x_of(&row, offset),
+            (RowKind::Text, None) => self.col_from(self.seek_byte(&row, offset), row.end, offset),
             (RowKind::Text, Some(_)) => self.col_from(
                 RowStart {
                     byte: row.start,
@@ -802,7 +909,8 @@ impl<'a> Layout<'a> {
 
     /// The offset shown at row x `x`: the glyph covering it, or the row end.
     /// On a wrapped row that is not the last, "past the end" is the last
-    /// glyph, so the cursor stays on the row that was clicked.
+    /// glyph, so the cursor stays on the row that was clicked (and so on a
+    /// row the pretty view ended).
     pub fn offset_at_x(&self, row: &Row, x: usize) -> usize {
         match row.kind {
             RowKind::Hex => {
@@ -817,11 +925,19 @@ impl<'a> Layout<'a> {
                 row.start + i
             }
             RowKind::Text => {
+                if x < row.indent {
+                    return row.start;
+                }
+                // An empty point's own cell.
+                let on = |p: &&usize| self.x_of(row, **p) == x;
+                if let Some(p) = self.points_in(row).iter().find(on) {
+                    return *p;
+                }
                 let placed = self.place(row, x, x.saturating_add(1));
                 if let Some(p) = placed.first() {
                     return p.glyph.span.start;
                 }
-                if row.last {
+                if row.last && !row.soft {
                     return row.end;
                 }
                 // Past the end of a non-last wrapped row: its last glyph.
@@ -838,7 +954,10 @@ impl<'a> Layout<'a> {
     pub fn row_width(&self, row: &Row) -> usize {
         match row.kind {
             RowKind::Hex => HEX_ASCII_X + (row.end - row.start) + 1,
-            RowKind::Text => self.x_of(row, row.end),
+            RowKind::Text => {
+                let at_end = self.points_in(row).last() == Some(&row.end);
+                self.x_of(row, row.end) + usize::from(at_end)
+            }
         }
     }
 }
@@ -893,6 +1012,78 @@ mod tests {
         let r = l.row_of(9);
         assert_eq!(l.offset_at_x(&r, 9), 10);
         assert_eq!(l.max_top(2), Anchor { line: 0, sub: 2 });
+    }
+
+    /// Empty points take a cell each; every other glyph keeps its own cell
+    /// and maps back to its byte, with and without wrap.
+    #[test]
+    fn empty_points_have_a_cell_and_every_offset_maps_back() {
+        let buf = b"a=&b=&c=1";
+        let idx = LineIndex::new(buf);
+        for wrap in [None, Some(4)] {
+            let cache = RowCache::new();
+            let points = [2, 5, 9];
+            let l = lay(buf, &idx, &cache, wrap).with_points(&points);
+            for off in 0..=buf.len() {
+                let row = l.row_of(off);
+                let x = l.x_of(&row, off);
+                assert_eq!(l.offset_at_x(&row, x), off, "{wrap:?} {off} at {x}");
+            }
+            // The glyph after a point stands one cell further right.
+            let row = l.row_of(2);
+            let placed = l.place(&row, 0, 40);
+            let amp = placed.iter().find(|p| p.glyph.span.start == 2);
+            assert_eq!(amp.map(|p| p.x), Some(l.x_of(&row, 2) + 1), "{wrap:?}");
+        }
+    }
+
+    /// Empty points in the pretty view: each stands in one row only (a break
+    /// the view added belongs to the row after it), and every offset that is
+    /// drawn maps back to itself.
+    #[test]
+    fn empty_points_in_the_pretty_view_map_back() {
+        let head = "POST / HTTP/1.1\r\nContent-Type: application/json\r\n\r\n";
+        let body = "{\"a\":\"\",\"b\": 12,\n \"c\":[true,{\"d\":\"\"}]}";
+        let msg = hexe_core::http::HttpMessage::request(format!("{head}{body}").into_bytes());
+        let pretty = super::super::pretty::compute(&msg);
+        let map = pretty.map().unwrap();
+        let buf = msg.as_bytes();
+        let idx = LineIndex::new(buf);
+        let at = |s: &str| head.len() + body.find(s).unwrap();
+        // Nothing in a string; at breaks the view added; at the end of a
+        // line with hidden whitespace after it; at the end of the message.
+        let points = [
+            at("\"\"") + 1,
+            at("\"b\""),
+            at(",\n") + 1,
+            at("true"),
+            at("{\"d\""),
+            buf.len(),
+        ];
+        assert!(points.is_sorted());
+        for wrap in [None, Some(12), Some(4)] {
+            let cache = RowCache::new();
+            let l = lay(buf, &idx, &cache, wrap)
+                .with_points(&points)
+                .with_pretty(Some(map));
+            assert!(l.line_count() > idx.line_count() + 4, "drawn pretty");
+            let mut seen = Vec::new();
+            let mut a = Some(Anchor::default());
+            while let Some(here) = a {
+                let row = l.row(here).unwrap();
+                seen.extend_from_slice(l.points_in(&row));
+                a = l.next(here);
+            }
+            assert_eq!(seen, points, "{wrap:?}: each once, in order");
+            for off in map.base()..=buf.len() {
+                if map.gap_at(off).is_some_and(|g| off > g.start) {
+                    continue; // hidden whitespace has no cell
+                }
+                let row = l.row_of(off);
+                let x = l.x_of(&row, off);
+                assert_eq!(l.offset_at_x(&row, x), off, "{wrap:?} {off} at {x}");
+            }
+        }
     }
 
     #[test]

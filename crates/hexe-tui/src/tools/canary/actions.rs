@@ -3,7 +3,37 @@
 //! [`Action::Canary`](crate::action::Action) so the palette lists each with its
 //! live binding (`docs/ux/keybindings.md` §3.4).
 
-use super::render::HitCol;
+/// A hit-table column (roles-tables): the sort key and the heading, in
+/// display order. Every column sorts; the default (Id, descending)
+/// reproduces the order the table has always shown. `pub` as Oracle's
+/// `Col` is: `CanaryCmd::SortBy` carries it into the crate-wide `Action`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HitCol {
+    /// The transaction number (`#`).
+    Id,
+    /// The surface that produced the transaction.
+    Source,
+    /// Request or response.
+    Side,
+    /// The matching form's label.
+    Form,
+    /// Where the exchange went (method, host, path).
+    Request,
+    /// When the transaction was recorded.
+    Time,
+}
+
+impl HitCol {
+    /// Every column, in display order.
+    pub const ALL: [HitCol; 6] = [
+        HitCol::Id,
+        HitCol::Source,
+        HitCol::Side,
+        HitCol::Form,
+        HitCol::Request,
+        HitCol::Time,
+    ];
+}
 
 /// Highest form-toggle digit (`1`..=`9`); form `0` toggles all.
 pub const MAX_FORM_DIGIT: u8 = 9;

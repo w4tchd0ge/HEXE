@@ -42,8 +42,13 @@ pub const DEAD_KEYS: u8 = 3;
 /// engine query, a load) before it counts the step as done anyway.
 pub const SHOW_GRACE: Duration = Duration::from_millis(1500);
 
+/// How long `[ Show me ]` leaves what it opened on screen before it goes
+/// on (`hold`: a menu it closes again, a view it switches back; P-DE-1).
+pub const SHOW_HOLD: Duration = Duration::from_millis(2500);
+
 /// How much longer a `wait` holds when the `select <path>` after it has no
-/// row yet (a tree built off the UI thread, EG5): then it runs anyway.
+/// row yet (a tree built off the UI thread, EG5), or the `point` after it no
+/// request: then it runs anyway.
 pub const SELECT_GRACE: Duration = Duration::from_secs(10);
 
 /// `[tutorial] mode` (`tour.md` §3.3).
@@ -360,7 +365,8 @@ pub struct StepState {
     /// callout says what went wrong and how to retry (QA-2050).
     pub wrong: bool,
     /// The gate refused a wrong try before it ran (QA-2303: another scan
-    /// check): the `wrong` line stays until the step starts afresh.
+    /// check): the `wrong` line stays while the menu it was tried in is
+    /// open (`Run the lit row` names nothing once it is closed).
     pub wrong_refused: bool,
 }
 
@@ -506,6 +512,7 @@ impl Runner {
     /// Starts chapter `chapter` at step 1.
     pub fn start(&mut self, chapter: usize, now: Instant, probe: &Probe) {
         let chapter = chapter.min(self.data.chapters.len().saturating_sub(1));
+        self.forced.retain(|(c, _)| *c != chapter);
         self.go(Position { chapter, step: 0 }, now, probe);
     }
 
@@ -583,8 +590,12 @@ impl Runner {
             return Moved::Stay;
         };
         if at.step < ch.steps.len() {
+            // What a step of this chapter could not show is no lead.
+            let missed = self.forced.iter().any(|(c, _)| *c == at.chapter);
             if let Some(lead) = ch.steps.get(at.step).and_then(|s| s.lead) {
-                self.leads.insert(lead);
+                if !missed {
+                    self.leads.insert(lead);
+                }
             }
             let before = self.step.as_ref().and_then(|s| s.baseline.findings);
             if let (Some(now), Some(before)) = (probe.tool.findings, before) {
@@ -746,6 +757,7 @@ impl Runner {
             return false;
         };
         // What went wrong, while it holds (a wrong result never completes).
+        state.wrong_refused &= probe.overlay == Some("menu");
         state.wrong = state.wrong_refused
             || step
                 .wrong
@@ -875,6 +887,8 @@ fn always_allowed(action: &Action) -> bool {
     )
 }
 
+#[cfg(test)]
+mod dead_end_tests;
 #[cfg(test)]
 mod fix_tests;
 #[cfg(test)]

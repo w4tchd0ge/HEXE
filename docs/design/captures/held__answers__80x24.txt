@@ -1,0 +1,24 @@
+ intercept on │ held 1   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤               findings 0
+ Held ▾ http://example.com
+   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
+━ ▸ Request  Response · 302 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+  1 HTTP/1.1 302 Found
+  2 Location: /home
+  3 Content-Length: 0
+  4
+  5
+
+
+
+
+
+
+
+
+
+
+
+
+ 58 B │ / find
+▸ ← GET  /login                                                          1m 30s
+ Message │ Intercept on · 1 pending  1:1    ^Space forward · ^D drop · ^G go to

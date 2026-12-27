@@ -116,7 +116,8 @@ fn the_selection_view_lists_layers_and_ends_in_nothing_left() {
     assert!(rows.contains("Query 2 | q = <script>"), "{rows}");
     assert!(rows.contains(" | sort = price"), "{rows}");
     assert!(rows.contains("Cookies 1 | sid = c0ffee1234"), "{rows}");
-    assert!(rows.contains("Headers 2 | Host · Cookie"), "{rows}");
+    assert!(rows.contains("Headers 2 | Host: 127.0.0.1:9000"), "{rows}");
+    assert!(rows.contains(" | Cookie: sid=c0ffee1234"), "{rows}");
     assert!(rows.contains("F9 reveals them"), "{rows}");
     assert!(rows.contains("HEXE encodes it back the same way"), "{rows}");
     assert_eq!(p.marked_layer(), Some(0));
@@ -140,7 +141,16 @@ fn overview_rows_select_their_spans() {
             _ => None,
         })
         .collect();
-    assert_eq!(selects, vec![&b"%3Cscript%3E"[..], b"price", b"c0ffee1234"]);
+    assert_eq!(
+        selects,
+        vec![
+            &b"%3Cscript%3E"[..],
+            b"price",
+            b"c0ffee1234",
+            b"127.0.0.1:9000",
+            b"sid=c0ffee1234",
+        ]
+    );
     // The cursor walks the selectable rows only.
     p.move_cursor(&rows, true);
     let at = p
@@ -268,8 +278,8 @@ fn hostile_names_and_values_are_escaped_and_bounded() {
         .query
         .iter()
         .chain(&o.cookies)
+        .chain(&o.headers)
         .map(|i| format!("{}{}", i.name, i.value))
-        .chain(o.headers.iter().cloned())
         .collect();
     assert!(
         !all.contains('\u{202e}') && !all.contains('\x1b'),
@@ -287,4 +297,26 @@ fn hostile_names_and_values_are_escaped_and_bounded() {
         .status
         .is_none());
     let _ = Duration::ZERO;
+}
+
+/// PLAYTESTFIX-8: a value the overview read only in part is listed, not
+/// edited: Enter would replace that part and leave the rest behind it.
+#[test]
+fn a_value_cut_by_the_overview_cap_has_no_field() {
+    let head = "POST / HTTP/1.1\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\na=1&b=";
+    let mut raw = head.as_bytes().to_vec();
+    // `b` starts a little before the cap and runs over it.
+    raw.splice(
+        head.len() - 2..head.len() - 2,
+        std::iter::once(b'p').chain(std::iter::repeat_n(b'p', OVERVIEW_CAP - head.len() - 600)),
+    );
+    raw.resize(OVERVIEW_CAP + 500, b'v');
+    let o = request_overview(&HttpMessage::request(raw));
+    assert!(o.cut);
+    let whole = o.body.iter().find(|i| i.name == "a");
+    assert!(whole.is_some_and(|i| i.edit.is_some()), "{:?}", o.body);
+    let last = o.body.last().map(|i| (i.span.end, i.edit.is_some()));
+    if o.body.len() > 1 {
+        assert_eq!(last, Some((OVERVIEW_CAP, false)));
+    }
 }

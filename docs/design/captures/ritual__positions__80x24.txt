@@ -1,24 +1,24 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
- Ritual ▾ 1 POST /api/v1/cart  +
- Positions  Payloads  Options  Results                   0 requests  ▶ Start F4
- Target http://127.0.0.1:9000                                           ^L edit
-━ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Positions · Single ──────────
-  1 POST /api/v1/cart HTTP/1.1                  │  Attack ‹ Single ›
-  2 Host: 127.0.0.1:9000                        │  Encode payloads ‹ default ›
-  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) │  [Add point] [Clear points]
-    Firefox/131.0                               │  [Auto points]
-  4 Accept: */*                                 │  1 sku encode ‹ JSON string ›
-  5 Cookie: sid=c0ffee1234                      │  2 coupon enc ‹ JSON string ›
-  6 Content-Type: application/json              │
-  7 Content-Length: 45                          │
-  8                                             │
-  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"│
-    }                                           │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
-                                                │
- 245 B │ / find                                 │
+ Ritual ▾ 1 POST /api/v1/cart  +  http 127.0.0.1:9000
+─ Attack ───────────────────────────────────────────────────────────────────────
+ ▸ 1 sku                                                            no payloads
+   2 coupon                                                         no payloads
+   + Add point   Auto points
+   Single   no checks   8 at once
+   ▶ Start                                                           0 requests
+━ ▸ Template · 2 ¤ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1 POST /api/v1/cart HTTP/1.1
+  2 Host: 127.0.0.1:9000
+  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+  4 Accept: */*
+  5 Cookie: sid=c0ffee1234
+  6 Content-Type: application/json
+  7 Content-Length: 45
+  8
+  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+
+
+
+
+ 245 B │ / find
  Ritual │ Intercept off      M-A add point · ^G go to · ^P palette · M-; menu

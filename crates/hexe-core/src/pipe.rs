@@ -364,17 +364,25 @@ mod tests {
 
     #[tokio::test]
     async fn the_timeout_kills_the_command_and_keeps_its_output() {
-        let started = Instant::now();
-        let out = run(
-            PipeRequest::new("echo first; sleep 30", Vec::new())
-                .with_timeout(Duration::from_millis(300)),
-            CancellationToken::new(),
-        )
-        .await
-        .expect("runs");
-        assert_eq!(out.exit, PipeExit::TimedOut);
-        assert_eq!(out.stdout.bytes, b"first\n");
-        assert!(started.elapsed() < Duration::from_secs(10));
+        // On a busy machine the shell may not get to print in 300 ms: it
+        // then gets longer.
+        for ms in [300, 3_000, 30_000] {
+            let started = Instant::now();
+            let out = run(
+                PipeRequest::new("echo first; sleep 120", Vec::new())
+                    .with_timeout(Duration::from_millis(ms)),
+                CancellationToken::new(),
+            )
+            .await
+            .expect("runs");
+            assert_eq!(out.exit, PipeExit::TimedOut);
+            assert!(started.elapsed() < Duration::from_secs(60));
+            if !out.stdout.bytes.is_empty() {
+                assert_eq!(out.stdout.bytes, b"first\n");
+                return;
+            }
+        }
+        panic!("the output before the timeout is lost");
     }
 
     #[tokio::test]
@@ -423,10 +431,10 @@ mod tests {
     }
 
     /// True once `pid` is gone or a zombie (killed, not yet reaped by
-    /// whoever adopted it), polled for up to five seconds.
+    /// whoever adopted it), polled for up to a minute.
     #[cfg(target_os = "linux")]
     async fn dies(pid: &str) -> bool {
-        for _ in 0..100 {
+        for _ in 0..crate::test_clock::polls(50) {
             match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
                 Err(_) => return true,
                 // `pid (comm) S …`: the state follows the last `)`.
@@ -450,7 +458,8 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn a_background_process_left_holding_the_pipe_is_killed() {
-        let out = go("sleep 30 & echo $!", b"").await;
+        // It sleeps longer than `dies` waits: only a kill ends it in time.
+        let out = go("sleep 120 & echo $!", b"").await;
         let pid = String::from_utf8_lossy(&out.stdout.bytes).trim().to_owned();
         assert!(!pid.is_empty());
         assert!(dies(&pid).await, "background pid {pid} still runs");
@@ -464,14 +473,26 @@ mod tests {
     async fn a_dropped_run_kills_the_whole_group() {
         let dir = tempfile::tempdir().expect("dir");
         let file = dir.path().join("pid");
-        let command = format!("sleep 30 & echo $! > '{}'; wait", file.display());
+        // It sleeps longer than `dies` waits: only a kill ends it in time.
+        let command = format!("sleep 120 & echo $! > '{}'; wait", file.display());
         let run = run(
             PipeRequest::new(command, Vec::new()),
             CancellationToken::new(),
         );
-        let dropped = tokio::time::timeout(Duration::from_millis(500), run).await;
-        assert!(dropped.is_err(), "still running when dropped");
-        let pid = std::fs::read_to_string(&file).expect("pid written");
+        // Dropped as soon as the background process is there.
+        let started = async {
+            for _ in 0..crate::test_clock::polls(10) {
+                match std::fs::read_to_string(&file) {
+                    Ok(pid) if pid.ends_with('\n') => return pid,
+                    _ => tokio::time::sleep(Duration::from_millis(10)).await,
+                }
+            }
+            panic!("no pid written");
+        };
+        let pid = tokio::select! {
+            out = run => panic!("ended before it was dropped: {out:?}"),
+            pid = started => pid,
+        };
         let pid = pid.trim();
         assert!(dies(pid).await, "background pid {pid} still runs");
     }

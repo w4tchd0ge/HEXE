@@ -1,5 +1,6 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
+assertion_line: 434
 expression: "super::tree::dialog_snapshot(rc(&app))"
 ---
 Window "HEXE" #root
@@ -18,11 +19,12 @@ Window "HEXE" #root
         Button "Cast Settings" [expanded] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
         Button "Tab list" {recast.tabs_focus "Focus Recast tab list" secondary} #tabs
-      Split "Request | Response" = "auto (by width)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by width)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
+      Split "Request | Response" = "auto (by size)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by size)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, recast.layout_single "Recast layout: one at a time" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
         RequestView(editable) "Request" = «GET /search?q=%3Cscript%3E&sort=price HTTP/1.1 · 134 B» [focusable] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
           TabList "View" #view
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "pretty" [focusable] {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
             Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
           SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
           Status "Size" = "134 B" #size
@@ -34,17 +36,20 @@ Window "HEXE" #root
           Tab "request" [focusable] {cast_settings.view_request "Cast Settings: request view" primary agent=read} #request
           Tab "response" [focusable] {cast_settings.view_response "Cast Settings: response view" primary agent=read} #response
           Tab "options" [focusable] {cast_settings.view_options "Cast Settings: options view" primary agent=read} #options
-        List "Rows" count=13@0 #rows
+        List "Rows" count=16@0 #rows
           ListItem "Row" = «Selection: 12 B · line 1, col 15 · param.value q» #ordinal:0
           ListItem "Row" = «as sent: %3Cscript%3E» #ordinal:1
           ListItem "Row" = «url-decode: <script>    8 B  · nothing left to decode» [focusable, selected] #ordinal:2
           ListItem "Row" = «[ Edit decoded ]    [ Transmute… ]    [ Copy decoded ]» #ordinal:4
-          ListItem "Row" = «Query 2: q  =  <script>» [focusable] #ordinal:6
+          ListItem "Row" = «Query 2: q  =  <script>    [ Edit value ]» [focusable] #ordinal:6
           ListItem "Row" = «sort  =  price» [focusable] #ordinal:7
-          ListItem "Row" = «Cookies 1: sid  =  c0ffee1234» [focusable] #ordinal:8
-          ListItem "Row" = «Headers 4: Host · User-Agent · Accept · Cookie» #ordinal:9
-          ListItem "Row" = «Points 7: reveal them» [focusable] #ordinal:10
-          ListItem "Row" = «Edit decoded changes the request: HEXE encodes it back the same way.» #ordinal:12
+          ListItem "Row" = «Cookies 1: sid  =  ••• (10 B)» [focusable] #ordinal:8
+          ListItem "Row" = «Headers 4: Host :  127.0.0.1:9000» [focusable] #ordinal:9
+          ListItem "Row" = «User-Agent :  Mozilla/5.0» [focusable] #ordinal:10
+          ListItem "Row" = «Accept :  */*» [focusable] #ordinal:11
+          ListItem "Row" = «Cookie :  ••• (14 B)» [focusable] #ordinal:12
+          ListItem "Row" = «Points 7: reveal them» [focusable] #ordinal:13
+          ListItem "Row" = «Edit decoded changes the request: HEXE encodes it back the same way.» #ordinal:15
     Dialog "Edit decoded" [focused, modal] ctx=cast_settings #settings-dialog
       Field(text) "Decoded value" = «<script>» [focusable, focused] ctx=text_input #value
       Paragraph "encodes back through url-decode ↔ url-encode-key" #through

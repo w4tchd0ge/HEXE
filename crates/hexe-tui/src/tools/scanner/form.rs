@@ -12,17 +12,20 @@
 //! current check, the scope state) after every change.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use hexe_core::insertion::InsertionPoint;
 use hexe_core::scanner::task::{parse_target, target_text};
 use hexe_core::scanner::{
     Check, RecipeChoice, RunOverrides, ScanId, ScanSpec, MAX_CONTROL_SAMPLES, MAX_OVERRIDE_REQUESTS,
 };
+use hexe_core::send::{Throttle, MAX_PACE_MS};
 
 use crate::action::Action;
 use crate::engine::{RequestId, ScanFormOptions};
 use crate::keymap::chord::Key;
 use crate::keymap::Mods;
+use crate::tools::duration::{ms_label, parse_ms};
 use crate::tools::recast::input::{InputOutcome, LineInput};
 
 /// A field (or button) of the form, in Tab order.
@@ -36,6 +39,10 @@ pub enum Field {
     Recipe,
     /// The request budget.
     MaxRequests,
+    /// Base inter-request delay, in milliseconds (RT1).
+    Delay,
+    /// Random jitter added to the base delay, in milliseconds (RT1).
+    Jitter,
     /// Calibrate on/off and its control samples.
     Calibrate,
     /// Shared cookie jar on/off.
@@ -55,12 +62,14 @@ pub enum Field {
 }
 
 /// Every field (the mouse numbers); see [`RerunForm::tab_order`].
-pub const ORDER: [Field; 11] = [
+pub const ORDER: [Field; 13] = [
     Field::Check,
     Field::Point,
     Field::Recipe,
     Field::Params,
     Field::MaxRequests,
+    Field::Delay,
+    Field::Jitter,
     Field::Calibrate,
     Field::SharedCookies,
     Field::Target,
@@ -91,6 +100,8 @@ impl Field {
             Self::Point => "Point",
             Self::Recipe => "Recipe",
             Self::MaxRequests => "Max requests",
+            Self::Delay => "Delay",
+            Self::Jitter => "Jitter",
             Self::Calibrate => "Calibrate",
             Self::SharedCookies => "Shared cookies",
             Self::Target => "Target",
@@ -222,6 +233,10 @@ pub struct RerunForm {
     pub recipe: RecipeChoice,
     /// The typed budget (digits).
     pub max: String,
+    /// The typed base inter-request delay, in milliseconds (RT1; digits).
+    pub delay: String,
+    /// The typed jitter, in milliseconds (RT1; digits, `0` is a fixed delay).
+    pub jitter: String,
     /// Calibrate.
     pub calibrate: bool,
     /// Control samples.
@@ -261,6 +276,9 @@ impl RerunForm {
             .shared_cookies
             .or(own.map(|c| c.shared_cookies))
             .unwrap_or(true);
+        // RT1: the send pace is a run-level override (no per-check default).
+        let delay = o.throttle.map_or(0, |t| t.base_ms()).to_string();
+        let jitter = o.throttle.map_or(0, |t| t.jitter_ms()).to_string();
         Self {
             task,
             was,
@@ -269,6 +287,8 @@ impl RerunForm {
             point: spec.point.clone(),
             recipe: spec.recipe.clone(),
             max: spec.budget().to_string(),
+            delay,
+            jitter,
             calibrate,
             samples,
             shared,
@@ -377,6 +397,24 @@ impl RerunForm {
         }
     }
 
+    /// The typed base delay in milliseconds (empty is 0), if valid (RT1).
+    fn delay_value(&self) -> Result<u64, String> {
+        pace_field(&self.delay, "Delay")
+    }
+
+    /// The typed jitter in milliseconds (empty is 0), if valid (RT1).
+    fn jitter_value(&self) -> Result<u64, String> {
+        pace_field(&self.jitter, "Jitter")
+    }
+
+    /// The run-level send throttle (RT1), or `None` when it is off (both
+    /// zero). `Err` if either value does not parse.
+    pub fn throttle_value(&self) -> Result<Option<Throttle>, String> {
+        let base = self.delay_value()?;
+        let jitter = self.jitter_value()?;
+        Ok((base > 0 || jitter > 0).then(|| Throttle::new(base, jitter)))
+    }
+
     /// The edited spec, or why it cannot be built.
     pub fn build(&self) -> Result<ScanSpec, String> {
         let mut spec = (*self.orig).clone();
@@ -415,6 +453,8 @@ impl RerunForm {
                 .then_some(self.samples),
             max_requests: (own.map(|c| c.max_requests) != Some(max)).then_some(max),
             shared_cookies: differ(self.shared, own.map(|c| c.shared_cookies)),
+            // RT1: a run-level setting (no per-check default to diff against).
+            throttle: self.throttle_value()?,
         };
         Ok(spec)
     }
@@ -437,6 +477,9 @@ impl RerunForm {
             return Some("Intrusive checks are off in Settings".to_owned());
         }
         if let Err(e) = self.max_value() {
+            return Some(e);
+        }
+        if let Err(e) = self.throttle_value() {
             return Some(e);
         }
         // SC5 §3: a required parameter without a value (the check may now
@@ -475,6 +518,15 @@ impl RerunForm {
             Field::MaxRequests => {
                 let was = o.budget();
                 (self.max_value().ok() != Some(was)).then(|| was.to_string())
+            }
+            Field::Delay => {
+                let was = o.overrides.throttle.map_or(0, |t| t.base_ms());
+                (self.delay_value().ok() != Some(was)).then(|| ms_label(Duration::from_millis(was)))
+            }
+            Field::Jitter => {
+                let was = o.overrides.throttle.map_or(0, |t| t.jitter_ms());
+                (self.jitter_value().ok() != Some(was))
+                    .then(|| ms_label(Duration::from_millis(was)))
             }
             Field::Calibrate => {
                 let cal = o.overrides.calibrate.or(own.map(|c| c.calibrate));
@@ -731,6 +783,14 @@ impl RerunForm {
         self.samples = usize::try_from((now + delta).clamp(0, max)).unwrap_or(0);
     }
 
+    fn adjust_delay(&mut self, delta: i64) {
+        self.delay = step_ms(&self.delay, delta);
+    }
+
+    fn adjust_jitter(&mut self, delta: i64) {
+        self.jitter = step_ms(&self.jitter, delta);
+    }
+
     /// Presses `button`.
     fn press(&mut self, button: Field) -> FormOutcome {
         match button {
@@ -913,6 +973,38 @@ impl RerunForm {
                 Key::Right if plain => self.adjust_max(1),
                 _ => {}
             },
+            Field::Delay => match chord.key {
+                Key::Char(c) if c.is_ascii_digit() && plain => {
+                    if self.delay.len() < 6 {
+                        self.delay.push(c);
+                    } else {
+                        self.delay = c.to_string();
+                    }
+                }
+                Key::Backspace => {
+                    self.delay.pop();
+                }
+                Key::Delete => self.delay.clear(),
+                Key::Left if plain => self.adjust_delay(-1),
+                Key::Right if plain => self.adjust_delay(1),
+                _ => {}
+            },
+            Field::Jitter => match chord.key {
+                Key::Char(c) if c.is_ascii_digit() && plain => {
+                    if self.jitter.len() < 6 {
+                        self.jitter.push(c);
+                    } else {
+                        self.jitter = c.to_string();
+                    }
+                }
+                Key::Backspace => {
+                    self.jitter.pop();
+                }
+                Key::Delete => self.jitter.clear(),
+                Key::Left if plain => self.adjust_jitter(-1),
+                Key::Right if plain => self.adjust_jitter(1),
+                _ => {}
+            },
             Field::Calibrate => match chord.key {
                 Key::Left | Key::Right | Key::Char(' ') if plain => {
                     self.calibrate = !self.calibrate;
@@ -969,11 +1061,40 @@ impl RerunForm {
     fn updown(&mut self, delta: i64) -> FormOutcome {
         match self.focus {
             Field::MaxRequests => self.adjust_max(-delta),
+            Field::Delay => self.adjust_delay(-delta),
+            Field::Jitter => self.adjust_jitter(-delta),
             Field::Calibrate => self.adjust_samples(-delta.signum()),
             _ => self.step_focus(delta > 0),
         }
         FormOutcome::Stay
     }
+}
+
+/// Parses a typed millisecond pace field (RT1); empty is `0`. `Err` with a
+/// short reason if it is not a number or exceeds [`MAX_PACE_MS`].
+fn pace_field(text: &str, what: &str) -> Result<u64, String> {
+    let t = text.trim();
+    if t.is_empty() {
+        return Ok(0);
+    }
+    let ms = u64::try_from(
+        parse_ms(t)
+            .map_err(|_| format!("{what}: a number of milliseconds"))?
+            .as_millis(),
+    )
+    .unwrap_or(u64::MAX);
+    if ms > MAX_PACE_MS {
+        return Err(format!("{what}: at most {MAX_PACE_MS} ms"));
+    }
+    Ok(ms)
+}
+
+/// Steps a typed ms field by `delta` steps of 50 ms, clamped to
+/// `0..=MAX_PACE_MS`.
+fn step_ms(text: &str, delta: i64) -> String {
+    let now = text.trim().parse::<i64>().unwrap_or(0);
+    let max = i64::try_from(MAX_PACE_MS).unwrap_or(600_000);
+    (now + delta * 50).clamp(0, max).to_string()
 }
 
 /// `on` / `off`.

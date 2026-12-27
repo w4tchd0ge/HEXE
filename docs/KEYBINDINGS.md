@@ -35,7 +35,8 @@ the pair at the bottom, or by width) is the Traffic layout: palette
 Display › Traffic layout. Drag the divider between list and exchange, or use
 Resize panes, to size it. Recast's request │ response is laid out the same
 way: palette *Recast layout: …* (`recast.layout_next`, `recast.layout_auto`,
-`recast.layout_side`, `recast.layout_stacked`, no default key), Settings ›
+`recast.layout_side`, `recast.layout_stacked`, `recast.layout_single`, no
+default key), Settings ›
 Display › Recast layout, or *Toggle split orientation* for the other one;
 drag the divider or use Resize panes to size it. The quick-menu and
 lens keys are **provisional** defaults awaiting the keymap layout decision
@@ -130,8 +131,16 @@ against the kitty protocol's byte sequences in tests, not yet in a real
 kitty, Ghostty or WezTerm window.
 The flags are popped on every exit (quit, error, crash, signal) and around
 the external editor. Your terminal's own shortcuts still come first:
-`hexe launch` (see the README) opens HEXE in kitty, Ghostty or WezTerm with
-those shortcuts cleared.
+`hexe launch` (see the README) opens HEXE in kitty, Ghostty, WezTerm or
+Konsole with those shortcuts cleared.
+
+**Konsole before 26.08** has no kitty keyboard protocol. HEXE's Konsole
+profile (`hexe launch --term konsole` or `hexe konsole install`) sends the
+same chords through a key table, and sets `HEXE_KEYS=csi-u` so that HEXE
+shows them first; no releases or repeats are reported there. Inside tmux
+the variable is ignored. Keys that Konsole's own shortcuts take are listed
+last and marked `(konsole)`, unless `hexe launch` opened the window. What
+each setup delivers: `docs/site/guides/workspace/konsole.md`.
 
 hexe has no key sequences or leader key: every binding is one chord. An
 older `keymap.toml` with a `[keymap]` table (`leader`,
@@ -208,6 +217,8 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Scry › Item 1 diff / Item 2 diff | `global > scry > editor` |
 | Findings › Findings list | `global > findings > finding_list > list` |
 | Findings › Findings, filter field open | `global > findings > finding_list > list > text_input` |
+| Findings › Finding (the page) | `global > findings > finding_detail > list` |
+| Findings › Note | `global > findings > editor` |
 | Findings › Detail | `global > findings > finding_detail > list` |
 | Findings › Detail, a field open | `global > findings > finding_detail > list > text_input` |
 | Findings › Description / Risk / Remediation / Evidence | `global > findings > editor` |
@@ -244,17 +255,19 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Help | `?`, `F1` |
 | Redraw the screen (clears the terminal and repaints everything) | `Ctrl+Shift+L` (kitty). Without the kitty keyboard protocol: the palette, `Redraw the screen` (the chord then arrives as `Ctrl+L`, which is Edit target in Recast and Ritual and nothing elsewhere) |
 | First-run walkthrough (`app.walkthrough`: authorized use, trust the CA, proxy settings, check; `docs/ux/onboarding.md`) | no default key (palette, or the help's *Getting started* row) |
+| Held, by kind (`docs/ux/intercept.md`): throw away an edit the browser no longer waits for (`proxy.discard_edit`), forward the held messages of the shown kind (`proxy.forward_kind`), drop them (`proxy.drop_kind`), let the shown kind pass, or stop it again (`proxy.let_pass`), menu: its folder, host or method (`proxy.let_pass_wider`), menu: what passes by itself (`proxy.passes`), hold the response to the shown request (`proxy.stop_response`), put the shown message back as it came (`proxy.undo_edit`), show it as it came (`proxy.show_before`), stop kinds not chosen yet, or let them pass (`proxy.stop_new`), stop static files, or let them pass (`proxy.stop_static`), stop socket messages both ways (`proxy.intercept_ws`), the places on the left bar (`proxy.held_places`), the held kinds on the left bar (`proxy.held_kinds`) | no default key (buttons, the message menu, palette) |
 | Choose another proxy port… (`proxy.choose_port`, playtest C1: the "port in use" dialog again, while the proxy's port is held by other software; `docs/ux/proxy-port.md`) | no default key (palette; the dialog opens by itself when the proxy cannot bind) |
 | HEXE's browser (`browser.launch`, playtest B4) | no chord of its own; the navigation menu's row, letter `v` (provisional, `docs/ux/keybindings.md` §3.11), the tutorial's last card, the walkthrough's certificate and proxy steps (`b`), the palette |
 | Practice tasks (`tutorial.practice`, Q8: the example project's unguided tasks) | no default key (palette, the navigation menu's Learn block, the last card's status line, Settings › Tutorial) |
 | Live tip: OK / Don't show again (`tip.ok`, `tip.dismiss_forever`, Q8) | **no default key** (the brief's `f3` is editor find, `docs/ux/keybindings.md` C49/§3.11): bind one in the `[tip]` table, which is active only while a tip or a first-visit tour is on screen; until then the strip's buttons and the palette (the strip's key line names the palette route); any key carries on past a tip and counts as OK; it acts on the tip or tour on screen only |
 | Tutorial and first-visit tours: next (`tutorial.next`) | `Enter`, provisional, only while a Look step, a card or a tour is on screen; `Up`/`Down` move the first-start question and the practice list (`[tutorial]`, provisional); `Esc` skips a tour |
 | Choose your terminal (`terminal.choose`: the first start's *Your terminal* step; `docs/ux/onboarding.md` §6) | no default key, provisional per `docs/ux/keybindings.md` §3.11 (palette, or the help's *Getting started* row; Settings › Display edits `[ui] terminal` directly) |
+| Your setup: look and scanner (`setup.open`: the first start's card with the terminal, the colours, eye candy and the scanner's passive, active and intrusive checks; `docs/ux/first-run.md`) | no default key, provisional per `docs/ux/keybindings.md` §3.11 (palette, Settings › Startup's `[ Your setup… ]`, or the help's *Getting started* row). In the card: `↑`/`↓` move, `Space` changes the row, `Tab` goes to the checks, `/` filters them, `Enter` uses, `Esc` goes back or closes |
 | Next / previous pane | `Tab` / `Shift+Tab` |
 | Grow / shrink the focused pane (split pane resize; any multi-pane tool, editors included) | `Shift+F11` / `Ctrl+F11` |
 | Toggle the split orientation (rows ⇄ columns) of the focused tool | `Ctrl+Shift+F11` |
 | Next / previous tool | `Ctrl+.` / `Ctrl+,` (kitty), `Alt+.` / `Alt+,`, `Ctrl+PgDn` / `Ctrl+PgUp`; mouse: wheel down/right / up/left anywhere over the top tab bar (one tool per notch, at most one per 100 ms; not while an overlay is open) |
-| Go to tool 1–9 | no default key (palette `Go to <Tool>`, the tab bar); bind `tab.select.1` … `tab.select.9` yourself, e.g. `"tab.select.3" = "alt+3"` |
+| Go to tool 2–9 | no default key (palette `Go to <Tool>`, the tab bar); bind `tab.select.2` … `tab.select.9` yourself, e.g. `"tab.select.3" = "alt+3"` (`tab.select.1` was the Dashboard; a key you gave it opens the Messages panel) |
 | Confirm / cancel | `Enter` / `Esc` |
 | Context menu | `Shift+F10`, `Menu`, `Alt+M` |
 | Send to Recast | `Ctrl+R` |
@@ -442,7 +455,7 @@ status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
 |---|---|
 | Send | `Ctrl+Space`, `F5` |
 | Next / previous request in history | `Ctrl+Shift+.` / `Ctrl+Shift+,` (kitty), `Alt+Shift+.` / `Alt+Shift+,`, `Alt+→` / `Alt+←` |
-| Next / previous Recast tab | `Ctrl+.` / `Ctrl+,` (kitty), `Alt+.` / `Alt+,` |
+| Next / previous Recast tab (goes around the ends, never to another tool) | `Ctrl+.` / `Ctrl+,` (kitty), `Alt+.` / `Alt+,` |
 | New Recast tab | `Ctrl+N` |
 | Close Recast tab | `Ctrl+W`, `Alt+W` (asks first with unsent edits; Cancel is the default, `Ctrl+W` again or `Y` closes) |
 | Reopen closed tab | `Alt+Shift+T` (the last 10 closed tabs) |
@@ -454,8 +467,10 @@ status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
 | Change request template (L7: a tab opened from a discovered URL; a picker of same-origin history requests plus `Plain GET (no session)`; also a click on the `Template:` row; rebuilds the request as one undo step, never sends) | `Alt+T` |
 | Auto length: fix Content-Length on cast, per tab (on by default, switch it off here to keep a hand-set or repeated `Content-Length` as written; the request pane names this switch whenever the cast would change the length; the fix is applied in the editor, visibly, just before each cast; with it off the title reads `Request · length as written`; a request that names `Transfer-Encoding` in any spelling is never changed; typing "send" in the palette finds it too) | palette and the request menu (its row is `Auto length`, with `on` or `off` beside it; the length cue names it: `menu: Auto length`) |
 | Change method… (a picker: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, Custom…; between a query method and a body method a form payload moves between the query and the body, `Content-Type` is added or removed and `Content-Length` follows Auto length; one undo step; nothing is sent) | no default key: the bar's method button (`[ POST ▾ ]`), the request menu's `Change method` row and the palette (`recast.method_menu`; bind it in `[recast]`) |
+| View: pretty (JSON and XML indented) (a view: the bytes stay, copying takes them without the added breaks; typing in a request goes back to raw; again: raw; also Traffic, Held and the message viewers) | no default key: the rule's `pretty` switch item, the pane menu and the palette (`view.pretty`) |
 | View: decoded (content coding undone) (the response as text with `chunked`, `gzip`, `deflate`, `br`, `zstd` undone; a view: the stored bytes stay and the pane's rule says `decoded view (gzip) · bytes on the wire differ`; again: raw; also Traffic) | no default key: the response rule's `decoded` switch item and the palette (`view.decoded`) |
 | Save response to file… / headers / body (as received) / body (decoded), and the same four for the request (a path prompt above the status line: `Tab` completes the path, `Enter` saves, an existing file asks before it is replaced; the suggested name comes from the URL, made safe; also Traffic) | no default key: the message pane menu's `Save to file ▸` and the palette (`save.response`, `save.response_headers`, `save.response_body`, `save.response_body_decoded`, `save.request…`) |
+| Save request to file… (also beside `Copy as curl command` in the menus of Traffic, Recast and Held; the palette finds it by `export` and `sqlmap`) writes the raw request, the file `sqlmap -r <file>` reads; for an https target add `--force-ssl` | no default key (`save.request`) |
 
 Content-Length is never changed out of sight (checklist C5): a new tab
 fixes it on cast, in the editor, as one undo step you see, and the per-tab
@@ -511,7 +526,11 @@ selects all (typing or a paste then replaces it, `Backspace` or `Delete`
 deletes it), `Ctrl+E` moves to the end, `Ctrl+U` clears, `Ctrl+K` deletes to
 the end, `Ctrl+Backspace` / `Alt+Backspace` / `Ctrl+W` delete the word
 before the caret, `Ctrl+Delete` / `Alt+Delete` / `Alt+D` the word after it,
-`Ctrl+←` / `Ctrl+→` move by word, `Shift+←/→/Home/End` extend the selection.
+`Ctrl+←` / `Ctrl+→` move by word, `Shift+←/→/Home/End` extend the selection,
+`Ctrl+Z` undoes, `Ctrl+Y` / `Ctrl+Shift+Z` redoes (never in a secret field).
+A **double click** on a view's text field opens its text in a larger editor
+with a line of help (`field.expand`, *Open larger*, no default key):
+`Enter` accepts, `Esc` cancels.
 These are editing keys inside a field, like the arrows; they are not keymap
 actions and cannot be rebound. In the palette, the help and the project
 picker `Home` / `End` move in the list, as before.
@@ -548,7 +567,7 @@ nearly everywhere, or use a terminal with the kitty keyboard protocol.
 | Auto points (every parameter, cookie and path segment; no headers) | `Alt+U` |
 | Auto points including headers (never hop-by-hop, `Host` or `Content-Length`) | palette, template menu |
 | Next / previous view (Positions, Payloads, Options, Results) | `Alt+→` / `Alt+←` |
-| Next / previous Ritual tab | `Ctrl+.` / `Ctrl+,` (kitty), `Alt+.` / `Alt+,` |
+| Next / previous Ritual tab (goes around the ends, never to another tool) | `Ctrl+.` / `Ctrl+,` (kitty), `Alt+.` / `Alt+,` |
 | New / close / rename tab, edit target | `Ctrl+N` / `Ctrl+W`, `Alt+W` / `F2` / `Ctrl+L` |
 | Sort results by next column / reverse | `s` / `S` (`[results]`) |
 | Clear results filters | `x` (`[results]`) |

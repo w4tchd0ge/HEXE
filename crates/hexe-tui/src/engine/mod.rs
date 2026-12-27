@@ -125,17 +125,21 @@ pub(crate) mod cast;
 pub mod compare;
 pub mod config_writer;
 pub mod creds;
+pub mod engagement;
 pub mod example;
 mod facets;
 mod fanout;
 pub mod find;
 pub mod findings;
+pub mod findings_keep;
 pub mod graph;
 mod graph_plugins;
 mod graph_select;
 mod history_upgrade;
 pub mod jobs;
 pub mod notice;
+mod oast_consent;
+mod oast_responses;
 pub(crate) mod passive;
 pub mod pipe;
 pub mod plugin_commands;
@@ -153,6 +157,7 @@ pub mod rtree;
 #[cfg(test)]
 pub(crate) use ritual::resolve_recipe_rules;
 mod scanner;
+mod signals;
 mod stats;
 mod surface;
 mod tracer;
@@ -162,8 +167,10 @@ use surface::read_surface_extras;
 pub mod scope_file;
 pub mod template;
 pub mod transmute;
+pub mod upstream;
 pub mod user_hooks;
 pub mod vars;
+pub mod waiting;
 
 #[cfg(test)]
 mod actions_tests;
@@ -172,9 +179,13 @@ mod assets_tests;
 #[cfg(test)]
 mod creds_tests;
 #[cfg(test)]
+mod engagement_tests;
+#[cfg(test)]
 pub(crate) mod example_tests;
 #[cfg(test)]
 mod findings_tests;
+#[cfg(test)]
+mod firstrun_gate_tests;
 #[cfg(test)]
 mod jobs_tests;
 #[cfg(test)]
@@ -198,11 +209,12 @@ mod tests;
 #[cfg(test)]
 mod tracer_tests;
 
+use std::collections::BTreeSet;
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex as StdMutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex as StdMutex, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
 use hexe_core::cert::{CertAuthority, CERT_FILE};
@@ -219,9 +231,8 @@ use hexe_core::net::{Client, ClientConfig, Target};
 use hexe_core::oast::hexe_oracle::{HexeOracleBackend, HexeOracleConfig};
 use hexe_core::oast::interactsh::{InteractshBackend, InteractshConfig};
 use hexe_core::oast::{
-    BackendState, OastBackend, OastError, OastPoller, OastQuery, OastSeq, OastStore,
-    OastStoreError, Payload, PayloadId, PayloadOptions, PollerConfig, PollerHandle,
-    PollerStartError,
+    ClientState, OastBackend, OastError, OastPoller, OastQuery, OastSeq, OastStore, OastStoreError,
+    Payload, PayloadId, PayloadOptions, PollerConfig, PollerHandle, PollerStartError,
 };
 use hexe_core::project::ProjectDir;
 use hexe_core::proxy::{
@@ -241,11 +252,17 @@ pub use notice::{
     ProjectRefusal, RequestId, RitualUpdate, ScanFormOptions, ScanIssueView, ScanOastView,
     ScanUpdate, ScanVerdictView,
 };
-pub use ritual::{oracle_warn, OracleBlock};
+use oast_consent::Next;
+pub use oast_consent::OastAnswer;
+pub use oast_responses::ResponseRefused;
+pub use ritual::{oracle_warn, OracleBlock, RitualWorked};
 #[cfg(test)]
 pub(crate) use scanner::issue_view;
 pub(crate) use scanner::same_service;
 pub use scanner::ScanRequest;
+pub use scanner::{CatalogEntry, CheckClass};
+#[cfg(test)]
+pub use scanner::{ACTIVE_OFF, INTRUSIVE_OFF};
 
 /// Default bound on the whole shutdown (proxy, fan-out, recorder flush).
 pub const SHUTDOWN_BOUND: Duration = Duration::from_secs(3);
@@ -278,6 +295,29 @@ pub struct DataPaths {
     /// The project directory (its manifest keeps per-project settings:
     /// "don't ask again" for service actions, S3).
     pub project_dir: PathBuf,
+}
+
+/// The directory under the data directory that job directories are made in
+/// when `[jobs] temp_dir` names none.
+pub const JOBS_DIR: &str = "jobs";
+
+/// `jobs` with its directory settled (RT1): the user's `temp_dir`, else
+/// `<data dir>/jobs`. Not the system temp dir, which is often RAM (a
+/// tmpfs `/tmp`): a download is written there before it is kept.
+fn jobs_config(
+    jobs: &hexe_core::jobs::JobsConfig,
+    data_dir: Option<&Path>,
+) -> hexe_core::jobs::JobsConfig {
+    let mut jobs = jobs.clone();
+    if let (None, Some(data)) = (&jobs.temp_dir, data_dir) {
+        let dir = data.join(JOBS_DIR);
+        // A job whose directory cannot be made says so in its output.
+        if let Err(e) = hexe_core::project::fsutil::create_private_dir_all(&dir) {
+            tracing::warn!(error = %e, dir = %dir.display(), "no directory for jobs");
+        }
+        jobs.temp_dir = Some(dir);
+    }
+    jobs
 }
 
 impl DataPaths {
@@ -336,6 +376,10 @@ pub struct PassiveConfig {
     pub enabled: bool,
     /// Origins the project trusts (CORS).
     pub trusted_origins: Vec<String>,
+    /// `[scanner] active_checks` (FIRSTRUN): checks that send requests are
+    /// offered and may be started. It rides here because it is the other
+    /// scanner setting applied before anything can run.
+    pub active: bool,
 }
 
 impl Default for PassiveConfig {
@@ -343,6 +387,7 @@ impl Default for PassiveConfig {
         Self {
             enabled: true,
             trusted_origins: Vec::new(),
+            active: true,
         }
     }
 }
@@ -394,6 +439,9 @@ pub struct EngineOptions {
     /// The Apprentice send policy (`[apprentice]`: timeout + confirm policy,
     /// QA-1342/1344). Default = confirm mutations only, 30 s timeout.
     pub apprentice: apprentice::SendPolicy,
+    /// The upstream proxy (`[upstream_proxy]`): one handle, read by every
+    /// client and changed in place by a reload.
+    pub upstream: hexe_core::net::Upstream,
     /// The example project (Q7): the demo shop, its scope, the seed and the
     /// loopback-only policy ([`example`]). `None` in every other project.
     pub example: Option<example::ExampleOptions>,
@@ -492,6 +540,8 @@ struct Inner {
     /// Keeps the open project folder from being re-created once it is gone.
     _project_guard: Option<hexe_core::project::fsutil::OpenProjectGuard>,
     options: EngineOptions,
+    /// Why an upstream proxy's password could not be read.
+    upstream_reasons: upstream::Reasons,
     intercept: InterceptHandle,
     scope: SharedScope,
     /// `[scope] manual_enforcement` as the app last set it (SCOPE-MAN):
@@ -518,8 +568,12 @@ struct Inner {
     attacks: ritual::Attacks,
     /// The project's Recast tabs (V0).
     recast_store: recast_store::RecastStore,
+    /// Where the user is in the project (`left.json`).
+    left_store: waiting::LeftStore,
     /// The project's findings (V1), unless even memory failed.
     findings: Option<hexe_core::findings::FindingsStore>,
+    /// Edits of findings handed over on quit, until they are saved.
+    findings_keep: findings_keep::KeepSlot,
     /// The project's hosts and services (S1), unless even memory failed.
     assets: Option<hexe_core::assets::AssetStore>,
     /// External tool jobs (S4), persisted in `assets`.
@@ -624,6 +678,8 @@ struct Inner {
     /// Canary sightings from HEXE's browser (BX7, G5), persisted with the
     /// project.
     sightings: Arc<hexe_core::canary::sightings::SightingStore>,
+    /// Which request carried which Oracle payload (Signals).
+    planted: hexe_core::oast::planted::PlantedRecorder,
     /// Writes `sightings` at most once a second and coalesces their toasts
     /// (BX7); flushed at shutdown.
     sightings_writer: Arc<bridge::SightingsWriter>,
@@ -660,13 +716,25 @@ struct OastSlot {
     health: Arc<StdMutex<OastHealth>>,
     /// Where pollers send their events.
     events: mpsc::UnboundedSender<EngineEvent>,
-    /// Set while start waits for the privacy consent.
-    awaiting_consent: StdMutex<bool>,
+    /// The question start waits on, if any. An answer counts for this one
+    /// only: a yes never covers something the user was not shown.
+    asked: StdMutex<Option<oast_consent::Asked>>,
+    /// What the user agreed to in this session
+    /// ([`ConsentBook`](oast_consent::ConsentBook)).
+    consents: Arc<StdMutex<hexe_core::project::consent::Consent>>,
+    /// The project those answers are recorded for, as first seen.
+    opened: Arc<OnceLock<hexe_core::actions::ProjectKey>>,
     /// The plugin provider registration the running backend was built
     /// from (PC7; [`PluginRegistry::oracle_slot`](hexe_core::plugin::PluginRegistry::oracle_slot)).
     provider_slot: StdMutex<Option<u64>>,
-    /// Set while a provider change restarts Oracle.
-    provider_restart: AtomicBool,
+    /// The hosts the user agreed the chosen provider may use (`None`: no
+    /// privacy notice accepted yet). Its fetches go nowhere else (QA-3017).
+    agreed_hosts: Arc<StdMutex<Option<BTreeSet<String>>>>,
+    /// The provider's granted hosts at the last plugin change.
+    seen_hosts: StdMutex<Vec<String>>,
+    /// Held while a provider change, an answer to the notice or a new client
+    /// changes what runs, so each sees what the one before it left.
+    provider_turn: Mutex<()>,
 }
 
 impl OastSlot {
@@ -699,21 +767,51 @@ impl OastSlot {
             .clone()
     }
 
-    /// Whether start waits for the privacy consent.
-    fn awaiting(&self) -> bool {
-        *self
-            .awaiting_consent
+    /// Records that the user agreed to `hosts` for the chosen provider.
+    fn agree(&self, hosts: Vec<String>) {
+        self.agreed_hosts
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+            .get_or_insert_with(BTreeSet::new)
+            .extend(hosts);
     }
 
-    /// Sets the consent wait; returns what it was.
-    fn set_awaiting(&self, on: bool) -> bool {
-        let mut slot = self
-            .awaiting_consent
+    /// Those of `hosts` the user has not agreed to; `None` when no notice
+    /// was accepted at all.
+    fn not_agreed(&self, hosts: &[String]) -> Option<Vec<String>> {
+        let agreed = self
+            .agreed_hosts
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        std::mem::replace(&mut *slot, on)
+        let agreed = agreed.as_ref()?;
+        Some(
+            hosts
+                .iter()
+                .filter(|h| !agreed.contains(*h))
+                .cloned()
+                .collect(),
+        )
+    }
+
+    /// Whether start waits for an answer.
+    fn awaiting(&self) -> bool {
+        self.asked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+    }
+
+    /// Takes the open question if it is number `id`.
+    fn take_asked(&self, id: u64) -> Option<oast_consent::Asked> {
+        self.asked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take_if(|a| a.id == id)
+    }
+
+    /// Withdraws the open question: an answer to it comes too late.
+    fn withdraw_question(&self) {
+        *self.asked.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 }
 
@@ -787,6 +885,12 @@ impl EngineHandle {
     #[cfg_attr(not(test), allow(dead_code))]
     pub fn example(&self) -> Option<example::ExampleInfo> {
         self.inner.example.as_ref().map(|s| s.info())
+    }
+
+    /// The full example engagement: made-up data answers there where a
+    /// tool would run ([`engagement::browse`]).
+    pub(super) fn example_full(&self) -> bool {
+        self.inner.example.as_ref().is_some_and(|s| s.options.full)
     }
 
     /// `Err(reason)` in the example project: a feature that could leave
@@ -1866,7 +1970,9 @@ impl EngineHandle {
 
     /// Lists generated payloads with their hit counts (newest first;
     /// `limit` 0 = a default page); they arrive as
-    /// [`EngineNotice::OastPayloads`].
+    /// `EngineNotice::OastPayloads`. The Signals view reads its own snapshot
+    /// instead; tests look at the store with this.
+    #[cfg(test)]
     pub fn oast_payloads(&self, offset: usize, limit: usize) -> RequestId {
         let request = self.next_request();
         let store = self.inner.oast.store();
@@ -1880,24 +1986,6 @@ impl EngineHandle {
                 None => Err(NO_OAST.to_owned()),
             };
             ui.deliver(EngineNotice::OastPayloads { request, result })
-                .await;
-        });
-        request
-    }
-
-    /// Looks up the records (notes, full strings) of payloads `ids`, which
-    /// may be older than the payload list's page (QA-111); they arrive as
-    /// [`EngineNotice::OastPayloadRecords`].
-    pub fn oast_payload_records(&self, ids: Vec<PayloadId>) -> RequestId {
-        let request = self.next_request();
-        let store = self.inner.oast.store();
-        let ui = self.inner.ui.clone();
-        tokio::spawn(async move {
-            let result = match store {
-                Some(s) => s.payload_records(ids).await.map_err(|e| e.to_string()),
-                None => Err(NO_OAST.to_owned()),
-            };
-            ui.deliver(EngineNotice::OastPayloadRecords { request, result })
                 .await;
         });
         request
@@ -1921,12 +2009,27 @@ impl EngineHandle {
         });
     }
 
-    /// The user's answer to the privacy notice ([`EngineNotice::OastConsent`]):
-    /// yes records it and starts the client; no keeps Oracle off for
-    /// this session. Ignored when nothing is waiting for an answer.
-    pub fn oast_consent(&self, accept: bool) {
+    /// The user's answer to Oracle question `id`
+    /// ([`EngineNotice::OastConsent`]): a yes is recorded on this machine
+    /// and Oracle goes on (or asks the next question); a no keeps it off
+    /// for this session. Ignored when `id` is not the open question.
+    pub fn oast_consent(&self, id: u64, answer: OastAnswer) {
         let inner = self.inner.clone();
-        tokio::spawn(async move { answer_consent(&inner, accept).await });
+        tokio::spawn(async move { answer_consent(&inner, id, answer).await });
+    }
+
+    /// Asks again what the user answered with a no (or starts, when nothing
+    /// is left to ask). Does nothing unless Oracle is off and configured.
+    pub fn oast_ask_again(&self) {
+        let inner = self.inner.clone();
+        tokio::spawn(async move {
+            let slot = &inner.oast;
+            let _turn = slot.provider_turn.lock().await;
+            if slot.awaiting() || slot.handle().is_some() || slot.health() != OastHealth::Off {
+                return;
+            }
+            start_oast(&inner).await;
+        });
     }
 
     /// The Recast tabs saved in the project, once: the Recast tool
@@ -2019,6 +2122,8 @@ pub struct ShutdownReport {
     pub recorder: Option<RecorderStats>,
     /// Steps that did not finish within the bound.
     pub cut_off: Vec<&'static str>,
+    /// Text on findings the project did not take, and where it is.
+    pub unsaved: Option<findings_keep::Unsaved>,
     /// UI channel counters over the whole session.
     pub notices: NoticeStats,
 }
@@ -2070,7 +2175,13 @@ impl Engine {
         let example_stop = example::CancellationToken::new();
         let example = options.example.clone().map(|ex| {
             example::force_options(&mut options);
-            Arc::new(example::ExampleSlot::start(ex, &example_stop))
+            let mut slot = example::ExampleSlot::start(ex, &example_stop);
+            if slot.options.full {
+                let (backend, oracle) = engagement::oracle();
+                slot.oracle = Some(backend);
+                options.oracle = Some(oracle);
+            }
+            Arc::new(slot)
         });
         if let (Some(_), Some(dir)) = (&example, options.recipes_dir.clone()) {
             example::seed_recipes(dir).await;
@@ -2124,7 +2235,10 @@ impl Engine {
         let hooks: Arc<dyn ProxyHooks> =
             Arc::new(ScopeHooks::new(intercept_hooks.clone(), scope.clone()));
 
-        let client = match Client::new(client_config_for(&options, example.as_deref())) {
+        // It hears of requests on their way from every client below.
+        let planted = hexe_core::oast::planted::PlantedRecorder::new();
+        let watch = hexe_core::net::SendWatch::new(Arc::new(planted.clone()));
+        let client = match Client::new(client_config_for(&options, example.as_deref(), &planted)) {
             Ok(c) => Some(c),
             Err(e) => {
                 tracing::error!(error = %e, "upstream client setup failed");
@@ -2219,9 +2333,13 @@ impl Engine {
             handle: poller_handle,
             health,
             events: oast_tx,
-            awaiting_consent: StdMutex::new(false),
+            asked: StdMutex::default(),
+            consents: Arc::default(),
+            opened: Arc::default(),
             provider_slot: StdMutex::new(None),
-            provider_restart: AtomicBool::new(false),
+            agreed_hosts: Arc::default(),
+            seen_hosts: StdMutex::default(),
+            provider_turn: Mutex::new(()),
         };
 
         // P0.2: the variable store, filled from its two files on a
@@ -2296,11 +2414,28 @@ impl Engine {
             }
         });
 
+        // The full example project's made-up data (never the user's: these
+        // are the example project's own files).
+        let engagement_shop = example
+            .as_ref()
+            .filter(|s| s.options.full && s.options.seed)
+            .and_then(|s| s.info().shop);
+        if let Some(shop) = engagement_shop {
+            let file = options.paths.as_ref().map(|p| p.recast_file.clone());
+            engagement::before_stores(file, shop).await;
+        }
         let recast_store = recast_store::RecastStore::open(
             options.paths.as_ref().map(|p| p.recast_file.clone()),
             &ui,
         )
         .await;
+
+        let left_store = waiting::LeftStore::open(
+            options
+                .paths
+                .as_ref()
+                .map(|p| p.project_dir.join(hexe_core::project::left::LEFT_FILE)),
+        );
 
         // Findings: their changes have their own forwarder.
         let findings = findings::open_findings(options.paths.as_ref(), &ui).await;
@@ -2309,6 +2444,10 @@ impl Engine {
         }
 
         let assets = assets::open_assets(options.paths.as_ref(), &ui).await;
+        if let (Some(store), Some(shop)) = (&assets, engagement_shop) {
+            let dir = options.paths.as_ref().map(|p| p.project_dir.as_path());
+            engagement::seed_network(store, shop, dir).await;
+        }
         // BX6: what HEXE's browser captured, with the project.
         let (observations, observations_warning) =
             bridge::open_observations(options.paths.as_ref()).await;
@@ -2333,12 +2472,19 @@ impl Engine {
         );
 
         // Jobs: persisted with the assets; events have their own forwarder.
-        let jobs = hexe_core::jobs::JobManager::open(options.jobs.clone(), assets.clone()).await;
+        let jobs = hexe_core::jobs::JobManager::open(
+            jobs_config(&options.jobs, options.data_dir.as_deref()),
+            assets.clone(),
+        )
+        .await;
         // QA-530: the manager re-checks the live scope the moment a queued
         // job starts, so a host excluded while the job waited never runs.
         // The same raw scope `submit_vetted` uses (tools never fire on an
         // empty scope).
         jobs.watch_scope(Arc::new(scope.clone()));
+        // A tool's own requests are unseen: Signals names no request for sure
+        // once a tool was given the payload.
+        jobs.watch_given(watch);
         // L11b: the manager starts a private recorder for a live ffuf run
         // (points `-replay-proxy` at it) and tears it down when the job
         // ends. The factory holds the CA, history and the live scope.
@@ -2346,11 +2492,14 @@ impl Engine {
             options.paths.clone(),
             history.clone(),
             scope.clone(),
+            options.upstream.clone(),
         )));
         tokio::spawn(jobs::forward_jobs(jobs.subscribe(), ui.clone()));
 
         let config_writer = config_writer::ConfigWriter::new(ui.clone());
         let creds = creds::CredsSlot::new(project_dir.clone(), options.keychain.clone());
+        let findings_keep =
+            findings_keep::KeepSlot::new(options.paths.as_ref().map(|p| p.project_dir.clone()));
 
         // R6: the Chromium `history-only` image policy resolves images from
         // the project history only (never the network). No live client is
@@ -2419,6 +2568,7 @@ impl Engine {
             store.set_insert_observer(Arc::new(
                 hexe_core::history::InsertObservers::new()
                     .with(canary.clone())
+                    .with(Arc::new(planted.clone()))
                     .with(Arc::new(tracer.clone()))
                     .with(graph_observer)
                     .with(Arc::new(passive.clone()))
@@ -2442,6 +2592,13 @@ impl Engine {
         // Scan tasks (Q5): the project's stored tasks load on their own task;
         // a scan started before they land waits for them (numbers follow).
         let checks = scanner::CheckSlot::default();
+        // FIRSTRUN: the class switches are set before anything can start a
+        // scan. The example project keeps active checks on (the tutorial
+        // scans the demo shop on loopback) and intrusive ones off.
+        checks.policy().set(
+            passive_config.active || options.example.is_some(),
+            options.intrusive_checks,
+        );
         // (Spawned once `inner` exists: the user's passive checks then go
         // to the passive runner, and the history is swept with them.)
         let fill_checks = scanner::fill_registry(
@@ -2466,6 +2623,7 @@ impl Engine {
         let inner = Arc::new(Inner {
             _project_guard: project_guard,
             options,
+            upstream_reasons: upstream::Reasons::default(),
             intercept,
             scope,
             manual_enforcement: AtomicBool::new(true),
@@ -2487,7 +2645,9 @@ impl Engine {
             scope_save: Mutex::new(()),
             attacks: ritual::Attacks::default(),
             recast_store,
+            left_store,
             findings,
+            findings_keep,
             assets,
             jobs,
             browse_grants: StdMutex::default(),
@@ -2530,6 +2690,7 @@ impl Engine {
             observations,
             sightings_writer,
             sightings,
+            planted,
             intercept_hooks,
             browser: browser::BrowserSlot::default(),
             browser_ext: browser_ext::ExtSlot::default(),
@@ -2538,6 +2699,7 @@ impl Engine {
             example_stop,
             stats: stats::StatsSlot::default(),
         });
+        upstream::load_passwords(&inner);
         stats::spawn_resident_sampler(&inner.stats);
         {
             let inner = inner.clone();
@@ -2578,12 +2740,16 @@ impl Engine {
                 .map(ProxyHandle::local_addr);
             slot.set_proxy(proxy);
             if slot.options.seed {
+                let full = slot.options.full.then(|| EngineHandle {
+                    inner: inner.clone(),
+                });
                 tokio::spawn(example::seed(
                     slot,
                     inner.history.clone(),
                     inner.assets.clone(),
                     inner.ui.clone(),
                     inner.example_stop.clone(),
+                    full,
                 ));
             }
         }
@@ -2739,12 +2905,25 @@ impl Engine {
         };
         let recorder = self.recorder.take();
         let flush = async {
-            match recorder {
+            let done = match recorder {
                 Some(rec) => Some(tokio::time::timeout_at(deadline, rec.shutdown()).await),
                 None => None,
-            }
+            };
+            // The history flush may just have handed it the last requests.
+            // In here, so that a stuck poll does not eat its share either.
+            let links = tokio::time::timeout_at(deadline, inner.planted.flush()).await;
+            (done, links.is_ok())
         };
-        let tabs = inner.recast_store.flush(deadline);
+        let tabs = async {
+            let (tabs, left) = tokio::join!(
+                inner.recast_store.flush(deadline),
+                inner.left_store.flush(deadline)
+            );
+            if !left {
+                tracing::warn!("where the project was left is not saved: out of time");
+            }
+            tabs
+        };
         // Quitting stops every job (the quit dialog said so); each one's
         // output is stored as cancelled.
         let jobs = inner
@@ -2756,13 +2935,20 @@ impl Engine {
         // writer that still has rows to save while the database is locked
         // uses. With nothing to save this adds no time.
         let overlay = inner.world.flush_overlay();
-        let (poller, flush, tabs, jobs, overlay) = tokio::join!(
+        // So is a note on a finding: its bound is its own too.
+        let kept = inner.findings_keep.close();
+        let (poller, (flush, links), tabs, jobs, overlay, unsaved) = tokio::join!(
             tokio::time::timeout_at(deadline, poller),
             flush,
             tabs,
             jobs,
-            overlay
+            overlay,
+            kept
         );
+        if !links {
+            report.cut_off.push("payload links");
+        }
+        report.unsaved = unsaved;
         if !overlay {
             report.cut_off.push("graph overlay save");
         }
@@ -2835,6 +3021,7 @@ async fn report_oast(inner: &Inner, health: OastHealth) {
 async fn start_oast(inner: &Arc<Inner>) {
     let slot = &inner.oast;
     let Some(options) = slot.options.clone() else {
+        open_stored(inner).await;
         return;
     };
     let ui = &inner.ui;
@@ -2849,6 +3036,7 @@ async fn start_oast(inner: &Arc<Inner>) {
                     "Oracle off: bad [oracle] config".to_owned(),
                 ))
                 .await;
+                open_stored(inner).await;
                 return;
             }
         },
@@ -2861,6 +3049,7 @@ async fn start_oast(inner: &Arc<Inner>) {
                     "Oracle off: bad [oracle] config".to_owned(),
                 ))
                 .await;
+                open_stored(inner).await;
                 return;
             }
         },
@@ -2874,38 +3063,56 @@ async fn start_oast(inner: &Arc<Inner>) {
                     // autoloaded plugin may still be on its way, and its
                     // arrival starts Oracle (`provider_changed`).
                     report_oast(inner, oast_stopped(&reason, false)).await;
+                    open_stored(inner).await;
                     return;
                 }
             }
         }
     };
     *slot.backend.lock().unwrap_or_else(PoisonError::into_inner) = Some(backend.clone());
-    let Some(store) = open_oast_store(inner.options.paths.as_ref(), ui).await else {
-        report_oast(inner, oast_stopped("storage unavailable", false)).await;
-        return;
-    };
-    *slot.store.lock().unwrap_or_else(PoisonError::into_inner) = Some(store.clone());
-    if let Some(server) = &consent_of(inner, &options) {
-        // A saved client of this backend (or an unreadable one: start
-        // reports it) was agreed to before; so was a recorded consent for
-        // this server. Another backend's client agreed to nothing here.
-        let saved = match store.load_client().await {
-            Ok(None) => false,
-            Ok(Some(state)) => client_of_choice(&state.backend, &options.backend, server),
-            Err(_) => true,
-        };
-        let agreed = agreed_to(&store, server).await;
-        if !saved && !agreed {
-            slot.set_awaiting(true);
-            tracing::info!(target: "hexe::oast", "oracle waits for the privacy consent");
-            ui.deliver(EngineNotice::OastConsent {
-                server: server.clone(),
-            })
-            .await;
+    let store = match open_oast_store(inner.options.paths.as_ref(), ui).await {
+        Ok(store) => store,
+        Err(reason) => {
+            report_oast(inner, oast_stopped(&reason, false)).await;
             return;
         }
+    };
+    *slot.store.lock().unwrap_or_else(PoisonError::into_inner) = Some(store.clone());
+    inner.planted.attach(store.clone());
+    oast_responses::follow(&store, inner.ui.clone());
+    oast_consent::ConsentBook::of(inner).watch(&store);
+    match oast_consent::next_question(inner, &options, &store, true).await {
+        Next::Ask(question) => {
+            tracing::info!(target: "hexe::oast", "oracle waits for the user's answer");
+            ask_consent(inner, question).await;
+        }
+        Next::Start(saved) => launch_poller(inner, backend, store, options.poll, saved).await,
     }
-    launch_poller(inner, backend, store, options.poll).await;
+}
+
+/// Opens the Oracle store a project already has while Oracle does not run
+/// (off, or its server cannot be used), so that Signals still shows what was
+/// planted and what came back. Creates no store, starts no poller, sends
+/// nothing. A request that carries an old payload is still linked to it.
+async fn open_stored(inner: &Inner) {
+    let slot = &inner.oast;
+    let Some(paths) = inner.options.paths.as_ref() else {
+        return;
+    };
+    let db = paths.oast_dir.join(hexe_core::oast::store::DB_FILE);
+    if slot.store().is_some() || !db.exists() {
+        return;
+    }
+    match OastStore::open(&paths.oast_dir).await {
+        Ok(store) => {
+            *slot.store.lock().unwrap_or_else(PoisonError::into_inner) = Some(store.clone());
+            oast_responses::follow(&store, inner.ui.clone());
+            inner.planted.attach(store);
+        }
+        Err(e) => {
+            tracing::warn!(target: "hexe::oast", error = %e, "stored oracle hits not readable");
+        }
+    }
 }
 
 /// Builds plugin provider `plugin`/`name`'s backend (PC7): fetches refuse
@@ -2922,7 +3129,21 @@ fn provider_backend(
     let in_scope: hexe_core::plugin::fetch::ScopeCheck =
         Arc::new(move |host: &str| scope.get().host_in_scope(host));
     let own = own_listeners_of(inner);
-    let policy = hexe_core::plugin::fetch::FetchPolicy::new(in_scope).with_own_listeners(own);
+    // QA-3017: a host granted after the privacy notice waits for its own
+    // yes; until `provider_changed` has asked, fetch refuses it.
+    let agreed = Arc::clone(&inner.oast.agreed_hosts);
+    let policy = hexe_core::plugin::fetch::FetchPolicy::new(in_scope)
+        .with_own_listeners(own)
+        .with_watch(hexe_core::net::SendWatch::new(Arc::new(
+            inner.planted.clone(),
+        )))
+        .with_agreed_hosts(Arc::new(move |host: &str| {
+            agreed
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .as_ref()
+                .is_some_and(|hosts| hosts.contains(host))
+        }));
     let ui = inner.ui.clone();
     let observer: hexe_core::plugin::fetch::FetchObserver = Arc::new(move |log| {
         ui.offer(EngineNotice::PluginActivity(Box::new(
@@ -2947,73 +3168,53 @@ fn provider_backend(
     Ok(backend)
 }
 
-/// Whether a saved client `state` was made by the chosen backend (for an
-/// interactsh or hexe-oracle server: that server, `server` being the one
-/// the notice names). Only such a client stands for an earlier consent:
-/// another backend's file says nothing about this one's privacy notice.
-fn client_of_choice(state: &BackendState, choice: &OastBackendChoice, server: &str) -> bool {
-    match (choice, state) {
-        (
-            OastBackendChoice::Plugin { plugin, name },
-            BackendState::Plugin {
-                plugin: p, name: n, ..
-            },
-        ) => p == plugin && n == name,
-        (OastBackendChoice::Interactsh(_), BackendState::Interactsh { server_url, .. })
-        | (OastBackendChoice::HexeOracle(_), BackendState::HexeOracle { server_url }) => {
-            consent_key(server_url) == consent_key(server)
-        }
-        // A ready backend (tests, demos) names no state of its own.
-        (OastBackendChoice::Custom(_), _) => true,
-        _ => false,
-    }
-}
-
 /// HEXE's own listeners as they are when a provider fetch asks: the
 /// configured proxy address, the bound one (and a restart's) when the slot
-/// is free, and the managed browser's. Holds the engine weakly: the
-/// backend lives in the engine.
+/// is free, the managed browser's and the Apprentice's MCP server's. Holds
+/// the engine weakly: the backend lives in the engine.
 fn own_listeners_of(inner: &Arc<Inner>) -> hexe_core::plugin::fetch::OwnListeners {
     let weak = Arc::downgrade(inner);
     Arc::new(move || {
         let Some(inner) = weak.upgrade() else {
             return Vec::new();
         };
-        let mut own = vec![inner.options.listen];
+        let mut own = Vec::new();
         if let Ok(slot) = inner.proxy.try_lock() {
             own.extend(slot.running.as_ref().map(ProxyHandle::local_addr));
             own.extend(slot.listen);
         }
-        own.extend(inner.browser.live_addr());
-        own.extend(inner.browser.live_bridge_addr());
+        // The same list the agent's own calls are checked against.
+        let known = EngineHandle { inner }.apprentice().own_listeners();
+        own.extend(known.into_iter().map(|l| l.addr));
         own
     })
 }
 
-/// What the privacy notice names: the configured server, or for a plugin
-/// provider the plugin and its granted hosts.
-fn consent_of(inner: &Inner, options: &OastOptions) -> Option<String> {
-    match &options.backend {
-        OastBackendChoice::Plugin { plugin, .. } => Some(provider_consent(inner, plugin)),
-        _ => options.consent.clone(),
-    }
-}
-
-/// The consent text of a plugin provider: the plugin and the hosts it may
-/// reach, so the user agrees to exactly those (design §6.9).
-fn provider_consent(inner: &Inner, plugin: &str) -> String {
-    let hosts = inner.plugins.registry().granted_hosts(plugin);
-    if hosts.is_empty() {
-        format!("◇ {plugin} (no granted host)")
-    } else {
-        format!("◇ {plugin} ({})", hosts.join(", "))
-    }
+/// Shows a question ([`oast_consent::next_question`]) and waits for
+/// [`EngineHandle::oast_consent`] with its number. It replaces an open one.
+async fn ask_consent(inner: &Inner, (ask, client): (notice::OastAsk, Option<String>)) {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    *inner
+        .oast
+        .asked
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(oast_consent::Asked {
+        id,
+        ask: ask.clone(),
+        client,
+    });
+    inner
+        .ui
+        .deliver(EngineNotice::OastConsent { id, ask })
+        .await;
 }
 
 /// A plugin changed (PC7): when the chosen provider's registration is not
 /// the one the running backend was built from, Oracle stops with the
 /// reason, and starts again on the new registration when there is one.
-/// Never another backend.
+/// Never another backend. A provider granted a host the user has not agreed
+/// to stops too, until the notice naming that host is answered (QA-3017).
 async fn provider_changed(inner: &Arc<Inner>) {
     let slot = &inner.oast;
     let Some(OastBackendChoice::Plugin { plugin, name }) =
@@ -3021,24 +3222,38 @@ async fn provider_changed(inner: &Arc<Inner>) {
     else {
         return;
     };
+    let _turn = slot.provider_turn.lock().await;
     if slot.awaiting() {
-        return;
+        return; // the answer looks at the grants again
     }
     let registry = inner.plugins.registry();
+    let hosts = registry.granted_hosts(&plugin);
     let now = registry.oracle_slot(&plugin, &name);
     let built = *slot
         .provider_slot
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
-    if now == built {
+    let before = std::mem::replace(
+        &mut *slot
+            .seen_hosts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner),
+        hosts.clone(),
+    );
+    if now == built && !hosts_need_restart(slot, &hosts) {
+        // QA-3012: a host granted again ends the refusal that made polling
+        // back off; one poll says so now instead of after the backoff.
+        let regranted = hosts.iter().any(|h| !before.contains(h));
+        if regranted && matches!(slot.health(), OastHealth::Unreachable { .. }) {
+            if let Some(handle) = slot.handle() {
+                handle.poll_now();
+            }
+        }
         return;
     }
     // Not started yet (the engine's start does it), starting, or turned
     // off by the user's answer to the privacy notice: nothing to redo.
     if built.is_none() && matches!(slot.health(), OastHealth::Off | OastHealth::Starting) {
-        return;
-    }
-    if slot.provider_restart.swap(true, Ordering::AcqRel) {
         return;
     }
     let taken = slot.poller.lock().await.take();
@@ -3064,7 +3279,17 @@ async fn provider_changed(inner: &Arc<Inner>) {
             report_oast(inner, oast_stopped(&reason, false)).await;
         }
     }
-    slot.provider_restart.store(false, Ordering::Release);
+}
+
+/// Whether the provider's granted `hosts` alone (same registration) call for
+/// a restart: one the user has not agreed to while it runs, or, after a no
+/// to such a host, that host revoked again.
+fn hosts_need_restart(slot: &OastSlot, hosts: &[String]) -> bool {
+    match slot.not_agreed(hosts) {
+        None => false, // no notice accepted: a declined one stays declined
+        Some(new) if slot.handle().is_some() => !new.is_empty(),
+        Some(new) => new.is_empty() && slot.health() == OastHealth::Off,
+    }
 }
 
 /// The form a consent is recorded and compared in: the normalised server
@@ -3076,25 +3301,13 @@ fn consent_key(server: &str) -> String {
         .unwrap_or_else(|| server.trim().to_owned())
 }
 
-/// Whether the user agreed to register with `server` (any recorded
-/// spelling of it). An unreadable record is no consent: the notice shows.
-async fn agreed_to(store: &OastStore, server: &str) -> bool {
-    let want = consent_key(server);
-    match store.consents().await {
-        Ok(all) => all.iter().any(|c| consent_key(c) == want),
-        Err(e) => {
-            tracing::warn!(target: "hexe::oast", error = %e, "oracle consent not readable");
-            false
-        }
-    }
-}
-
-/// Answers the privacy consent (see [`EngineHandle::oast_consent`]).
-async fn answer_consent(inner: &Inner, accept: bool) {
+/// Answers Oracle question `id` (see [`EngineHandle::oast_consent`]).
+async fn answer_consent(inner: &Arc<Inner>, id: u64, answer: OastAnswer) {
     let slot = &inner.oast;
-    if !slot.set_awaiting(false) {
+    let turn = slot.provider_turn.lock().await;
+    let Some(asked) = slot.take_asked(id) else {
         return;
-    }
+    };
     let (Some(options), Some(store)) = (slot.options.clone(), slot.store()) else {
         return;
     };
@@ -3106,30 +3319,98 @@ async fn answer_consent(inner: &Inner, accept: bool) {
     let Some(backend) = backend else {
         return;
     };
-    if !accept {
-        tracing::info!(target: "hexe::oast", "oracle kept off for this session");
-        report_oast(inner, OastHealth::Off).await;
-        return;
-    }
-    if let Some(server) = &consent_of(inner, &options) {
-        if let Err(e) = store.save_consent(&consent_key(server)).await {
-            tracing::warn!(target: "hexe::oast", error = %e, "oracle consent not saved; it will be asked again");
+    let book = oast_consent::ConsentBook::of(inner);
+    match (&asked.ask, answer, asked.client) {
+        // Made elsewhere, taken over by the user: it counts as made here.
+        (notice::OastAsk::Identity, OastAnswer::KeepIdentity, Some(client)) => {
+            book.accept_client(client).await;
+        }
+        // A new identity: the saved one is set aside, never deleted.
+        (notice::OastAsk::Identity, OastAnswer::Yes, _) => {
+            let Ok(backup) = set_client_aside(inner, &store).await else {
+                return;
+            };
+            if let Some(name) = backup.as_deref().and_then(Path::file_name) {
+                let name = name.to_string_lossy();
+                tracing::info!(target: "hexe::oast", %name, "old oracle identity set aside");
+                inner
+                    .ui
+                    .deliver(EngineNotice::Message(format!(
+                        "Old identity kept · oast/{name}"
+                    )))
+                    .await;
+            }
+        }
+        (ask, OastAnswer::Yes, _) => {
+            book.agree(ask).await;
+            if let notice::OastAsk::Provider { hosts, .. } = ask {
+                slot.agree(hosts.clone());
+            }
+        }
+        (_, OastAnswer::No | OastAnswer::KeepIdentity, _) => {
+            tracing::info!(target: "hexe::oast", "oracle kept off for this session");
+            report_oast(inner, OastHealth::Off).await;
+            return;
         }
     }
-    tracing::info!(target: "hexe::oast", "oracle privacy notice accepted");
-    launch_poller(inner, backend, store, options.poll).await;
+    tracing::info!(target: "hexe::oast", "oracle question answered");
+    if let OastBackendChoice::Plugin { plugin, name } = &options.backend {
+        // The plugin may have changed while the notice was open: gone or
+        // reloaded.
+        let now = inner.plugins.registry().oracle_slot(plugin, name);
+        let built = *slot
+            .provider_slot
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if now != built {
+            drop(turn);
+            provider_changed(inner).await;
+            return;
+        }
+    }
+    // What is still open: the next question, a host the provider was
+    // granted while this one was shown, a client file changed since.
+    match oast_consent::next_question(inner, &options, &store, true).await {
+        Next::Ask(question) => ask_consent(inner, question).await,
+        Next::Start(saved) => launch_poller(inner, backend, store, options.poll, saved).await,
+    }
 }
 
-/// Starts the poller on `store` and reports how that went.
+/// Moves the saved client to a backup file and returns where; tells the UI
+/// when that fails.
+async fn set_client_aside(inner: &Inner, store: &OastStore) -> Result<Option<PathBuf>, ()> {
+    let e = match store.backup_client().await {
+        Ok(backup) => return Ok(backup),
+        Err(e) => e,
+    };
+    tracing::error!(target: "hexe::oast", error = %e, "old oracle client not set aside");
+    report_oast(inner, oast_stopped("saved client mismatch", true)).await;
+    inner
+        .ui
+        .deliver(EngineNotice::Error(
+            "New Oracle client failed · see log".to_owned(),
+        ))
+        .await;
+    Err(())
+}
+
+/// Starts the poller on `store` with the client `saved`, as
+/// [`oast_consent::next_question`] checked it, and reports how that went.
 async fn launch_poller(
     inner: &Inner,
     backend: Arc<dyn OastBackend>,
     store: OastStore,
     poll: PollerConfig,
+    saved: Result<Option<ClientState>, OastStoreError>,
 ) {
     let slot = &inner.oast;
     let ui = &inner.ui;
-    match OastPoller::start(backend, store, poll, slot.events.clone()).await {
+    oast_consent::ConsentBook::of(inner).vouch(&store).await;
+    let started = match saved {
+        Ok(saved) => OastPoller::start_with(backend, store, poll, slot.events.clone(), saved).await,
+        Err(e) => Err(e.into()),
+    };
+    match started {
         Ok(poller) => {
             slot.set_handle(poller.handle());
             *slot.poller.lock().await = Some(poller);
@@ -3160,11 +3441,19 @@ async fn launch_poller(
 }
 
 /// Opens the project's Oracle store, else an in-memory one (with a
-/// warning: the client would not survive a restart).
-async fn open_oast_store(paths: Option<&DataPaths>, ui: &NoticeTx) -> Option<OastStore> {
+/// warning: the client would not survive a restart). `Err` is why Oracle
+/// stays off: no store at all, or one a received project must not hand us
+/// (a link), which is never papered over with one in memory.
+async fn open_oast_store(paths: Option<&DataPaths>, ui: &NoticeTx) -> Result<OastStore, String> {
     if let Some(p) = paths {
         match OastStore::open(&p.oast_dir).await {
-            Ok(s) => return Some(s),
+            Ok(s) => return Ok(s),
+            Err(OastStoreError::Refused { path, what }) => {
+                tracing::error!(target: "hexe::oast", path = %path.display(), %what, "oracle store refused; oracle off");
+                ui.deliver(EngineNotice::Error(format!("Oracle off · {what}")))
+                    .await;
+                return Err(what);
+            }
             Err(e) => {
                 tracing::error!(target: "hexe::oast", error = %e, "oracle store unavailable; keeping it in memory");
             }
@@ -3175,10 +3464,10 @@ async fn open_oast_store(paths: Option<&DataPaths>, ui: &NoticeTx) -> Option<Oas
     ))
     .await;
     match OastStore::open_in_memory().await {
-        Ok(s) => Some(s),
+        Ok(s) => Ok(s),
         Err(e) => {
             tracing::error!(target: "hexe::oast", error = %e, "in-memory oracle store failed");
-            None
+            Err("storage unavailable".to_owned())
         }
     }
 }
@@ -3191,10 +3480,12 @@ async fn reset_oast(inner: &Inner) {
         ui.deliver(EngineNotice::Message(OAST_OFF.to_owned())).await;
         return;
     };
+    let turn = slot.provider_turn.lock().await;
     let mut poller = slot.poller.lock().await;
     if let Some(handle) = poller.as_ref().map(OastPoller::handle) {
         // Not across the registration (network): shutdown takes this lock.
         drop(poller);
+        drop(turn);
         let notice = match handle.reset_client().await {
             Ok(_) => EngineNotice::Message("New Oracle client started".to_owned()),
             Err(e) => {
@@ -3221,24 +3512,12 @@ async fn reset_oast(inner: &Inner) {
     // A new client for a server the user never agreed to: ask first (the
     // old client is set aside now, as start_fresh would). For a plugin
     // provider that is its notice, never `options.consent` (QA-3013).
-    if let Some(server) = &consent_of(inner, &options) {
-        if !agreed_to(&store, server).await {
-            if let Err(e) = store.backup_client().await {
-                tracing::error!(target: "hexe::oast", error = %e, "old oracle client not set aside");
-                report_oast(inner, oast_stopped("saved client mismatch", true)).await;
-                ui.deliver(EngineNotice::Error(
-                    "New Oracle client failed · see log".to_owned(),
-                ))
-                .await;
-                return;
-            }
-            slot.set_awaiting(true);
-            ui.deliver(EngineNotice::OastConsent {
-                server: server.clone(),
-            })
-            .await;
-            return;
+    slot.withdraw_question();
+    if let Next::Ask(question) = oast_consent::next_question(inner, &options, &store, false).await {
+        if set_client_aside(inner, &store).await.is_ok() {
+            ask_consent(inner, question).await;
         }
+        return;
     }
     match OastPoller::start_fresh(backend, store, options.poll, slot.events.clone()).await {
         Ok(p) => {
@@ -3364,7 +3643,7 @@ async fn report_history_error(ui: &NoticeTx, what: &str, e: &hexe_core::history:
 
 /// Upstream client settings of the running engine.
 fn client_config(inner: &Inner) -> ClientConfig {
-    client_config_for(&inner.options, inner.example.as_deref())
+    client_config_for(&inner.options, inner.example.as_deref(), &inner.planted)
 }
 
 /// Upstream client settings from the config; in the example project every
@@ -3372,8 +3651,10 @@ fn client_config(inner: &Inner) -> ClientConfig {
 fn client_config_for(
     options: &EngineOptions,
     example: Option<&example::ExampleSlot>,
+    planted: &hexe_core::oast::planted::PlantedRecorder,
 ) -> ClientConfig {
     let mut c = ClientConfig {
+        watch: hexe_core::net::SendWatch::new(Arc::new(planted.clone())),
         // Named, not `UpstreamTls::default()`: the setting's default (off,
         // playtest B1) lives in the config; core's default stays verifying.
         tls: if options.upstream_tls_verify {
@@ -3385,6 +3666,9 @@ fn client_config_for(
         },
         ..ClientConfig::default()
     };
+    if example.is_none() {
+        c.upstream = options.upstream.clone();
+    }
     if let Some(ex) = example {
         c.connect = ex.connect.clone();
         c.probe = ex.options.probe.clone();
@@ -3450,6 +3734,18 @@ async fn open_history(
                     if let Some(s) = set_aside_and_reopen(&p.history_db, &why, ui).await {
                         return (Some(s), None);
                     }
+                }
+                // A link in the file's place (a received project): the user
+                // is told which file, as deleting it is the way out.
+                Err(hexe_core::history::HistoryError::NotAFile(file)) => {
+                    let name = file
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    why = format!("{} is a link or not a regular file", file.display());
+                    warning = Some(format!(
+                        "History in memory only · {name} is a link or not a regular file"
+                    ));
                 }
                 Err(e) => {
                     locked = e.is_locked();

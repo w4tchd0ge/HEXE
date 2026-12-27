@@ -95,7 +95,10 @@ thumb, never the thumb away from the pointer.
 A pane is scrolled through the same call the wheel uses
 (`ToolView::scroll_pane`), so the bar can do nothing the wheel cannot: no
 selection moves, no traffic is sent. The palette and the project picker show
-the rows that end at the selection, so there the bar moves the selection.
+the rows that end at the selection, so there the bar moves the selection. A
+context menu has a page of its own (`interaction.md` §8 rule 11, QA-MENU-1):
+the bar moves the page, and only a highlight that is not on the new page comes
+along; a wheel notch moves the highlight, as an arrow key does.
 
 ## 5. Keyboard
 

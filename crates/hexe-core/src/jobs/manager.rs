@@ -18,6 +18,7 @@ use super::model::{
 use super::progress::{parse_progress, JobLive, LIVE_INTERVAL};
 use super::scrollback::Scrollback;
 use crate::assets::{AssetStore, FinishedJob, StoredBlob};
+use crate::net::SendWatch;
 use crate::tools::{
     CommandSpec, Decision, Discovery, OutputSource, RunCanceller, SpawnOptions, TargetPolicy,
     ToolEvent, ToolRunner, DEFAULT_CAPTURE_LIMIT, PROXY_ENV_VARS,
@@ -157,6 +158,8 @@ struct Inner {
     /// tests and sessions without one: a job that asked for live recording
     /// then fails cleanly before it spawns.
     recorder_factory: Mutex<Option<Arc<dyn RecorderFactory>>>,
+    /// Told what each tool was given ([`JobManager::watch_given`]).
+    given: Mutex<SendWatch>,
 }
 
 #[derive(Default)]
@@ -260,7 +263,12 @@ impl JobManager {
         // S6: a hexe that was killed (no Drop, no panic hook) can leave a
         // job directory with a credential file behind; sweep those first.
         let root = config.temp_dir.clone();
-        match tokio::task::spawn_blocking(move || sweep_stale_job_dirs(root.as_deref())).await {
+        let sweep = move || {
+            let own = root.as_deref().map_or(0, |r| sweep_stale_job_dirs(Some(r)));
+            // The system temp dir too: an older hexe made them there.
+            own + sweep_stale_job_dirs(None)
+        };
+        match tokio::task::spawn_blocking(sweep).await {
             Ok(0) | Err(_) => {}
             Ok(n) => tracing::info!(dirs = n, "removed job directories left by a killed session"),
         }
@@ -280,6 +288,7 @@ impl JobManager {
                 idle: Notify::new(),
                 scope: Mutex::new(None),
                 recorder_factory: Mutex::new(None),
+                given: Mutex::default(),
             }),
         }
     }
@@ -306,6 +315,17 @@ impl JobManager {
             .scope
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(policy);
+    }
+
+    /// Shows `watch` the arguments, environment and small input files of
+    /// every tool as it starts: what the tool then sends is not HEXE's to
+    /// see, so a payload in them may have gone out at any time after.
+    pub fn watch_given(&self, watch: SendWatch) {
+        *self
+            .inner
+            .given
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = watch;
     }
 
     /// The settings in force.
@@ -365,11 +385,14 @@ impl JobManager {
             lines: 0,
             host_id: meta.host_id,
             service_id: meta.service_id,
-            rerunnable: !secret,
+            rerunnable: !secret && !meta.browse,
             urls: None,
             import: None,
         };
-        let spec = (!secret).then(|| StoredSpec::of(&request.spec));
+        // RT9: a stored command knows nothing of the evidence step, the
+        // private working directory or the folder listing's parser, so
+        // running it again would fetch a file and drop it.
+        let spec = (!secret && !meta.browse).then(|| StoredSpec::of(&request.spec));
         if let Some(o) = &meta.scope.overridden {
             // The audit trail of out-of-scope runs (also stored with the job).
             tracing::warn!(
@@ -554,12 +577,34 @@ impl JobManager {
                     argv_redacted: argv,
                     output: Vec::new(),
                     parsed,
+                    fresh: Vec::new(),
                     transcript,
                     spec,
                 })
             }
             _ => self.stored(id).await,
         }
+    }
+
+    /// Job `id` with its results only: [`JobRecord::output`] and
+    /// [`JobRecord::transcript`] are empty, a stored job's are not even
+    /// read (up to megabytes each). For lists that show results.
+    pub async fn results(&self, id: JobId) -> Result<JobRecord, JobError> {
+        let running = lock(&self.inner.state)
+            .live
+            .get(&id)
+            .is_some_and(|l| !live_summary(l).state.is_finished());
+        if let Some(store) = self.inner.store.as_ref().filter(|_| !running) {
+            return store
+                .job_results(id)
+                .await
+                .map_err(|e| JobError::Store(e.to_string()))?
+                .ok_or(JobError::NotFound(id));
+        }
+        let mut rec = self.record(id).await?;
+        rec.output = Vec::new();
+        rec.transcript = Vec::new();
+        Ok(rec)
     }
 
     /// Files finished job `id`'s results into the Map again (playtest F4;
@@ -624,11 +669,20 @@ impl JobManager {
                     label: "session".to_owned(),
                 });
             }
+            // A live browse job still carries its evidence step, private
+            // directory and parser, so re-running it in this session is
+            // safe: only the command rebuilt from the store loses them
+            // (guarded below for stored jobs).
             let mut req = req;
             req.meta.scope = unvetted;
             return Ok(req);
         }
         let record = self.stored(id).await?;
+        // A browse listing or download stored by an older version still
+        // carries a command; it is not re-runnable either (RT9).
+        if crate::rtree::browse::is_browse_action(&record.summary.action_id) {
+            return Err(JobError::NotRerunnable(id));
+        }
         let spec = record.spec.ok_or(JobError::NotRerunnable(id))?;
         let s = record.summary;
         let mut meta = super::JobMeta::new(s.action_id, s.label, s.target, s.hosts, unvetted);
@@ -930,6 +984,9 @@ async fn run_job(inner: Arc<Inner>, id: JobId) {
             }
         }
     };
+    if outcome.state == JobState::Failed && outcome.error.is_none() && !outcome.timed_out {
+        outcome.error = last_error_line(&inner, id);
+    }
     let ended = SystemTime::now();
     let import = import.filter(|_| outcome.state == JobState::Done && inner.store.is_some());
     // Store, then let go of the slot. The blobs move (up to the output
@@ -986,6 +1043,22 @@ async fn run_job(inner: Arc<Inner>, id: JobId) {
         }
     }
     release(&inner, id, Some((outcome, ended)));
+}
+
+/// The last thing job `id`'s tool said on stderr, as the reason it failed:
+/// the tool's own words (secrets replaced already), cut to
+/// [`MAX_ERROR_LINE`]. nmap ends a fatal error with a line `QUITTING!`
+/// after the cause, which says nothing: skipped. Untrusted text: drawn
+/// escaped.
+fn last_error_line(inner: &Inner, id: JobId) -> Option<String> {
+    let st = lock(&inner.state);
+    let lines = st.live.get(&id)?.scrollback.page(0).lines;
+    let line = lines
+        .iter()
+        .rev()
+        .filter(|l| l.stream == Stream::Stderr)
+        .find(|l| !matches!(l.text.trim(), "" | "QUITTING!"))?;
+    Some(line.text.trim().chars().take(MAX_ERROR_LINE).collect())
 }
 
 /// Re-checks `request` against the live scope at start time (QA-530):
@@ -1160,7 +1233,7 @@ impl JobDir {
         }
         let dir = builder.tempdir_in(root)?;
         // Who owns it, for the sweep after a crash ([`sweep_stale_job_dirs`]).
-        std::fs::write(dir.path().join(OWNER_FILE), std::process::id().to_string())?;
+        std::fs::write(dir.path().join(OWNER_FILE), owner_stamp())?;
         Ok(Self { dir })
     }
 
@@ -1173,12 +1246,98 @@ impl JobDir {
 const JOB_DIR_PREFIX: &str = "hexe-job-";
 /// The file in a job directory naming the hexe process that made it.
 const OWNER_FILE: &str = ".hexe-owner";
+/// How old a job directory whose owner file cannot be read must be before
+/// the sweep removes it, so a directory another live hexe is creating
+/// right now (made, owner file not yet written) is never taken.
+const STALE_OWNER_AGE: Duration = Duration::from_secs(300);
+
+/// What goes in the owner file: the pid, the boot id and the process
+/// start time. The boot id makes a pid reused after a reboot look gone,
+/// and the start time makes one reused in the same boot look gone, so
+/// [`sweep_stale_job_dirs`] never spares a leftover credential file only
+/// because an unrelated process now has the old pid.
+fn owner_stamp() -> String {
+    let pid = std::process::id();
+    format!(
+        "{pid} {} {}",
+        boot_id().unwrap_or_else(|| "?".to_owned()),
+        proc_starttime(pid).unwrap_or(0)
+    )
+}
+
+/// The system boot id (`/proc/sys/kernel/random/boot_id`), new on every
+/// boot. `None` when it cannot be read.
+fn boot_id() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+            .ok()
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
+}
+
+/// Process `pid`'s start time in clock ticks since boot (field 22 of
+/// `/proc/<pid>/stat`). `None` when it cannot be read.
+fn proc_starttime(pid: u32) -> Option<u64> {
+    #[cfg(target_os = "linux")]
+    {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        // The comm field (2) is in parentheses and may hold spaces; the
+        // fixed fields start after the last ')'. starttime is field 22,
+        // i.e. the 20th token (0-based 19) after the state field (3).
+        let rest = stat.rsplit_once(')')?.1;
+        rest.split_whitespace().nth(19)?.parse().ok()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = pid;
+        None
+    }
+}
+
+/// Whether the hexe process recorded in an owner stamp (`pid boot start`)
+/// is still running. A different boot id, a dead pid, or a live pid whose
+/// start time no longer matches (the pid was reused) all mean it is gone.
+/// When a field is unknown ("?", 0, or unreadable `/proc`) the check errs
+/// on the side of keeping the directory, never deleting a live one.
+fn owner_is_live(pid: u32, boot: &str, start: u64) -> bool {
+    // A different boot: whatever pid it had, that process is gone.
+    if boot != "?" {
+        if let Some(cur) = boot_id() {
+            if cur != boot {
+                return false;
+            }
+        }
+    }
+    if !process_alive(pid) {
+        return false;
+    }
+    // Alive in the same boot: the original only if its start time matches
+    // (our own pid too: an earlier hexe may have had it).
+    match (start, proc_starttime(pid)) {
+        (s, Some(now)) if s != 0 && now != 0 => s == now,
+        // Can't compare: do not delete a directory that may be live.
+        _ => true,
+    }
+}
+
+/// How long ago `meta` was last modified, if that can be told.
+fn age_of(meta: &std::fs::Metadata) -> Option<Duration> {
+    meta.modified().ok().and_then(|m| m.elapsed().ok())
+}
 
 /// Removes job directories in `root` (default: the system temp dir) whose
 /// owning hexe process is gone: ours by uid, named `hexe-job-*`, with an
-/// owner file naming a dead pid. Directories without one (being created
-/// right now, or from an older hexe) are left alone. Never follows
-/// symlinks. Returns how many it removed.
+/// owner file whose process is no longer live. A directory whose owner
+/// file cannot be read or parsed is removed only once it is older than
+/// [`STALE_OWNER_AGE`] (an empty, never-fsynced owner file from a crash,
+/// or one from an older hexe, so the credential file does not linger).
+/// Never follows symlinks. Returns how many it removed.
 pub(crate) fn sweep_stale_job_dirs(root: Option<&Path>) -> usize {
     let root = root.map_or_else(std::env::temp_dir, Path::to_path_buf);
     let Ok(entries) = std::fs::read_dir(&root) else {
@@ -1203,14 +1362,27 @@ pub(crate) fn sweep_stale_job_dirs(root: Option<&Path>) -> usize {
                 continue;
             }
         }
+        // Old enough that a directory being created right now is spared.
+        let old_enough = age_of(&meta).is_some_and(|a| a >= STALE_OWNER_AGE);
         // Bounded, regular files only (a FIFO planted there never blocks).
-        let Ok(owner) = crate::project::fsutil::read_bounded(&path.join(OWNER_FILE), 32) else {
-            continue;
+        let stale = match crate::project::fsutil::read_bounded(&path.join(OWNER_FILE), 128) {
+            Ok(owner) => {
+                let text = String::from_utf8_lossy(&owner);
+                let mut it = text.split_whitespace();
+                match it.next().and_then(|s| s.parse::<u32>().ok()) {
+                    Some(pid) => {
+                        let boot = it.next().unwrap_or("?");
+                        let start = it.next().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+                        !owner_is_live(pid, boot, start)
+                    }
+                    // Empty or unparseable owner file: stale once old.
+                    None => old_enough,
+                }
+            }
+            // No owner file, or it could not be read: stale once old.
+            Err(_) => old_enough,
         };
-        let Ok(pid) = String::from_utf8_lossy(&owner).trim().parse::<u32>() else {
-            continue;
-        };
-        if pid == std::process::id() || process_alive(pid) {
+        if !stale {
             continue;
         }
         // Secret files first (overwritten, then unlinked), then the rest.
@@ -1624,18 +1796,30 @@ struct Transcript {
 }
 
 impl Transcript {
+    /// Room at the end that only HEXE's own notes use: how a run ended and
+    /// what was left out must outlast a flood of tool output.
+    const NOTE_ROOM: usize = 4096;
+
     fn push(&mut self, line: &OutputLine) {
-        if self.truncated {
+        let note = line.stream == Stream::Info;
+        if self.truncated && !note {
             return;
         }
+        let cap = match note {
+            true => self.cap,
+            false => self.cap - Self::NOTE_ROOM.min(self.cap / 8),
+        };
         let need = line.text.len() + 3;
-        if self.bytes.len() + need > self.cap {
+        if self.bytes.len() + need > cap {
             self.truncated = true;
             return;
         }
         blob::push_line(&mut self.bytes, line);
     }
 }
+
+/// Most characters of a tool's last error line kept as why it failed.
+const MAX_ERROR_LINE: usize = 300;
 
 /// A running job's line in progress, announced at most every
 /// [`LIVE_INTERVAL`] (see [`super::progress`]).
@@ -1675,6 +1859,24 @@ impl LiveLine {
             if l.line.take().is_some() {
                 self.dirty = true;
             }
+        }
+    }
+
+    /// Reads an ended line on `stream`: nmap ends its progress lines
+    /// (`--stats-every`), and says when the phase they count is over.
+    fn read(&mut self, stream: Stream, line: &str) {
+        let progress = parse_progress(line);
+        if progress.is_none() && !super::progress::ends_phase(line) {
+            return;
+        }
+        let live = self.live.get_or_insert(JobLive {
+            stream,
+            line: None,
+            progress: None,
+        });
+        if live.progress != progress {
+            live.progress = progress;
+            self.dirty = true;
         }
     }
 
@@ -1766,6 +1968,49 @@ async fn execute(inner: &Arc<Inner>, id: JobId, request: &JobRequest) -> Outcome
     // it) goes now, off the async threads.
     let _ = tokio::task::spawn_blocking(move || drop(dir)).await;
     outcome
+}
+
+/// Largest input file [`given_to`] reads, and how many.
+const MAX_GIVEN_FILE: u64 = 4 * 1024 * 1024;
+const MAX_GIVEN_FILES: usize = 32;
+
+/// What `spec`'s tool gets to read as it starts in `cwd`: its arguments, its
+/// environment and the files the arguments name (`list.txt`, `-w=list.txt`,
+/// `list.txt:FUZZ`, `@body`). Kept only while it is searched.
+fn given_to(spec: &CommandSpec, cwd: Option<&Path>) -> Vec<u8> {
+    use std::io::Read as _;
+    // A first line no request has.
+    let mut out = b"tool\n".to_vec();
+    let mut files = 0;
+    for arg in &spec.args {
+        out.extend_from_slice(arg.as_bytes());
+        out.push(b'\n');
+        let named = [
+            Some(arg.as_str()),
+            arg.split_once('=').map(|(_, v)| v),
+            arg.rsplit_once(':').map(|(v, _)| v),
+            arg.strip_prefix('@'),
+        ];
+        for name in named.into_iter().flatten().filter(|n| !n.is_empty()) {
+            let path = cwd.map_or_else(|| PathBuf::from(name), |d| d.join(name));
+            // A regular file only: a pipe would block.
+            let small =
+                std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_GIVEN_FILE);
+            if !small || files >= MAX_GIVEN_FILES {
+                continue;
+            }
+            files += 1;
+            if let Ok(f) = std::fs::File::open(&path) {
+                let _ = f.take(MAX_GIVEN_FILE).read_to_end(&mut out);
+                out.push(b'\n');
+            }
+        }
+    }
+    for (_, value) in &spec.env {
+        out.extend_from_slice(value.as_bytes());
+        out.push(b'\n');
+    }
+    out
 }
 
 async fn run_in(
@@ -1875,6 +2120,18 @@ async fn run_in(
         },
         kill_grace: cfg.kill_grace,
     };
+    let watch_given = inner
+        .given
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    let _given = if watch_given.listens() {
+        let (spec, cwd) = (spec.clone(), options.cwd.clone());
+        let read = tokio::task::spawn_blocking(move || given_to(&spec, cwd.as_deref()));
+        watch_given.begin(&read.await.unwrap_or_default())
+    } else {
+        Default::default()
+    };
     let spawned = inner.runner.spawn_with(&spec, &options);
     // S6: the child has its copy; ours goes now (only the output source
     // is read from `spec` after this).
@@ -1912,6 +2169,12 @@ async fn run_in(
     }
     tracing::info!(job = id.0, pid = ?handle.pid(), "job started");
 
+    // RT1: a download is held to its cap while the tool writes, not only
+    // once it has exited: the server decides how much it sends.
+    let watch = meta
+        .collect
+        .as_ref()
+        .map(|c| DirWatch::start(dir.to_path_buf(), c.max_bytes, handle.canceller()));
     let timeout = meta.timeout.or(cfg.timeout);
     let deadline = timeout.map(|t| Instant::now() + t);
     let mut timed_out = false;
@@ -1939,6 +2202,7 @@ async fn run_in(
             match ev {
                 ToolEvent::Stdout(l) => {
                     live.ended(Stream::Stdout);
+                    live.read(Stream::Stdout, &l);
                     batch.push((Stream::Stdout, l));
                 }
                 ToolEvent::Stderr(l) => {
@@ -1960,6 +2224,7 @@ async fn run_in(
         }
     }
     let run = handle.wait().await;
+    let over_cap = watch.is_some_and(|w| w.over());
     // The process is gone: its secret files go now, before the output is
     // read and parsed.
     drop(secret_files);
@@ -1968,9 +2233,9 @@ async fn run_in(
         Err(e) => return Outcome::failed(redact_str(&e.to_string(), &meta.redactions)),
     };
     let exit = run.exit;
-    let cancelled = exit.cancelled && !timed_out;
+    let cancelled = exit.cancelled && !timed_out && !over_cap;
     let mut outcome = Outcome {
-        state: if timed_out {
+        state: if timed_out || over_cap {
             JobState::Failed
         } else if cancelled {
             JobState::Cancelled
@@ -1996,6 +2261,8 @@ async fn run_in(
         )
     } else if cancelled {
         "Cancelled".to_owned()
+    } else if over_cap {
+        "Stopped: the download passed its size cap".to_owned()
     } else {
         match (exit.code, exit.signal) {
             (Some(c), _) => format!("Exited with code {c}"),
@@ -2005,8 +2272,13 @@ async fn run_in(
     };
     emit(inner, id, vec![(Stream::Info, note)], transcript);
 
+    // RT8: what the file browser's parser reads (never stored or shown).
+    let mut unmasked = None;
     match inner.runner.results(&spec, run).await {
         Ok(captured) => {
+            if meta.browse && !meta.redactions.is_empty() {
+                unmasked = Some(captured.bytes.clone());
+            }
             outcome.truncated = captured.truncated;
             outcome.output = if meta.redactions.is_empty() {
                 captured.bytes
@@ -2035,7 +2307,15 @@ async fn run_in(
         }
     }
     if let (Some(parser), false) = (meta.parser.clone(), outcome.output.is_empty()) {
-        let bytes = outcome.output.clone();
+        let mut bytes = unmasked.unwrap_or_else(|| outcome.output.clone());
+        // Half a host name is another host: a run that was cut off ends at
+        // its last whole line.
+        let cut_off =
+            outcome.truncated || outcome.timed_out || outcome.cancelled || outcome.signal.is_some();
+        if cut_off && parser.line_based() {
+            let whole = bytes.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+            bytes.truncate(whole);
+        }
         let redactions = meta.redactions.clone();
         let parsed = tokio::task::spawn_blocking(move || {
             parser
@@ -2043,17 +2323,34 @@ async fn run_in(
                 .map(|r| parser.into_discoveries(&r))
                 .map(|d| {
                     if redactions.is_empty() {
-                        d
-                    } else {
-                        redact_discoveries(d, &redactions)
+                        return (d, 0);
                     }
+                    let n = d.len();
+                    let kept = redact_discoveries(d, &redactions);
+                    let lost = n - kept.len();
+                    (kept, lost)
                 })
                 // A parse error may quote the (decoded) output.
                 .map_err(|e| redact_str(&e.to_string(), &redactions))
         })
         .await;
         match parsed {
-            Ok(Ok(d)) => outcome.parsed = d,
+            Ok(Ok((mut d, lost))) => {
+                if lost > 0 {
+                    outcome.error = Some(format!(
+                        "{lost} results could not be kept: masking the credential's secret broke them"
+                    ));
+                }
+                // RT4: a run that was stopped, failed or cut may have
+                // printed half a folder.
+                if outcome.state != JobState::Done || outcome.truncated {
+                    not_whole(&mut d);
+                }
+                if let Some(note) = left_out(&d) {
+                    emit(inner, id, vec![(Stream::Info, note)], transcript);
+                }
+                outcome.parsed = d;
+            }
             Ok(Err(e)) => {
                 if outcome.state == JobState::Done {
                     outcome.error = Some(format!("could not parse the output: {e}"));
@@ -2062,18 +2359,43 @@ async fn run_in(
             Err(e) => outcome.error = Some(format!("parser failed: {e}")),
         }
     }
+    if let (Some(c), true) = (&meta.collect, over_cap) {
+        let e = crate::rtree::evidence::EvidenceError::TooLarge(c.max_bytes);
+        outcome.error = Some(format!("not kept: {e}"));
+    }
     // MAP-SRC: a file the run left for hexe (one download) goes to the
     // evidence folder, hashed, before the job directory is deleted.
     if let (Some(c), JobState::Done) = (meta.collect.clone(), outcome.state) {
         let src = dir.join(&c.file);
-        let (host, port) = (c.what.host.clone(), c.what.port);
+        let (host, port, proto) = (c.what.host.clone(), c.what.port, c.proto);
+        // RT3: a file is there, but did all of it arrive?
+        let broke = crate::tools::nxc_transfer_failure(&outcome.output, proto, &host, port);
         let got = tokio::task::spawn_blocking(move || {
-            crate::rtree::evidence::collect(&src, &c.evidence_root, &c.rel, c.max_bytes)
-                .map(|kept| (kept, c.what))
+            use crate::rtree::evidence;
+            let len = std::fs::symlink_metadata(&src).map_or(0, |m| m.len());
+            let short = shortfall(len, c.expect, broke.as_deref());
+            if len == 0 && broke.is_some() && short.is_some() {
+                // The tool made the file and got nothing for it.
+                return Err(evidence::EvidenceError::Missing);
+            }
+            let rel = match short {
+                Some(_) => evidence::incomplete_rel(&c.rel),
+                None => c.rel,
+            };
+            evidence::collect(&src, &c.evidence_root, &rel, c.max_bytes)
+                .map(|kept| (kept, c.what, short))
         })
         .await;
         match got {
-            Ok(Ok((kept, mut what))) => {
+            // Never recorded as the file's download: what is there is not
+            // the file.
+            Ok(Ok((kept, _, Some(why)))) => {
+                let text = format!("incomplete: {why} · what arrived is in {}", kept.file);
+                let note = format!("{text} · sha256 {}", kept.sha256);
+                emit(inner, id, vec![(Stream::Info, note)], transcript);
+                outcome.error = Some(text);
+            }
+            Ok(Ok((kept, mut what, None))) => {
                 what.sha256 = kept.sha256;
                 what.len = kept.len;
                 what.file = kept.file;
@@ -2083,7 +2405,7 @@ async fn run_in(
             }
             Ok(Err(e)) => {
                 use crate::rtree::evidence::EvidenceError;
-                let status = crate::tools::nxc_get_failure(&outcome.output, &host, port);
+                let status = crate::tools::nxc_get_failure(&outcome.output, proto, &host, port);
                 let why = match (&e, status) {
                     (EvidenceError::Missing, Some(s)) => format!("not downloaded: {s}"),
                     _ => format!("not kept: {e}"),
@@ -2095,6 +2417,125 @@ async fn run_in(
         }
     }
     outcome
+}
+
+/// Why the `len` bytes a download left are not the whole file, if they are
+/// not: fewer than the listing said, or the tool reported a failure
+/// (`broke`) and the listing's size does not prove it wrong.
+fn shortfall(len: u64, expect: Option<u64>, broke: Option<&str>) -> Option<String> {
+    match (expect, broke) {
+        (Some(e), _) if len < e => Some(match broke {
+            Some(b) => format!("{len} of {e} bytes ({b})"),
+            None => format!("{len} of {e} bytes"),
+        }),
+        (Some(e), _) if len == e => None,
+        (_, Some(b)) => Some(format!("{len} bytes ({b})")),
+        (_, None) => None,
+    }
+}
+
+/// What the job's output says when its results were cut at a cap.
+fn left_out(parsed: &[Discovery]) -> Option<String> {
+    parsed.iter().find_map(|d| match d {
+        Discovery::Dropped {
+            what,
+            count,
+            reason: crate::tools::DropReason::Capped,
+        } if *count > 0 => {
+            let kept = parsed.iter().filter(|d| d.is_result()).count();
+            Some(format!(
+                "Results cut: the first {kept} kept, {count} {what} left out"
+            ))
+        }
+        _ => None,
+    })
+}
+
+/// Marks every folder listing in `parsed` as not the whole folder.
+fn not_whole(parsed: &mut [Discovery]) {
+    use crate::rtree::Outcome as Listed;
+    for d in parsed {
+        if let Discovery::RemoteListing(f) = d {
+            if f.listing.outcome == Listed::Complete {
+                f.listing.outcome = Listed::Partial;
+            }
+        }
+    }
+}
+
+/// How often [`DirWatch`] looks.
+const WATCH_INTERVAL: Duration = Duration::from_millis(100);
+/// What a download job may write beside its file (nxc's own home, logs).
+const WATCH_SLACK: u64 = 16 << 20;
+/// Most directory entries one look reads; more is over the cap too.
+const WATCH_ENTRIES: usize = 10_000;
+
+/// Watches a download job's directory while the tool runs and kills the
+/// run once it holds more than the cap (RT1). Stops when dropped.
+struct DirWatch {
+    over: Arc<std::sync::atomic::AtomicBool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl DirWatch {
+    fn start(dir: PathBuf, max_bytes: u64, cancel: crate::tools::RunCanceller) -> Self {
+        let over = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = Arc::clone(&over);
+        let max = max_bytes.saturating_add(WATCH_SLACK);
+        let task = tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(WATCH_INTERVAL).await;
+                let dir = dir.clone();
+                let past = tokio::task::spawn_blocking(move || dir_over(&dir, max_bytes, max))
+                    .await
+                    .unwrap_or(false);
+                if past {
+                    flag.store(true, Ordering::Release);
+                    // No grace: every second of it is written to the disk.
+                    cancel.kill();
+                    return;
+                }
+            }
+        });
+        Self { over, task }
+    }
+
+    fn over(&self) -> bool {
+        self.over.load(Ordering::Acquire)
+    }
+}
+
+impl Drop for DirWatch {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// Whether one file below `dir` is over `file_max` bytes, or all of them
+/// together over `total_max`. Links are not followed.
+fn dir_over(dir: &Path, file_max: u64, total_max: u64) -> bool {
+    let mut total = 0u64;
+    let mut seen = 0usize;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            seen += 1;
+            // `DirEntry::metadata` does not follow a link.
+            let Ok(m) = e.metadata() else { continue };
+            if m.is_dir() {
+                stack.push(e.path());
+            } else {
+                total = total.saturating_add(m.len());
+            }
+            if seen > WATCH_ENTRIES || (m.is_file() && m.len() > file_max) || total > total_max {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// The output line and the short error of a job whose process did not
@@ -2137,11 +2578,27 @@ fn redact_discoveries(
     // S6: every string of the JSON tree, not its text: a secret holding
     // `"` or `\` is escaped in the text and would not match there, and a
     // label with `"` must not break the document.
-    let Ok(mut tree) = serde_json::to_value(&parsed) else {
-        return Vec::new();
-    };
-    redact_json(&mut tree, redactions);
-    serde_json::from_value(tree).unwrap_or_default()
+    parsed
+        .into_iter()
+        .filter_map(|d| match d {
+            // RT8: the root, the folder, the account and the shape are
+            // HEXE's own; only what the tool printed can hold a secret.
+            Discovery::RemoteListing(mut f) => {
+                for e in &mut f.listing.entries {
+                    e.name = redact_str(&e.name, redactions);
+                }
+                if let Some(e) = &mut f.listing.error {
+                    *e = redact_str(e, redactions);
+                }
+                Some(Discovery::RemoteListing(f))
+            }
+            d => {
+                let mut tree = serde_json::to_value(&d).ok()?;
+                redact_json(&mut tree, redactions);
+                serde_json::from_value(tree).ok()
+            }
+        })
+        .collect()
 }
 
 /// Replaces every secret in every string value of `v`. Keys and the
@@ -2237,6 +2694,67 @@ mod tests {
     /// QA S6: a secret holding JSON metacharacters (`"`, `\`) is escaped
     /// in the results' JSON text, so a text-level scrub missed it; and a
     /// label with `"` broke the document (results lost).
+    #[test]
+    fn a_short_or_broken_transfer_is_not_the_whole_file() {
+        assert_eq!(shortfall(10, Some(10), None), None);
+        assert_eq!(shortfall(10, Some(10), Some("STATUS_X")), None);
+        assert_eq!(shortfall(10, None, None), None);
+        // It grew since the listing.
+        assert_eq!(shortfall(11, Some(10), None), None);
+        assert!(shortfall(4, Some(10), None).is_some_and(|w| w.contains("4 of 10")));
+        assert!(shortfall(4, None, Some("STATUS_X")).is_some_and(|w| w.contains("STATUS_X")));
+    }
+
+    /// RT8: a password that is also a folder's name, or part of the
+    /// account's or of HEXE's own words, changes only what the tool printed.
+    #[test]
+    fn scrubbing_leaves_the_requests_own_names_alone() {
+        use crate::rtree::{Entry, EntryKind, Filed, Listing, RootKind};
+        for pw in ["Backups", "backup", "smb", "complete"] {
+            let secret = crate::creds::Secret::new(pw);
+            let redactions = crate::creds::scrub_list(&secret, "pw", "u", "");
+            let filed = Filed {
+                host: "127.0.0.3".into(),
+                port: 445,
+                tree: RootKind::SmbShare,
+                root: "Backups".into(),
+                listing: Listing {
+                    dir: vec!["Backups".into()],
+                    identity: Some("corp\\svc_backup".into()),
+                    entries: vec![Entry {
+                        name: format!("x {pw} y"),
+                        kind: EntryKind::File,
+                        size: None,
+                        mtime: None,
+                    }],
+                    ..Listing::default()
+                },
+            };
+            let mut want = filed.clone();
+            want.listing.entries[0].name = "x «cred:pw» y".into();
+            let out =
+                redact_discoveries(vec![Discovery::RemoteListing(Box::new(filed))], &redactions);
+            assert_eq!(out, [Discovery::RemoteListing(Box::new(want))], "{pw}");
+        }
+    }
+
+    #[test]
+    fn a_run_that_did_not_finish_reports_no_whole_folder() {
+        use crate::rtree::{Filed, Listing, Outcome as Listed, RootKind};
+        let mut d = vec![Discovery::RemoteListing(Box::new(Filed {
+            host: "127.0.0.3".into(),
+            port: 445,
+            tree: RootKind::SmbShare,
+            root: "S".into(),
+            listing: Listing::default(),
+        }))];
+        not_whole(&mut d);
+        match d.first() {
+            Some(Discovery::RemoteListing(f)) => assert_eq!(f.listing.outcome, Listed::Partial),
+            other => panic!("{other:?}"),
+        }
+    }
+
     #[test]
     fn results_are_scrubbed_string_by_string() {
         let secret = crate::creds::Secret::new(r#"p"w\d{1}$&*"#);
@@ -2442,5 +2960,104 @@ mod tests {
         assert_eq!(plain_io_error(&wrapped), "No such file or directory");
         let other = std::io::Error::other("disk on fire");
         assert_eq!(plain_io_error(&other), "disk on fire");
+    }
+
+    /// Makes a `hexe-job-*` directory 0700 under `root` holding a stand-in
+    /// credential file, and returns its path.
+    #[cfg(target_os = "linux")]
+    fn seed_job_dir(root: &Path, name: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let job = root.join(format!("hexe-job-{name}"));
+        std::fs::create_dir(&job).unwrap_or_else(|e| panic!("{e}"));
+        std::fs::set_permissions(&job, std::fs::Permissions::from_mode(0o700))
+            .unwrap_or_else(|e| panic!("{e}"));
+        std::fs::write(
+            job.join(format!("{}0", crate::creds::FILE_PREFIX)),
+            b"hunter2",
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        job
+    }
+
+    /// Sets `path`'s mtime `secs` seconds into the past, so the sweep's
+    /// age check treats it as old.
+    #[cfg(target_os = "linux")]
+    fn backdate(path: &Path, secs: i64) {
+        use rustix::fs::{utimensat, AtFlags, Timestamps, CWD};
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let ts = rustix::fs::Timespec {
+            tv_sec: now - secs,
+            tv_nsec: 0,
+        };
+        utimensat(
+            CWD,
+            path,
+            &Timestamps {
+                last_access: ts,
+                last_modification: ts,
+            },
+            AtFlags::empty(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    /// Follow-up to the rtree review: a leftover job directory whose owner
+    /// file names a pid that a different, still-live process now has (the
+    /// pid was reused) is swept, so its credential file does not survive.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_reused_pid_does_not_spare_a_leftover_job_dir() {
+        let root = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        let job = seed_job_dir(root.path(), "reused");
+        // A live process stands in for one that took the crashed hexe's
+        // pid; the owner's start time no longer matches it.
+        let mut child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap_or_else(|e| panic!("{e}"));
+        let pid = child.id();
+        std::fs::write(
+            job.join(OWNER_FILE),
+            format!("{pid} {} 1", boot_id().unwrap_or_else(|| "?".to_owned())),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(sweep_stale_job_dirs(Some(root.path())), 1);
+        assert!(!job.exists(), "the leftover directory is gone");
+        let _ = child.kill();
+        let _ = child.wait();
+        // Our own number, from an earlier process or an earlier boot.
+        let me = std::process::id();
+        let start = proc_starttime(me).unwrap_or_else(|| panic!("no start time"));
+        let boot = boot_id().unwrap_or_else(|| panic!("no boot id"));
+        for (name, owner, swept) in [
+            ("earlier", format!("{me} {boot} 1"), 1),
+            ("reboot", format!("{me} another-boot {start}"), 1),
+            ("ours", owner_stamp(), 0),
+        ] {
+            let job = seed_job_dir(root.path(), name);
+            std::fs::write(job.join(OWNER_FILE), owner).unwrap_or_else(|e| panic!("{e}"));
+            assert_eq!(sweep_stale_job_dirs(Some(root.path())), swept, "{name}");
+        }
+    }
+
+    /// Follow-up to the rtree review: an owner file that was never written
+    /// (empty, from a crash before the fsync) does not keep a leftover job
+    /// directory forever; once it is old enough the sweep removes it.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_empty_owner_file_does_not_keep_a_dir_forever() {
+        let root = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+        // Fresh: an empty owner file could still be a dir being created.
+        let fresh = seed_job_dir(root.path(), "fresh");
+        std::fs::write(fresh.join(OWNER_FILE), b"").unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(sweep_stale_job_dirs(Some(root.path())), 0);
+        assert!(fresh.exists(), "a fresh empty-owner dir is spared");
+        // Old: the same, backdated well past the age bound, is swept.
+        backdate(&fresh, STALE_OWNER_AGE.as_secs() as i64 + 60);
+        assert_eq!(sweep_stale_job_dirs(Some(root.path())), 1);
+        assert!(!fresh.exists(), "an old empty-owner dir is gone");
     }
 }

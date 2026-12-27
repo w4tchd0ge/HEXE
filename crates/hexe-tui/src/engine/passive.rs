@@ -131,6 +131,31 @@ impl PassiveSlot {
             .clone()
     }
 
+    /// Every passive check the runner holds (id, name, severity where the
+    /// check declares one), whether passive checks are on or off: its TOML
+    /// checks, then the native ones. What the first-start card lists.
+    pub(super) fn all_checks(
+        &self,
+    ) -> Vec<(String, String, Option<hexe_core::findings::Severity>)> {
+        let guard = self.runner.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(runner) = guard.as_ref() else {
+            return Vec::new();
+        };
+        let mut out: Vec<_> = runner
+            .checks()
+            .iter()
+            .filter(|c| !c.is_disabled())
+            .map(|c| (c.id().to_owned(), c.name().to_owned(), Some(c.severity())))
+            .collect();
+        out.extend(
+            runner
+                .native_checks()
+                .into_iter()
+                .map(|(id, name)| (id, name, None)),
+        );
+        out
+    }
+
     /// Calls the slot's book listener for a booked issue (the runner calls
     /// it only for a counted row, a visible change, plan §19 V4).
     fn listener(&self) -> hexe_core::scanner::BookListener {

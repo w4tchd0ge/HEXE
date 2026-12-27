@@ -31,4 +31,4 @@ expression: app.screen()
                         │                                                                           
   Apprentice          0 │                                                                           
   ○ off                 │                                                                           
- Map › cart │ Intercept off             Enter open · ^R recast · ^G go to · ^P palette · Space menu
+ cart │ Intercept off       Enter open · ^R recast · t traffic · ^G go to · ^P palette · Space menu

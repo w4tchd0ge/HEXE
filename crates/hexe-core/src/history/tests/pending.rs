@@ -20,8 +20,11 @@ fn gone(id: u64) -> ProxyErrorEvent {
         client_addr: Some(client()),
         target: Some(Target::new(Scheme::Https, "slow.example", 443)),
         request: Some(HttpMessage::request(REQ)),
+        request_truncated: false,
+        response: None,
         kind: ProxyErrorKind::UpstreamTimeout,
         message: "slow.example:443: timed out".into(),
+        wire: Default::default(),
     }
 }
 
@@ -350,7 +353,9 @@ async fn a_pending_rows_end_is_retried_when_the_database_is_locked() {
     let (tx, rx) = mpsc::unbounded_channel();
     let config = RecorderConfig {
         max_delay: Duration::from_millis(5),
-        lock_retries: 8,
+        // The delay doubles: 40 ms to 82 s, so a lock held longer than
+        // planned on a loaded machine is still outlasted.
+        lock_retries: 12,
         retry_backoff: Duration::from_millis(40),
         ..RecorderConfig::default()
     };
