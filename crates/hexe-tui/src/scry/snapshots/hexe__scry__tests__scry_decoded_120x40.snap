@@ -5,17 +5,18 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-      ┏ Scry · A: A  ↔  B: B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
- Hosts┃ Request  Response    Words  Bytes    decoded  raw    Side by side  Unified    ◂ 1/2 ▸    → Scry tab      ┃      
-▸all  ┃ 2 differences · 2 modified  ·  decoded body  ·  A 152 B · B 152 B                                        ┃      
-      ┃─ A · A · 647 B ────────────────────────────────────── B · B · 647 B ─────────────────────────────────────┃      
- Statu┃HTTP/1.1 200 OK                                      HTTP/1.1 200 OK                                      ┃      
- [ ] 2┃Date: Mon, 01 Jan 2024                               Date: Tue, 02 Jan 2024                               ┃      
- [ ] 3┃Content-Encoding: gzip                               Content-Encoding: gzip                               ┃      
- [ ] 4┃Content-Length: 65                                   Content-Length: 65                                   ┃      
- [ ] 5┃                                                                                                          ┃      
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  ┏ Scry · A: A  ↔  B: B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+      ┃ Request  Response    Words  Bytes    decoded  raw    Side by side  Unified    ◂ 1/2 ▸    → Scry tab      ┃      
+ Hosts┃ 2 differences · 2 modified  ·  decoded body  ·  A 152 B · B 152 B                                        ┃      
+▸all  ┃─ A · A · 647 B ────────────────────────────────────── B · B · 647 B ─────────────────────────────────────┃      
+      ┃HTTP/1.1 200 OK                                      HTTP/1.1 200 OK                                      ┃      
+ Statu┃Date: Mon, 01 Jan 2024                               Date: Tue, 02 Jan 2024                               ┃      
+ [ ] 2┃Content-Encoding: gzip                               Content-Encoding: gzip                               ┃      
+ [ ] 3┃Content-Length: 65                                   Content-Length: 65                                   ┃      
+ [ ] 4┃                                                                                                          ┃      
+ [ ] 5┃<html>same page text</html>                          <html>same page text</html>                          ┃      
       ┃<html>same page text</html>                          <html>same page text</html>                          ┃      
  Marks┃<html>same page text</html>                          <html>same page text</html>                          ┃      
  [ ] ●┃<html>same page text</html>                          <html>same page text</html>                          ┃      
@@ -23,8 +24,7 @@ expression: app.screen()
       ┃<html>same page text</html>                          <html>same page text</html>                          ┃      
  Hide ┃<html>same page text</html>                          <html>same page text</html>                          ┃      
  [ ] s┃<html>same page text</html>                          <html>same page text</html>                          ┃      
- [ ] o┃<html>same page text</html>                          <html>same page text</html>                          ┃      
-      ┃<html>same page text</html>                          <html>same page text</html>                          ┃──────
+ [ ] o┃<html>same page text</html>                          <html>same page text</html>                          ┃──────
       ┃<html>same page text</html>                          <html>same page text</html>                          ┃      
       ┃<html>same page text</html>                          <html>same page text</html>                          ┃      
       ┃<html>same page text</html>                          <html>same page text</html>                          ┃      
@@ -39,6 +39,6 @@ expression: app.screen()
       ┃                                                                                                          ┃      
       ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · d decoded/raw · c to Scry tab ┃      
       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  HTTP history │ Intercept off           ^T intercept · ^G go to · M-V views · F8 mode · ^Q quit · ^P palette · M-; menu

@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │                                                              │
- Hosts                  │                                                              │
-▸all                    │                                                              │
-                        │                                                              │
- Status                 │                                                              │
- [ ] 2xx                │                                                              │
- [ ] 3xx                │                                                              │
- [ ] 4xx                │                                                              │
- [ ] 5xx                │                                                              │
-                        │                                                              │
- Marks                  │                                                              │
- [ ] ● marked           │                                                              │                                               No request selected
- [ ] with a note        │                                                              │                                              Select one in Traffic
-                        │                                 ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓t · Alt+I Ritual
- Hide                   │                                 ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
- [ ] static             │                                 ┃                                                                                  ┃
- [ ] out of scope       │                                 ┃ hexe intercepts, changes and replays web traffic, and runs scanners and external ┃
-                        │                                 ┃ tools against the targets you give it.                                           ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃ Use it only on systems you own or have written permission to test. Testing       ┃
-                        │                                 ┃ anything else may be illegal where you are. hexe keeps to scope and asks before  ┃
-                        │                                 ┃ it runs a tool against a target, but you are responsible for what you point it   ┃
-                        │                                 ┃ at.                                                                              ┃
-                        │                                 ┃                                                                                  ┃
-                        │                        No traffi┃ The next steps show how to trust hexe's CA and use its proxy. hexe never changes ┃
-                        │                    [ Open HEXE's┃ a trust store or your proxy settings: you run the commands yourself.             ┃
-                        │              or point your own a┃                                                                                  ┃──────────────────────────────────────────────────────────
-                        │            certificate: http://1┃                                                                                  ┃
-                        │                   CA file: not c┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                 [ I understand ] ┃
-                        │                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter I understand · Esc: ask again next start ┛
-                        │                                                              │                                              No response selected
-                        │                                                              │                                              Select one in Traffic
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-  Apprentice          0 │                                                              │
-  ○ off                 │                                                              │
+ Traffic ▾                          │ / filter…                                                    │
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │
+                                    │                                                              │
+ Hosts                              │                                                              │
+▸all                                │                                                              │
+                                    │                                                              │
+ Status                             │                                                              │
+ [ ] 2xx                            │                                                              │
+ [ ] 3xx                            │                                                              │
+ [ ] 4xx                            │                                                              │
+ [ ] 5xx                            │                                                              │
+                                    │                                                              │
+ Marks                              │                                                              │                                         No request selected
+ [ ] ● marked                       │                                                              │                                        Select one in Traffic
+ [ ] with a note                    │                     ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ Recast · Alt+I Ritual
+                                    │                     ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ Hide                               │                     ┃                                                                                  ┃
+ [ ] static                         │                     ┃ hexe intercepts, changes and replays web traffic, and runs scanners and external ┃
+ [ ] out of scope                   │                     ┃ tools against the targets you give it.                                           ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃ Use it only on systems you own or have written permission to test. Testing       ┃
+                                    │                     ┃ anything else may be illegal where you are. hexe keeps to scope and asks before  ┃
+                                    │                     ┃ it runs a tool against a target, but you are responsible for what you point it   ┃
+                                    │                     ┃ at.                                                                              ┃
+                                    │                     ┃                                                                                  ┃
+                                                          ┃ The next steps show how to trust hexe's CA and use its proxy. hexe never changes ┃
+                                    ‹                    [┃ a trust store or your proxy settings: you run the commands yourself.             ┃
+                                                   or poin┃                                                                                  ┃──────────────────────────────────────────────────────────
+                                    │            certifica┃                                                                                  ┃
+                                    │                   CA┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                 [ I understand ] ┃
+                                    │                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter I understand · Esc: ask again next start ┛
+                                    │                                                              │                                        No response selected
+                                    │                                                              │                                        Select one in Traffic
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+  Apprentice                      0 │                                                              │
+  ○ off                             │                                                              │
  Traffic › First-run walkthrough │ Intercept off

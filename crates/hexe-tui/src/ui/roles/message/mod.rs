@@ -35,6 +35,7 @@ pub mod pair;
 mod pane;
 #[cfg(test)]
 pub(crate) mod tests;
+pub mod vim;
 
 pub use find::Find;
 pub use pane::{Exchange, Kind, Pane, VIEW_CAP};

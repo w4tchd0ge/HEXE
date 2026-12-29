@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 1047
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
-                                    │   ▶ Cast    [ Cast group ]  group flow ▾  GET ▾  redirects off  → Ritual          
- / search tabs                      │━ ▸ Request ━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────
- 2 tabs · http 127.0.0.1:9000       │  1 GET /account HTTP/1.1                 │                                        
-  1 GET    /login                   │  2 Host: 127.0.0.1:9000                  │                                        
-▸ 2 GET    /account                 │  3 X-Csrf: {{csrf}}                      │                                        
-                                    │  4 X-Other: {{ nope }}                   │                                        
-                                    │  5 X-Open: {{csrf                        │                                        
-                                    │  6                                       │                                        
-                                    │  7                                       │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │             No response yet            
-                                    │                                          │   Appears after you send the request   
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 102 B │ / find                           │                                        
+ Recast ▾                     │ http 127.0.0.1:9000                                                                     
+ ← Places                     │   ▶ Cast    [ Cast group ]  group flow ▾  GET ▾  redirects off  → Ritual  Cast Settings 
+                              │━ ▸ Request ━━━━━━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /account HTTP/1.1                    │                                           
+ 2 tabs · http 127.0.0.1:9000 │  2 Host: 127.0.0.1:9000                     │                                           
+  1 GET    /login             │  3 X-Csrf: {{csrf}}                         │                                           
+▸ 2 GET    /account           │  4 X-Other: {{ nope }}                      │                                           
+                              │  5 X-Open: {{csrf                           │                                           
+                              │  6                                          │                                           
+                              │  7                                          │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                                                                            │                                           
+                              ‹                                             │                                           
+                                                                            │              No response yet              
+                              │                                             │    Appears after you send the request     
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │                                             │                                           
+  ○ off                       │ 102 B │ / find                              │                                           
  Recast › flow · 2 of 2 │ Intercept off  4:13   ! nope: no capture     ^Space cast · ^G go to · ^P palette · M-; menu

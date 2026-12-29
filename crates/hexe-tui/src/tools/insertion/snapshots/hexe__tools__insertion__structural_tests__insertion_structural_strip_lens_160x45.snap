@@ -5,12 +5,12 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ a.test                                                                                                           
-                                    │        ▶ Cast         POST ▾  redirects off  → Ritual                                        Group…  Cast Settings  + New 
- / search tabs                      │━ ▸ Request · INSERTION · 6 + 13 points ━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
- 1 tab · a.test                     │  1 POST /api/users?q=1 HTTP/1.1                              │                                                            
-▸ 1 POST   /api/users?q=1           │  2 Host: a.test                                              │                                                            
-                                    │  3 Content-Type: application/json                            │                                                            
+ Recast ▾                           │ a.test                                                                                                                    
+ ← Places                           │        ▶ Cast         POST ▾  redirects off  → Ritual                                        Group…  Cast Settings  + New 
+                                    │━ ▸ Request · INSERTION · 6 + 13 points ━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
+ / search tabs                      │  1 POST /api/users?q=1 HTTP/1.1                              │                                                            
+ 1 tab · a.test                     │  2 Host: a.test                                              │                                                            
+▸ 1 POST   /api/users?q=1           │  3 Content-Type: application/json                            │                                                            
                                     │  4 Content-Length: 27                                        │                                                            
                                     │  5                                                           │                                                            
                                     │  6 {"name":"al","u":{"ok":1}}                                │                                                            
@@ -24,9 +24,9 @@ expression: app.screen()
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
-                                    │                                                              │                                                            
-                                    │                                                              │                                                            
-                                    │                                                              │                       No response yet                      
+                                                                                                   │                                                            
+                                    ‹                                                              │                                                            
+                                                                                                   │                       No response yet                      
                                     │                                                              │             Appears after you send the request             
                                     │                                                              │                                                            
                                     │                                                              │                                                            

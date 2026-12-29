@@ -637,7 +637,6 @@ through `ToolView` (all three default to `None`):
 fn side_page(&self) -> Option<SidePage> { None }
 pub struct SidePage {
     pub entries: Vec<EntryDef>,   // edge Left; ids unique to the view, never a slot name
-    pub width: Option<u16>,       // cells the page asks for; `None` = the bar's 17
 }
 /// The entry's subtree (key = `id`), resolving its actions under `at`
 /// (`at` = the bar's id `.child(id)`: ids never include the slot).
@@ -650,12 +649,13 @@ fn side_wheel(&self) -> bool { false }
 fn side_item<'a>(&'a self, id: &str, node: &'a Node) -> Option<BarItem<'a>> { None }
 ```
 
-- **Width.** The bar is 17 cells (plus its `│`) on the `places` page. A page's `width` widens
-  it only while that page is shown, clamped to `17 ..= terminal width / 3`
-  (`bars::side_width`).
-- **Narrow terminals.** The `places` page shows from 150 columns (L10). While the shown view
-  has a page, the bar shows from **100** columns; under 100 it stays hidden and the view
-  falls back to its own switcher (`levels::rail_shown(width, hidden, has_page)`).
+- **Width.** The bar has one width, whatever page is on it (`levels::rail_width`, LEFTBAR
+  2026-12-28, `docs/ux/shell.md` L10): a page is packed into it and never asks for cells.
+- **Title.** The bar's first row is the shown view's name, the root's `Button`
+  `#view-title` (`shell.go_menu`). It is not an entry: no slot, no `[ui.bars]` key.
+- **Narrow terminals.** The bar shows from **100** columns, with the view's page or the
+  `places`; under 100 it is hidden, the title stands on the view's own line and the view
+  falls back to its own switcher (`levels::rail_shown(width, hidden)`).
 - **Focus.** Unlike the shell's chrome (never `FOCUSED`), a page entry's nodes may carry
   `FOCUSED` and a `context`: they join the focus path, the keymap chain and key resolution
   exactly like the view's own nodes (the dispatcher already takes the last `FOCUSED` node in

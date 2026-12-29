@@ -868,6 +868,9 @@ impl AppState {
             ShellCmd::Bench(n) => self.open_bench(n),
             ShellCmd::RailToggle => self.rail_toggle(),
             ShellCmd::RailFocus => self.rail_focus(),
+            ShellCmd::RailWider | ShellCmd::RailNarrower | ShellCmd::RailWidthReset => {
+                self.resize_rail(cmd);
+            }
             ShellCmd::MarkRows => self.toggle_mark_rows(),
             ShellCmd::ResizePanes => self.toggle_resize(),
             ShellCmd::MarkToggle
@@ -1420,7 +1423,7 @@ impl AppState {
             // (the press still starts a drag).
             Action::Click(at) => {
                 if let Some((tool, b)) = at.target.as_ref().and_then(HitTarget::gutter) {
-                    if tool == active {
+                    if tool == active && b < crate::shell::panel_edge::BUTTON {
                         boundary = b;
                     }
                 }

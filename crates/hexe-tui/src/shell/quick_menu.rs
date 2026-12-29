@@ -105,6 +105,12 @@ pub enum ShellCmd {
     RailToggle,
     /// Move focus to the rail (U5; `Tab` reaches it too).
     RailFocus,
+    /// Make the rail (the left panel) wider.
+    RailWider,
+    /// Make it narrower.
+    RailNarrower,
+    /// Give it back the width it has by itself.
+    RailWidthReset,
     /// Open (or close) the Space menu (U6, ` Space `, shell.md L11).
     SpaceMenu,
     /// Open the `go to id…` prompt (U6, Space ▸ Find): selects the row with
@@ -164,7 +170,13 @@ impl ShellCmd {
             ]);
         }
         v.extend([ResizeNext, ResizePrev, ResizeTurn, ResizeReset]);
-        v.extend([RailToggle, RailFocus]);
+        v.extend([
+            RailToggle,
+            RailFocus,
+            RailWider,
+            RailNarrower,
+            RailWidthReset,
+        ]);
         v.extend([
             SpaceMenu,
             GoToId,
@@ -228,8 +240,11 @@ impl ShellCmd {
             ResizePrev => ("resize.prev", "Resize: previous split"),
             ResizeTurn => ("resize.turn", "Resize: turn the split"),
             ResizeReset => ("resize.reset", "Resize: reset the split"),
-            RailToggle => ("shell.rail_toggle", "Show / hide rail"),
-            RailFocus => ("shell.rail_focus", "Focus the rail"),
+            RailToggle => ("shell.rail_toggle", "Show / hide left panel"),
+            RailFocus => ("shell.rail_focus", "Focus the left panel"),
+            RailWider => ("shell.rail_wider", "Widen the left panel"),
+            RailNarrower => ("shell.rail_narrower", "Narrow the left panel"),
+            RailWidthReset => ("shell.rail_width_reset", "Reset the left panel's width"),
             SpaceMenu => ("leader.open", "Open Space menu"),
             Projects => ("project.menu", "Projects…"),
             GoToId => ("find.go_to_id", "Go to request id…"),

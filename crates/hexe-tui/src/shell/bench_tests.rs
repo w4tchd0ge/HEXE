@@ -41,10 +41,7 @@ fn with_keymap(extra: &str) -> App {
 
 /// The rail's cells of every screen row.
 fn rail_rows(app: &App) -> Vec<String> {
-    app.screen()
-        .lines()
-        .map(|l| l.chars().take(17).collect())
-        .collect()
+    app.panel_rows()
 }
 
 fn open(app: &mut App, tool: ToolId) {
@@ -79,9 +76,9 @@ fn a_fresh_project_has_one_row_per_bench_tool_at_zero_in_order() {
     let Some(label) = rows.iter().position(|l| l.trim() == "Bench") else {
         panic!("{}", app.screen());
     };
-    assert_eq!(rows[label + 1], "  Recast       0 ");
-    assert_eq!(rows[label + 2], "  Ritual       0 ");
-    assert_eq!(rows[label + 3], "  Scanner      0 ");
+    assert_eq!(rows[label + 1], "  Recast  0");
+    assert_eq!(rows[label + 2], "  Ritual  0");
+    assert_eq!(rows[label + 3], "  Scanner  0");
     // Nothing else under the label before the next block: no item, no
     // numbered or untitled placeholder, no duplicate.
     assert_eq!(rows[label + 4].trim(), "", "{}", app.screen());
@@ -99,8 +96,9 @@ fn a_fresh_project_has_one_row_per_bench_tool_at_zero_in_order() {
 fn opening_and_moving_across_the_bench_creates_nothing() {
     let mut app = fresh();
     // By mouse: each rail row.
-    for tool in BENCH {
-        let (x, y) = app.find_text(tool.title());
+    for (i, tool) in BENCH.into_iter().enumerate() {
+        let row = HitTarget::Button(Box::new(Action::Shell(ShellCmd::Bench(i))));
+        let (x, y) = app.find(|t| *t == row);
         app.click(x, y);
         assert_eq!(app.active(), tool);
         assert_eq!(app.state.bench_total(), 0, "click {:?}", tool);
@@ -193,7 +191,7 @@ fn a_hint_click_creates_the_first_item_which_replaces_the_empty_state() {
         assert!(screen.contains(page), "{screen}");
         app.act(places);
         let screen = app.screen();
-        let row = format!("▸ {:<12} 1 ", tool.title());
+        let row = format!("▸ {}  1", tool.title());
         assert!(rail_rows(&app).contains(&row), "{row:?}\n{screen}");
     }
 }
@@ -233,7 +231,7 @@ fn scanner_shows_no_hint_and_names_the_way_in() {
     let (w, h) = app.size();
     // Below the stats bar and the context line.
     let body_buttons = (app.state.context_row() + 1..h - 1)
-        .flat_map(|y| (18..w).map(move |x| (x, y)))
+        .flat_map(|y| (app.state.rail_cols(w)..w).map(move |x| (x, y)))
         .filter(|(x, y)| matches!(app.hits().hit(*x, *y), Some(HitTarget::Button(_))))
         .count();
     assert_eq!(body_buttons, 0, "{screen}");
@@ -254,7 +252,7 @@ fn an_unbound_create_action_gets_no_hint_and_a_bound_one_does() {
     let mut app = fresh();
     open(&mut app, ToolId::Recast);
     assert!(hint(&app, &Action::RecastPasteAsTab).is_none());
-    let mut app = with_keymap("[recast]\n\"recast.paste_as_tab\" = \"f7\"\n");
+    let mut app = with_keymap("[recast]\n\"recast.paste_as_tab\" = \"f12\"\n");
     open(&mut app, ToolId::Recast);
     assert!(hint(&app, &Action::RecastNewTab).is_some());
     let Some((x, y)) = hint(&app, &Action::RecastPasteAsTab) else {

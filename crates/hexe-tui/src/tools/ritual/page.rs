@@ -69,8 +69,6 @@ pub(crate) const ENTRIES: [EntryDef; 3] = [
     def(OUTLINE, BarEdge::Left, SlotPos::Mid, 10),
 ];
 
-/// Cells the page asks of the left bar (the shell clamps it).
-pub(crate) const WIDTH: u16 = 34;
 /// Layout note: the page is on the left bar.
 pub(super) const NOTE_RAIL: usize = 20;
 /// Layout note: the outline's rows, wherever it is drawn.
@@ -1030,19 +1028,7 @@ fn two_ends(
     } else {
         right
     };
-    let rw = width(&right.content);
-    let room = cells.saturating_sub(if rw == 0 { 0 } else { rw + 1 });
-    let mut used = 0;
-    let mut spans = Vec::with_capacity(left.len() + 2);
-    for s in left {
-        let text = fit(&s.content, room.saturating_sub(used));
-        used += width(&text);
-        spans.push(Span::styled(text, s.style));
-    }
-    let pad = cells.saturating_sub(used + rw);
-    spans.push(Span::styled(" ".repeat(usize::from(pad)), fill));
-    spans.push(right);
-    TextLine::from(spans)
+    crate::ui::two_ends(left, vec![right], cells, fill)
 }
 
 fn place(hits: &mut HitMap, n: &Node, actions: Actions<'_>, rect: Rect) {

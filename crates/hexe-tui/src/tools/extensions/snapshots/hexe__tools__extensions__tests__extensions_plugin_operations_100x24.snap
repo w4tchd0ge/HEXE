@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤                         findings 0 
- Extensions ▾                                                                                       
-━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ────────────────────────────────────────────
-▸ ● ENABLED  Demo                            │Demo                                                  
-                                             │id       hexe.demo                                    
-                                             │version  1.0  api      1.0                            
-                                             │source   native  state    ENABLED                     
-                                             │surfaces context menu, operation                      
-                                             │ops      ◇ plugin.hexe.demo.rot-n                     
-                                             │         ✗ Bad_Name refused · the name must be        
-                                             │           lower-case words joined by - (no dots)     
-                                             │                                                      
-                                             │Demo sample                                           
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
+ Extensions ▾            │                                                                          
+ ◆                       │━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                         │▸ ● ENABLED  Demo                                                         
+  Traffic              – │                                                                          
+  Held                 0 │                                                                          
+  Map                  0 │                                                                          
+  Findings             – │                                                                          
+  Signals              0 │                                                                          
+  Jobs                 0 │                                                                          
+                                                                                                    
+  Bench                  ‹─ Details ────────────────────────────────────────────────────────────────
+  Recast               0  Demo                                                                      
+  Ritual               0 │id       hexe.demo                                                        
+  Scanner              0 │version  1.0  api      1.0                                                
+                         │source   native  state    ENABLED                                         
+                         │surfaces context menu, operation                                          
+                         │ops      ◇ plugin.hexe.demo.rot-n                                         
+                         │         ✗ Bad_Name refused · the name must be lower-case words joined by 
+                         │           - (no dots)                                                    
+                         │                                                                          
+  Apprentice           0 │Demo sample                                                               
+  ○ off                  │                                                                          
  Extensions │ Intercept off       l load · e enable · x unload · ^G go to · ^P palette · Space menu

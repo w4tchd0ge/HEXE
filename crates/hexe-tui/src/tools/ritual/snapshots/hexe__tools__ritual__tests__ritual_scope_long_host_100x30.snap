@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                   
- all  proxy  sockets  │                                                                             
-                      │                                                                             
- Hosts                │                                                                             
-▸all                  │                                                                             
-                      │                               No traffic yet                                
- Status               │                           [ Open HEXE's browser ]                           
- [ ] 2xx              │                     or point your own at 127.0.0.1:8080                     
- [ ] 3xx             ┏ Attack a host out of scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓rt                   
- [ ] 4xx             ┃                                                        ┃                     
- [ ] 5xx             ┃  https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ┃                     
-                     ┃  aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  ┃                     
- Marks               ┃  bbbbbbbbbbb.example.test:65535 is not in scope        ┃                     
- [ ] ● marked        ┃  3 requests will be sent there                         ┃                     
- [ ] with a note     ┃  Add to scope adds the host · then press Start again   ┃─────────────────────
-                     ┃  Tab, Enter starts it · A adds to scope · Esc cancels  ┃                     
- Hide                ┃                                                        ┃                     
- [ ] static          ┃    [ Start attack ]   [ Add to scope ]   [ Cancel ]    ┃                     
- [ ] out of scope    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
-                      │          No request selected         │                                      
-                      │         Select one in Traffic        │         No response selected         
-                      │     Ctrl+R Recast · Alt+I Ritual     │         Select one in Traffic        
-                      │                                      │                                      
-                      │                                      │                                      
-                      │                                      │                                      
-  Apprentice        0 │                                      │                                      
-  ○ off               │                                      │                                      
+ Traffic ▾               │ / filter…                                                                
+ ← Places                │                                                                          
+ all  proxy  sockets     │                                                                          
+                         │                                                                          
+ Hosts                   │                                                                          
+▸all                     │                              No traffic yet                              
+                         │                          [ Open HEXE's browser ]                         
+ Status                  │                    or point your own at 127.0.0.1:8080                   
+ [ ] 2xx             ┏ Attack a host out of scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓cert                 
+ [ ] 3xx             ┃                                                        ┃                     
+ [ ] 4xx             ┃  https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ┃                     
+ [ ] 5xx             ┃  aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  ┃                     
+                     ┃  bbbbbbbbbbb.example.test:65535 is not in scope        ┃                     
+ Marks               ┃  3 requests will be sent there                         ┃                     
+ [ ] ● marked        ┃  Add to scope adds the host · then press Start again   ┃─────────────────────
+ [ ] with a note     ┃  Tab, Enter starts it · A adds to scope · Esc cancels  ┃                     
+                     ┃                                                        ┃                     
+ Hide                ┃    [ Start attack ]   [ Add to scope ]   [ Cancel ]    ┃                     
+ [ ] static          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
+ [ ] out of scope        │         No request selected         │                                    
+                         │        Select one in Traffic        │        No response selected        
+                         │    Ctrl+R Recast · Alt+I Ritual     │        Select one in Traffic       
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+  Apprentice           0 │                                     │                                    
+  ○ off                  │                                     │                                    
  Traffic › Attack a host out of scope? │ Intercept off

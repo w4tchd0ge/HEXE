@@ -1860,7 +1860,6 @@ impl ToolView for Recast {
         // An empty Recast has nothing to list: the places stay.
         (!self.list.places && !self.set.is_empty()).then(|| crate::shell::bars::SidePage {
             entries: tabs::RAIL_ENTRIES.to_vec(),
-            width: Some(tabs::WIDTH),
         })
     }
 
@@ -1889,6 +1888,17 @@ impl ToolView for Recast {
         cx: &'a super::RenderCx<'a>,
     ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
         tabs::rail_item(self, id, node, view, cx)
+    }
+
+    fn pane_chain(&self, pane: usize) -> Vec<Context> {
+        let modal = self.active_ui().filter(|_| pane == REQUEST);
+        let mut chain = match (modal, self.panes.specs().get(pane)) {
+            (Some((_, ui)), _) => crate::ui::roles::message::vim::contexts(&ui.request).to_vec(),
+            (None, Some(spec)) => vec![spec.context],
+            (None, None) => Vec::new(),
+        };
+        chain.extend(self.tool_context());
+        chain
     }
 
     fn focus_chain(&self) -> Vec<Context> {

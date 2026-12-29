@@ -1,12 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests_rows.rs
-assertion_line: 91
 expression: tree
 ---
 Window "HEXE" #root
   Place(plugin) plugin(host-notes)«Hosts seen» [focusable] {refresh plugin(host-notes)«Refresh» secondary, scan plugin(host-notes)«Scan» secondary, forget plugin(host-notes)«Forget» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-host-notes-hosts #plugin:host-notes:hosts
     Label "◇ plugin" = plugin(host-notes)«host-notes» #owner
-    Button "Lens menu" = plugin(host-notes)«Hosts seen» {shell.lens_menu "Open lens menu" primary agent=read} #chip
     Toolbar "Actions" #actions
       Button plugin(host-notes)«Refresh» {refresh plugin(host-notes)«Refresh» primary} #plugin:host-notes:refresh
       Button plugin(host-notes)«Scan» {scan plugin(host-notes)«Scan» primary} #plugin:host-notes:scan

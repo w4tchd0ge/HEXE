@@ -13,16 +13,16 @@ expression: app.screen()
    Display         █│                                                           
  ▸ Mouse         •1█│   Double-click      400 ms                        50–2000 
    Clipboard       █│ ▸ Scroll lines    • 5 lines                         1–100 
-   Render          █│   Hover highlight   [x] on                                
+   Message editor  █│   Hover highlight   [x] on                                
+   Render          █│                                                           
    Oracle          █│                                                           
    Apprentice      █│                                                           
    Scanner         █│                                                           
    Jobs            █│                                                           
    Findings        █│                                                           
-   Target          █│                                                           
+   Target           │                                                           
    Wordlists        │                                                           
-   Startup          │                                                           
-     Tutorial       │ [mouse] scroll_lines ─────────────────────────────────────
-   Logging          │ Lines scrolled per mouse-wheel notch                      
-   Keymap           │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
+   Startup          │ [mouse] scroll_lines ─────────────────────────────────────
+     Tutorial       │ Lines scrolled per mouse-wheel notch                      
+   Logging          │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
  Settings ✗ Config not reloaded: config.t… · ^G go to · ^P palette · M-; menu

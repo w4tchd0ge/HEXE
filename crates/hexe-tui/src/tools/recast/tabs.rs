@@ -88,8 +88,6 @@ pub(crate) const RAIL_ENTRIES: [crate::shell::bars::EntryDef; 2] = [
 /// The layout note the left bar's list entry records (the page is drawn
 /// on the bar, [`TabList::on_rail`]).
 pub(crate) const RAIL_NOTE: usize = 8;
-/// Cells the page asks of the left bar (the shell clamps it).
-pub(crate) const WIDTH: u16 = 36;
 /// The layout note the list's area is recorded under.
 pub(crate) const LIST_NOTE: usize = 7;
 /// Longest path or name read for a row, in bytes (a row is a few dozen
@@ -1224,14 +1222,6 @@ fn place_text(h: &Hit) -> String {
 
 // ---- drawing ----------------------------------------------------------------
 
-/// `← Places`, one row (the entry's node records the press).
-pub(crate) fn back_line(theme: &Theme) -> Line<'static> {
-    Line::from(vec![
-        TextSpan::styled(" ← ", theme.accented()),
-        TextSpan::styled("Places", Style::default().fg(theme.text)),
-    ])
-}
-
 /// The search box's row, `cells` wide: `/ ` and the text (or the prompt),
 /// and where the caret is (cells from the row's start) while it has the
 /// keys.
@@ -1397,7 +1387,7 @@ pub(crate) fn rail_item<'a>(
     use crate::ui::roles::bar::{BarItem, Form, Size};
     let form = match id {
         BACK => Form::draw(Size::Rows(1), 0, move |rect, buf, hits| {
-            back_line(cx.theme).render(rect, buf);
+            crate::shell::rail::back_line(cx.theme).render(rect, buf);
             place(hits, node, view.actions(), rect);
         }),
         LIST => Form::draw(Size::Fill { min: 4 }, 0, move |rect, buf, hits| {
@@ -1470,7 +1460,7 @@ pub(crate) fn draw_rows(
     let mut caret = None;
     if with_back {
         if let Some(n) = node(BACK) {
-            back_line(theme).render(row(at), buf);
+            crate::shell::rail::back_line(theme).render(row(at), buf);
             place(hits, n, actions, row(at));
         }
         at += 1;

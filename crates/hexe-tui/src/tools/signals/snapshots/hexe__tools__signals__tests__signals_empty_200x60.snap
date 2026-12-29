@@ -5,7 +5,8 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary 
+ Signals ▾                          │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary 
+ ← Places                           │                                                                                                                                                                   
                                     │                                                                                                                                                                   
  / filter                           │                                                                                                                                                                   
  nothing planted                    │                                                                                                                                                                   
@@ -30,10 +31,9 @@ expression: app.screen()
                                     │                                                                                                                                                                   
                                     │                                                                                                                                                                   
                                     │                                                                                                                                                                   
-                                    │                                                                                                                                                                   
-                                    │                                                                                                                                                                   
-                                    │                                                                        Nothing planted yet                                                                        
-                                    │                                                    Alt+C copies an Oracle payload · it calls back from outside                                                    
+                                                                                                                                                                                                        
+                                    ‹                                                                        Nothing planted yet                                                                        
+                                                                                         Alt+C copies an Oracle payload · it calls back from outside                                                    
                                     │                                                  n makes a canary · it shows where a value comes back in traffic                                                  
                                     │                                                                                                                                                                   
                                     │                                                                                                                                                                   

@@ -1,40 +1,40 @@
                                                                                                                         [0m
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
-[1m ← [0mPlaces     [0m[1mMap hosts [0m│ [0m[1m/[0m   in scope hide:404 hide:static  [0m[1m3[0m │ [0m[1mshop.acme.test[0m                         host · in scope [0m
-                        │ [0m[1;4mall[0m  • visited 14  ◌ found 2         │ Traffic  × Exclude  Run…                               [0m
- 3 hosts · 2 in scope   │[0m[1m [0m    ssh 22  OpenSSH 9.7p1            │                                                        [0m
-                        │[0m[1m [0m    http 80  nginx · not browsed     │                                                        [0m
- [x] http(s)          4 │[0m[1m [0m  ▼ https 443  nginx 1.24.0  23      │                                                        [0m
- [x] smb              1 │[0m[1m [0m    • /  GET                  1      │                                                        [0m
- [x] ssh              1 │[0m[1m [0m    • /account  GET           2      │                                                        [0m
- [x] rdp/vnc          1 │[0m[1m [0m    • /admin  GET             1      │                                                        [0m
- [x] other            1 │[0m[1m [0m    ▼ /api/v1                12      │                                                        [0m
-                        │[0m[1m [0m      • cart  POST            4 [0m[1mHIGH[0m │                                                        [0m
-▸● [0m[1mshop.acme.test[0m    23 │[0m[1m [0m      ◌ debug  found by ffuf 403     │                                                        [0m
- ● fs01.corp.acme.test  │[0m[1m [0m      • export  GET  ?fmt …   1 [0m[1mMED [0m │                                                        [0m
- × cdn.acme.test     12 │[0m[1m [0m      • orders  GET           2      │                                                        [0m
-                        │[0m[1m [0m      ▼ users                 5      │                                                        [0m
-                        │[0m[1m [0m        • 1  GET              1      │                                                        [0m
-                        │[0m[1m [0m        ▶ 42  GET PUT DELE…   3      │                                                        [0m
-                        │[0m[1m [0m        • 9001  GET           1      │                                                        [0m
-                        │[0m[1m [0m    ◌ /backup  found by ffuf 200     │                                                        [0m
-                        │[0m[1m [0m    • /favicon.ico  GET       1      │                        [0m[1mLoading…[0m                        [0m
-                        │[0m[1m [0m    • /login  POST            1      │                                                        [0m
-                        │[0m[1m [0m    • /search  GET  ?page …   3      │                                                        [0m
-                        │[0m[1m [0m    ▶ /static  2 files        2      │                                                        [0m
-                        │[0m[1m [0m    http 8080  Jetty 11 · not brows… │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-  Scope rules       3 › │                                      │                                                        [0m
-  Credentials         › │                                      │                                                        [0m
-                        │                                      │                                                        [0m
-  Apprentice          0 │                                      │                                                        [0m
-  ○ off                 │                                      │                                                        [0m
+[1;7m Map [0m▾                        │ [0m[1m/[0m   in scope hide:404 hide:static  [0m[1m3[0m │ [0m[1mshop.acme.test[0m                   host · in scope [0m
+[1m ← [0mPlaces               [0m[1mHosts [0m│ [0m[1;4mall[0m  • visited 14  ◌ found 2         │ Traffic  × Exclude  Run…                         [0m
+                              │[0m[1m [0m    ssh 22  OpenSSH 9.7p1            │                                                  [0m
+ 3 hosts · 2 in scope         │[0m[1m [0m    http 80  nginx · not browsed     │                                                  [0m
+                              │[0m[1m [0m  ▼ https 443  nginx 1.24.0  23      │                                                  [0m
+ [x] http(s)                4 │[0m[1m [0m    • /  GET                  1      │                                                  [0m
+ [x] smb                    1 │[0m[1m [0m    • /account  GET           2      │                                                  [0m
+ [x] ssh                    1 │[0m[1m [0m    • /admin  GET             1      │                                                  [0m
+ [x] rdp/vnc                1 │[0m[1m [0m    ▼ /api/v1                12      │                                                  [0m
+ [x] other                  1 │[0m[1m [0m      • cart  POST            4 [0m[1mHIGH[0m │                                                  [0m
+                              │[0m[1m [0m      ◌ debug  found by ffuf 403     │                                                  [0m
+▸● [0m[1mshop.acme.test[0m          23 │[0m[1m [0m      • export  GET  ?fmt …   1 [0m[1mMED [0m │                                                  [0m
+ ● fs01.corp.acme.test        │[0m[1m [0m      • orders  GET           2      │                                                  [0m
+ × cdn.acme.test           12 │[0m[1m [0m      ▼ users                 5      │                                                  [0m
+                              │[0m[1m [0m        • 1  GET              1      │                                                  [0m
+                              │[0m[1m [0m        ▶ 42  GET PUT DELE…   3      │                                                  [0m
+                               [0m[1m [0m        • 9001  GET           1      │                                                  [0m
+                              ‹[0m[1m [0m    ◌ /backup  found by ffuf 200     │                                                  [0m
+                               [0m[1m [0m    • /favicon.ico  GET       1      │                     [0m[1mLoading…[0m                     [0m
+                              │[0m[1m [0m    • /login  POST            1      │                                                  [0m
+                              │[0m[1m [0m    • /search  GET  ?page …   3      │                                                  [0m
+                              │[0m[1m [0m    ▶ /static  2 files        2      │                                                  [0m
+                              │[0m[1m [0m    http 8080  Jetty 11 · not brows… │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+  Scope rules             3 › │                                      │                                                  [0m
+  Credentials               › │                                      │                                                  [0m
+                              │                                      │                                                  [0m
+  Apprentice                0 │                                      │                                                  [0m
+  ○ off                       │                                      │                                                  [0m
 [1m Map[0m › shop.acme.test │ Intercept off   [0m[1mEnter[0m open · [0m[1ma[0m include · [0m[1me[0m exclude · [0m[1mr[0m run · [0m[1m^G[0m go to · [0m[1m^P[0m palette · [0m[1mSpace[0m menu [0m

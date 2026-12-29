@@ -335,7 +335,8 @@ fn empty_panes_and_an_empty_view() {
         "{screen}"
     );
     assert_screen!(app, "plugin_empty_lens");
-    let (app, _) = shown(120, 30, notes_spec(), empty);
+    let (mut app, _) = shown(120, 30, notes_spec(), empty);
+    app.no_panel();
     assert!(
         app.screen()
             .contains("host-notes sent no rows for this pane"),
@@ -414,7 +415,7 @@ fn app_with_keymap(w: u16, h: u16, keymap: &str) -> App {
 
 /// A key for `extensions.show` in every context, as a user would bind it
 /// (no default binds it outside the menus).
-const SHOW_BOUND: &str = "[global]\n\"extensions.show\" = \"f7\"\n";
+const SHOW_BOUND: &str = "[global]\n\"extensions.show\" = \"f12\"\n";
 
 /// UX review 1: the error pane names the live key that opens Extensions
 /// when one is bound. TV4: its two buttons are the ways out whether or
@@ -429,7 +430,7 @@ fn the_error_pane_names_the_live_key_for_extensions() {
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Failed(fault.to_owned())));
     app.settle();
     let screen = app.screen();
-    assert!(screen.contains("F7 opens Extensions"), "{screen}");
+    assert!(screen.contains("F12 opens Extensions"), "{screen}");
     // Reloading has no key here: the pane does not name one, its
     // button is there. (Under the lens shell the first error pane also
     // brings its live tip, which is another line.)
@@ -444,7 +445,7 @@ fn the_error_pane_names_the_live_key_for_extensions() {
     );
     assert_screen!(app, "plugin_error_bound_lens");
     // The key is the live one: it opens Extensions.
-    app.keys("f7").settle();
+    app.keys("f12").settle();
     assert_eq!(app.active(), ToolId::Extensions);
     // Unbound (the default): the buttons, and no key.
     let (mut app, _) = shown(80, 24, notes_spec(), notes_model(1));
@@ -461,7 +462,7 @@ fn the_error_pane_names_the_live_key_for_extensions() {
     let mut app = app_with_keymap(
         80,
         24,
-        "[global]\n\"extensions.show\" = \"f7\"\n\"plugin_view.reload\" = \"f10\"\n",
+        "[global]\n\"extensions.show\" = \"f12\"\n\"plugin_view.reload\" = \"f10\"\n",
     );
     app.notice(views(vec![row(PLUGIN, notes_spec())]));
     let id = tab_of(&app, PLUGIN, VIEW);
@@ -470,7 +471,7 @@ fn the_error_pane_names_the_live_key_for_extensions() {
     app.settle();
     let screen = app.screen();
     assert!(
-        screen.contains("F10 reloads it · F7 opens Extensions"),
+        screen.contains("F10 reloads it · F12 opens Extensions"),
         "{screen}"
     );
     // The key is the live one: it reaches this tab's reload (no engine
@@ -498,7 +499,7 @@ fn the_refused_views_toast_keeps_its_key() {
     };
     let mut app = app_with_keymap(100, 24, SHOW_BOUND);
     app.notice(refused(PLUGIN, 1));
-    assert_eq!(app.toast(), "◇ host-notes: 1 view refused · F7");
+    assert_eq!(app.toast(), "◇ host-notes: 1 view refused · F12");
     // A long chord and a long name: the name gives way.
     let mut app = app_with_keymap(
         100,
@@ -999,6 +1000,7 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         )]));
         app.act(Action::SelectTab(ToolId::Extensions.tab()))
             .settle();
+        app.no_panel();
         let screen = app.screen();
         // Extensions says where each view shows.
         // (At 80 cells the pane wraps these lines.)
@@ -1355,6 +1357,7 @@ fn hostile_titles_and_cells_never_reach_a_cell_raw() {
 #[test]
 fn keys_and_the_mouse_move_the_local_state_only() {
     let (mut app, id) = shown(120, 30, notes_spec(), notes_model(1));
+    app.no_panel();
     assert_eq!(tab(&app, id).selected(0), 0);
     assert_eq!(app.chain().first(), Some(&crate::keymap::Context::List));
     // The list keys move the selection.
@@ -1925,7 +1928,7 @@ fn a_stale_or_newer_plugin_layout_is_ignored() {
         app.act(Action::SelectTab(id));
         app.notice(model(PLUGIN, VIEW, notes_model(1)));
         app.settle();
-        assert!(app.screen().contains("api.shop.test"), "{text}");
+        assert!(app.no_panel().screen().contains("api.shop.test"), "{text}");
     }
     // A good one of the same shape is read.
     let text =
@@ -2593,6 +2596,7 @@ fn nothing_is_sent_to_a_faulted_plugin() {
 #[test]
 fn waiting_disables_the_actions_and_says_who_is_not_answering() {
     let (mut app, id) = shown(100, 24, keyed_spec(), actions_model(1));
+    app.no_panel();
     sent(&mut app, id);
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
     app.settle();
@@ -2653,6 +2657,7 @@ fn waiting_disables_the_actions_and_says_who_is_not_answering() {
     assert_eq!(sent(&mut app, id), [invoke("refresh")]);
     // Not before half a minute has passed since it stopped answering.
     let (mut app, _) = shown(100, 24, notes_spec(), actions_model(1));
+    app.no_panel();
     app.notice(update(PLUGIN, VIEW, ViewUpdate::Waiting));
     app.settle();
     assert!(!app.screen().contains("to disable it"), "{}", app.screen());
@@ -2672,7 +2677,7 @@ fn waiting_disables_the_actions_and_says_who_is_not_answering() {
     app.tick(31_000).settle();
     assert!(
         app.screen()
-            .contains("waiting for host-notes… · F7 opens Extensions to disable it"),
+            .contains("waiting for host-notes… · F12 opens Extensions to disable it"),
         "{}",
         app.screen()
     );
@@ -3086,6 +3091,7 @@ fn extensions_lists_the_keys_the_lost_ones_and_the_unresolved() {
     app.notice(EngineNotice::PluginsChanged(vec![plugin_row()]));
     app.act(Action::SelectTab(ToolId::Extensions.tab()))
         .settle();
+    app.no_panel();
     let screen = app.screen();
     assert!(screen.contains("keys"), "{screen}");
     // The live one, by the action's label, with who chose it.
@@ -3108,6 +3114,7 @@ fn extensions_lists_the_keys_the_lost_ones_and_the_unresolved() {
     app.notice(EngineNotice::PluginsChanged(vec![plugin_row()]));
     app.act(Action::SelectTab(ToolId::Extensions.tab()))
         .settle();
+    app.no_panel();
     let screen = app.screen();
     assert!(screen.contains("F7 → Refresh"), "{screen}");
     assert!(screen.contains("yours"), "{screen}");
@@ -3808,6 +3815,7 @@ fn a_plugin_cannot_suggest_its_way_onto_the_keys_that_get_you_out() {
 #[test]
 fn dragging_the_gutter_resizes_the_panes_and_says_nothing() {
     let (mut app, id) = shown(100, 24, notes_spec(), actions_model(1));
+    app.no_panel();
     sent(&mut app, id);
     let before = app.state.tools.view(id).unwrap().panes().current_ratio();
     let (x, y) =
@@ -3842,8 +3850,15 @@ fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
             .nth(app.below_bar(1))
             .unwrap_or_default()
             .to_owned();
+        // The left panel's title names the view; under 100 columns the
+        // line does.
+        let named = if w < 100 {
+            "◇ Host notes ▾ in Findings"
+        } else {
+            "│ in Findings"
+        };
         assert!(
-            top.contains("◇ Host notes  in Findings"),
+            top.contains("◇ Host notes ▾") && top.contains(named),
             "{w}x{h}: {top:?}"
         );
         // The count stays at the right edge.
@@ -3921,7 +3936,8 @@ fn top_row_at(app: &App, id: TabId, w: u16) -> String {
 /// `[ ⋯ ]`, then the crumb (whole), then nothing more of the chip's side.
 #[test]
 fn the_lens_crumb_gives_way_before_the_title_and_never_the_count() {
-    let (app, id) = shown(100, 24, hinted_spec(), actions_model(1));
+    let (mut app, id) = shown(100, 24, hinted_spec(), actions_model(1));
+    app.no_panel();
     let mut seen_without = false;
     let mut seen_with = false;
     for w in (22..=100).rev() {
@@ -3933,7 +3949,7 @@ fn the_lens_crumb_gives_way_before_the_title_and_never_the_count() {
             seen_with = true;
             assert!(!seen_without, "{w}: the crumb came back: {top:?}");
             // Whole, never half a word, and `[ ⋯ ]` beside it.
-            assert!(top.contains("◇ Host notes  in Findings"), "{w}: {top:?}");
+            assert!(top.contains("◇ Host notes ▾ in Findings"), "{w}: {top:?}");
             assert!(top.contains("[ ⋯ ]"), "{w}: {top:?}");
         } else {
             seen_without = true;
@@ -4156,7 +4172,7 @@ fn the_debug_aids_say_they_are_test_aids() {
         .view_model(faulty::FAULTY_ID, &view.spec.id)
         .unwrap();
     assert_eq!(host.views()[0].meta.name, "Demo faults (HEXE_DEMO_PLUGINS)");
-    let mut app = App::sized(100, 24);
+    let mut app = App::sized(120, 24);
     app.lens();
     app.notice(views(vec![row(faulty::FAULTY_ID, view.spec.clone())]));
     let id = tab_of(&app, faulty::FAULTY_ID, faulty::FAULTY_VIEW_ID);

@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/shell/panel_edge_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ Traffic ▾               │ / filter…                                                                
+ ← Places                │                                                                          
+ all  proxy  sockets     │                                                                          
+                         │                                                                          
+ Hosts                   │                                                                          
+▸all                     │                              No traffic yet                              
+                         │                          [ Open HEXE's browser ]                         
+ Status                  │                    or point your own at 127.0.0.1:8080                   
+ [ ] 2xx                 │                  certificate: http://127.0.0.1:8080/cert                 
+ [ ] 3xx                 │                         CA file: not created yet                         
+ [ ] 4xx                 │                                                                          
+ [ ] 5xx                 │                                                                          
+                                                                                                    
+ Marks                   ‹                                                                          
+ [ ] ● marked             ─ Request ───────────────────────────│─ Response ─────────────────────────
+ [ ] with a note         │                                     │                                    
+                         │                                     │                                    
+ Hide                    │                                     │                                    
+ [ ] static              │                                     │                                    
+ [ ] out of scope        │         No request selected         │                                    
+                         │        Select one in Traffic        │        No response selected        
+                         │    Ctrl+R Recast · Alt+I Ritual     │        Select one in Traffic       
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+  Apprentice           0 │                                     │                                    
+  ○ off                  │                                     │                                    
+ HTTP history │ Intercept off         ^T intercept · M-V views · ^G go to · ^P palette · Space menu

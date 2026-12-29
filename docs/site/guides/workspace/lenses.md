@@ -27,11 +27,11 @@ The same letters work in the Space menu, and every lens has a `Go to …` row in
 
 ## Steps
 
-1. Click the lens chip at the left of the context line (`Traffic ▾`), or run `Open lens menu` from the palette. The lens menu lists every lens and every tool; pick one with the arrows and <kbd>Enter</kbd>.
+1. Click the view's name (`Traffic ▾`), first on the left panel, or press <kbd>Ctrl</kbd>+<kbd>G</kbd>: the [navigation menu](/docs/guides/workspace/navigation) goes to every lens and tool. `Open lens menu` in the palette shows the same places as a plain menu. It lists every lens and every tool; pick one with the arrows and <kbd>Enter</kbd>.
 
-   ![The lens menu open under the Traffic chip: Go to Traffic is checked, followed by Go to Held, Map, Findings, Signals, Jobs and Apprentice, then Go to Recast, Ritual, Transmuter, Scry, Extensions and Settings.](../../assets/shots/ui-lens-menu.svg)
+   ![The lens menu open under the name Traffic: Go to Traffic is checked, followed by Go to Held, Map, Findings, Signals, Jobs and Apprentice, then Go to Recast, Ritual, Transmuter, Scry, Extensions and Settings.](../../assets/shots/ui-lens-menu.svg)
 
-   *The lens menu, opened from the chip.*
+   *The lens menu, opened from the palette.*
 
 2. Press <kbd>Alt</kbd>+<kbd>V</kbd> to open the shown lens's view menu. You can also use the Space menu's `views…` row, or click a view name on the context line. There is no key that cycles views.
 

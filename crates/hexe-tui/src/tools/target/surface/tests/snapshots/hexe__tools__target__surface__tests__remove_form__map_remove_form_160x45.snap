@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ shop.acme.test                                             host · in scope 
-                               │ all  • visited 14  ◌ found 2                      │ Traffic  × Exclude  Run…                                                   
- 3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │                                                                            
-                               │     http 80  nginx · not browsed                  │                                                                            
- [x] http(s)                 4 │   ▼ https 443  nginx 1.24.0       23 2·3·4·5      │                                                                            
- [x] smb                     1 │     • /  GET                       1 2xx          │                                                                            
- [x] ssh                     1 │     • /account  GET                2 2xx          │                                                                            
- [x] rdp/vnc                 1 │     • /admin  GET                  1 4xx          │                                                                            
- [x] other                   1 │     ▼ /api/v1                     12 2·4·5        │                                                                            
-                               │       • cart  POST                 4 2·4     HIGH │                                                                            
-▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                  │                                                                            
- ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from    1 5xx     MED  │                                                                            
- × cdn.acme.test            12 │       • orders  GET                2 2xx          │                                                                            
-                               │       ▼ users  ┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
-                               │         • 1  GE┃                                                                                              ┃                
-                               │         ▶ 42  G┃    Everything              every host, service and entry                                     ┃                
-                               │         • 9001 ┃    Shown by the filter     no filter is on                                                   ┃                
-                               │     ◌ /backup  ┃  ▸ By status code          404 · 403 404 · 500-599 · 4xx                                     ┃                
-                               │     • /favicon.┃    By text in the path     case does not matter                                              ┃                
-                               │     • /login  P┃    By regex over the path  as typed · (?i) ignores case                                      ┃                
-                               │     • /search  ┃                                                                                              ┃                
-                               │     ▶ /static  ┃  Codes ›  9xx                                                                                ┃                
-                               │     http 8080  ┃  9xx is not a status class                                                                   ┃                
-                               │                ┃  Captured traffic stays · Map menu › Remove from the Map › Restore…                          ┃                
-                               │                ┃  ↑↓ rule · type to narrow · Enter removes · Esc cancels                                      ┃                
-                               │                ┃                                                                                              ┃                
-                               │                ┃                                   [ Remove ]   [ Cancel ]                                    ┃                
-                               │                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-  Scope rules              3 › │                                                   │                                                                            
-  Credentials                › │                                                   │                                                                            
-                               │                                                   │                                                                            
-  Apprentice                 0 │                                                   │                                                                            
-  ○ off                        │                                                   │                                                                            
+ Map ▾                              │ / filter…     in scope hide:404 hide:static   3 │ shop.acme.test                                          host · in scope 
+ ← Places                     Hosts │ all  • visited 14  ◌ found 2                    │ Traffic  × Exclude  Run…                                                
+                                    │     ssh 22  OpenSSH 9.7p1                       │                                                                         
+ 3 hosts · 2 in scope               │     http 80  nginx · not browsed                │                                                                         
+                                    │   ▼ https 443  nginx 1.24.0     23 2·3·4·5      │                                                                         
+ [x] http(s)                      4 │     • /  GET                     1 2xx          │                                                                         
+ [x] smb                          1 │     • /account  GET              2 2xx          │                                                                         
+ [x] ssh                          1 │     • /admin  GET                1 4xx          │                                                                         
+ [x] rdp/vnc                      1 │     ▼ /api/v1                   12 2·4·5        │                                                                         
+ [x] other                        1 │       • cart  POST               4 2·4     HIGH │                                                                         
+                                    │       ◌ debug  found by ffuf 403                │                                                                         
+▸● shop.acme.test                23 │       • export  GET  ?fmt ?fr…   1 5xx     MED  │                                                                         
+ ● fs01.corp.acme.test              │       • orders  GET              2 2xx          │                                                                         
+ × cdn.acme.test                 12 │       ▼ user┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓              
+                                    │         • 1 ┃                                                                                              ┃              
+                                    │         ▶ 42┃    Everything              every host, service and entry                                     ┃              
+                                    │         • 90┃    Shown by the filter     no filter is on                                                   ┃              
+                                    │     ◌ /backu┃  ▸ By status code          404 · 403 404 · 500-599 · 4xx                                     ┃              
+                                    │     • /favic┃    By text in the path     case does not matter                                              ┃              
+                                          • /login┃    By regex over the path  as typed · (?i) ignores case                                      ┃              
+                                    ‹     • /searc┃                                                                                              ┃              
+                                          ▶ /stati┃  Codes ›  9xx                                                                                ┃              
+                                    │     http 808┃  9xx is not a status class                                                                   ┃              
+                                    │             ┃  Captured traffic stays · Map menu › Remove from the Map › Restore…                          ┃              
+                                    │             ┃  ↑↓ rule · type to narrow · Enter removes · Esc cancels                                      ┃              
+                                    │             ┃                                                                                              ┃              
+                                    │             ┃                                   [ Remove ]   [ Cancel ]                                    ┃              
+                                    │             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛              
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Scope rules                   3 › │                                                 │                                                                         
+  Credentials                     › │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Apprentice                      0 │                                                 │                                                                         
+  ○ off                             │                                                 │                                                                         
  Map › shop.acme.test │ Intercept off

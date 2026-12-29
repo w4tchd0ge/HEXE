@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Extensions ────────────────────────────────────────     
    Mouse           █│   Unpacked extension folders · turned on per project · th…
    Clipboard       █│   [x] cookie-editor  ! changed · allow again · 1.4.2 · co…
-   Render          █│   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b
-   Oracle          █│   [ ] vpn-helper     ! refused · asks for proxy           
-   Apprentice      █│   ! this project turns on dark\x1b[31mreader, which is no…
-   Scanner         █│   [ Allow this project's extensions… ]                    
-   Jobs            █│ ▸ tamper = [▏                                        ]    
+   Message editor  █│   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b
+   Render          █│   [ ] vpn-helper     ! refused · asks for proxy           
+   Oracle          █│   ! this project turns on dark\x1b[31mreader, which is no…
+   Apprentice      █│   [ Allow this project's extensions… ]                    
+   Scanner         █│ ▸ tamper = [▏                                        ]    
+   Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [browser.extensions] tamper ──────────────────────────────
-   Keymap           │ The unpacked folder holding manifest.json · ~ is your home
- ── read-only ──    │ Tab completes, else moves on · Shift+Tab out              
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [browser.extensions] tamper ──────────────────────────────
+   Logging          │ The unpacked folder holding manifest.json · ~ is your home
+   Keymap           │ Tab completes, else moves on · Shift+Tab out              
  Settings Extensions stay off · HEXE's br… · ^G go to · ^P palette · M-; menu

@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                        │ oast.fun ✓ 22:23:32 UTC [ Poll now ]          + payload + canary 
-                                 │                                                                  
- / filter                        │                                                                  
- nothing planted                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                        Nothing planted yet                       
-                                 │    Alt+C copies an Oracle payload · it calls back from outside   
-                                 │  n makes a canary · it shows where a value comes back in traffic 
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
-  Apprentice                   0 │                                                                  
-  ○ off                          │                                                                  
+ Signals ▾               │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                  + payload + canary 
+ ← Places                │                                                                          
+                         │                                                                          
+ / filter                │                                                                          
+ nothing planted         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                                                      Nothing planted yet                           
+                         ‹        Alt+C copies an Oracle payload · it calls back from outside       
+                                n makes a canary · it shows where a value comes back in traffic     
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+  Apprentice           0 │                                                                          
+  ○ off                  │                                                                          
  List │ Intercept off         n canary · M-C payload · F8 mode · ^G go to · ^P palette · M-; menu

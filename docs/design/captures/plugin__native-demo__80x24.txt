@@ -1,5 +1,5 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
- ◇ Hosts seen    hexe.demo        [ Note this host ] [ Send to Recast ] [ ⋯ ] 2
+ ◇ Hosts seen ▾   hexe.demo       [ Note this host ] [ Send to Recast ] [ ⋯ ] 2
 ━ ▸ Hosts · 2 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ▸ shop.test  2
   api.shop.test:8443  1

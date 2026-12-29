@@ -1,40 +1,40 @@
                                                                                                                         [0m
  [0m[90mintercept off │ held [0m0                      0.0[0m[90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[0m                                   [0m[90mfindings [0m0 [0m
 [90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
-[1;35m ← [0mPlaces                      [0m[90m/ filter[0m [0m[90m│[0m                                                                    [0m[1m5[0m[90m findings[0m [0m
-                                        [0m[90m│─[0m Detail[0m[90m · F-5 · v1[0m [0m[90m───────────────────────────────────────────────────────────[0m
-[7m▸  Missing HSTS header                ✗ [0m[90m│[0m [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                                               [0m
-   Default credentials on…       [0m[90mretest[0m [0m[90m│[0m [0m[90mStatus       New  Confirmed [0m[1m[Not real][0m[90m Fixed  Retest [0m                         [0m
-   [0m[1mSQL injection in login[0m           [0m[1;31mnew[0m [0m[90m│[0m [0m[90mSeverity     None  Info [0m[1m[Low][0m[90m Medium  High  Critical [0m                         [0m
-   Reflected XSS in search            [0m[32m✓[0m [0m[90m│[0m [0m[90mCVSS 4.0    not set · Enter sets one[0m                                          [0m
-   [0m[1mVerbose error page lea…[0m          [0m[1;31mnew[0m [0m[90m│[0m [0m[90mAsset       [0mshop.test                                                         [0m
-                                        [0m[90m│[0m [0m[90m            + add asset[0m                                                       [0m
-                                        [0m[90m│[0m [0m[90m            + add reference[0m                                                   [0m
-                                        [0m[90m│[0m [0m[90mTags        none[0m                                                              [0m
-                                        [0m[90m│[0m [0m[90mDescription empty · Enter writes it[0m                                           [0m
-                                        [0m[90m│[0m [0m[90mRisk        empty · Enter writes it[0m                                           [0m
-                                        [0m[90m│[0m [0m[90mRemediation empty · Enter writes it[0m                                           [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│─[0m Description [0m[90m─────────────────────────────────────────────────────────────────[0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-                                        [0m[90m│[0m                                                                               [0m
-[90m [0m Apprentice                          [0m[90m0[0m [0m[90m│[0m                                                                               [0m
-  [0m[90m○[0m [0m[90moff[0m                                 [0m[90m│[0m                                                                               [0m
+[1;7;35m Findings [0m[90m▾[0m                   [0m[90m│[0m                                                                              [0m[1m5[0m[90m findings[0m [0m
+[1;35m ← [0mPlaces            [0m[90m/ filter[0m [0m[90m│─[0m Detail[0m[90m · F-5 · v1[0m [0m[90m─────────────────────────────────────────────────────────────────────[0m
+                              [0m[90m│[0m [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                                                         [0m
+[7m▸  Missing HSTS header      ✗ [0m[90m│[0m [0m[90mStatus       New  Confirmed [0m[1m[Not real][0m[90m Fixed  Retest [0m                                   [0m
+   Default credential… [0m[90mretest[0m [0m[90m│[0m [0m[90mSeverity     None  Info [0m[1m[Low][0m[90m Medium  High  Critical [0m                                   [0m
+   [0m[1mSQL injection in login[0m [0m[1;31mnew[0m [0m[90m│[0m [0m[90mCVSS 4.0    not set · Enter sets one[0m                                                    [0m
+   Reflected XSS in search  [0m[32m✓[0m [0m[90m│[0m [0m[90mAsset       [0mshop.test                                                                   [0m
+   [0m[1mVerbose error page le…[0m [0m[1;31mnew[0m [0m[90m│[0m [0m[90m            + add asset[0m                                                                 [0m
+                              [0m[90m│[0m [0m[90m            + add reference[0m                                                             [0m
+                              [0m[90m│[0m [0m[90mTags        none[0m                                                                        [0m
+                              [0m[90m│[0m [0m[90mDescription empty · Enter writes it[0m                                                     [0m
+                              [0m[90m│[0m [0m[90mRisk        empty · Enter writes it[0m                                                     [0m
+                              [0m[90m│[0m [0m[90mRemediation empty · Enter writes it[0m                                                     [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                                                                                                                        [0m
+                              ‹                                                                                         [0m
+                                                                                                                        [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│─[0m Description [0m[90m───────────────────────────────────────────────────────────────────────────[0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+                              [0m[90m│[0m                                                                                         [0m
+[90m [0m Apprentice                [0m[90m0[0m [0m[90m│[0m                                                                                         [0m
+  [0m[90m○[0m [0m[90moff[0m                       [0m[90m│[0m                                                                                         [0m
 [1;35m Findings[0m › 1/5 [0m[90m│ Intercept off[0m    [0m[1m/[0m filter[0m[90m · [0m[1m.[0m pivot[0m[90m · [0m[1mn[0m new[0m[90m · [0m[1ms[0m status[0m[90m · [0m[1mF8[0m mode [0m[90m· [0m[1m^G[0m go to[0m[90m · [0m[1m^P[0m palette[0m[90m · [0m[1mSpace[0m menu [0m

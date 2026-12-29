@@ -1,26 +1,26 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…
- all  proxy  sockets  │
-                      │
- Hosts                │
-▸all                  │
-      ┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Statu┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this card sends a ┃
- [ ] 2┃ request, and Settings changes all of it later.                                                           ┃
- [ ] 3┃                                                                                                          ┃
- [ ] 4┃ Look                            │─ Active checks · 51 · off ──────────────────────────────────────────── ┃
- [ ] 5┃  Terminal   Other               │ Send test requests to the target. One runs only when you start it on a ┃
-      ┃  Colours    auto (dark)         │ request; out of scope, HEXE asks first.                                ┃
- Marks┃  Eye candy  [ ] off             │ Off: HEXE offers none and starts none, for you or for the Apprentice.  ┃
- [ ] ●┃                                 │                                                                        ┃
- [ ] w┃ Scanner                         │ / filter the 51 checks                                                 ┃
-      ┃  Passive    [x] on           41 │  HIGH Blind injection (out-of-band)              blind-injection-oast  ┃
- Hide ┃▸ Active     [ ] off          51 │  HIGH Input breaks into response headers (t…  crlf-response-splitting  ┃
- [ ] s┃  Intrusive  [ ] off          17 │  HIGH Input delays the response (time-based)               time-delay  ┃
- [ ] o┃                                 │  HIGH Internal-style address answered different…  ssrf-internal-reach  ┃
-      ┃                                 │  HIGH LDAP query altered by input (template)    ldap-injection-signal  ┃──────
+ Traffic ▾                    │ / filter…
+ ← Places                     │
+ all  proxy  sockets          │
+                              │
+ Hosts                        │
+▸all  ┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+      ┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this card sends a ┃
+ Statu┃ request, and Settings changes all of it later.                                                           ┃
+ [ ] 2┃                                                                                                          ┃
+ [ ] 3┃ Look                            │─ Active checks · 51 · off ──────────────────────────────────────────── ┃
+ [ ] 4┃  Terminal   Other               │ Send test requests to the target. One runs only when you start it on a ┃
+ [ ] 5┃  Colours    auto (dark)         │ request; out of scope, HEXE asks first.                                ┃
+      ┃  Eye candy  [ ] off             │ Off: HEXE offers none and starts none, for you or for the Apprentice.  ┃
+ Marks┃                                 │                                                                        ┃
+ [ ] ●┃ Scanner                         │ / filter the 51 checks                                                 ┃
+ [ ] w┃  Passive    [x] on           41 │  HIGH Blind injection (out-of-band)              blind-injection-oast  ┃
+      ┃▸ Active     [ ] off          51 │  HIGH Input breaks into response headers (t…  crlf-response-splitting  ┃
+ Hide ┃  Intrusive  [ ] off          17 │  HIGH Input delays the response (time-based)               time-delay  ┃
+ [ ] s┃                                 │  HIGH Internal-style address answered different…  ssrf-internal-reach  ┃
+ [ ] o┃                                 │  HIGH LDAP query altered by input (template)    ldap-injection-signal  ┃──────
       ┃                                 │  HIGH Local file disclosed through XML external entity  xxe-file-read  ┃
       ┃                                 │  HIGH OS command interpreted from input      command-injection-signal  ┃
       ┃                                 │  HIGH Path traversal (template)                        path-traversal  ┃
@@ -32,9 +32,9 @@
       ┃ 41 passive checks on · 51 active off · 17 intrusive off. HEXE's scanner sends nothing.                   ┃
       ┃ [ Use these ]  no config directory · this session only                                                   ┃
       ┗ ↑↓ move · Space change · Tab checks · Enter use these · Esc keep defaults ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │                                                │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │                                            │
  Setup │ first start │ Intercept off                                                Enter use these · Esc keep defaults

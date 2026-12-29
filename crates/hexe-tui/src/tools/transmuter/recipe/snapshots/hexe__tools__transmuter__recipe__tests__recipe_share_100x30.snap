@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe         payload-safe  open save share 
-                              │─ Recipe · 1 step ───────────────────────────────────────────────────
-  Operations · 146            │▸≡ 1 [x] ✓ HMAC  Key ••••                                     64 B ✕ 
- › search                     │           Key     hex ▾ ••••••••                             reveal 
-                              │           Hash    ‹ SHA-256 › 4 of 20                               
- Favourites                12 │           Output  ‹ Hex › 1 of 2                                    
-▸ URL decode                ★ │           The secret key (hex unless another format is named)       
-  Base64 decode             ★ │           → 8bb990c40a7d61cb97597a942125025be50ac8beb74436e3735b98… 
-  Hex decode                ★ │                                                                     
-  HTML decode               ★ │                                                                     
-  JWT decode                ★ │   ┏ Share Untitled ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
-  JSON beautify             ★ │   ┃ Copies a hexe:transmutation:v1: string to the clipboard    ┃    
-  Gzip decompress           ★ │   ┃                                                            ┃    
-  URL encode                ★ │   ┃ [ ] Include secrets (1: HMAC key)                          ┃    
-  Base64 encode             ★ │─ I┃ Left out, the reader fills it in                           ┃────
-  Hex encode                ★ │   ┃                                                            ┃    
-  Find & replace            ★ │   ┃                   [ Copy ]   [ Cancel ]                    ┃    
-  SHA-256                   ★ │   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
- Text                      15 │                                                                     
-  Find & replace            ★ │─ Output · 64 B ─────────────────────────────────── copy  text  hex ─
- ──────────────────────────── │ 8bb990c40a7d61cb97597a942125025be50ac8beb74436e3735b98893a7f6620    
- URL decode                   │                                                                     
- Decode percent-encoding      │                                                                     
-                              │                                                                     
-                              │                                                                     
-  Apprentice                0 │                                                                     
-  ○ off                       │  64 B │ / find                                                      
+ Transmuter ▾            │ panels  recipe · Untitled •                payload-safe  open save share 
+ ← Places                │─ Recipe · 1 step ────────────────────────────────────────────────────────
+                         │▸≡ 1 [x] ✓ HMAC  Key ••••                                          64 B ✕ 
+  Operations · 146       │           Key     hex ▾ ••••••••                                 reveal  
+ › search                │           Hash    ‹ SHA-256 › 4 of 20                                    
+                         │           Output  ‹ Hex › 1 of 2                                         
+ Favourites           12 │           The secret key (hex unless another format is named)            
+▸ URL decode           ★ │           → 8bb990c40a7d61cb97597a942125025be50ac8beb74436e3735b98893a7… 
+  Base64 decode        ★ │                                                                          
+  Hex decode           ★ │                                                                          
+  HTML decode          ★ │      ┏ Share Untitled ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+  JWT decode           ★ │      ┃ Copies a hexe:transmutation:v1: string to the clipboard    ┃      
+  JSON beautify        ★        ┃                                                            ┃      
+  Gzip decompress      ★ ‹      ┃ [ ] Include secrets (1: HMAC key)                          ┃      
+  URL encode           ★  ─ Inpu┃ Left out, the reader fills it in                           ┃──────
+  Base64 encode        ★ │      ┃                                                            ┃      
+  Hex encode           ★ │      ┃                   [ Copy ]   [ Cancel ]                    ┃      
+  Find & replace       ★ │      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
+  SHA-256              ★ │                                                                          
+ Text                 15 │─ Output · 64 B ──────────────────────────────────────── copy  text  hex ─
+ ─────────────────────── │ 8bb990c40a7d61cb97597a942125025be50ac8beb74436e3735b98893a7f6620         
+ URL decode              │                                                                          
+ Decode percent-encoding │                                                                          
+                         │                                                                          
+                         │                                                                          
+  Apprentice           0 │                                                                          
+  ○ off                  │  64 B │ / find                                                           
  Transmuter › Space secrets · Enter copy · Esc cancel

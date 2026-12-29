@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾ proxy ▾   /       2xx 3xx 4xx 5xx filters  20 │ #11          → Recast ^R   → Ritual M-I   ● mark h   note… c 
-   #▲ Method│Path                           Status│ Size││─ Request ────────────────────────────────────────────────────
-    1 GET    /                                 200   481 │                                                              
-    2 GET    /static/app.js                    200  3784 │                                                              
-    3 GET    /static/site.css                  200  3770 │                                                              
-    4 POST   /login                            302   217 │                                                              
-    5 GET    /account                          200   441 │                                                              
-    6 GET    /search?q=hexe&sort=name&page=1   200  2844 │                                                              
-    7 GET    /api/v1/users/42                  200   266 │                                                              
-    8 GET    /api/v1/users/1                   403   219 │                         Loading #11…                         
-    9 GET    /api/v1/users/9001                404   196 │                                                              
-   10 GET    /api/v1/orders                    200  2299 │                                                              
-▸  11 POST   /api/v1/cart                      201   193 │                                                              
-   12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 │                                                              
-   13 GET    /admin                            401   216 │                                                              
-   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 │                                                              
-   15 PUT    /api/v1/users/42                  200   266 │                                                              
-   16 DELETE /api/v1/users/42                  200   266 │                                                              
-   17 GET    /favicon.ico                      404   182 │─ Response ───────────────────────────────────────────────────
-   18 GET    /api/v1/orders                    200  2299 │                                                              
-   19 GET    /account                          200   441 │                                                              
-   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                         Loading #11…                         
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
- 11/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · c note · ^G go to · ^P palette · Space menu
+ Traffic ▾                    │ proxy ▾   /      2xx 3xx 4xx 5xx scope filters  20 │ #11                                
+ ◆                            │   #▲ Method│Path                      Status│ Size││─ Request ──────────────────────────
+                              │    1 GET    /                            200   481 │                                    
+▸ Traffic                  20 │    2 GET    /static/app.js               200  3784 │                                    
+  Held                      0 │    3 GET    /static/site.css             200  3770 │                                    
+  Map                       0 │    4 POST   /login                       302   217 │                                    
+  Findings                  – │    5 GET    /account                     200   441 │                                    
+  Signals                   0 │    6 GET    /search?q=hexe&sort=name&pa… 200  2844 │                                    
+  Jobs                      0 │    7 GET    /api/v1/users/42             200   266 │                                    
+                              │    8 GET    /api/v1/users/1              403   219 │            Loading #11…            
+  Bench                       │    9 GET    /api/v1/users/9001           404   196 │                                    
+  Recast                    0 │   10 GET    /api/v1/orders               200  2299 │                                    
+  Ritual                    0 │▸  11 POST   /api/v1/cart                 201   193 │                                    
+  Scanner                   0 │   12 GET    /api/v1/export?fmt=csv&from… 500   264 │                                    
+                              │   13 GET    /admin                       401   216 │                                    
+                              │   14 GET    /search?q=%3Cscript%3E&sort… 200  2852 │                                    
+                                  15 PUT    /api/v1/users/42             200   266 │                                    
+                              ‹   16 DELETE /api/v1/users/42             200   266 │                                    
+                                  17 GET    /favicon.ico                 404   182 │─ Response ─────────────────────────
+                              │   18 GET    /api/v1/orders               200  2299 │                                    
+                              │   19 GET    /account                     200   441 │                                    
+                              │   20 GET    /search?q=shoes&sort=name&p… 200  2844 │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │            Loading #11…            
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+  Apprentice                0 │                                                    │                                    
+  ○ off                       │                                                    │                                    
+ Traffic › 11/20 │ Intercept off      Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu

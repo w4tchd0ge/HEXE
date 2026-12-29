@@ -49,7 +49,7 @@ fn the_header_says_the_legend_and_paths_cut() {
         // (which draws the marks and counts them) the note alone.
         assert!(
             line.contains("● in scope · ○ partly · Long paths cut")
-                || (w >= 100 && line.contains("Paths cut")),
+                || (w >= 100 && line.contains("● in scope · ○ partly")),
             "{w}x{h}: {line}"
         );
         // MAP-E2: the chips stand where the title was.

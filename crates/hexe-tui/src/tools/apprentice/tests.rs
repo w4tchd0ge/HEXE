@@ -304,7 +304,9 @@ fn cells(s: &str, a: usize, b: usize) -> String {
 /// real share string, `c copy` for the mock's `y copy`).
 #[test]
 fn mock_c_cell_by_cell() {
-    let app = lens_app(160, 45, mock_c());
+    // The mock's left panel had 17 cells; the panel's 36 are given on top.
+    const MORE: usize = 19;
+    let app = lens_app(179, 45, mock_c());
     let mock = mock_c_rows();
     let got: Vec<String> = app.screen().lines().map(str::to_owned).collect();
     // The top bar's panel takes the first rows: what the mock draws from its
@@ -312,43 +314,47 @@ fn mock_c_cell_by_cell() {
     // line keep their rows.
     let first = usize::from(app.state.context_row());
     let top: Vec<&String> = got.iter().skip(first).collect();
-    // The rail (columns 0..17): identical but for the counts this state has
-    // and the bar slots (F11: the block on the rail's last two rows; F3:
-    // the mock's proxy block under it is gone).
-    assert_eq!(cells(&got[42], 0, 17), cells(&mock[36], 0, 17), "rail name");
-    assert_eq!(
-        cells(&got[43], 0, 17),
-        cells(&mock[37], 0, 17),
-        "rail state"
-    );
-    assert_eq!(cells(top[0], 0, 17), cells(&mock[0], 0, 17), "rail row 0");
+    // The rail: the mock's rows under the view's title (F11: the block on
+    // the rail's last two rows; F3: the mock's proxy block under it is gone).
+    let words = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let rail = |y: usize| words(&cells(&got[y], 0, 17 + MORE));
+    let mocked = |y: usize| words(&cells(&mock[y], 0, 17));
+    assert_eq!(rail(42), mocked(36), "rail name");
+    assert_eq!(rail(43), mocked(37), "rail state");
+    assert_eq!(rail(first), "Apprentice ▾", "the title");
+    assert_eq!(rail(first + 1), mocked(0), "rail row 0");
     for y in [36usize, 37, 40, 41] {
-        assert_eq!(cells(&got[y], 0, 17).trim(), "", "rail row {y}");
+        assert_eq!(rail(y), "", "rail row {y}");
     }
     // The separators.
     for (y, line) in got.iter().enumerate().take(44).skip(first) {
-        assert_eq!(line.chars().nth(17), Some('│'), "rail │ row {y}");
+        // The button in the middle of the edge breaks its line.
+        let edge = line.chars().nth(17 + MORE);
+        assert!(
+            edge == Some('│') || (22..=25).contains(&y),
+            "rail │ row {y}"
+        );
         assert_eq!(
-            line.chars().nth(80),
+            line.chars().nth(80 + MORE),
             Some('│'),
             "list │ row {y}\n{}",
             app.screen()
         );
     }
     // Context line: the views and `2 new` where the mock has them.
-    assert_eq!(cells(top[0], 18, 80), cells(&mock[0], 18, 80));
+    assert_eq!(cells(top[0], 18 + MORE, 80 + MORE), cells(&mock[0], 18, 80));
     // The list: the mock's rows 1..5 are ours 3..7 (header line, temporary).
     assert_eq!(
-        cells(top[1], 18, 80),
+        cells(top[1], 18 + MORE, 80 + MORE),
         " your pentest data never leaves this box"
     );
     assert_eq!(
-        cells(top[2], 18, 80),
+        cells(top[2], 18 + MORE, 80 + MORE),
         " temporary project · handoffs are not kept"
     );
     for (m, g) in (1..=5).zip(3..=7) {
         assert_eq!(
-            cells(top[g], 18, 80),
+            cells(top[g], 18 + MORE, 80 + MORE),
             cells(&mock[m], 18, 80),
             "list row {m}"
         );
@@ -356,35 +362,44 @@ fn mock_c_cell_by_cell() {
     // The detail: header, Asked, Did, Handed over at the mock's rows.
     // Row 0: the name is quoted (QA-1690); the state and age where the mock
     // has them.
-    assert_eq!(cells(top[0], 81, 146), " Recipe \"url2-base32\"");
+    assert_eq!(
+        cells(top[0], 81 + MORE, 146 + MORE),
+        " Recipe \"url2-base32\""
+    );
     assert_eq!(cells(&mock[0], 81, 146), " Recipe url2-base32");
-    assert_eq!(cells(top[0], 146, 160), cells(&mock[0], 146, 160));
+    assert_eq!(
+        cells(top[0], 146 + MORE, 160 + MORE),
+        cells(&mock[0], 146, 160)
+    );
     for y in 1..=7 {
         assert_eq!(
-            cells(top[y], 81, 160),
+            cells(top[y], 81 + MORE, 160 + MORE),
             cells(&mock[y], 81, 160),
             "detail row {y}"
         );
     }
-    assert_eq!(cells(top[8], 81, 120), "  Recipe  \"url2-base32\"");
     assert_eq!(
-        cells(top[8], 120, 160),
+        cells(top[8], 81 + MORE, 120 + MORE),
+        "  Recipe  \"url2-base32\""
+    );
+    assert_eq!(
+        cells(top[8], 120 + MORE, 160 + MORE),
         cells(&mock[8], 120, 160),
         "3 steps"
     );
     for y in 9..=13 {
         assert_eq!(
-            cells(top[y], 81, 160),
+            cells(top[y], 81 + MORE, 160 + MORE),
             cells(&mock[y], 81, 160),
             "card row {y}"
         );
     }
     // The real share string differs; its length is right-aligned the same.
-    assert!(cells(top[14], 81, 160).starts_with("    hexe:transmutation:v1:"));
+    assert!(cells(top[14], 81 + MORE, 160 + MORE).starts_with("    hexe:transmutation:v1:"));
     assert!(top[14].trim_end().ends_with(" chars"), "{}", top[14]);
     for y in 15..=19 {
         assert_eq!(
-            cells(top[y], 81, 160),
+            cells(top[y], 81 + MORE, 160 + MORE),
             cells(&mock[y], 81, 160),
             "detail row {y}"
         );
@@ -777,7 +792,7 @@ fn the_detail_scroll_is_clamped_on_scroll() {
 
 #[test]
 fn the_detail_has_asked_did_and_handed_over() {
-    let app = lens_app(160, 45, mock_c());
+    let app = lens_app(179, 45, mock_c());
     let s = app.screen();
     for want in [
         "─ Asked ─",
@@ -1704,12 +1719,9 @@ fn remote_state(clients: usize) -> ApprenticeSnapshot {
 /// The trust line (row 1 of the list column) as drawn, left of any
 /// separator.
 fn trust(app: &App) -> String {
-    row(app, app.below_bar(2))
-        .split('│')
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_owned()
+    let panel = usize::from(app.state.panel_cols(app.size().0));
+    let row: String = row(app, app.below_bar(2)).chars().skip(panel).collect();
+    row.split('│').next().unwrap_or_default().trim().to_owned()
 }
 
 /// UX MUST: the trust line is true for the whole session. Connected: `go
@@ -1745,14 +1757,17 @@ fn the_trust_line_stays_true_for_the_session() {
     app.settle();
     assert_eq!(trust(&app), "tool results went to your MCP client");
     // Remote: the remote sentence, and with a client both, in `warn`.
-    let app = lens_app(120, 40, remote_state(0));
+    let mut app = lens_app(120, 40, remote_state(0));
+    app.no_panel();
     assert_eq!(
         trust(&app),
         "prompts and tool results go to api.example.com:443"
     );
     let app = lens_app(120, 40, remote_state(1));
     let both = |app: &App| {
-        let second = row(app, app.below_bar(3))
+        let panel = usize::from(app.state.panel_cols(app.size().0));
+        let second: String = row(app, app.below_bar(3)).chars().skip(panel).collect();
+        let second = second
             .split('│')
             .next()
             .unwrap_or_default()

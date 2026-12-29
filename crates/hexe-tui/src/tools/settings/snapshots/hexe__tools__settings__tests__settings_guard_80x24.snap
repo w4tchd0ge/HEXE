@@ -12,17 +12,17 @@ expression: app.screen()
    Display ┏ Stop verifying upstream certificates? ━━━━━━━━━━━━━━━━━┓           
    Mouse   ┃                                                        ┃           
    Clipboar┃  hexe then accepts any certificate from the servers    ┃────────── 
-   Render  ┃  you test, which hides man-in-the-middle attacks on    ┃fore scope…
-   Oracle  ┃  you. Off is the default.                              ┃           
-   Apprenti┃         Tab, Enter stop verifying · Esc cancels        ┃           
-   Scanner ┃                                                        ┃           
-   Jobs    ┃            [ Stop verifying ]   [ Cancel ]             ┃           
-   Findings┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+   Message ┃  you test, which hides man-in-the-middle attacks on    ┃fore scope…
+   Render  ┃  you. Off is the default.                              ┃           
+   Oracle  ┃         Tab, Enter stop verifying · Esc cancels        ┃           
+   Apprenti┃                                                        ┃           
+   Scanner ┃            [ Stop verifying ]   [ Cancel ]             ┃           
+   Jobs    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
+   Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [proxy] upstream_tls_verify ──────────────────────────────
-   Keymap           │ Verify the certificates of the servers you test           
- ── read-only ──    │ Default off · set in config.toml:2 · [ Reset to off ]     
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [proxy] upstream_tls_verify ──────────────────────────────
+   Logging          │ Verify the certificates of the servers you test           
+   Keymap           │ Default off · set in config.toml:2 · [ Reset to off ]     
  Settings › Stop verifying upstream certificates? │ Intercept off

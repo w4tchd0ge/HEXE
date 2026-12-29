@@ -13,16 +13,16 @@ expression: app.screen()
    Display       •1█│                                                           
    Mouse           █│                                                           
    Clipboard       █│                                                           
+   Message editor  █│                                                           
    Render          █│                                                           
    Oracle          █│                                                           
    Apprentice      █│                                                           
    Scanner         █│                                                           
    Jobs            █│                                                           
    Findings        █│                                                           
-   Target          █│                                                           
+   Target           │                                                           
    Wordlists        │                                                           
-   Startup          │                                                           
-     Tutorial       │ config.toml:4 · Enter goes to Mouse › mouse.colour ───────
-   Logging          │ unknown key `mouse.colour` ignored                        
-   Keymap           │                                                           
+   Startup          │ config.toml:4 · Enter goes to Mouse › mouse.colour ───────
+     Tutorial       │ unknown key `mouse.colour` ignored                        
+   Logging          │                                                           
  Settings ! Config: config.toml: unknown … · ^G go to · ^P palette · M-; menu

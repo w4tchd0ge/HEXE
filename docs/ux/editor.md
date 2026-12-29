@@ -123,7 +123,8 @@ position segment appends `· U+202E` or `· 0xFF`.
 
 ## 6. Status row (decision 4)
 
-Three segments on the widget's last row, gap ≥ 3 cells:
+Three segments on the widget's last row, gap ≥ 3 cells (once vim mode has
+been on in the session, a mode chip leads the left one: `editor-vim.md` §7):
 
 | Segment | Content | Style |
 |---|---|---|

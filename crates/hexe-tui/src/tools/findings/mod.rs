@@ -4211,6 +4211,8 @@ fn text_editor(bytes: Vec<u8>, read_only: bool) -> Editor {
         line_numbers: false,
         show_status: false,
         read_only,
+        // No message: vim mode is for those.
+        modal: false,
         ..EditorOptions::default()
     })
 }
@@ -4439,7 +4441,6 @@ impl ToolView for Findings {
     fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
         (!self.bar_places).then(|| crate::shell::bars::SidePage {
             entries: side::ENTRIES.to_vec(),
-            width: Some(side::WIDTH),
         })
     }
 

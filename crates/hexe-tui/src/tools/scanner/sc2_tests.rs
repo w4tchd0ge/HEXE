@@ -741,7 +741,7 @@ fn the_empty_list_says_passive_reads_in_scope_traffic() {
     tool.apply_sweep_progress("version-banner", 0, 10);
     tool.scope_empty = Some(true);
     let mut app = lens_app_with(tool, 140, 40);
-    app.settle();
+    app.no_panel();
     assert!(
         app.screen()
             .contains("Passive checks read in-scope traffic only, and the scope is empty."),
@@ -1122,13 +1122,13 @@ fn a_busy_passive_row_keeps_twenty_occurrences_and_counts_all() {
 #[test]
 fn c16_and_none_unfocused_list_keeps_only_the_marker() {
     for depth in [crate::theme::Depth::C16, crate::theme::Depth::None] {
-        let mut app = lens_app_with(mixed(), 120, 40);
-        app.settle();
+        let mut app = lens_app_with(mixed(), 121, 40);
+        app.no_panel();
         let styled = app.styled_at(depth);
         let lines: Vec<&str> = styled.lines().collect();
         let at = lines
             .iter()
-            .position(|l| l.starts_with("▸   1 ✓"))
+            .position(|l| l.contains("│▸   1 ✓"))
             .unwrap_or_else(|| panic!("HARNESS ERROR: no selected task row:\n{styled}"));
         let runs = lines.get(at + 1).copied().unwrap_or_default();
         let reversed_left = runs
@@ -1188,7 +1188,7 @@ fn the_passive_keep_trim_runs_while_the_tutorial_is_quiet() {
 #[test]
 fn the_lens_list_at_200_columns_spells_the_source() {
     let mut app = lens_app_with(mixed(), 200, 60);
-    app.settle();
+    app.no_panel();
     let screen = app.screen();
     let passive = lines_with(&screen, "HSTS missing").join("\n");
     assert!(
@@ -1502,6 +1502,7 @@ async fn no_menu_of_a_leak_can_aim_a_request_at_the_third_party() {
 
     let mut app = App::sized(140, 50);
     app.attach(&rig);
+    app.no_panel();
     app.act(Action::SelectTab(ToolId::Scanner.tab()));
     app.notice(leak);
     let at = |app: &App| {

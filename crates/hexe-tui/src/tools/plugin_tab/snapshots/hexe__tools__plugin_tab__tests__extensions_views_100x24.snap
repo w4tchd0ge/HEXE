@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤                         findings 0 
- Extensions ▾                                                                                       
-━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ────────────────────────────────────────────
-▸ ● ENABLED  Host notes                      │Host notes                                            
-                                             │id       host-notes                                   
-                                             │version  1.0  api      1.0                            
-                                             │source   native  state    ENABLED                     
-                                             │surfaces view                                         
-                                             │views    ◇ hosts      Host notes     2 panes · place  
-                                             │         ✗ five       refused · more than 4 panes     
-                                             │         ✗ none       refused · no panes              
-                                             │                                                      
-                                             │Notes per host                                        
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
+ Extensions ▾            │                                                                          
+ ◆                       │━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                         │▸ ● ENABLED  Host notes                                                   
+  Traffic              – │                                                                          
+  Held                 0 │                                                                          
+  Map                  0 │                                                                          
+  Findings             – │                                                                          
+  Signals              0 │                                                                          
+  Jobs                 0 │                                                                          
+                                                                                                    
+  Bench                  ‹─ Details ────────────────────────────────────────────────────────────────
+  Recast               0  Host notes                                                                
+  Ritual               0 │id       host-notes                                                       
+  Scanner              0 │version  1.0  api      1.0                                                
+                         │source   native  state    ENABLED                                         
+                         │surfaces view                                                             
+                         │views    ◇ hosts      Host notes     2 panes · place                      
+                         │         ✗ five       refused · more than 4 panes                         
+                         │         ✗ none       refused · no panes                                  
+                         │                                                                          
+  Apprentice           0 │Notes per host                                                            
+  ○ off                  │                                                                          
  Extensions │ Intercept off    ! ◇ host-notes: 2 views refused · ^G go to · ^P palette · Space menu

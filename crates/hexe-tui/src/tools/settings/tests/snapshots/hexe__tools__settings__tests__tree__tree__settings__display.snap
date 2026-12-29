@@ -5,7 +5,7 @@ expression: checked(&app)
 Window "HEXE" #root
   Place(settings) "Settings" ctx=settings #settings
     Region "Sections" ctx=settings_sections #sections
-      List "Sections" [focusable] ctx=list count=25@0 #list
+      List "Sections" [focusable] ctx=list count=26@0 #list
         ListItem "Section" = "Proxy" [focusable] #ordinal:0
         ListItem "Section" = "Upstream proxy" [focusable] #ordinal:1
         ListItem "Section" = "Scope" [focusable] #ordinal:2
@@ -13,23 +13,24 @@ Window "HEXE" #root
         ListItem "Section" = "Display" [focusable, selected] #ordinal:4
         ListItem "Section" = "Mouse" [focusable] #ordinal:5
         ListItem "Section" = "Clipboard" [focusable] #ordinal:6
-        ListItem "Section" = "Render" [focusable] #ordinal:7
-        ListItem "Section" = "Oracle" [focusable] #ordinal:8
-        ListItem "Section" = "Apprentice" [focusable] #ordinal:9
-        ListItem "Section" = "Scanner" [focusable] #ordinal:10
-        ListItem "Section" = "Jobs" [focusable] #ordinal:11
-        ListItem "Section" = "Findings" [focusable] #ordinal:12
-        ListItem "Section" = "Target" [focusable] #ordinal:13
-        ListItem "Section" = "Wordlists" [focusable] #ordinal:14
-        ListItem "Section" = "Startup" [focusable] #ordinal:15
-        ListItem "Section" = "Tutorial" [focusable] #ordinal:16
-        ListItem "Section" = "Logging" [focusable] #ordinal:17
-        ListItem "Section" = "Keymap" [focusable] #ordinal:18
-        ListItem "Section" = "Editors" [focusable] #ordinal:20
-        ListItem "Section" = "Tools" [focusable] #ordinal:21
-        ListItem "Section" = "Actions" [focusable] #ordinal:22
-        ListItem "Section" = "Project" [focusable] #ordinal:23
-        ListItem "Section" = "Files" [focusable] #ordinal:24
+        ListItem "Section" = "Message editor" [focusable] #ordinal:7
+        ListItem "Section" = "Render" [focusable] #ordinal:8
+        ListItem "Section" = "Oracle" [focusable] #ordinal:9
+        ListItem "Section" = "Apprentice" [focusable] #ordinal:10
+        ListItem "Section" = "Scanner" [focusable] #ordinal:11
+        ListItem "Section" = "Jobs" [focusable] #ordinal:12
+        ListItem "Section" = "Findings" [focusable] #ordinal:13
+        ListItem "Section" = "Target" [focusable] #ordinal:14
+        ListItem "Section" = "Wordlists" [focusable] #ordinal:15
+        ListItem "Section" = "Startup" [focusable] #ordinal:16
+        ListItem "Section" = "Tutorial" [focusable] #ordinal:17
+        ListItem "Section" = "Logging" [focusable] #ordinal:18
+        ListItem "Section" = "Keymap" [focusable] #ordinal:19
+        ListItem "Section" = "Editors" [focusable] #ordinal:21
+        ListItem "Section" = "Tools" [focusable] #ordinal:22
+        ListItem "Section" = "Actions" [focusable] #ordinal:23
+        ListItem "Section" = "Project" [focusable] #ordinal:24
+        ListItem "Section" = "Files" [focusable] #ordinal:25
     Region "Settings" = "Display · [ui]" ctx=settings_fields #fields
       List "Settings" [focusable] ctx=list count=19@0 #list
         ListItem "Key labels" [focusable, focused, selected] #ordinal:0
@@ -57,11 +58,8 @@ Window "HEXE" #root
           Button "Step down" {mouse.settings_step "Step value" primary} #mouse.settings_step~941d70ee28f5ba0e
           Button "Step up" {mouse.settings_step "Step value" primary} #mouse.settings_step~67c101c4e2880587
         ListItem "Inside" [focusable] #ordinal:7
-          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~e926fead8f86b906
-          Button "none" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~f2a32fad9521bf05
-          Button "tmux" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~fb5374ad9a0f809c
-          Button "zellij" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~02e615ad9e0a6dfb
-          Button "screen" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~0b964aada2f81462
+          Button "Step down" {mouse.settings_step "Step value" primary} #mouse.settings_step~d2817cd079f5d0fb
+          Button "Step up" {mouse.settings_step "Step value" primary} #mouse.settings_step~f215716253643154
         ListItem "[ Choose your terminal… ]" [focusable] #ordinal:8
           Button "[ Choose your terminal… ]" {mouse.settings_button "Run button" primary} #mouse.settings_button~a2e29fed1f16a7a3
         ListItem "Brief folds" [focusable] #ordinal:9

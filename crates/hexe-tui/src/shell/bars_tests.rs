@@ -1,6 +1,6 @@
 //! Bar slots in the running app (F13, `semantic-tree.md` §8.2): ids that
 //! survive a `[ui.bars]` move, the rail's proxy block gone with Held still
-//! reachable (F3), and a view's own rail page (F9): its width, the widths
+//! reachable (F3), and a view's own rail page (F9): its title row, the widths
 //! it shows at, and its focused entry on the focus path and keymap chain.
 
 use hexe_core::tree::{
@@ -139,7 +139,6 @@ const PANES: &[PaneSpec] = &[PaneSpec {
 struct Paged {
     id: ToolId,
     panes: PaneSet,
-    width: Option<u16>,
 }
 
 const BACK: EntryDef = bars::def("probe-back", BarEdge::Left, SlotPos::Start, 10);
@@ -167,7 +166,6 @@ impl ToolView for Paged {
     fn side_page(&self) -> Option<SidePage> {
         Some(SidePage {
             entries: vec![BACK, LIST],
-            width: self.width,
         })
     }
 
@@ -228,14 +226,13 @@ impl ToolView for Paged {
     }
 }
 
-fn paged(w: u16, width: Option<u16>) -> App {
+fn paged(w: u16) -> App {
     let mut app = App::sized(w, 40);
     app.lens();
     let id = app.active();
     app.install(Box::new(Paged {
         id,
         panes: PaneSet::new(PANES, Split::Rows(&[100])),
-        width,
     }));
     app.state.dirty = true;
     app.settle();
@@ -243,12 +240,12 @@ fn paged(w: u16, width: Option<u16>) -> App {
 }
 
 #[test]
-fn a_page_shows_the_rail_from_100_columns_at_its_clamped_width() {
+fn a_page_stands_on_the_rail_under_the_views_title() {
     for (w, shown) in [(99, false), (100, true), (149, true), (150, true)] {
-        let app = paged(w, Some(36));
+        let app = paged(w);
         assert_eq!(app.state.rail_shown(), shown, "{w}");
         if shown {
-            let want = 36u16.min(w / 3);
+            let want = super::levels::rail_width(w, None);
             assert_eq!(app.state.rail_cols(w), want + 1, "{w}");
             let rail = app
                 .hits()
@@ -262,7 +259,9 @@ fn a_page_shows_the_rail_from_100_columns_at_its_clamped_width() {
             let screen = app.screen();
             let rows: Vec<&str> = screen.lines().collect();
             let first = rows[usize::from(app.state.context_row())];
-            assert!(first.starts_with("Places"), "{w}: {first:?}");
+            assert!(first.starts_with(" Proxy ▾"), "{w}: {first:?}");
+            let page = rows[usize::from(app.state.context_row()) + 1];
+            assert!(page.starts_with("Places"), "{w}: {page:?}");
             assert!(screen.contains("Tabs"), "{w}\n{screen}");
             assert!(
                 !screen.lines().any(|l| l.starts_with("▸ Traffic")),
@@ -270,14 +269,11 @@ fn a_page_shows_the_rail_from_100_columns_at_its_clamped_width() {
             );
         }
     }
-    // No width asked: the rail's own 17 cells.
-    let app = paged(160, None);
-    assert_eq!(app.state.rail_cols(160), 18);
 }
 
 #[test]
 fn a_focused_page_entry_is_on_the_focus_path_and_its_keys_resolve() {
-    let mut app = paged(160, Some(36));
+    let mut app = paged(160);
     let view = app.state.ui_view().expect("view");
     let list = bars::entry_id(BarEdge::Left, "probe-list");
     let path = view.focus_path();
@@ -307,7 +303,7 @@ fn a_focused_page_entry_is_on_the_focus_path_and_its_keys_resolve() {
         "restore by id"
     );
     // Under 100 columns the rail hides, and with it the page's focus.
-    let narrow = paged(99, Some(36));
+    let narrow = paged(99);
     let view = narrow.state.ui_view().expect("view");
     assert_ne!(view.focus().last().map(|n| n.id), Some(list));
 }

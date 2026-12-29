@@ -552,6 +552,8 @@ fn editor_options(mode: ViewMode, read_only: bool) -> EditorOptions {
         show_status: false,
         mode,
         read_only,
+        // No message: vim mode is for those.
+        modal: false,
         ..EditorOptions::default()
     }
 }

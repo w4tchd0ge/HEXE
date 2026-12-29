@@ -7,87 +7,87 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-160 border@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-160 border
- ← Places       Traffic │ / filter…                                                    │
-    · 1-2 border b | 3-9 border | 16-23 border b | 24-25 border | 25-26 @surface | 26-28 border@surface b | 28-87 border@surface | 87-88 border
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
-    · 1-4 border | 6-11 border bu | 13-160 border
-                        │                                                              │
-    · 24-88 border
- Hosts                  │                                                              │
-    · 1-6 border b | 24-88 border
-▸all                    │                                                              │
-    · 0-1 border | 1-4 border b | 24-88 border
-                        │                                                              │
-    · 24-88 border
- Status                 │                                                              │
-    · 1-7 border b | 24-88 border
- [ ] 2xx                │                                                              │
-    · 1-88 border
- [ ] 3xx                │                                                              │
-    · 1-88 border
- [ ] 4xx                │                                                              │
-    · 1-88 border
- [ ] 5xx                │                                                              │                           No request selected
-    · 1-88 border | 115-134 border b
-                        │                    ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓elect one in Traffic
-    · 24-25 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 115-135 border
- Marks                  │                    ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃R Recast · Alt+I Ritual
-    · 1-6 border b | 24-25 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface | 115-116 border b | 117-125 border | 126-131 border b | 132-138 border
- [ ] ● marked           │                    ┃                                                                    ┃
-    · 1-25 border | 45-115 border_focus@surface
- [ ] with a note        │                    ┃  [x] Find the request that redirects                     [ Hint ]  ┃
-    · 1-25 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                        │                    ┃▸ [ ] Read an account you should not                      [ Hint ]  ┃
-    · 24-25 border | 45-46 border_focus@surface | 46-104 text@surface r | 104-114 accent@surface | 114-115 border_focus@surface
- Hide                   │                    ┃      Hint: Try other numbers in /api/v1/users/.                    ┃
-    · 1-5 border b | 24-25 border | 45-52 border_focus@surface | 52-114 text_muted@surface | 114-115 border_focus@surface
- [x] assets             │                    ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
-    · 1-25 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
- [ ] static             │                    ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
-    · 1-25 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
- [ ] out of scope       │                    ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
-    · 1-25 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                        │              or poi┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
-    · 24-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                        │            certific┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────
-    · 24-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface | 115-160 border
-                        │                   C┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
-    · 24-45 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                        │                    ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
-    · 24-25 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                        │                    ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
-    · 24-25 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
-                        │                    ┃                                                                    ┃
-    · 24-25 border | 45-115 border_focus@surface
-                        │                    ┃  [ Close ]                                                         ┃
-    · 24-25 border | 45-48 border_focus@surface | 48-57 accent@surface br | 57-114 @surface | 114-115 border_focus@surface
-                        │                    ┃                                                                    ┃
-    · 24-25 border | 45-115 border_focus@surface
-                        │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 24-25 border | 45-115 border_focus@surface
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │                          No response selected
-    · 24-88 border | 114-134 border b
-                        │                                                              │                          Select one in Traffic
-    · 24-135 border
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │
-    · 24-88 border
-                        │                                                              │
-    · 24-88 border
-  Apprentice          0 │                                                              │
-    · 2-88 border
-  ○ off                 │                                                              │
-    · 2-88 border
+ Traffic ▾                          │ / filter…                                                    │
+    · 0-1 @surface r | 1-9 border@surface br | 9-36 border@surface | 36-37 border | 37-38 @surface | 38-40 border@surface b | 40-99 border@surface | 99-100 border
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────
+    · 1-2 border b | 3-160 border
+ all  proxy  sockets                │                                                              │
+    · 1-4 border | 6-11 border bu | 13-100 border
+                                    │                                                              │
+    · 36-100 border
+ Hosts                              │                                                              │
+    · 1-6 border b | 36-100 border
+▸all                                │                                                              │
+    · 0-1 border | 1-4 border b | 36-100 border
+                                    │                                                              │
+    · 36-100 border
+ Status                             │                                                              │
+    · 1-7 border b | 36-100 border
+ [ ] 2xx                            │                                                              │
+    · 1-100 border
+ [ ] 3xx                            │                                                              │
+    · 1-100 border
+ [ ] 4xx                            │                                                              │                     No request selected
+    · 1-100 border | 121-140 border b
+ [ ] 5xx                            │        ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓     Select one in Traffic
+    · 1-37 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 120-141 border
+                                    │        ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃ Ctrl+R Recast · Alt+I Ritual
+    · 36-37 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface | 116-122 border b | 123-131 border | 132-137 border b | 138-144 border
+ Marks                              │        ┃                                                                    ┃
+    · 1-6 border b | 36-37 border | 45-115 border_focus@surface
+ [ ] ● marked                       │        ┃  [x] Find the request that redirects                     [ Hint ]  ┃
+    · 1-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+ [ ] with a note                    │        ┃▸ [ ] Read an account you should not                      [ Hint ]  ┃
+    · 1-37 border | 45-46 border_focus@surface | 46-104 text@surface r | 104-114 accent@surface | 114-115 border_focus@surface
+                                    │        ┃      Hint: Try other numbers in /api/v1/users/.                    ┃
+    · 36-37 border | 45-52 border_focus@surface | 52-114 text_muted@surface | 114-115 border_focus@surface
+ Hide                               │        ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃
+    · 1-5 border b | 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+ [x] assets                         │        ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃
+    · 1-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+ [ ] static                                  ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃
+    · 1-11 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+ [ ] out of scope                   ‹        ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
+    · 1-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                                             ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────
+    · 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface | 115-160 border
+                                    │        ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
+    · 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                                    │        ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
+    · 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                                    │        ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
+    · 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                                    │        ┃                                                                    ┃
+    · 36-37 border | 45-115 border_focus@surface
+                                    │        ┃  [ Close ]                                                         ┃
+    · 36-37 border | 45-48 border_focus@surface | 48-57 accent@surface br | 57-114 @surface | 114-115 border_focus@surface
+                                    │        ┃                                                                    ┃
+    · 36-37 border | 45-115 border_focus@surface
+                                    │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 36-37 border | 45-115 border_focus@surface
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │                    No response selected
+    · 36-100 border | 120-140 border b
+                                    │                                                              │                    Select one in Traffic
+    · 36-141 border
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │
+    · 36-100 border
+                                    │                                                              │
+    · 36-100 border
+  Apprentice                      0 │                                                              │
+    · 2-100 border
+  ○ off                             │                                                              │
+    · 2-100 border
  Practice │ example project                                                                                                              Enter hint · Esc close
     · 0-1 @surface | 1-10 accent@surface b | 10-160 text@surface

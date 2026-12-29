@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe         payload-safe  open save share 
-                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Operations · 146            │ ≡ 1 [x] ✓ Base64 encode                                       4 B   
- › search                     │           → aGk=                                                    
-                              │ ≡ 2 [x] ✗ Hex decode                                        error   
- Favourites                12 │           ✗ invalid hex digit 0x47 at byte 1                        
-▸ URL decode                ★ │▸≡ 3 [x] · MD5                                             not run ✕ 
-  Base64 decode             ★ │                                                                     
-  Hex decode                ★ │                                                                     
-  HTML decode               ★ │                                                                     
-  JWT decode                ★ │                                                                     
-  JSON beautify             ★ │                                                                     
-  Gzip decompress           ★ │                                                                     
-  URL encode                ★ │                                                                     
-  Base64 encode             ★ │─ Input · 2 B ───────────────────────────────────────────────────────
-  Hex encode                ★ │ hi                                                                  
-  Find & replace            ★ │                                                                     
-  SHA-256                   ★ │                                                                     
- Text                      15 │  2 B │ / find                                                       
-  Find & replace            ★ │─ Output · stopped at step 2 · 4 B in ───────────── copy  text  hex ─
- ──────────────────────────── │ ✗ Step 2 · Hex decode: invalid hex digit 0x47 at byte 1             
- URL decode                   │ aGk=                                                                
- Decode percent-encoding      │                                                                     
-                              │                                                                     
-                              │                                                                     
-  Apprentice                0 │                                                                     
-  ○ off                       │  4 B │ / find                                                       
+ Transmuter ▾            │ panels  recipe · Untitled •                payload-safe  open save share 
+ ← Places                │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                         │ ≡ 1 [x] ✓ Base64 encode                                            4 B   
+  Operations · 146       │           → aGk=                                                         
+ › search                │ ≡ 2 [x] ✗ Hex decode                                             error   
+                         │           ✗ invalid hex digit 0x47 at byte 1                             
+ Favourites           12 │▸≡ 3 [x] · MD5                                                  not run ✕ 
+▸ URL decode           ★ │                                                                          
+  Base64 decode        ★ │                                                                          
+  Hex decode           ★ │                                                                          
+  HTML decode          ★ │                                                                          
+  JWT decode           ★ │                                                                          
+  JSON beautify        ★                                                                            
+  Gzip decompress      ★ ‹                                                                          
+  URL encode           ★  ─ Input · 2 B ────────────────────────────────────────────────────────────
+  Base64 encode        ★ │ hi                                                                       
+  Hex encode           ★ │                                                                          
+  Find & replace       ★ │                                                                          
+  SHA-256              ★ │  2 B │ / find                                                            
+ Text                 15 │─ Output · stopped at step 2 · 4 B in ────────────────── copy  text  hex ─
+ ─────────────────────── │ ✗ Step 2 · Hex decode: invalid hex digit 0x47 at byte 1                  
+ URL decode              │ aGk=                                                                     
+ Decode percent-encoding │                                                                          
+                         │                                                                          
+                         │                                                                          
+  Apprentice           0 │                                                                          
+  ○ off                  │  4 B │ / find                                                            
  Transmuter │ Intercept off  ✓ Sent 2 B to Transmuter › recipe · ^G go to · ^P palette · Space menu

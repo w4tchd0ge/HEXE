@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Extensions ────────────────────────────────────────     
    Mouse           █│   Unpacked extension folders · turned on per project · th…
    Clipboard       █│ ▸ [x] cookie-editor  ! changed · allow again · 1.4.2 · co…
-   Render          █│   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b
-   Oracle          █│   [ ] vpn-helper     ! refused · asks for proxy           
-   Apprentice      █│   ! this project turns on dark\x1b[31mreader, which is no…
-   Scanner         █│   [ Allow this project's extensions… ]                    
-   Jobs            █│   + add extension                                         
+   Message editor  █│   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b
+   Render          █│   [ ] vpn-helper     ! refused · asks for proxy           
+   Oracle          █│   ! this project turns on dark\x1b[31mreader, which is no…
+   Apprentice      █│   [ Allow this project's extensions… ]                    
+   Scanner         █│   + add extension                                         
+   Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [browser.extensions] cookie-editor ───────────────────────
-   Keymap           │ An unpacked extension folder · Space: on for this project…
- ── read-only ──    │ On: its files as they are now are allowed on this machine 
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [browser.extensions] cookie-editor ───────────────────────
+   Logging          │ An unpacked extension folder · Space: on for this project…
+   Keymap           │ On: its files as they are now are allowed on this machine 
  Settings │ Intercept off     Space on/off · ^G go to · ^P palette · M-; menu

@@ -910,6 +910,9 @@ pub struct RenderCx<'a> {
     /// hidden. A view whose page is not drawn offers its own way to what
     /// the page holds.
     pub side_page: bool,
+    /// The left bar is drawn this frame: it carries the view's title and the
+    /// way to the navigation menu, so the view draws neither.
+    pub rail: bool,
 }
 
 /// The wall clock a frame is drawn with: now, or in tests a fixed

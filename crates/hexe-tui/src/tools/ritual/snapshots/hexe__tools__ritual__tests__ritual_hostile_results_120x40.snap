@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                         │ Ritual ▾ a.test                                                            1 result 
-                                  │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
- POST /login                      │   #▲ Payload           Status   Length      W     L     ± B ◆    Time Why           
-                                  │    1 \x1b]52;c;aGk=\x… —           100                           10ms ·[2J·boom     
-  ‖ Pause   ■ Cancel   ‹ Setup    │                                                                                     
- ██████████  1 of 1               │                                                                                     
- 1 error                          │                                                                                     
-                                  │                                                                                     
-▸ All, in the order sent        1 │                                                                                     
-                                  │                                                                                     
- Most answers                     │                                                                                     
-  failed · 100 B                1 │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │─ Response  Request · ✗ ·[2J·boom ───────────────────────────────────────────────────
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                   Select a result                                   
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-  Apprentice                    0 │                                                                                     
-  ○ off                           │                                                                                     
+ Ritual ▾                     │ a.test                                                                         1 result 
+ ← Places                     │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
+                              │   #▲ Payload               Status   Length      W     L     ± B ◆    Time Why           
+ POST /login                  │    1 \x1b]52;c;aGk=\x07…   —           100                           10ms ·[2J·boom     
+                              │                                                                                         
+  ‖ Pause   ■ Cancel   ‹ Setup│                                                                                         
+ ██████████  1 of 1           │                                                                                         
+ 1 error                      │                                                                                         
+                              │                                                                                         
+▸ All, in the order sent    1 │                                                                                         
+                              │                                                                                         
+ Most answers                 │                                                                                         
+  failed · 100 B            1 │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                                                                                                                        
+                              ‹                                                                                         
+                                                                                                                        
+                              │─ Response  Request · ✗ ·[2J·boom ───────────────────────────────────────────────────────
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                     Select a result                                     
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
  Ritual › Results │ Intercept off      s sort · ^R recast · M-Right view · F8 mode · ^G go to · ^P palette · Space menu

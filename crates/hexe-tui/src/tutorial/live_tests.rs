@@ -316,11 +316,10 @@ fn the_moments_fire_from_actions() {
     assert_eq!(tip_id(&app), Some("held"));
     app.act(Action::Tutorial(TutorialCmd::TipOk));
     app.act(Action::ToggleIntercept);
-    // The places' rail hides when the window narrows below 150 columns
-    // (Traffic's page would stay).
+    // The places' rail hides when the window narrows below 100 columns.
     app.act(Action::History(crate::action::HistoryAction::Places))
         .settle();
-    app.resize(120, 40);
+    app.resize(99, 40);
     assert_eq!(tip_id(&app), Some("rail-hidden"));
     app.act(Action::Tutorial(TutorialCmd::TipOk));
     // A curl command pasted outside Recast.
@@ -1693,4 +1692,23 @@ fn a_launch_with_user_extensions_brings_the_extension_tip() {
         .expect("the tip");
     let line = app.state.live_fill(&tip.text);
     assert!(!line.contains('{'), "the unbound action is named: {line}");
+}
+
+/// VIM: the first switch into vim mode brings its tip, once ever; the
+/// switch back brings nothing.
+#[test]
+fn the_first_switch_into_vim_mode_brings_its_tip_once() {
+    crate::editor::vim::seed(false);
+    let (mut app, _dir) = app_with(80, 24, "");
+    app.act(Action::EditorModeToggle);
+    app.settle();
+    assert_eq!(tip_id(&app), Some("vim-mode"), "{}", app.screen());
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+    app.act(Action::EditorModeToggle);
+    app.settle();
+    assert_eq!(tip_id(&app), None);
+    app.act(Action::EditorModeToggle);
+    app.settle();
+    assert_eq!(tip_id(&app), None, "once ever");
+    crate::editor::vim::seed(false);
 }

@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                        
-                 │ your pentest data never leaves this box                                                                                                      
-  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
-  Held         0 │ memory off · the Apprentice neither reads nor writes it  · Settings ›                                                                        
-  Map          0 │ Files are not scrubbed: they hold what the agent wrote, target data and tokens included.                                                     
-  Findings     – │ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into one is on disk there.                                  
-  Signals      0 │                                                                                                                                              
-  Jobs         0 │ No project is open                                                                                                                           
-                 │ Memory lives in the project folder (apprentice/memory/); open or create a project to keep it.                                                
-  Bench          │                                                                                                                                              
-  Recast       0 │                                                                                                                                              
-  Ritual       0 │                                                                                                                                              
-  Scanner      0 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-▸ Apprentice   0 │                                                                                                                                              
-  ○ off          │                                                                                                                                              
- Apprentice › Apprentice off │ Intercept off │ ◆ temporary     Right version · x delete · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ Apprentice ▾                       │ inbox  thread  activity  cage  memory                                                                                     
+ ◆ temporary                        │ your pentest data never leaves this box                                                                                   
+                                    │ temporary project · handoffs are not kept                                                                                 
+  Traffic                         – │ memory off · the Apprentice neither reads nor writes it  · Settings ›                                                     
+  Held                            0 │ Files are not scrubbed: they hold what the agent wrote, target data and tokens included.                                  
+  Map                             0 │ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into one is on disk there.               
+  Findings                        – │                                                                                                                           
+  Signals                         0 │ No project is open                                                                                                        
+  Jobs                            0 │ Memory lives in the project folder (apprentice/memory/); open or create a project to keep it.                             
+                                    │                                                                                                                           
+  Bench                             │                                                                                                                           
+  Recast                          0 │                                                                                                                           
+  Ritual                          0 │                                                                                                                           
+  Scanner                         0 │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                                                                                                                                                
+                                    ‹                                                                                                                           
+                                                                                                                                                                
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+▸ Apprentice                      0 │                                                                                                                           
+  ○ off                             │                                                                                                                           
+ Apprentice › Apprentice off │ Intercept off                   Right version · x delete · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

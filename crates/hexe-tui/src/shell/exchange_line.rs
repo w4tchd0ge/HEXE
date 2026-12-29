@@ -222,24 +222,14 @@ pub fn render(line: &ExchangeLine, area: Rect, buf: &mut Buffer, hits: &mut HitM
     // The lens chip at the left edge (mock 5: ` Traffic  #11 …`), as on
     // the list's line; the header then keeps its own one-cell padding.
     if let Some(chip) = &line.chip {
-        // UX-01-01: the chip opens the lens menu, so it ends in `▾`.
-        let text = format!(" {chip} ");
-        let w = width(&text)
-            .saturating_add(width(super::context_line::MENU_MARK))
-            .min(row.width);
-        buf.set_line(
-            row.x,
-            row.y,
-            &Line::from(vec![
-                Span::styled(text, theme.active_tab()),
-                Span::styled(super::context_line::MENU_MARK, theme.muted()),
-            ]),
-            w,
-        );
+        let title = Line::from(super::context_line::title_spans(chip, row.width, theme));
+        let w = u16::try_from(title.width()).map_or(row.width, |w| w.min(row.width));
+        buf.set_line(row.x, row.y, &title, w);
         hits.push(
             Rect::new(row.x, row.y, w, 1),
-            HitTarget::Button(Box::new(Action::LensMenu)),
+            super::context_line::title_press(),
         );
+        super::rail::place_title(Rect::new(row.x, row.y, w, 1), hits);
         row.x = row.x.saturating_add(w);
         row.width = row.width.saturating_sub(w);
     }
@@ -354,7 +344,7 @@ mod tests {
         render(&l, Rect::new(0, 0, 40, 1), &mut buf, &mut hits, &t);
         assert_eq!(
             hits.hit(3, 0),
-            Some(&HitTarget::Button(Box::new(Action::LensMenu)))
+            Some(&crate::shell::context_line::title_press())
         );
         let chip = t.active_tab();
         if let Some(fg) = chip.fg {

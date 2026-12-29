@@ -1,0 +1,9 @@
+---
+source: crates/hexe-tui/src/tools/recast/vim_tests.rs
+expression: out
+---
+      f7  Recast › Request │ Intercept off  VIM · NORMAL   Ln 1, Col 1 · offset 0   No body · CRLF     · ^P palette · M-; menu   
+     2 d  Recast › Request │ Intercept off  VIM · NORMAL 2d   Ln 1, Col 1 · offset 0         No body   · ^P palette · M-; menu   
+   esc i  Recast › Request │ Intercept off  VIM · INSERT   Ln 1, Col 1 · offset 0   No body · CRLF     · ^P palette · M-; menu   
+ esc v e  Recast › Request │ Intercept off  VIM · VISUAL   1:3 · @2 · 3 B sel                No body   · ^P palette · M-; menu   
+      f7  Recast › Request │ Intercept off  1:4 · 3 B sel       ^Sh-Up expand · ^Space cast · ^G go to · ^P palette · M-; menu

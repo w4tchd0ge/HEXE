@@ -8,17 +8,17 @@
  ▸ Display         █│   [ Choose your colours… ]                               █
    Mouse           █│   Glyphs                [auto]  unicode  plain     1 of 3█
    Clipboard       █│   Terminal              ‹ auto ›                  1 of 14█
-   Render          █│   Inside                ‹ auto ›                   1 of 5█
-   Oracle          █│   [ Choose your terminal… ]                              █
-   Apprentice      █│   Brief folds           User-Age…r, Sec-*                █
-   Scanner         █│   Traffic layout        [auto]  side  bottom       1 of 3█
-   Jobs            █│   Recast layout         ‹ auto ›                   1 of 4█
-   Findings        █│   Window title          [x] on                           █
-   Target          █│   Eye candy             [x] on                           █
-   Wordlists       █│   Reduced motion        [ ] off                          █
-   Startup         █│   Dim unfocused panes   [x] on                           │
-     Tutorial       │   Menu icons            [x] on                           │
-   Logging          │ [ui] key_labels ──────────────────────────────────────────
-   Keymap           │ How chords are labelled in the palette, help, menus
- ── read-only ──    │ Default physical
+   Message editor  █│   Inside                ‹ auto ›                   1 of 5█
+   Render          █│   [ Choose your terminal… ]                              █
+   Oracle          █│   Brief folds           User-Age…r, Sec-*                █
+   Apprentice      █│   Traffic layout        [auto]  side  bottom       1 of 3█
+   Scanner         █│   Recast layout         ‹ auto ›                   1 of 4█
+   Jobs            █│   Window title          [x] on                           █
+   Findings        █│   Eye candy             [x] on                           █
+   Target          █│   Reduced motion        [ ] off                          █
+   Wordlists        │   Dim unfocused panes   [x] on                           │
+   Startup          │   Menu icons            [x] on                           │
+     Tutorial       │ [ui] key_labels ──────────────────────────────────────────
+   Logging          │ How chords are labelled in the palette, help, menus
+   Keymap           │ Default physical
  Settings │ Intercept off          ^E path · ^G go to · ^P palette · M-; menu

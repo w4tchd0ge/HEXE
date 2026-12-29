@@ -200,6 +200,8 @@ fn panel_options(mode: ViewMode) -> EditorOptions {
         wrap: true,
         show_status: false,
         mode,
+        // No message: vim mode is for those.
+        modal: false,
         ..EditorOptions::default()
     }
 }

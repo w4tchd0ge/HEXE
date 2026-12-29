@@ -223,3 +223,51 @@ fn the_bar_tree_snapshot() {
     assert!(lens.contains("SearchBox"), "{text}");
     insta::assert_snapshot!("find__nodes__held-replace", lens);
 }
+
+/// Vim mode is the role's (rule 12): the held message and Ritual's template
+/// have it from the same switch as Recast's request, and a change made with
+/// it reaches the host.
+#[test]
+fn vim_mode_is_the_same_in_all_three_hosts() {
+    use crate::editor::vim;
+    let rt = runtime();
+    let _guard = rt.enter();
+    for (view, state) in [
+        ("recast", "request"),
+        ("held", "kinds"),
+        ("ritual", "positions"),
+    ] {
+        vim::seed(false);
+        let mut app = app(view, state);
+        for _ in 0..12 {
+            if app.chain().first() == Some(&Context::Editor) {
+                break;
+            }
+            app.keys("tab").settle();
+        }
+        app.keys("f7").settle();
+        assert_eq!(
+            app.chain()[..2],
+            [Context::EditorVim, Context::Editor],
+            "{view}: {}",
+            app.screen()
+        );
+        assert!(app.screen().contains("VIM · NORMAL"), "{}", app.screen());
+        app.keys("g g shift+o")
+            .type_text("ZZVIM a b")
+            .keys("esc")
+            .settle();
+        assert!(app.screen().contains("ZZVIM a b"), "{}", app.screen());
+        app.keys("b d w").settle();
+        assert!(app.screen().contains("ZZVIM b"), "{}", app.screen());
+        app.keys("2 u").settle();
+        assert!(!app.screen().contains("ZZVIM"), "{}", app.screen());
+        // The chords of the host stay out.
+        app.keys("ctrl+space ctrl+d alt+k").settle();
+        assert!(!forwards(&app) && !app.actions().contains(&Action::Drop));
+        assert!(!app.actions().contains(&Action::CastRequest));
+        app.keys("f7").settle();
+        assert_eq!(app.chain().first(), Some(&Context::Editor), "{view}");
+    }
+    vim::seed(false);
+}

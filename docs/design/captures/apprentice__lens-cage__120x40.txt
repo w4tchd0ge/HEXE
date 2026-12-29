@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory
- your pentest data never leaves this box
- Tier     off · no tier is in force
- Tools    none · the Apprentice is off
-          when started: query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast
- Nothing reads this project and nothing is sent while it is off.
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory
+ ◆                            │ your pentest data never leaves this box
+                              │ Tier     off · no tier is in force
+  Traffic                   – │ Tools    none · the Apprentice is off
+  Held                      0 │          when started: query_history, get_entity, list_insertion_points +3 more
+  Map                       0 │ Nothing reads this project and nothing is sent while it is off.
+  Findings                  – │
+  Signals                   0 │ Scope
+  Jobs                      0 │ no include rules · the Apprentice can reach nothing
+                              │
+  Bench                       │ Dropped 0
+  Recast                    0 │ Nothing dropped yet. The cage drops any request outside your scope before it leaves
+  Ritual                    0 │ this box; at Tier 1 nothing is ever sent.
+  Scanner                   0 │
+                              │
+                              │
 
- Scope
- no include rules · the Apprentice can reach nothing
+                              ‹
 
- Dropped 0
- Nothing dropped yet. The cage drops any request outside your scope before it leaves this box; at Tier 1 nothing is
- ever sent.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Apprentice off │ Intercept off                   M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+▸ Apprentice                0 │
+  ○ off                       │
+ Apprentice › Apprentice off │ Intercept off      M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

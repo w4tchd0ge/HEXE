@@ -5,45 +5,45 @@ expression: app.screen()
                                                                                                                                                                 
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- ← Places       Traffic │ / filter…                                                    │                                                                        
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
-                        │                                                              │                                                                        
- Hosts                  │                                                              │                                                                        
-▸all                    │                                                              │                                                                        
-                        │                                                              │                                                                        
- Status                 │                                                              │                                                                        
- [ ] 2xx                │                                                              │                                                                        
- [ ] 3xx                │                                                              │                                                                        
- [ ] 4xx                │                                                              │                                                                        
- [ ] 5xx                │                                                              │                           No request selected                          
-                        │                    ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓elect one in Traffic                         
- Marks                  │                    ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃R Recast · Alt+I Ritual                      
- [ ] ● marked           │                    ┃                                                                    ┃                                             
- [ ] with a note        │                    ┃  [x] Find the request that redirects                     [ Hint ]  ┃                                             
-                        │                    ┃▸ [ ] Read an account you should not                      [ Hint ]  ┃                                             
- Hide                   │                    ┃      Hint: Try other numbers in /api/v1/users/.                    ┃                                             
- [x] assets             │                    ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃                                             
- [ ] static             │                    ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃                                             
- [ ] out of scope       │                    ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃                                             
-                        │              or poi┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃                                             
-                        │            certific┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────
-                        │                   C┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃                                             
-                        │                    ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃                                             
-                        │                    ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃                                             
-                        │                    ┃                                                                    ┃                                             
-                        │                    ┃  [ Close ]                                                         ┃                                             
-                        │                    ┃                                                                    ┃                                             
-                        │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
-                        │                                                              │                                                                        
-                        │                                                              │                          No response selected                          
-                        │                                                              │                          Select one in Traffic                         
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-  Apprentice          0 │                                                              │                                                                        
-  ○ off                 │                                                              │                                                                        
+ Traffic ▾                          │ / filter…                                                    │                                                            
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hosts                              │                                                              │                                                            
+▸all                                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Status                             │                                                              │                                                            
+ [ ] 2xx                            │                                                              │                                                            
+ [ ] 3xx                            │                                                              │                                                            
+ [ ] 4xx                            │                                                              │                     No request selected                    
+ [ ] 5xx                            │        ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓     Select one in Traffic                   
+                                    │        ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃ Ctrl+R Recast · Alt+I Ritual                
+ Marks                              │        ┃                                                                    ┃                                             
+ [ ] ● marked                       │        ┃  [x] Find the request that redirects                     [ Hint ]  ┃                                             
+ [ ] with a note                    │        ┃▸ [ ] Read an account you should not                      [ Hint ]  ┃                                             
+                                    │        ┃      Hint: Try other numbers in /api/v1/users/.                    ┃                                             
+ Hide                               │        ┃  [ ] Cast two requests as a group                        [ Hint ]  ┃                                             
+ [x] assets                         │        ┃  [ ] Run the scan again with a recipe                    [ Hint ]  ┃                                             
+ [ ] static                                  ┃  [ ] Decode a value and edit it                          [ Hint ]  ┃                                             
+ [ ] out of scope                   ‹        ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃                                             
+                                             ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────
+                                    │        ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃                                             
+                                    │        ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃                                             
+                                    │        ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃                                             
+                                    │        ┃                                                                    ┃                                             
+                                    │        ┃  [ Close ]                                                         ┃                                             
+                                    │        ┃                                                                    ┃                                             
+                                    │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
+                                    │                                                              │                                                            
+                                    │                                                              │                    No response selected                    
+                                    │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+  Apprentice                      0 │                                                              │                                                            
+  ○ off                             │                                                              │                                                            
  Practice │ example project                                                                                                              Enter hint · Esc close

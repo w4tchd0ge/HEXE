@@ -662,7 +662,9 @@ fn a_right_press_outside_opens_the_pane_menu_and_keeps_the_window() {
     let Some(crate::menu::Entry::Item(item)) = first else {
         panic!("no first row:\n{}", app.screen());
     };
-    app.click(30, 12);
+    // (The menu is taller than the room under the press: it moved up.)
+    let (x, y) = app.find_text(&item.label);
+    app.click(x, y);
     assert_eq!(app.state.menu_runs.last(), Some(&item.action), "lens");
     if app.state.overlay.is_none() || matches!(app.state.overlay, Some(Overlay::Apprentice(_))) {
         assert!(
@@ -971,8 +973,8 @@ fn the_chip_menu_opens_the_window_or_halts() {
 fn the_wheel_outside_scrolls_the_pane_beneath() {
     let mut app = open(160, 45, two_cards_state());
     // Outside: the pane beneath is what the wheel targets.
-    // In the Traffic list (the rail is the first 17 cells).
-    let (x, y) = (30, 10);
+    // In the Traffic list, right of the left panel.
+    let (x, y) = (45, 10);
     assert!(app.hits().hit(x, y) == Some(&HitTarget::Backdrop));
     let beneath = app.hits().wheel_target(x, y).cloned();
     assert!(

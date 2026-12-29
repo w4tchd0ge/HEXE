@@ -2,7 +2,7 @@
 //! §31; bar slots, `docs/arch/semantic-tree.md` §8.2):
 //!
 //! ```text
-//!  ← Places           Map hosts     back to the places
+//!  ← Places               Hosts     back to the places
 //!  8 hosts · 1 in scope             what is listed
 //!
 //!  [x] http(s)                  6   the kinds of service: a checklist
@@ -47,7 +47,6 @@ use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::Context;
 use crate::shell::bars::{def, EntryDef};
-use crate::tools::proxy::columns;
 use crate::tools::{RenderCx, ToolCx, ToolId};
 use crate::tree::{Node, Tree};
 use crate::ui::roles::bar::{BarItem, Form, Size};
@@ -68,11 +67,6 @@ pub(crate) const ENTRIES: [EntryDef; 3] = [
     def(VIEWS, BarEdge::Left, SlotPos::End, 5),
 ];
 
-/// Cells the page asks of the left bar from 150 columns (the shell clamps
-/// it to a third of the terminal).
-pub(crate) const WIDTH_WIDE: u16 = 31;
-/// Cells it asks under 150 columns.
-pub(crate) const WIDTH: u16 = 24;
 /// The layout note the host list records: its rows' area.
 pub(crate) const NOTE: usize = 23;
 /// Most host rows a tree lists (the window the page shows is far smaller).
@@ -615,27 +609,11 @@ fn place(hits: &mut HitMap, n: &Node, actions: Actions<'_>, rect: Rect) {
 /// `text` in `width` cells with `right` flush right (cut on the left
 /// part first, never the right one).
 fn two_ends(left: Vec<Span<'static>>, right: Span<'static>, width: u16) -> Line<'static> {
-    let rw = right.width();
-    let room = usize::from(width).saturating_sub(rw + 1);
-    let mut used = 0usize;
-    let mut spans = Vec::with_capacity(left.len() + 2);
-    for sp in left {
-        let left_room = room.saturating_sub(used);
-        if left_room == 0 {
-            break;
-        }
-        let text = columns::fit(&sp.content, u16::try_from(left_room).unwrap_or(u16::MAX));
-        used += columns::cells(&text);
-        spans.push(Span::styled(text, sp.style));
-    }
-    let pad = usize::from(width).saturating_sub(used + rw);
-    let base = right
-        .style
-        .bg
-        .map_or(Style::default(), |bg| Style::default().bg(bg));
-    spans.push(Span::styled(" ".repeat(pad), base));
-    spans.push(right);
-    Line::from(spans)
+    let fill = Style {
+        bg: right.style.bg,
+        ..Style::default()
+    };
+    crate::ui::two_ends(left, vec![right], width, fill)
 }
 
 /// How the left bar's entry `id` draws, from its `node` of the bar's tree.
@@ -655,7 +633,7 @@ pub(crate) fn item<'a>(
                     Span::styled("Places", Style::default().fg(theme.text)),
                 ],
                 Span::styled(
-                    "Map hosts ",
+                    "Hosts ",
                     Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
                 ),
                 rect.width,
@@ -736,7 +714,7 @@ fn draw_hosts(
         Line::from(vec![
             Span::raw(" "),
             Span::styled(
-                columns::fit(text, area.width.saturating_sub(1)),
+                crate::ui::ellipsize(text, area.width.saturating_sub(1)),
                 theme.muted(),
             ),
         ])

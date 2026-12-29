@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
 expression: "tab_alone(& app, id)"
 ---
- ◇ Hosts seen    hexe.demo · 2 hosts, 3 requests  [ Note this host ] [ Send to Recast ] [ Record as a finding ] [ ⋯ ] 2 
+   hexe.demo · 2 hosts, 3 requests                [ Note this host ] [ Send to Recast ] [ Record as a finding ] [ ⋯ ] 2 
 ━ ▸ Hosts · 2 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Host ────────────────────────────────────────────────────────────────
 ▸ shop.test  2                                  │ host      shop.test                                                   
   api.shop.test:8443  1                         │ requests  2                                                           

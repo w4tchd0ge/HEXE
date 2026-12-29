@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                     19 of 20 flows │ #6 · 127.0.0.1:9000 · 13:40:42 UTC                             → Recast ^R   → Ritual M-I   ● mark h   note… c
- all  proxy  sockets    │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
-                        │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
- Hosts                1 │   19 GET    /account                          200   441 html │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-▸all                    │   18 GET    /api/v1/orders                    200  2299 json │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
- 127.0.0.1           19 │   17 GET    /favicon.ico                      404   182 html │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-                        │   16 DELETE /api/v1/users/42                  200   266 json │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
- Status                 │   15 PUT    /api/v1/users/42                  200   266 json │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sort=name&redirect=https%3A%2F%2F
- [ ] 2xx             13 │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 html │    evil.example%2F%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2
- [ ] 3xx              1 │   13 GET    /admin                            401   216 html │    %80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2
- [ ] 4xx              4 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 text │    %80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2
- [ ] 5xx              1 │ ● 11 POST   /api/v1/cart                      201   193 json │    %80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE HTTP/1.1
-                        │   10 GET    /api/v1/orders                    200  2299 json │  2 Host: 127.0.0.1:9000
- Marks                  │    9 GET    /api/v1/users/9001                404   196 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
- [ ] ● marked         2 │    8 GET    /api/v1/users/1                   403   219 json │  4 Accept: */*
- [ ] with a note      1 │    7 GET    /api/v1/users/42                  200   266 json │  5 Cookie: sid=c0ffee1234
-                        │▸   6 GET    /search?q=AAAAAAAAAAAAAAAAAAAAAA… 200  2844 html │  6
- Hide                   │    5 GET    /account                          200   441 html │  7
- [x] assets             │    4 POST   /login                            302   217 -    │
- [ ] static             │    2 GET    /static/app.js                    200  3784 js   │
- [ ] out of scope       │    1 GET    /                                 200   481 html │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │ 1,154 B │ / find
-                        │                                                              │─ Response ───────────────────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
-                        │                                                              │  1 HTTP/1.1 200 OK
-                        │                                                              │  2 Server: shopd/2.4
-                        │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                        │                                                              │  4 Content-Type: text/html; charset=utf-8
-                        │                                                              │  5 Content-Length: 126
-                        │                                                              │  6
-                        │                                                              │  7 <!doctype html>
-                        │                                                              │  8 <html><head><title>Demo shop</title></head>
-                        │                                                              │  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body></html>
-                        │                                                              │ 10
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-  Apprentice          0 │                                                              │
-  ○ off                 │                                                              │ 262 B · 81 ms │ / find
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #6 · 127.0.0.1:9000 · 13:40:42 UTC                 → Recast ^R   → Ritual M-I   ● mark h   note… c
+ ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
+ all  proxy  sockets                │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                                    │   19 GET    /account                          200   441 html │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+ Hosts                            1 │   18 GET    /api/v1/orders                    200  2299 json │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+▸all                                │   17 GET    /favicon.ico                      404   182 html │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+ 127.0.0.1                       19 │   16 DELETE /api/v1/users/42                  200   266 json │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                                    │   15 PUT    /api/v1/users/42                  200   266 json │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+ Status                             │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 html │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sort=name&redirect=https%3A%2F%2Fevil.example%2F%E2%80%AE
+ [ ] 2xx                         13 │   13 GET    /admin                            401   216 html │    %E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80
+ [ ] 3xx                          1 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 text │    %AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2
+ [ ] 4xx                          4 │ ● 11 POST   /api/v1/cart                      201   193 json │    %80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE
+ [ ] 5xx                          1 │   10 GET    /api/v1/orders                    200  2299 json │    %E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE HTTP/1.1
+                                    │    9 GET    /api/v1/users/9001                404   196 json │  2 Host: 127.0.0.1:9000
+ Marks                              │    8 GET    /api/v1/users/1                   403   219 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+ [ ] ● marked                     2 │    7 GET    /api/v1/users/42                  200   266 json │  4 Accept: */*
+ [ ] with a note                  1 │▸   6 GET    /search?q=AAAAAAAAAAAAAAAAAAAAAA… 200  2844 html │  5 Cookie: sid=c0ffee1234
+                                    │    5 GET    /account                          200   441 html │  6
+ Hide                               │    4 POST   /login                            302   217 -    │  7
+ [x] assets                         │    2 GET    /static/app.js                    200  3784 js   │
+ [ ] static                         │    1 GET    /                                 200   481 html │
+ [ ] out of scope                   │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                                                                                   │
+                                    ‹                                                              │ 1,154 B │ / find
+                                                                                                   │─ Response ───────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
+                                    │                                                              │  1 HTTP/1.1 200 OK
+                                    │                                                              │  2 Server: shopd/2.4
+                                    │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                    │                                                              │  4 Content-Type: text/html; charset=utf-8
+                                    │                                                              │  5 Content-Length: 126
+                                    │                                                              │  6
+                                    │                                                              │  7 <!doctype html>
+                                    │                                                              │  8 <html><head><title>Demo shop</title></head>
+                                    │                                                              │  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body></html>
+                                    │                                                              │ 10
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+  Apprentice                      0 │                                                              │
+  ○ off                             │                                                              │ 262 B · 81 ms │ / find
  Traffic › 15/19 │ Intercept off            Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                         │ Ritual ▾ a.test                                                                     
-                                  │─ Template · 1 ¤ ──────────────────────────│━ ▸ Point 1 · q ━━━━━━━━━━━━━━━━━━━━━━━━━
- GET /                            │  1 GET /?q=abc HTTP/1.1                   │  Place        URL param · line 1        
-                                  │  2 Host: a.test                           │  Encode       ‹ URL (form) ›            
- Points                           │  3                                        │                                         
-▸ 1 q                  5 payloads │  4                                        │  Payloads     ‹ Oracle payloads ›       
-  + Add point   Auto points       │                                           │  Count        5                         
-                                  │                                           │  Custom data  ‹ request number ›        
- Run                              │                                           │ A fresh payload for every request       
-  Attack                   Single │                                           │ ✗ Oracle is off · not configured or not…
-  Checks                     none │                                           │               Alt+Shift+C shows how to …
-  Options               8 at once │                                           │                                         
-                                  │                                           │  Then         + ‹ Add prefix ›          
-  ▶ Start              5 requests │                                           │                                         
-                                  │                                           │  Sends        5 requests                
-                                  │                                           │ Payloads: Oracle is off · not configure…
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-                                  │                                           │                                         
-  Apprentice                    0 │                                           │                                         
-  ○ off                           │ 38 B │ / find                             │                                         
+ Ritual ▾                     │ a.test                                                                                  
+ ← Places                     │─ Template · 1 ¤ ──────────────────────────────│━ ▸ Point 1 · q ━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │  1 GET /?q=abc HTTP/1.1                       │  Place        URL param · line 1        
+ GET /                        │  2 Host: a.test                               │  Encode       ‹ URL (form) ›            
+                              │  3                                            │                                         
+ Points                       │  4                                            │  Payloads     ‹ Oracle payloads ›       
+▸ 1 q              5 payloads │                                               │  Count        5                         
+  + Add point   Auto points   │                                               │  Custom data  ‹ request number ›        
+                              │                                               │ A fresh payload for every request       
+ Run                          │                                               │ ✗ Oracle is off · not configured or not…
+  Attack               Single │                                               │               Alt+Shift+C shows how to …
+  Checks                 none │                                               │                                         
+  Options           8 at once │                                               │  Then         + ‹ Add prefix ›          
+                              │                                               │                                         
+  ▶ Start          5 requests │                                               │  Sends        5 requests                
+                              │                                               │ Payloads: Oracle is off · not configure…
+                                                                              │                                         
+                              ‹                                               │                                         
+                                                                              │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+                              │                                               │                                         
+  Apprentice                0 │                                               │                                         
+  ○ off                       │ 38 B │ / find                                 │                                         
  Ritual › Payloads │ Intercept off  F4 start · M-Right view · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

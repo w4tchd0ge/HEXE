@@ -20,7 +20,10 @@ HEXE draws the **lens shell** (its one shell; see
   `ritual.tab_new`;
 - the **Space menu** (`leader.open`, `Space` in a list, `Alt+;` anywhere):
   go to a lens, act on the selection, find, app actions;
-- the **rail** (150 columns and wider): click a lens or a Bench tool (one
+- the **view's name**, first on the left panel (from 100 columns) or on the
+  view's own line: click it for the navigation menu;
+- the **left panel** (100 columns and wider; `← Places` where the view has a
+  page of its own there): click a lens or a Bench tool (one
   row per tool with its item count; opening one never creates an item);
 - the **context line**: click a view (`all  proxy  sockets`) or a chip;
 - the command palette (`Ctrl+Shift+P`): every action, including every *Go to
@@ -188,6 +191,7 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Proxy › WebSockets history, filter field open | `global > proxy > websockets > list > text_input` |
 | Proxy › WebSockets message viewer | `global > proxy > websocket_message > editor` |
 | Recast request / response | `global > recast > editor` |
+| Any of the three editable messages (Recast request, held message, Ritual template) in vim mode | `global > … > editor > editor_vim`; past `editor_vim` only the chords listed under it resolve |
 | Ritual › Positions template, Results request / response | `global > ritual > editor` |
 | Ritual › Positions list, Payloads, Options | `global > ritual > list` |
 | Ritual › Results table | `global > ritual > results > list` |
@@ -615,7 +619,9 @@ on a result opens its menu.
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y`, `Ctrl+Shift+Z` (kitty) |
 | Expand / shrink selection | `Alt+↑` / `Alt+↓` |
 | Select all | `Ctrl+A` |
-| Delete line (the caret's whole line with its line end; with a selection every line it touches; one undo step; refused in a read-only message) | no default key: the editor menu and the palette (`editor.delete_line`; bind it in `[editor]`) |
+| Delete line (the caret's whole line with its line end; with a selection every line it touches; one undo step; refused in a read-only message) | `Ctrl+K` (user decision 2026-12), also the editor menu and the palette (`editor.delete_line`). Note: without the kitty protocol `Ctrl+Shift+K` arrives as `Ctrl+K`, so inside Recast/Intercept/Ritual editors use `Alt+K` for Fix Content-Length / cancel attack |
+| Vim mode on / off (one switch for the Recast request, a held message and Ritual's template; kept in `config.toml` `[editor] mode`) | `F7`, also the editor menu (`editor.mode_toggle`) |
+| Delete to line end, open a line below / above, join the next line | the editor menu's Edit line and the palette (`editor.delete_to_eol`, `editor.open_line`, `editor.open_line_above`, `editor.join_line`); no default key |
 | Toggle wrap / line numbers | `Alt+Z` / `Alt+L` |
 | Insert Oracle payload (at the caret or over the selection, one undo step; a read-only editor copies one instead) | `Alt+C` |
 | URL-decode / URL-encode / Base64-decode / Base64-encode selection | palette and the editor menu's Convert selection (in place, one undo step, result stays selected; editable editors only) |
@@ -623,6 +629,29 @@ on a result opens its menu.
 No default key for the conversions on purpose: the usual `Ctrl+Shift+U` /
 `Ctrl+Shift+B` arrive as `Ctrl+U` / `Ctrl+B` without the kitty protocol,
 which would run the opposite conversion.
+
+### `[editor_vim]` (an editor in vim mode)
+
+The status row says which mode the keys are in: `VIM · NORMAL`,
+`VIM · INSERT`, `VIM · VISUAL`. `F7` goes back to HEXE's keys.
+
+| Action | Keys |
+|---|---|
+| Normal mode; in Normal with nothing pending, what `Esc` does elsewhere | `Esc` (`editor.vim_normal`) |
+
+The other keys are vim's and built in (help lists them: `?` from the palette,
+or `F1`): moves `h j k l w b e 0 ^ $ gg G { } f t`, `d` `c` `y` with a move or a
+text object (`daw`, `ci"`, `di{`), `dd cc yy D C x r J`, `p P`, `v V`,
+`u` / `Ctrl+R`, `.`, counts, `/ n N` for the find bar, `gu` / `gU` to URL-decode
+or encode.
+
+Vim mode owns every key of the editor, `Ctrl` chords too: `Ctrl+R` is redo, not
+Send to Recast. Cast, send, find and quit are in the palette
+(`Ctrl+Shift+P`), the Space menu's chord, the context menu and on the mouse. Only
+these keep their keys: the switch, the palette, the Space menu, the context menu,
+help, `Tab` / `Shift+Tab` between panes, and the Apprentice halt. Only `y`
+writes to the clipboard; a delete keeps its text inside HEXE. `p` pastes whichever
+of the two HEXE stored last (`ddp` swaps two lines).
 
 ### `[menu]` (an open context menu)
 

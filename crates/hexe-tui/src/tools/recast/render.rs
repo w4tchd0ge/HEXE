@@ -614,7 +614,7 @@ fn request_pane(
         hits.editor_status_is_advice();
     }
     if focused {
-        if let Some(p) = view.cursor {
+        if let Some(p) = view.terminal_caret() {
             frame.set_cursor_position(p);
         }
     }
@@ -809,7 +809,7 @@ fn response_lens(
         theme,
     );
     if focused {
-        if let Some(p) = view.cursor {
+        if let Some(p) = view.terminal_caret() {
             frame.set_cursor_position(p);
         }
     }
@@ -1051,7 +1051,7 @@ fn response_pane(
             theme,
         );
         if focused {
-            if let Some(p) = view.cursor {
+            if let Some(p) = view.terminal_caret() {
                 frame.set_cursor_position(p);
             }
         }

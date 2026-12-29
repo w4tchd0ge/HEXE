@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◇ Hosts seen    script.rows-v2 · 3 hosts                                       [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3
-━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes · 1 row ───────────────────────────────
-  Host                                                            Marked│▸ Pick a host and press Enter to mark it
-▸ a.example                                                             │
-  b.example                                                             │
-  c.example                                                             │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
+ ◇ Hosts seen ▾               │   script.rows-v2 · 3 hosts                      [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3
+ ◆                            │━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes · 1 row ───────────────────
+                              │  Host                                         Marked│▸ Pick a host and press Enter to m…
+  Traffic                   – │▸ a.example                                          │
+  Held                      0 │  b.example                                          │
+  Map                       0 │  c.example                                          │
+  Findings                  – │                                                     │
+  Signals                   0 │                                                     │
+  Jobs                      0 │                                                     │
+                              │                                                     │
+  Bench                       │                                                     │
+  Recast                    0 │                                                     │
+  Ritual                    0 │                                                     │
+  Scanner                   0 │                                                     │
+                              │                                                     │
+                              │                                                     │
+                                                                                    │
+                              ‹                                                     │
+                                                                                    │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+  Apprentice                0 │                                                     │
+  ○ off                       │                                                     │
  ◇ Hosts seen › Hosts │ Intercept off                            F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

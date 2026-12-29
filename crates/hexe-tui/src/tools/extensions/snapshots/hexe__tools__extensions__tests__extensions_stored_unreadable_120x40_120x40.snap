@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Extensions ▾                                                                                                           
-━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
-▸ ● ENABLED  Long                                     │Long                                                             
-                                                      │id       script.pstorelongnamethatgoesonandonandonforever        
-                                                      │version  1.0  api      1.0                                       
-                                                      │source   Rhai  state    ENABLED                                  
-                                                      │surfaces settings                                                
-                                                      │settings 1 field · open                                          
-                                                      │stored   project 12 keys · 3.4 KiB · user ✗ unreadable           
-                                                      │         unknown format "zzz-format-v9" in the f…                
-                                                      │         left untouched                                          
-                                                      │         [ Delete project… ]  [ Delete user… ]                   
-                                                      │                                                                 
-                                                      │Long sample                                                      
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
+ Extensions ▾                 │                                                                                         
+ ◆                            │━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━│─ Details ──────────────────────────────────────
+                              │▸ ● ENABLED  Long                       │Long                                            
+  Traffic                   – │                                        │id                                              
+  Held                      0 │                                        │script.pstorelongnamethatgoesonandonandonforever
+  Map                       0 │                                        │version  1.0  api      1.0                      
+  Findings                  – │                                        │source   Rhai  state    ENABLED                 
+  Signals                   0 │                                        │surfaces settings                               
+  Jobs                      0 │                                        │settings 1 field · open                         
+                              │                                        │stored   project 12 keys · 3.4 KiB              
+  Bench                       │                                        │         user ✗ unreadable                      
+  Recast                    0 │                                        │         unknown format "zzz-format-v9" in the  
+  Ritual                    0 │                                        │         f… · left untouched                    
+  Scanner                   0 │                                        │         [ Delete project… ]  [ Delete user… ]  
+                              │                                        │                                                
+                              │                                        │Long sample                                     
+                                                                       │                                                
+                              ‹                                        │                                                
+                                                                       │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │                                                
  Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

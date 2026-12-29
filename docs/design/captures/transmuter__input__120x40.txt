@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe
-━ ▸ Input · 36 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
- WELCOME10%3D%3D%20%26%20admin%3Dtrue
+ Transmuter ▾                 │ panels  recipe
+ ◆                            │━ ▸ Input · 36 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
+  Traffic                   – │ WELCOME10%3D%3D%20%26%20admin%3Dtrue
+  Held                      0 │
+  Map                       0 │
+  Findings                  – │
+  Signals                   0 │
+  Jobs                      0 │
+                              │
+  Bench                       │
+  Recast                    0 │
+  Ritual                    0 │
+  Scanner                   0 │
+                              │
+                              │
 
+                              ‹
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  36 B │ / find
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+  Apprentice                0 │
+  ○ off                       │  36 B │ / find
  Transmuter │ Intercept off  1:1    M-S smart · M-D decode · M-E encode · M-H hash · ^G go to · ^P palette · M-; menu

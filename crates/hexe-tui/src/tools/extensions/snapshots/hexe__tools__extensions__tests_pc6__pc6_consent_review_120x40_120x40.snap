@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Extensions ▾                                                                                                           
-─ Extensions (12) ────────────────────────────────────│─ Details ───────────────────────────────────────────────────────
-  ○ UNLOADED Acme OAST                                │Acme OAST                                                        
-  ○ UNLOADED Acme OAST                           asks │id       g.refused                                               
-  ○ UNLOADED Acme OAST                                │version  0.3.0  api 1.6                                          
-  ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast                      
-  ○ UNLOADED Acme OAST                        changed │state    ENABLED · 2 of 3 allowed · 1 refused                    
-  ● ENABLED  Acme OAST                                │surfaces oracle, settings                                        
-▸ ● ENABLED  Acme OAST                        partial │access   ✓ history.read          granted  [ Revoke ]             
-  ● ENABLED  Acme OAST                        changed │         ✗ oracle.provider       refused  [ Grant… ]             
-  ✗ INVALID  bad-one    ┏ Allow more for g.refused? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ oracle.provider        
-  ● ENABLED  Acme OAST  ┃                                                                      ┃ [ Revoke ]             
-  ● ENABLED  mine       ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃                        
-  ○ UNLOADED later      ┃  Oracle provider for Acme's interaction server                       ┃                        
-                        ┃                                                                      ┃rver                    
+ Extensions ▾                 │                                                                                         
+ ◆                            │─ Extensions (12) ──────────────────────│─ Details ──────────────────────────────────────
+                              │  ○ UNLOADED Acme OAST                  │Acme OAST                                       
+  Traffic                   – │  ○ UNLOADED Acme OAST             asks │id       g.refused                              
+  Held                      0 │  ○ UNLOADED Acme OAST                  │version  0.3.0  api 1.6                         
+  Map                       0 │  ○ UNLOADED Acme OAST                  │source   Rhai · directory plugins/acme-oast     
+  Findings                  – │  ○ UNLOADED Acme OAST          changed │state    ENABLED · 2 of 3 allowed · 1 refused   
+  Signals                   0 │  ● ENABLED  Acme OAST                  │surfaces oracle, settings                       
+  Jobs                      0 │▸ ● ENABLED  Acme OAST          partial │access   ✓ history.read          granted        
+                              │  ● ENABLED  Acme OAST          changed │           [ Revoke ]                           
+  Bench                 ┏ Allow more for g.refused? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓er       refused        
+  Recast                ┃                                                                      ┃                        
+  Ritual                ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃n refused · needs       
+  Scanner               ┃  Oracle provider for Acme's interaction server                       ┃er                      
+                        ┃                                                                      ┃.example granted        
                         ┃  It asks to:                                                         ┃                        
-                        ┃   • be your Oracle backend: it sees every payload and every          ┃                        
+                        ┃   • be your Oracle backend: it sees every payload and every          ┃ ]                      
                         ┃     interaction                                                      ┃                        
-                        ┃                                                                      ┃                        
+                        ┃                                                                      ┃'s interaction server   
                         ┃  Nothing runs until you choose. Cancel changes nothing.              ┃                        
                         ┃                                                                      ┃                        
                         ┃  [ Cancel ]   [ Grant ]                                              ┃                        
                         ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃                        
                         ┃                                                                      ┃                        
                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │                                                
  Extensions › Allow more for g.refused? │ Intercept off

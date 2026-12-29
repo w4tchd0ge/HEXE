@@ -62,7 +62,7 @@ What the Map replaces, pane by pane:
 
 Views on the context line (L7), in this order: `surface` (tree and card),
 `scope` (the rule list as it is today, frameless), `creds` (the credential list
-as it is today). The lens chip ` Map ` shows only without a rail.
+as it is today). The title ` Map ▾` shows here only without a rail.
 
 ```
  ◆ acme   │ surface  scope 2  creds 1   / filter…     in scope  hide:404  hide:static   3 hosts
@@ -87,7 +87,7 @@ as it is today). The lens chip ` Map ` shows only without a rail.
   right (`hide:static`, `hide:404`, `in scope`; `clear` last of the chips);
   the idle prompt `/ filter…`; the filter text is cut with `…` (never under 10
   cells) before the chip and the count are the last two things left.
-- **Hit targets** (each is a palette action): chip ` Map ` → lens menu; view
+- **Hit targets** (each is a palette action): title ` Map ▾` → navigation menu; view
   item → `target.show_*` (`surface` = `target.show_site_map`, `scope` =
   `target.show_scope`, `creds` = `target.show_credentials`); a collapsed
   switcher → `shell.view_menu`; a chip → its filter toggle; the prompt →
@@ -925,7 +925,7 @@ Every control has a recorded hit region and a palette action.
 
 | Control | Hit target | Action |
 |---|---|---|
-| lens chip, view items, collapsed switcher, filter chips, prompt, crumbs of the card trail | `HitTarget::Button` | `shell.lens_menu`, `target.show_*`, `shell.view_menu`, `target.filter.*`, `nav.search`, `map.back`/crumb |
+| view title, view items, collapsed switcher, filter chips, prompt, crumbs of the card trail | `HitTarget::Button` | `shell.go_menu`, `target.show_*`, `shell.view_menu`, `target.filter.*`, `nav.search`, `map.back`/crumb |
 | tree row | `HitTarget::Row{tool, pane: tree, index}` | select; double-click toggles; right-click opens the menu |
 | arrow `▶ ▼` | `HitTarget::Button(TreeToggle)` | `target.expand` / `collapse` |
 | minimap cell | `HitTarget::Button` | scroll (section 3.8) |

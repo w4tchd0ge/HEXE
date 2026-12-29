@@ -1,12 +1,12 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000
-                                    │        ▶ Cast         POST ▾  redirects off  → Ritual                                                                                Group…  Cast Settings  + New
- / search tabs                      │─ Request ────────────────────────────────────────────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
- 1 tab · http 127.0.0.1:9000        │  1 POST /api/v1/cart HTTP/1.1                                                    │
-▸ 1 POST   /api/v1/cart             │  2 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              │
-                                    │  3 ┃▸ ↻   Cast request                 Ctrl+Space ┃fox/131.0                     │
+ Recast ▾                           │ http 127.0.0.1:9000
+ ← Places                           │        ▶ Cast         POST ▾  redirects off  → Ritual                                                                                Group…  Cast Settings  + New
+                                    │─ Request ────────────────────────────────────────────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
+ / search tabs                      │  1 POST /api/v1/cart HTTP/1.1                                                    │
+ 1 tab · http 127.0.0.1:9000        │  2 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              │
+▸ 1 POST   /api/v1/cart             │  3 ┃▸ ↻   Cast request                 Ctrl+Space ┃fox/131.0                     │
                                     │  4 ┃      Fix Content-Length now   length matches ┃                              │
                                     │  5 ┃    ✓ Auto length                          on ┃                              │
                                     │  6 ┃      Change method                   POST  ▸ ┃                              │
@@ -25,12 +25,13 @@
                                     │    ┃  ▣   Paste                            Ctrl+V ┃                              │
                                     │    ┃      Select all                       Ctrl+A ┃                              │
                                     │    ┃      Expand selection           Ctrl+Shift+↑ ┃                              │
-                                    │    ┃  −   Delete line                             ┃                              │
-                                    │    ┃      Convert selection      nothing selected ┃                              │
-                                    │    ┃      Insert Oracle payload                 ▸ ┃                              │
-                                    │    ┃──────────────────────────────────────────────┃                              │
-                                    │    ┃  □   Copy URL                                ┃                              │                                 No response yet
-                                    │    ┃  □   Copy as curl command                    ┃                              │                       Appears after you send the request
+                                    │    ┃  −   Delete line                      Ctrl+K ┃                              │
+                                    │    ┃      Edit line                             ▸ ┃                              │
+                                         ┃      Convert selection      nothing selected ┃                              │
+                                    ‹    ┃      Insert Oracle payload                 ▸ ┃                              │
+                                         ┃──────────────────────────────────────────────┃                              │                                 No response yet
+                                    │    ┃  □   Copy URL                                ┃                              │                       Appears after you send the request
+                                    │    ┃  □   Copy as curl command                    ┃                              │
                                     │    ┃  □   Copy as HTTP request                    ┃                              │
                                     │    ┃      Save request to file…                   ┃                              │
                                     │    ┃──────────────────────────────────────────────┃                              │
@@ -39,9 +40,8 @@
                                     │    ┃      Pretty view                             ┃                              │
                                     │    ┃    ✓ Line wrap                         Alt+Z ┃                              │
                                     │    ┃    ✓ Line numbers                      Alt+L ┃                              │
+                                    │    ┃      Vim mode                             F7 ┃                              │
                                     │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                              │
-                                    │                                                                                  │
-                                    │                                                                                  │
                                     │                                                                                  │
                                     │                                                                                  │
                                     │                                                                                  │

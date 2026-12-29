@@ -20,7 +20,7 @@ use crate::keymap::KeyChord;
 
 /// Bytes that belong to a "word" for ctrl+arrow motion and double-click
 /// fallback: ASCII alphanumerics, `_`, and anything non-ASCII.
-fn is_word(b: u8) -> bool {
+pub(super) fn is_word(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_' || b >= 0x80
 }
 
@@ -90,10 +90,17 @@ impl Editor {
     /// do next (mark dirty, toast a rejection, or handle it itself).
     pub fn handle(&mut self, action: &Action) -> EditorOutcome {
         self.tick_highlight();
+        self.vim_sync(action);
         let out = match action {
+            Action::Key(chord) if self.modal() => self.vim_key(chord),
             Action::Key(chord) => self.key(chord),
+            Action::VimNormal if self.modal() => self.vim_normal(),
+            Action::VimInsert if self.modal() => self.vim_insert(self.cursor),
             Action::Paste(text) => self.paste(text),
             Action::InsertText(text) => self.insert_text(text.as_bytes()),
+            Action::Undo | Action::Redo if self.modal() => {
+                self.vim_history(*action == Action::Undo)
+            }
             Action::Undo => self.undo(),
             Action::Redo => self.redo(),
             // The app copies the selection first (it owns the clipboard);
@@ -104,6 +111,14 @@ impl Editor {
                 None => EditorOutcome::Rejected(Rejection::NoSelection),
             },
             Action::DeleteLine => self.delete_line(),
+            Action::DeleteToEol => self.delete_to_eol(),
+            Action::OpenLine { above } => {
+                self.history.close_group();
+                let out = self.open_line(*above);
+                self.history.close_group();
+                out
+            }
+            Action::JoinLine => self.join_lines(2),
             Action::ExpandSelection => self.expand(),
             Action::ShrinkSelection => self.shrink(),
             Action::SelectAll => {
@@ -162,7 +177,7 @@ impl Editor {
 
     // ---- keyboard ---------------------------------------------------------
 
-    fn key(&mut self, chord: &KeyChord) -> EditorOutcome {
+    pub(super) fn key(&mut self, chord: &KeyChord) -> EditorOutcome {
         let m = chord.mods;
         let shift = m.shift;
         // alt+arrows belong to Recast history and other tools.
@@ -206,7 +221,7 @@ impl Editor {
         EditorOutcome::Handled
     }
 
-    fn prev_boundary(&self, c: usize) -> usize {
+    pub(super) fn prev_boundary(&self, c: usize) -> usize {
         let buf = self.msg.as_bytes();
         if c == 0 {
             return 0;
@@ -228,7 +243,7 @@ impl Editor {
         self.snap(p)
     }
 
-    fn next_boundary(&self, c: usize) -> usize {
+    pub(super) fn next_boundary(&self, c: usize) -> usize {
         let buf = self.msg.as_bytes();
         let len = buf.len();
         if c >= len {
@@ -265,7 +280,7 @@ impl Editor {
         self.motion(n, extend)
     }
 
-    fn word_left_of(&self, c: usize) -> usize {
+    pub(super) fn word_left_of(&self, c: usize) -> usize {
         let buf = self.msg.as_bytes();
         let mut i = c.min(buf.len());
         while i > 0 && buf.get(i - 1).is_some_and(|b| !is_word(*b)) {
@@ -301,7 +316,7 @@ impl Editor {
 
     /// Moves by `rows` visual rows keeping the goal column; past the first
     /// or last row the caret goes to the start or end of the message.
-    fn vertical(&mut self, rows: isize, extend: bool) -> EditorOutcome {
+    pub(super) fn vertical(&mut self, rows: isize, extend: bool) -> EditorOutcome {
         let lay = self.layout();
         let row = lay.row_of(self.cursor);
         let x = self.goal_x.unwrap_or_else(|| lay.x_of(&row, self.cursor));
@@ -328,7 +343,7 @@ impl Editor {
         EditorOutcome::Handled
     }
 
-    fn page(&mut self, dir: isize, extend: bool) -> EditorOutcome {
+    pub(super) fn page(&mut self, dir: isize, extend: bool) -> EditorOutcome {
         let rows = self.page_rows().saturating_sub(1).max(1);
         let signed = isize::try_from(rows).unwrap_or(isize::MAX);
         self.scroll_rows(dir.saturating_mul(signed));
@@ -375,7 +390,7 @@ impl Editor {
     }
 
     /// Scrolls the view by `rows` without moving the caret.
-    fn scroll_rows(&mut self, rows: isize) -> EditorOutcome {
+    pub(super) fn scroll_rows(&mut self, rows: isize) -> EditorOutcome {
         self.scroll_rows_in(self.geometry(self.view.area), rows)
     }
 
@@ -424,17 +439,17 @@ impl Editor {
     }
 
     /// True if typing at `offset` goes into the head.
-    fn in_head(&self, offset: usize) -> bool {
+    pub(super) fn in_head(&self, offset: usize) -> bool {
         !self.opts.plain_breaks && self.msg.region_at(offset) != Region::Body
     }
 
     /// The line ending of the head (CRLF unless the head uses LF).
-    fn head_eol(&self) -> &'static [u8] {
+    pub(super) fn head_eol(&self) -> &'static [u8] {
         self.msg.preferred_line_ending().as_bytes()
     }
 
     /// The body's own line ending (its first one); the head's if it has none.
-    fn body_eol(&self) -> &'static [u8] {
+    pub(super) fn body_eol(&self) -> &'static [u8] {
         let (body, none) = if self.opts.plain_breaks {
             (self.msg.as_bytes(), LineEnding::Lf.as_bytes())
         } else {
@@ -447,7 +462,7 @@ impl Editor {
         }
     }
 
-    fn newline(&mut self) -> EditorOutcome {
+    pub(super) fn newline(&mut self) -> EditorOutcome {
         let at = self.target().start;
         let eol = if self.in_head(at) {
             self.head_eol()
@@ -461,25 +476,35 @@ impl Editor {
         if text.is_empty() {
             return EditorOutcome::Handled;
         }
-        let at = self.target().start;
+        if let Some(put) = self.vim_put_due() {
+            return self.vim_put(text, put);
+        }
+        let bytes = self.paste_bytes(text, self.target().start);
+        self.insert(bytes, EditKind::Other)
+    }
+
+    /// `text` as a paste at `at` puts it into the message.
+    pub(super) fn paste_bytes(&self, text: &str, at: usize) -> Vec<u8> {
+        // QA-64: a non-UTF-8 paste was delivered lossily as `text`; recover its
+        // raw bytes so the editor (and the Transmuter) keep them, shown as
+        // `\xNN`, instead of the U+FFFD the string carries.
+        match crate::terminal::raw_paste::recover(text) {
+            Some(raw) => self.paste_raw(&raw, at),
+            None => self.paste_raw(text.as_bytes(), at),
+        }
+    }
+
+    /// `bytes` with the line ends a paste at `at` gets.
+    pub(super) fn paste_raw(&self, bytes: &[u8], at: usize) -> Vec<u8> {
         let lay = self.layout();
         let line = lay.line_of(at);
         let at_line_start = lay.text_line(line).is_some_and(|l| l.content.start == at);
         let in_head = self.in_head(at);
         let (head_eol, body_eol) = (self.head_eol(), self.body_eol());
-        // QA-64: a non-UTF-8 paste was delivered lossily as `text`; recover its
-        // raw bytes so the editor (and the Transmuter) keep them, shown as
-        // `\xNN`, instead of the U+FFFD the string carries.
-        let bytes = match crate::terminal::raw_paste::recover(text) {
-            Some(raw) => normalise_paste_bytes(&raw, in_head, at_line_start, head_eol, body_eol),
-            None => {
-                normalise_paste_bytes(text.as_bytes(), in_head, at_line_start, head_eol, body_eol)
-            }
-        };
-        self.insert(bytes, EditKind::Other)
+        normalise_paste_bytes(bytes, in_head, at_line_start, head_eol, body_eol)
     }
 
-    fn backspace(&mut self) -> EditorOutcome {
+    pub(super) fn backspace(&mut self) -> EditorOutcome {
         if let Some(sel) = self.selection() {
             return self.edit(sel, Vec::new(), EditKind::Other);
         }
@@ -505,7 +530,7 @@ impl Editor {
         )
     }
 
-    fn delete_word_back(&mut self) -> EditorOutcome {
+    pub(super) fn delete_word_back(&mut self) -> EditorOutcome {
         if let Some(sel) = self.selection() {
             return self.edit(sel, Vec::new(), EditKind::Other);
         }

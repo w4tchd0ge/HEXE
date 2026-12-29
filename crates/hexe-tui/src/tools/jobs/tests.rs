@@ -2092,7 +2092,7 @@ fn results_say_the_import_and_show_in_services_goes_there() {
     app.click(x + 2, y);
     assert_eq!(app.active(), ToolId::Target);
     // The lens draws the hosts and their services on Map › surface.
-    assert!(app.screen().contains("Map ▾ surface"), "{}", app.screen());
+    assert!(app.screen().contains("surface  scope"), "{}", app.screen());
 
     // The key, from the sections.
     let mut app = results_of(imported_row(4, 2));
@@ -2813,8 +2813,8 @@ fn the_browser_strip_warns_only_about_a_chosen_unverified_upstream() {
 
     // The default (no key in any file), where the sections are widest
     // before the output stands beside them.
-    let mut app = App::sized(137, 40);
-    app.lens();
+    let mut app = App::sized(110, 40);
+    app.lens().no_panel();
     app.act(Lens::Jobs.go_action());
     app.notice(status());
     app.settle();

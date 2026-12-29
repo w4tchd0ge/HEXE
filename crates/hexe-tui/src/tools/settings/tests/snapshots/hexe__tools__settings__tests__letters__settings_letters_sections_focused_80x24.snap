@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   History hides              image, medi…                 
    Mouse           █│                                                           
    Clipboard       █│   Match and replace ───────────────────────────────────── 
-   Render          █│   Rules rewrite requests the proxy forwards, before scope…
-   Oracle          █│   [ Add rule ]                                            
-   Apprentice      █│   [ Pause all ]                                           
-   Scanner         █│   0 rules · 0 on · 0 rewritten                            
+   Message editor  █│   Rules rewrite requests the proxy forwards, before scope…
+   Render          █│   [ Add rule ]                                            
+   Oracle          █│   [ Pause all ]                                           
+   Apprentice      █│   0 rules · 0 on · 0 rewritten                            
+   Scanner         █│                                                           
    Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-   h Tutorial       │                                                           
-   Logging          │ [proxy] listen ───────────────────────────────────────────
-   Keymap           │ Address the intercepting proxy listens on                 
- ── read-only ──    │ Default 127.0.0.1:8080                                    
+   Wordlists        │                                                           
+   Startup          │                                                           
+   h Tutorial       │ [proxy] listen ───────────────────────────────────────────
+   Logging          │ Address the intercepting proxy listens on                 
+   Keymap           │ Default 127.0.0.1:8080                                    
  Settings │ Intercept off       Enter open · ^G go to · ^P palette · M-; menu

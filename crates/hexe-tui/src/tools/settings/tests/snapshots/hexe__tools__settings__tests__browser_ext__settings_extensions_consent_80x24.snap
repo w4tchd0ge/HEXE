@@ -20,9 +20,9 @@ expression: app.screen()
  ┃                                                                            ┃ 
  ┃                          [ Allow ]   [ Not now ]                           ┃ 
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [browser.extensions] cookie-editor ───────────────────────
-   Keymap           │ An unpacked extension folder · Space: on for this project…
- ── read-only ──    │ On: its files as they are now are allowed on this machine 
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [browser.extensions] cookie-editor ───────────────────────
+   Logging          │ An unpacked extension folder · Space: on for this project…
+   Keymap           │ On: its files as they are now are allowed on this machine 
  Settings › Allow this project's browser extensions? │ Intercept off

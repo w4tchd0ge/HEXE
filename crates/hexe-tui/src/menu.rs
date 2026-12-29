@@ -1464,6 +1464,9 @@ pub const SAVE_REQUEST: crate::action::SaveCmd = crate::action::SaveCmd {
     part: hexe_core::http::save::SavePart::Whole,
 };
 
+/// The editor menu's submenu of line edits.
+pub const EDIT_LINE: &str = "Edit line";
+
 /// The menu of any C3 message editor (UX editor review #12): send to a
 /// tool, clipboard and selection, copy-as, view toggles. `message` says why
 /// the message-level items (send, copy-as) cannot run, if they cannot.
@@ -1514,6 +1517,19 @@ pub fn editor_entries(ed: &Editor, message: Option<&'static str>) -> Vec<Entry> 
         Item::new(Action::DeleteLine)
             .enabled_if(editable, READ_ONLY)
             .into(),
+    ]);
+    if editable {
+        // One row, so the longest menus still fit 24.
+        let lines = [
+            Action::DeleteToEol,
+            Action::OpenLine { above: false },
+            Action::OpenLine { above: true },
+            Action::JoinLine,
+        ];
+        let rows = lines.map(|a| Item::new(a).into());
+        out.push(Entry::Submenu(Submenu::new(EDIT_LINE, rows.into())));
+    }
+    out.extend([
         Submenu::new("Convert selection", convert)
             .enabled_if(editable, READ_ONLY)
             .enabled_if(selected, NO_SELECTION)
@@ -1547,6 +1563,14 @@ pub fn editor_entries(ed: &Editor, message: Option<&'static str>) -> Vec<Entry> 
             .checked(opts.line_numbers)
             .into(),
     ]);
+    if ed.may_be_modal() {
+        out.push(
+            Item::new(Action::EditorModeToggle)
+                .label("Vim mode")
+                .checked(ed.modal())
+                .into(),
+        );
+    }
     out
 }
 

@@ -64,15 +64,16 @@ the first row below the panel.)
 
 - No tool tab bar, no sub-tab strip, no pane frames. A column is a context
   line plus panes; a pane is a header rule plus content (L5).
-- The rail (L10), when shown, is a column whose row 0 is `◆ project` (it
-  sits where the context line would). Column separators run rows
+- The rail (L10), when shown, is a column whose row 0 is the shown view's
+  title (it sits where the context line would). Column separators run rows
   0..h-2; the status line crosses all columns.
 - **The separator is the splitter [U0].** The `│` cell between list and
   exchange is the drag handle (`HitTarget::PaneGutter`, the mechanism of the
   resizable-panes work, `[layout.<tool>]` persistence, `Shift+F11` /
   `Ctrl+F11` / `Ctrl+Shift+F11`). It gets the `hover` background (underline
   in 16 colours and `none`) like any control. Dragging clamps the list to
-  at least 44 cells and the exchange to at least 36; the rail is fixed. The
+  at least 44 cells and the exchange to at least 36; the rail has its
+  own edge (L10). The
   defaults in L3 apply until the user resizes.
 - Pane order is reading order = Tab order: rail, list, exchange; inside the
   exchange, request then response.
@@ -87,23 +88,23 @@ Width means the terminal width `W` (the rail, when present, is inside it).
 | `W` | Columns | Mocks |
 |---|---|---|
 | under 100 | **one**: the list, or the opened exchange after `Enter` (`Esc` returns). The peek splits the list top and bottom | 3, 4, 5, 7 |
-| 100 to 149 | **two**: list │ exchange | 2 |
-| 150 and up | **three**: rail │ list │ exchange | 1, 6 |
+| 100 to 149 | **two** beside the rail: list │ exchange | 2 |
+| 150 and up | **three**: rail │ list │ exchange, the list at its full width | 1, 6 |
 
 Widths (cells, separators counted; list default in bold):
 
 | Form | Rail | List | Exchange | Check |
 |---|---|---|---|---|
 | one column | n/a | `W` | n/a | 60, 80, 99 |
-| two columns | n/a | **max(56, ⌊0.48·W⌋)** | `W` − list − 1 | 100: 56/43; 120: 57/62; 149: 71/77 |
-| three columns | 17 + 1 sep | **62** | `W` − 17 − 1 − 62 − 1 | 150: 69; 160: 79; 200: 119 |
+| two columns | L10 | **max(56, ⌊0.48·B⌋)**, B = `W` less the rail and its `│` | B − list − 1 | rail collapsed, 100: 56/43; 120: 57/62; 149: 71/77 |
+| three columns | L10 | **62** | B − 62 − 1 | 150: 50; 160: 60; 200: 100 |
 
 - The list stays at 62 in the three-column form at every width. A wide
   screen earns the exchange column more cells, not the list more padding.
 - An **opened exchange** (L4) takes the two widest columns: under 150 it
   takes the whole width `W` (the list and, when one existed, the rail are
   not drawn: mock 5); from 150 the list gives way and the rail stays
-  (mock 6; the exchange area is `W` − 18).
+  (mock 6).
 - Resizing the window re-derives the level; nothing is stored but the
   user's ratio. Crossing 100 or 150 keeps the selection and the focused
   *kind* of pane (list stays list; a focused exchange pane stays focused).
@@ -284,8 +285,10 @@ unfocused (§3 R3, unchanged); a context menu does not dim (theme §5).
 
 One row on `surface` at row 0 **per column**. Left to right:
 
-1. **Lens chip** ` Traffic ` drawn with `active_tab()`, **only when there is
-   no rail** (the rail names the lens otherwise). **[UX-01-01, 2026-12-02]**
+1. **The view's title** ` Traffic ▾` drawn with `active_tab()`, **only when
+   there is no rail** (it is the rail's first row otherwise, L10), for every
+   view: a lens, a tool, a plugin's tab. A press opens the navigation menu
+   (`shell.go_menu`). **[UX-01-01, 2026-12-02; LEFTBAR, 2026-12-28]**
    It ends in `▾` (`text_muted`, outside the accent block so the hover cue
    shows on it): *anything on the context line that opens a menu ends in
    `▾`; anything that switches directly has none.* A collapsed view word
@@ -294,9 +297,7 @@ One row on `surface` at row 0 **per column**. Left to right:
    with a clickable `‹ back` (`shell.back`, the status line's `Esc back`);
    re-selecting the lens shown (rail, Go menu, lens menu, palette) returns
    it to its top instead of doing nothing (UX-01-03,
-   `ux-loop/iter-01/roadmap.md`). For a tool with no lens
-   (Transmuter, Scry, Extensions, Settings) the chip carries
-   the tool's name and is shown even with a rail.
+   `ux-loop/iter-01/roadmap.md`).
 2. **View switcher.** Today's sub-tabs become the lens's views, listed
    inline when they fit (active item `active_subtab()`, others `text_muted`,
    state markers `↻ ✗ •` as today), otherwise only the active one, which
@@ -352,7 +353,7 @@ flows` while mock 3's 80-cell line still ends `static scope   20` (no room
 for ` flows` there).
 
 **Hit targets** (every one is a palette action, `nav.search` etc., and
-hoverable): chip → the lens menu (`Go` rows); view item → switch view; the
+hoverable): title → the navigation menu; view item → switch view; the
 active-view menu; crumb → a small menu (`Show column <name>`, `Copy
 value`); filter prompt → focus the filter field; chip → toggle that quick
 filter; count → `Go to id…` (U6; until then the count is plain text, not
@@ -485,7 +486,7 @@ Choices where the spec is silent:
   (its click, a palette row) arrives with the Space menu's Find `g` (U6);
   until then no `shell.go_to_id` action exists, so nothing lists it.
 - **Palette rows**: `Go to Traffic` / `Held` / `Map` / `Signals` / `Jobs`
-  (`lens.<id>`), `Open lens menu` (`shell.lens_menu`, the chip), `Open view
+  (`lens.<id>`), `Open lens menu` (`shell.lens_menu`; no control of its own since LEFTBAR), `Open view
   menu` (`shell.view_menu`, a collapsed switcher). Go to Findings is the
   existing `findings.show` (one title, one action). No default chords.
   View items reuse the existing view actions (`proxy.show_history`,
@@ -762,12 +763,51 @@ border**; frameless panes have none. Decision:
   the meta drops from the right by design. **Why not the left segment:** it
   names where you are, and only the focused pane can be where the caret is.
 
-## L10. Rail and bench (three-column form, `W` ≥ 150)
+## L10. Rail and bench (the left panel, `W` ≥ 100)
 
-17 cells plus the separator, full height, on `bg`.
+**The left panel [LEFTBAR, user decision 2026-12-28].** The panel had a different
+width in different views; it has one now. The current view's name is a title on
+top of the panel, and clicking it shows the go menu; the control on the top bar,
+which was confusing, is gone. What follows holds
+over the older text of this section.
+
+- **One width.** The shell sets it (`levels::rail_width`), no view asks for one.
+  By itself the panel takes a quarter of the terminal, at most 36 cells: 25 at
+  100 columns, 30 at 120, 36 from 144. 36 is what most view pages were made
+  for; a quarter leaves a 100-column terminal 74 cells for the view, enough for
+  Traffic's request │ response pair (73).
+- **It stands from 100 columns in every view**, with the view's own page or,
+  where a view has none (or after `← Places`), the places. Under 100 it is not
+  drawn.
+- **The title** is its first row, above every entry and not one of the
+  `[ui.bars]` entries: the view's name as ` Traffic ▾`. The whole row lights
+  under the pointer and opens the navigation menu, as `{shell.go_menu}` does.
+  With no panel (under 100 columns, or collapsed) the same title stands first
+  on the view's own line (L7), so it is always on screen, once.
+- **Long names** (user decision): whatever does not fit the panel ends in one `…`, cut by
+  cells (`ui::ellipsize`, `ui::two_ends`). The name gives way; counts, badges and
+  marks at a row's end stay. The tree node keeps the whole name.
+- **The edge.** The `│` is the panel's splitter: dragging it resizes the panel,
+  22 to 60 cells and at most a third of the terminal. 22 is Traffic's
+  `all  proxy  sockets` row; the 12 cells `panels.md` once planned cut every view
+  page. The width is one for all views and is kept in `[layout.shell]
+  rail_width`. A terminal too narrow for it draws less and leaves the saved
+  width alone. Without a mouse: `shell.rail_wider`, `shell.rail_narrower`,
+  `shell.rail_width_reset` (palette, no default chord), and
+  `{layout.pane_grow}` / `{layout.pane_shrink}` while the panel has the keys.
+- **The button** in the middle of the edge, one cell by three rows: `‹`
+  collapses the panel, `›` brings it back as wide as it was
+  (`shell.rail_toggle`; `<` and `>` in plain glyphs). Collapsed, the edge is the
+  screen's first column, so the button stays. Under the pointer it keeps its size
+  and turns `accent` with `accent_fg` on it (reverse in 16 colours and `none`)
+  (user decision). A press that does not move sideways is the click; one that
+  does resizes, also from the button, and pulling the collapsed edge out brings
+  the panel back.
+
+The places page (as first built at 17 cells):
 
 ```
- ◆ temporary           row 0: the project (text_muted), click: Open project…
+ ◆ temporary           under the title: the project (text_muted), click: Open project…
                        (a hidden-character-safe name, at most 15 cells)
 ▸ Traffic     20       lenses; counts right-aligned (0 in text_disabled)
   Held         0
@@ -813,10 +853,10 @@ border**; frameless panes have none. Decision:
   <lens>`; Bench row → open that tool; project → Open project…; the proxy
   block → Go to Held (**not** the intercept toggle: a stray click must not
   start holding requests). Tab order: rail, list, exchange. A palette
-  action `shell.rail_toggle` (`Show / hide rail`, no default chord, also in
+  action `shell.rail_toggle` (`Show / hide left panel`, no default chord, also in
   the Space menu's App group) hides it; the state is per session (a
   `[ui]` key is U5's call).
-- No rail below 150: the lens chip (L7), the Space menu's Go group (counts
+- No rail below 100: the view's title (L7), the Space menu's Go group (counts
   live) and the status line carry what it would show.
 - **Slots [F13, 2026-12-21, supersedes the proxy block and its give-way].**
   The rail is a bar with three slots (`docs/arch/semantic-tree.md` §8.2):
@@ -828,9 +868,8 @@ border**; frameless panes have none. Decision:
   Apprentice block folds, the Bench label, the Bench rows, the Apprentice
   block; the lens rows never drop. `[ui.bars.left]` moves, orders and hides
   the entries (`docs/CONFIG.md`). While the shown view has its own page
-  (F9, Recast's tab list) the rail shows from 100 columns, the page's entries
-  replace the places entries (those placed at the bottom stay), and the page
-  may widen the rail up to a third of the screen.
+  (F9, Recast's tab list) the page's entries replace the places entries (those
+  placed at the bottom stay).
 - **Top bar [F13, F12, F4].** Its slots: `left` intercept, held, the M&R and
   extension chips; `mid` traffic and RAM, centred (sliding into the free gap
   when centring would crowd a side); `right` findings (F12), the project, the
@@ -928,8 +967,8 @@ border**; frameless panes have none. Decision:
   press outside it takes focus away. While the
   rail has focus the key chain is `[list]` (arrows, Home/End open at once,
   Enter / Esc hand focus to the list); any other key hands focus back and
-  goes on. Actions: `shell.rail_toggle` (`Show / hide rail`, session only,
-  toasts the new state) and `shell.rail_focus` (`Focus the rail`); no
+  goes on. Actions: `shell.rail_toggle` (`Show / hide left panel`, kept in `[layout.shell]`,
+  toasts the new state) and `shell.rail_focus` (`Focus the left panel`); no
   default chords (keybindings §3.11).
 - **Bench model** (`AppState::bench`, shared with the navigation menu's
   `1`–`9`): Recast tabs, Ritual attacks, Scanner tasks (`#N check`, `↻`
@@ -1907,6 +1946,8 @@ Window "HEXE"                                                     #root
 │     ├─ Button "Findings" = "n" | "n · m new" {shell.findings_menu agent=read}   #findings
 │     ├─ Label "Project" = "<name>"                                #project
 │     └─ Label "Clock" = "HH:MM"                                   #clock
+├─ Button "<view>" {shell.go_menu primary agent=read}              #view-title
+│    (the whole name; a plugin tab's is ◇; on the rail, or without one on the view's line)
 ├─ Bar(left) "Rail" [hidden while the rail is not drawn]           #rail
 │  ├─ BarSlot(start) "Top"                                         #top
 │  │  ├─ Button "Project" {app.project_open}                              #project
@@ -1918,6 +1959,10 @@ Window "HEXE"                                                     #root
 │     └─ Button "Apprentice" {apprentice.toggle | apprentice.tier3_show agent=read}   #apprentice
 │  (on a view's own page, F9: that view's entries, which may be FOCUSED and add a
 │   context; the places entries placed at the bottom stay)
+├─ Button "Collapse the left panel" | "Restore the left panel" [hidden under 100 columns]
+│    {shell.rail_toggle primary}                                   #panel-button
+├─ Splitter "Left panel's edge" = "36 columns" [hidden while the rail is not drawn]
+│    {shell.rail_wider | shell.rail_narrower | shell.rail_width_reset}   #panel-edge
 ├─ TabList "Places" [hidden: the lens and Go to menus list them]  #places
 │  ├─ Tab "Recast" [selected?] {recast.switch_to | tab.select.N | settings.show … agent=read}         #<tool config id>  (Recast, Ritual,
 │  │    Transmuter, Scry, Extensions, Settings: `GoList::Place`)
@@ -1980,7 +2025,7 @@ The Dashboard's place and its schema are gone (2026-12-22). The shell's tree has
 Under the lens shell these sections apply as written, with these readings
 **[U0]**: toasts and the empty-state copy table (§6) are unchanged (`Tool ›
 pane` names the rule's title); the palette (§7) gains the lens rows (`Go to
-Traffic`, `Show / hide rail`, `Open Space menu`, `View: raw`, each
+Traffic`, `Show / hide left panel`, `Open Space menu`, `View: raw`, each
 context-line and rail element) and lists Space-menu letters as `Space t`;
 the help overlay (§7.1) covers the rows between the context line and the
 status line; dialogs (§8) and the too-small state (§9) are identical.
@@ -2462,9 +2507,9 @@ B3 for the intercept pane, F4 for start attack, E3 for `M-M menu` (built) and C3
 
 ## Tutorial checklist
 Covers the lens shell (L1–L17), quick menus and modes (L18–L25). Keys are action ids, never chords (`tour.md` §6.3). Chapter numbers are those of `tour.md` §7.
-- Main tutorial:  ch. 1 (Look around): `region(context line)` and `region(status line)` · the top line says where you are, the bottom line shows the keys that work now · `tutorial.next`; `region(list)` · move with the arrows or the wheel · `selection is moved`; ch. 2: `context(filter prompt)`, `context(chip 5xx)`, `region(fold line)`, `context(view switch › raw)` (the context line's hit targets, L7); ch. 3: `hint(shell.go_menu)` · `{shell.go_menu}` goes anywhere · `shell.go_menu`; `button(lens.map)` · each name has one bright letter · `lens.map`; `row(selected)` · `{leader.open}` lists what you can do · `leader.open` then no overlay; `hint(app.palette)` · `{app.palette}` finds any action · `app.palette` then no overlay; ch. 7: `hint(shell.go_menu)` then `button(settings.show)`. The shell must record `region(context line)`, `region(status line)`, `region(list)`, `region(fold line)`, `region(help overlay)` and `region(scan activity)` (the rail's bench row from 150 columns, a status-line running-scan chip below it).
-- First visit:    Traffic (the first row exists): `{nav.confirm}` opens the exchange, `{nav.cancel}` goes back to the same row (the ladder, L4) · the focus order is rail → list → exchange, `{focus.next}` moves along it (L2; the rail from 150 columns) (look only); Bench (the second item is pinned): what lands here · groups · casting a group (look only); Held (the first request is held): what holding means · forward and drop (look only) · edit before forwarding; Map (the first host exists): the tree · the card and `{nav.confirm}` · scope (look only) · what `unseen` means (U8/U9 own the Map's steps)
-- Live tip:       the rail hides because the window narrowed below 150 columns → The rail hides when it is narrow. `{shell.go_menu}` still goes anywhere.; the first time intercept is switched on → Requests now wait in Held until you forward them.; a scan finishes while the user is elsewhere → The scan is done. The navigation menu, then the bench.; three keys in a row that do nothing → `{app.help}` lists the keys for this place.
+- Main tutorial:  ch. 1 (Look around): `region(context line)` and `region(status line)` · the top line says what the list shows, the bottom line shows the keys that work now · `tutorial.next`; `region(list)` · move with the arrows or the wheel · `selection is moved`; ch. 2: `context(filter prompt)`, `context(chip 5xx)`, `region(fold line)`, `context(view switch › raw)` (the context line's hit targets, L7); ch. 3: `region(view title)` · `{shell.go_menu}` goes anywhere, and so does a click on the view's name · `shell.go_menu`; `button(lens.map)` · each name has one bright letter · `lens.map`; `row(selected)` · `{leader.open}` lists what you can do · `leader.open` then no overlay; `hint(app.palette)` · `{app.palette}` finds any action · `app.palette` then no overlay; ch. 7: `hint(shell.go_menu)` then `button(settings.show)`. The shell must record `region(context line)`, `region(status line)`, `region(list)`, `region(fold line)`, `region(help overlay)` and `region(scan activity)` (the rail's bench row from 150 columns, a status-line running-scan chip below it).
+- First visit:    Traffic (the first row exists): `{nav.confirm}` opens the exchange, `{nav.cancel}` goes back to the same row (the ladder, L4) · the focus order is rail → list → exchange, `{focus.next}` moves along it (L2; the rail from 100 columns) (look only); Bench (the second item is pinned): what lands here · groups · casting a group (look only); Held (the first request is held): what holding means · forward and drop (look only) · edit before forwarding; Map (the first host exists): the tree · the card and `{nav.confirm}` · scope (look only) · what `unseen` means (U8/U9 own the Map's steps)
+- Live tip:       the left panel hides because the window narrowed below 100 columns → The left panel hides when it is narrow. `{shell.go_menu}` still goes anywhere.; the first time intercept is switched on → Requests now wait in Held until you forward them.; a scan finishes while the user is elsewhere → The scan is done. The navigation menu, then the bench.; three keys in a row that do nothing → `{app.help}` lists the keys for this place.
 - Practice:       Find the request that redirects · hint: a redirect answers with 3xx · done when: a 3xx request is open (`view is traffic › exchange` on that row)
 - Last card/help: `shell.go_menu` — go anywhere; `leader.open` — every verb; `traffic.peek` — peek; `shell.mode_menu` — modes (all as placeholders, the last card builds the table from the live keymap)
 - Data and test:  the steps are in the tutorial data and the tutorial test passes
@@ -2476,4 +2521,8 @@ Covers the lens shell (L1–L17), quick menus and modes (L18–L25). Keys are ac
 - The top bar panel (TOPBAR, 2026-12-22): main tutorial none (no step names the bar;
   anchors on its entries resolve to the panel's rows, `context(…)` and the callout to the
   row below it) · first visit none · live tip none · practice none · last card/help none ·
+  the tutorial test stays green
+- The left panel (LEFTBAR, 2026-12-28): main tutorial ch. 1 and 3 reworded, the
+  navigation menu step lights `region(view title)` · first visit none · live tip
+  `rail-hidden` reworded · practice none · last card/help none ·
   the tutorial test stays green

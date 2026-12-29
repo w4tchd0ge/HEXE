@@ -440,7 +440,7 @@ mod tests {
         let user = KeymapFile::parse(
             "[decoder]\n\"decoder.clear\" = \"f9\"\n\"decoder.apply.url-decode\" = \"f10\"\n\
              \"decoder.hash\" = \"f11\"\n\
-             [global]\n\"decoder.send_to\" = \"f7\"\n",
+             [global]\n\"decoder.send_to\" = \"f12\"\n",
         )
         .unwrap();
         let l = layer(&defaults(), &user).unwrap();
@@ -449,7 +449,7 @@ mod tests {
             ("f9", "transmuter.clear"),
             ("f10", "transmuter.apply.url-decode"),
             ("f11", "transmuter.hash"),
-            ("f7", "transmuter.send_to"),
+            ("f12", "transmuter.send_to"),
         ] {
             assert_eq!(
                 l.keymap.lookup(&chain, &chord(key)).map(Action::id),
@@ -592,7 +592,9 @@ mod tests {
         // does nothing.
         assert!(l.keymap.bindings_for(&Action::SendToScry, &[]).is_empty());
         // (`ctrl+g` is the navigation menu since Q1: the old leader option
-        // still binds nothing of its own; `ctrl+k` is unbound.)
+        // still binds nothing of its own; `ctrl+k` is unbound in `[global]` —
+        // it is `editor.delete_line` in `[editor]` since 2026-12, a different
+        // chain, and `at` looks up the global chain only.)
         assert_eq!(at("ctrl+k"), None);
     }
 

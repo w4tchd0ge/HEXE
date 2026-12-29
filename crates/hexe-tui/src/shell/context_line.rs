@@ -681,8 +681,8 @@ pub struct ContextLine<'a> {
     pub position: Option<String>,
     /// The tool draws row 0 itself for now (a rename field it owns).
     pub owned: bool,
-    /// The rail is shown (U5): it names the lens, so a lens's chip is not
-    /// drawn (L7; a tool with no lens keeps its chip).
+    /// The rail is shown: its first row is the view's title, so the line
+    /// draws no chip.
     pub rail: bool,
 }
 
@@ -967,9 +967,21 @@ impl Built {
     }
 }
 
-/// The chip's text (` Traffic `).
-fn chip_text(line: &ContextLine) -> String {
-    format!(" {} ", line.chip)
+/// The view's title in at most `room` cells: ` Traffic ▾`. The same look
+/// wherever it stands: the rail's first row, or without a rail the start of
+/// the view's own line. The mark stands outside the accent block, so the
+/// hover cue shows on it; the name is cut before the mark.
+pub(crate) fn title_spans(name: &str, room: u16, theme: &Theme) -> Vec<Span<'static>> {
+    let name = ellipsize(name, room.saturating_sub(2 + width(MENU_MARK)));
+    vec![
+        Span::styled(format!(" {name} "), theme.active_tab()),
+        Span::styled(MENU_MARK, theme.muted()),
+    ]
+}
+
+/// What a press on the view's title runs: the navigation menu.
+pub(crate) fn title_press() -> HitTarget {
+    HitTarget::Button(Box::new(Action::Shell(super::quick_menu::ShellCmd::GoMenu)))
 }
 
 /// The switcher's parts in `room` cells under `mode`.
@@ -1239,19 +1251,19 @@ fn target_part(t: &TargetSlot, plan: &Plan, max: Option<u16>, theme: &Theme) -> 
 fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
     // Left side, without the switcher first (a tab window takes what the
     // rest leaves it).
-    // UX-01-01: the chip opens the lens menu, so it ends in `▾`, drawn
-    // outside the accent block so the hover cue shows on it.
     let mut chip = Part::new(
-        vec![
-            Span::styled(chip_text(line), theme.active_tab()),
-            Span::styled(MENU_MARK, theme.muted()),
-        ],
+        title_spans(line.chip, u16::MAX, theme),
         0,
-        Some(HitTarget::Button(Box::new(Action::LensMenu))),
+        Some(title_press()),
     );
     chip.anchor = Some(CHIP_SLOT);
-    let inner = inner_parts(&line.inner, plan.inner, theme);
+    let mut inner = inner_parts(&line.inner, plan.inner, theme);
     let switched = line.switcher.is_some() && plan.switch != Mode::Gone;
+    // First on the line (the title is on the left panel): the panel's edge
+    // is the line's `│`.
+    if line.rail && !switched && !inner.is_empty() {
+        inner.remove(0);
+    }
     let mut tail: Vec<Part> = Vec::new();
     let kept: Vec<&Crumb> = line.crumbs.iter().take(plan.crumbs).collect();
     let last_crumb = line.crumbs.len().checked_sub(1);
@@ -1455,9 +1467,9 @@ fn build(line: &ContextLine, plan: &Plan, avail: u16, theme: &Theme) -> Built {
         ));
     }
 
-    // U5: with the rail shown a lens's chip is not drawn (the rail names
-    // the lens); the first element keeps the chip's padding cell.
-    let chip = (!(line.rail && line.lens.is_some())).then_some(chip);
+    // With the rail shown the chip is not drawn (the rail's first row is the
+    // view's title); the first element keeps the chip's padding cell.
+    let chip = (!line.rail).then_some(chip);
     if chip.is_none() && !switched && inner.is_empty() {
         if let Some(first) = tail.first_mut() {
             first.gap = first.gap.max(1);
@@ -1913,6 +1925,10 @@ pub fn render(
                 slot,
                 LayoutNote::Area(Rect::new(x, row.y, w, 1)),
             );
+            if slot == CHIP_SLOT {
+                let at = Rect::new(x, row.y, w, 1);
+                super::rail::place_title(at, hits);
+            }
         }
         x = x.saturating_add(w);
     }

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory      │ Nothing selected                                             
- your pentest data never leaves this box                 │                                                              
- temporary project · handoffs are not kept               │                                                              
-                                                         │                                                              
- No handoffs yet                                         │                                                              
- Recipes, notes and requests the Apprentice hands over   │                                                              
- land here.                                              │                                                              
- M-Sh-A opens the window.                                │                                                              
- Autonomous runs: palette › Tier 3 run panel.            │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
- Apprentice off │ Intercept off   M-Sh-A window · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory              │ Nothing selected                   
+ ◆ temporary                  │ your pentest data never leaves this box            │                                    
+                              │ temporary project · handoffs are not kept          │                                    
+  Traffic                   – │                                                    │                                    
+  Held                      0 │ No handoffs yet                                    │                                    
+  Map                       0 │ Recipes, notes and requests the Apprentice hands   │                                    
+  Findings                  – │ over land here.                                    │                                    
+  Signals                   0 │ M-Sh-A opens the window.                           │                                    
+  Jobs                      0 │ Autonomous runs: palette › Tier 3 run panel.       │                                    
+                              │                                                    │                                    
+  Bench                       │                                                    │                                    
+  Recast                    0 │                                                    │                                    
+  Ritual                    0 │                                                    │                                    
+  Scanner                   0 │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                                                                                   │                                    
+                              ‹                                                    │                                    
+                                                                                   │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+▸ Apprentice                0 │                                                    │                                    
+  ○ off                       │                                                    │                                    
+ Apprentice › Apprentice off │ Intercept off          M-Sh-A window · M-Right view · ^G go to · ^P palette · Space menu

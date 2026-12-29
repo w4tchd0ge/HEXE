@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 433
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
-                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
- 1 tab · http 127.0.0.1:9000        │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
-▸ 1 GET    /search?q=%3Cscript…     │    HTTP/1.1                              │                                        
-                                    │  2 Host: 127.0.0.1:9000                  │                                        
-                                    │  3 User-Agent: Mozilla/5.0               │                                        
-                                    │  4 Accept: */*                           │                                        
-                                    │  5 Cookie: sid=c0ffee1234                │                                        
-                                    │  6                                       │                                        
-                                    │  7                                       │             No response yet            
-                                    │                                          │   Appears after you send the request   
-                                    │                                          │                                        
-                                    │     ┏ Edit decoded ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
-                                    │     ┃ <script>                                                             ┃      
-                                    │     ┃                                                                      ┃      
-                                    │     ┃ encodes back through url-decode ↔ url-encode-key                     ┃      
-                                    │     ┃ replaces with  %3Cscript%3E                                          ┃      
-                                    │     ┃                                                                      ┃      
-                                    │     ┃                                                                      ┃opts ─
-                                    │     ┃ [ Apply ]  [ Cancel ]                                                ┃15 ·  
-                                    │     ┃ Enter applies · Esc cancels                                          ┃      
-                                    │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
-                                    │                                          │ ▸ url-decode  <script>   8 B · nothing 
-                                    │                                          │               left to decode           
-                                    │                                          │                                        
-                                    │                                          │               [ Edit decoded ]         
-                                    │                                          │               [ Transmute… ]           
-                                    │                                          │               [ Copy decoded ]         
-                                    │                                          │                                        
-                                    │                                          │   Query 2     q = <script>             
-                                    │                                          │               [ Edit value ]           
-                                    │                                          │               sort = price             
-                                    │                                          │   Cookies 1   sid = c0ffee1234         
-  Apprentice                      0 │                                          │   Headers 4   Host: 127.0.0.1:9000     
-  ○ off                             │ 134 B │ / find                           │               User-Agent: Mozilla/5.0  
+ Recast ▾                     │ http 127.0.0.1:9000                                                                     
+ ← Places                     │        ▶ Cast         GET ▾  redirects off  → Ritual       Group…  Cast Settings  + New 
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /search?q=%3Cscript%3E&sort=price HTT│                                           
+ 1 tab · http 127.0.0.1:9000  │    P/1.1                                    │                                           
+▸ 1 GET    /search?q=%3C…     │  2 Host: 127.0.0.1:9000                     │                                           
+                              │  3 User-Agent: Mozilla/5.0                  │                                           
+                              │  4 Accept: */*                              │                                           
+                              │  5 Cookie: sid=c0ffee1234                   │                                           
+                              │  6                                          │                                           
+                              │  7                                          │              No response yet              
+                              │                                             │    Appears after you send the request     
+                              │                                             │                                           
+                              │        ┏ Edit decoded ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         
+                              │        ┃ <script>                                                             ┃         
+                              │        ┃                                                                      ┃         
+                                       ┃ encodes back through url-decode ↔ url-encode-key                     ┃         
+                              ‹        ┃ replaces with  %3Cscript%3E                                          ┃         
+                                       ┃                                                                      ┃         
+                              │        ┃                                                                      ┃p  opts ─
+                              │        ┃ [ Apply ]  [ Cancel ]                                                ┃15 ·     
+                              │        ┃ Enter applies · Esc cancels                                          ┃         
+                              │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
+                              │                                             │ ▸ url-decode  <script>   8 B · nothing    
+                              │                                             │               left to decode              
+                              │                                             │                                           
+                              │                                             │               [ Edit decoded ]            
+                              │                                             │               [ Transmute… ]              
+                              │                                             │               [ Copy decoded ]            
+                              │                                             │                                           
+                              │                                             │   Query 2     q = <script>  [ Edit value ]
+                              │                                             │               sort = price                
+                              │                                             │   Cookies 1   sid = c0ffee1234            
+                              │                                             │   Headers 4   Host: 127.0.0.1:9000        
+  Apprentice                0 │                                             │               User-Agent: Mozilla/5.0     
+  ○ off                       │ 134 B │ / find                              │               Accept: */*                 
  Recast › Cast Settings │ Intercept off

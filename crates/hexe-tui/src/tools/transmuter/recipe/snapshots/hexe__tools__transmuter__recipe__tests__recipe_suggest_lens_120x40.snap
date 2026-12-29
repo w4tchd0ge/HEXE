@@ -5,35 +5,35 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled                                open save share 
-                              │─ Recipe · 0 steps ─────────────────────│─ Input · 32 B ─────────────────────────────────
-  Operations · 146            │                                        │ Njg2NTZjNmM2ZjIwNzc2ZjcyNmM2NA==               
+ Transmuter ▾                 │ panels  recipe · Untitled                                               open save share 
+ ← Places                     │─ Recipe · 0 steps ─────────────────────│─ Input · 32 B ─────────────────────────────────
+                              │                                        │ Njg2NTZjNmM2ZjIwNzc2ZjcyNmM2NA==               
+  Operations · 146            │                                        │                                                
  › search                     │                                        │                                                
                               │                                        │                                                
  Favourites                12 │                                        │                                                
-▸ URL decode                ★ │                                        │                                                
-  Base64 decode             ★ │      ┏ Suggest recipe · for the input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       
-  Hex decode                ★ │      ┃ Crib                                                       [ ] Intensive ┃       
-  HTML decode               ★ │      ┃                                                                    score ┃       
-  JWT decode                ★ │      ┃ ▸ Base64 decode → Hex decode                     · English · UTF-8  66.0 ┃       
-  JSON beautify             ★ │      ┃   Base64 decode                                            · UTF-8  31.4 ┃       
+▸ URL decode                ★ │      ┏ Suggest recipe · for the input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       
+  Base64 decode             ★ │      ┃ Crib                                                       [ ] Intensive ┃       
+  Hex decode                ★ │      ┃                                                                    score ┃       
+  HTML decode               ★ │      ┃ ▸ Base64 decode → Hex decode                     · English · UTF-8  66.0 ┃       
+  JWT decode                ★ │      ┃   Base64 decode                                            · UTF-8  31.4 ┃       
+  JSON beautify             ★ │      ┃                                                                          ┃       
   Gzip decompress           ★ │      ┃                                                                          ┃       
-  URL encode                ★ │      ┃                                                                          ┃       
-  Base64 encode             ★ │      ┃                                                                          ┃  hex ─
-  Hex encode                ★ │      ┃                                                                          ┃       
+  URL encode                ★ │      ┃                                                                          ┃  hex ─
+  Base64 encode             ★ │      ┃                                                                          ┃       
+  Hex encode                ★        ┃                                                                          ┃       
+  Find & replace            ★ ‹      ┃                                                                          ┃       
+  SHA-256                   ★      Dr┃                                                                          ┃       
+ Text                      15 │    Ct┃                                                                          ┃       
   Find & replace            ★ │      ┃                                                                          ┃       
-  SHA-256                   ★ │      ┃                                                                          ┃       
- Text                      15 │    Dr┃                                                                          ┃       
-  Find & replace            ★ │    Ct┃                                                                          ┃       
-  Upper case                  │      ┃                                                                          ┃       
-  Lower case                  │      ┃ ──────────────────────────────────────────────────────────────────────── ┃       
-  Filter                      │      ┃ hello world                                                              ┃       
-  Sort                        │      ┃ English · valid UTF-8 · printable 100 % · entropy 2.85                   ┃       
-  Unique                      │      ┃ 2 steps · result 11 B                                                    ┃       
+  Upper case                  │      ┃ ──────────────────────────────────────────────────────────────────────── ┃       
+  Lower case                  │      ┃ hello world                                                              ┃       
+  Filter                      │      ┃ English · valid UTF-8 · printable 100 % · entropy 2.85                   ┃       
+  Sort                        │      ┃ 2 steps · result 11 B                                                    ┃       
+  Unique                      │      ┃                                                                          ┃       
   Reverse                     │      ┃                                                                          ┃       
-  Head                        │      ┃                                                                          ┃       
-  Tail                        │      ┃                          [ Insert ]   [ Close ]                          ┃       
-  Split                       │      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       
+  Head                        │      ┃                          [ Insert ]   [ Close ]                          ┃       
+  Tail                        │      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       
  ──────────────────────────── │                                        │                                                
  URL decode                   │                                        │                                                
  Decode percent-encoding      │                                        │                                                

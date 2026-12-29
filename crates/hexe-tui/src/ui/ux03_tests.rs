@@ -202,7 +202,8 @@ fn the_start_note_is_no_toast_and_the_example_never_offers_save_as() {
     let last = app.screen().lines().last().unwrap_or_default().to_owned();
     assert!(last.contains("Example project"), "{last}");
     assert!(!last.contains("Save project as"), "{last}");
-    app.tick(5_100);
+    // The note is stamped with the real clock: room for a slow test run.
+    app.tick(20_000);
     app.settle();
     let last = app.screen().lines().last().unwrap_or_default().to_owned();
     assert!(!last.contains("Example project"), "{last}");

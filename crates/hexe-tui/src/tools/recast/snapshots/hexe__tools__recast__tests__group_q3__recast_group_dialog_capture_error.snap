@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 308
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
-                                    │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual    
- / search tabs                      │━ ▸ Request ━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────
- 4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
-  1 GET    /login                   │    HTTP/1.1                              │                                        
-  2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │                                        
-▸ 3 GET    /search?q=%3Cscript…     │  3                                       │                                        
-  4 GET    /api/v1/cart             │  4                                       │                                        
-                                    │        ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         
-                                    │        ┃  Name        login flow                                        ┃         
-                                    │        ┃  Mode        sequence, one connection ▾    Cookies shared  on  ┃         
-                                    │        ┃                                                                ┃         
-                                    │        ┃  Items                         Captures                        ┃         
-                                    │        ┃› 1 GET /login   in scope       csrf  regex csrf value=(\w+) ✕  ┃         
-                                    │        ┃  2 GET /account in scope                                       ┃         
-                                    │        ┃  3 GET /search  in scope                                       ┃         
-                                    │        ┃  Cookies for GET /login  on                                    ┃         
-                                    │        ┃    Name      tok                                               ┃         
-                                    │        ┃    Where     regex ▾                                           ┃         
-                                    │        ┃▸   Expr      ab(cd                                             ┃equest   
-                                    │        ┃    regex does not compile: unclosed group at 2                 ┃         
-                                    │        ┃  [ Add capture ]  [ Cancel ]                                   ┃         
-                                    │        ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃         
-                                    │        ┃                                                                ┃         
-                                    │        ┃  [ Done ]  [ Cancel ]                                          ┃         
-                                    │        ┃  [ Remove this item ]  [ Delete group ]                        ┃         
-                                    │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 72 B │ / find                            │                                        
+ Recast ▾                     │ http 127.0.0.1:9000                                                                     
+ ← Places                     │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual          
+                              │━ ▸ Request ━━━━━━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /search?q=%3Cscript%3E&sort=price HTT│                                           
+ 4 tabs · http 127.0.0.1:9000 │    P/1.1                                    │                                           
+  1 GET    /login             │  2 Host: 127.0.0.1:9000                     │                                           
+  2 GET    /account           │  3                                          │                                           
+▸ 3 GET    /search?q=%3C…     │  4                                          │                                           
+  4 GET    /api/v1/cart       │           ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            
+                              │           ┃  Name        login flow                                        ┃            
+                              │           ┃  Mode        sequence, one connection ▾    Cookies shared  on  ┃            
+                              │           ┃                                                                ┃            
+                              │           ┃  Items                         Captures                        ┃            
+                              │           ┃› 1 GET /login   in scope       csrf  regex csrf value=(\w+) ✕  ┃            
+                              │           ┃  2 GET /account in scope                                       ┃            
+                              │           ┃  3 GET /search  in scope                                       ┃            
+                                          ┃  Cookies for GET /login  on                                    ┃            
+                              ‹           ┃    Name      tok                                               ┃            
+                                          ┃    Where     regex ▾                                           ┃            
+                              │           ┃▸   Expr      ab(cd                                             ┃request     
+                              │           ┃    regex does not compile: unclosed group at 2                 ┃            
+                              │           ┃  [ Add capture ]  [ Cancel ]                                   ┃            
+                              │           ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃            
+                              │           ┃                                                                ┃            
+                              │           ┃  [ Done ]  [ Cancel ]                                          ┃            
+                              │           ┃  [ Remove this item ]  [ Delete group ]                        ┃            
+                              │           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │                                             │                                           
+  ○ off                       │ 72 B │ / find                               │                                           
  Recast › Group │ Intercept off  Ln 1, Col 1 · offset 0   No body · CRLF

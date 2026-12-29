@@ -6,7 +6,7 @@ expression: app.screen()
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- ▸ Proxy            │   Listen address             127.0.0.1:8080       ip:port 
+ ▸ Proxy           █│   Listen address             127.0.0.1:8080       ip:port 
   ┏ Edit rule swap-role ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
   ┃                                                                          ┃s 
   ┃ ▸ Name           Swap role                                               ┃  
@@ -25,10 +25,10 @@ expression: app.screen()
   ┃ - role=user                                                              ┃  
   ┃ + Content-Length: 10                                                     ┃  
   ┃ + role=admin                                                             ┃  
- ─┃                                                                          ┃  
-  ┃ [ Save ]  [ Test ]  [ Delete ]  [ Cancel ]                               ┃  
+  ┃                                                                          ┃  
+ ─┃ [ Save ]  [ Test ]  [ Delete ]  [ Cancel ]                               ┃  
   ┃ Tab next field · Space or ←→ change · Enter saves · Esc cancels          ┃  
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛──
+     Actions       █│                                                           
      Project        │                                                           
-   Files            │                                                           
  Settings › Proxy │ Intercept off

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                             → Recast → Ritual ● mark note…   20 flows 
- all  proxy  sockets  │   #▲ Method│Host            │Path                            Status│ Size│Type│ Took│UTC     │  
-                      │ *  4 GET    www.example.com  /search?q=hexe                     200  1148 html 34 ms 22:13:24  ▀
- Hosts                │    5 POST   www.example.com  /                                  200  1185 html 35 ms 22:13:25  ▀
-▸all                  │    6 GET    api.example.com  /login?next=/account               302  1222 html 36 ms 22:13:26  ▀
-                      │    7 GET    www.example.com  /api/v1/users/42                   ERR            37 ms 22:13:27  ▀
- Status               │    8 GET    www.example.com  /static/app.js                     500  1296 js   38 ms 22:13:28  ▀
- [ ] 2xx              │    9 POST   api.example.com  /search?q=hexe                     200  1333 html 39 ms 22:13:29  ▀
- [ ] 3xx              │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                        200  1370 html 40 ms 22:13:30  ▀
- [ ] 4xx              │▸┃    Peek                            v ┃=/account               302  1407 html 41 ms 22:13:31  ▀
- [ ] 5xx              │ ┃──────────────────────────────────────┃rs/42                   404  1444 html 42 ms 22:13:32  ▀
-                      │ ┃  ↦ Send to Recast             Ctrl+R ┃.js                     500  1481 js   43 ms 22:13:33  ▀
- Marks                │ ┃  ↦ Send to Ritual              Alt+I ┃exe                     200  1518 html 44 ms 22:13:34  ▀
- [ ] ● marked         │ ┃  ↦ Send to Transmuter        loading ┃                        200  1555 html 45 ms 22:13:35  ▀
- [ ] with a note      │ ┃  ↦ Send to Scry (request)    loading ┃=/account               302  1592 html 46 ms 22:13:36  ▀
-                      │ ┃  ↦ Send to Scry (response)   loading ┃rs/42                   404  1629 html 47 ms 22:13:37  ▀
- Hide                 │ ┃    Create finding from this    Alt+F ┃.js                     500  1666 js   48 ms 22:13:38  ▀
- [ ] static           │ ┃    Add as evidence to…               ┃exe                     200  1703 html 49 ms 22:13:39  ▀
- [ ] out of scope     │ ┃──────────────────────────────────────┃                        200  1740 html 50 ms 22:13:40  ▀
-                      │─┃  □ Copy URL                          ┃───────│─ Response ─────────────────────────────────────
-                      │ ┃  □ Copy as curl command              ┃       │                                                
-                      │ ┃  □ Copy as HTTP request              ┃       │                                                
-                      │ ┃    Save request to file…             ┃       │                                                
-                      │ ┃──────────────────────────────────────┃       │                                                
-                      │ ┃    Highlight                       ▸ ┃       │                                                
-                      │ ┃    Comment…                        c ┃       │                                                
-                      │ ┃  − Delete…                       Del ┃       │                                                
-                      │ ┃──────────────────────────────────────┃       │                  Loading #11…                  
-                      │ ┃    Columns and sort…        Shift+F6 ┃       │                                                
-                      │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+ Traffic ▾                    │ / filter…                                     → Recast → Ritual ● mark note…   20 flows 
+ ← Places                     │   #▲ Method│Host            │Path                             Status│ Size│Type│ Took│  
+ all  proxy  sockets          │ *  4 GET    www.example.com  /search?q=hexe                      200  1148 html 34 ms  ▀
+                              │    5 POST   www.example.com  /                                   200  1185 html 35 ms  ▀
+ Hosts                        │    6 GET    api.example.com  /login?next=/account                302  1222 html 36 ms  ▀
+▸all                          │    7 GET    www.example.com  /api/v1/users/42                    ERR            37 ms  ▀
+                              │    8 GET    www.example.com  /static/app.js                      500  1296 js   38 ms  ▀
+ Status                       │    9 POST   api.example.com  /search?q=hexe                      200  1333 html 39 ms  ▀
+ [ ] 2xx                      │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                         200  1370 html 40 ms  ▀
+ [ ] 3xx                      │▸┃    Peek                            v ┃=/account                302  1407 html 41 ms  ▀
+ [ ] 4xx                      │ ┃──────────────────────────────────────┃rs/42                    404  1444 html 42 ms  ▀
+ [ ] 5xx                      │ ┃  ↦ Send to Recast             Ctrl+R ┃.js                      500  1481 js   43 ms  ▀
+                              │ ┃  ↦ Send to Ritual              Alt+I ┃exe                      200  1518 html 44 ms  ▀
+ Marks                        │ ┃  ↦ Send to Transmuter        loading ┃                         200  1555 html 45 ms  ▀
+ [ ] ● marked                 │ ┃  ↦ Send to Scry (request)    loading ┃=/account                302  1592 html 46 ms  ▀
+ [ ] with a note              │ ┃  ↦ Send to Scry (response)   loading ┃rs/42                    404  1629 html 47 ms  ▀
+                                ┃    Create finding from this    Alt+F ┃.js                      500  1666 js   48 ms  ▀
+ Hide                         ‹ ┃    Add as evidence to…               ┃exe                      200  1703 html 49 ms  ▀
+ [ ] static                     ┃──────────────────────────────────────┃                         200  1740 html 50 ms  ▀
+ [ ] out of scope             │─┃  □ Copy URL                          ┃───│─ Response ─────────────────────────────────
+                              │ ┃  □ Copy as curl command              ┃   │                                            
+                              │ ┃  □ Copy as HTTP request              ┃   │                                            
+                              │ ┃    Save request to file…             ┃   │                                            
+                              │ ┃──────────────────────────────────────┃   │                                            
+                              │ ┃    Highlight                       ▸ ┃   │                                            
+                              │ ┃    Comment…                        c ┃   │                                            
+                              │ ┃  − Delete…                       Del ┃   │                                            
+                              │ ┃──────────────────────────────────────┃   │                Loading #11…                
+                              │ ┃    Columns and sort…        Shift+F6 ┃   │                                            
+                              │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  Traffic › Menu │ Intercept off                                                      Enter run · Esc close · ^P palette

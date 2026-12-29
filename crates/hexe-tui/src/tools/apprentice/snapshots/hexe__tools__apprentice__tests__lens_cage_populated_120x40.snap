@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new 
- tool results went to your MCP client                                                                                   
- temporary project · handoffs are not kept                                                                              
- Tier     Tier 1 read-only                                                                                              
- Tools    query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast                         
- Reads this project only. Tier 1 never sends a packet to a target.                                                      
-                                                                                                                        
- Scope                                                                                                                  
- no include rules · the Apprentice can reach nothing                                                                    
-                                                                                                                        
- Dropped 1 · last 50                                                                                                    
- 13:57:02  POST https://other.example/  out of scope · send_request                                                     
-                                                                                                                        
- Handoffs not kept                                                                                                      
- refused  2 handoffs · the inbox was full of handoffs that need you                                                     
-          13:58:02  #42 Refused                                                                                         
-          13:56:02  #41 Recipe                                                                                          
- dropped  1 handoff · the oldest finished ones, to keep the cap                                                         
-          13:57:02  #2 Refused                                                                                          
- skipped  3 lines of handoffs.jsonl when the project opened · unreadable, oversized or invalid                          
-          13:29:02  line 7 · unreadable                                                                                 
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- Tier 1 read-only · local │ ! 1 · Intercept off          M-Right view · Sh-F9 halt · ^G go to · ^P palette · Space menu
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory                                             2 new 
+ ◆ temporary                  │ tool results went to your MCP client                                                    
+                              │ temporary project · handoffs are not kept                                               
+  Traffic                   – │ Tier     Tier 1 read-only                                                               
+  Held                      0 │ Tools    query_history, get_entity, list_insertion_points, add_note, cook_recipe +1 more
+  Map                       0 │ Reads this project only. Tier 1 never sends a packet to a target.                       
+  Findings                  – │                                                                                         
+  Signals                   0 │ Scope                                                                                   
+  Jobs                      0 │ no include rules · the Apprentice can reach nothing                                     
+                              │                                                                                         
+  Bench                       │ Dropped 1 · last 50                                                                     
+  Recast                    0 │ 13:57:02  POST https://other.example/  out of scope · send_request                      
+  Ritual                    0 │                                                                                         
+  Scanner                   0 │ Handoffs not kept                                                                       
+                              │ refused  2 handoffs · the inbox was full of handoffs that need you                      
+                              │          13:58:02  #42 Refused                                                          
+                                         13:56:02  #41 Recipe                                                           
+                              ‹ dropped  1 handoff · the oldest finished ones, to keep the cap                          
+                                         13:57:02  #2 Refused                                                           
+                              │ skipped  3 lines of handoffs.jsonl when the project opened · unreadable, oversized or i…
+                              │          13:29:02  line 7 · unreadable                                                  
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+▸ Apprentice                2 │                                                                                         
+  ● T1 · local                │                                                                                         
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off          M-Right view · ^G go to · ^P palette · Space menu

@@ -499,7 +499,7 @@ fn editor_pane(
         cx.theme,
     );
     if focused {
-        if let Some(p) = view.cursor {
+        if let Some(p) = view.terminal_caret() {
             frame.set_cursor_position(p);
         }
     }

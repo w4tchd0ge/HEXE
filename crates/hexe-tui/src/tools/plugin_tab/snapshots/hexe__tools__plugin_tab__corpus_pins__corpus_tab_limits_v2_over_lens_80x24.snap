@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
-assertion_line: 340
 expression: "tab_alone(& app, id)"
 ---
- ◇ Rows over the caps    script.limits-v2                                 5000+ 
+ ◇ Rows over the caps ▾   script.limits-v2                                5000+ 
 ━ ▸ List · 5000+ rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/5000+ 
 ▸ row 0                                                                        █
   row 1                                                                        │

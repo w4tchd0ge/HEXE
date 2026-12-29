@@ -658,6 +658,23 @@ pub enum Action {
     /// Delete the caret's whole line with its line end; with a selection,
     /// every line it touches (K3). One undo step.
     DeleteLine,
+    /// Delete from the caret to the line's end; the line end stays.
+    DeleteToEol,
+    /// Open an empty line below (or above) the caret's and go to it.
+    OpenLine {
+        /// Above the caret's line instead of below it.
+        above: bool,
+    },
+    /// Join the next line onto the caret's, one space between them; with a
+    /// selection, every line it touches.
+    JoinLine,
+    /// The mode switch (`docs/ux/editor-vim.md`): HEXE's keys or vim's, in
+    /// every editable message editor at once.
+    EditorModeToggle,
+    /// Vim mode: back to Normal (drops a pending count or operator).
+    VimNormal,
+    /// Vim mode: start inserting at the caret.
+    VimInsert,
     /// Toggle soft line wrap in the message editor.
     ToggleWrap,
     /// Toggle line numbers in the message editor.
@@ -1250,6 +1267,13 @@ impl Action {
             ShrinkSelection,
             SelectAll,
             DeleteLine,
+            DeleteToEol,
+            OpenLine { above: false },
+            OpenLine { above: true },
+            JoinLine,
+            EditorModeToggle,
+            VimNormal,
+            VimInsert,
             ToggleWrap,
             ToggleLineNumbers,
             FixContentLength,
@@ -1691,6 +1715,17 @@ impl Action {
             ShrinkSelection => ("editor.shrink_selection", "Shrink selection", C::Editor),
             SelectAll => ("editor.select_all", "Select all", C::Editor),
             DeleteLine => ("editor.delete_line", "Delete line", C::Editor),
+            DeleteToEol => ("editor.delete_to_eol", "Delete to line end", C::Editor),
+            OpenLine { above: false } => ("editor.open_line", "Open line below", C::Editor),
+            OpenLine { above: true } => ("editor.open_line_above", "Open line above", C::Editor),
+            JoinLine => ("editor.join_line", "Join line", C::Editor),
+            EditorModeToggle => (
+                "editor.mode_toggle",
+                "Toggle vim / HEXE editor mode",
+                C::Editor,
+            ),
+            VimNormal => ("editor.vim_normal", "Vim: normal mode", C::Editor),
+            VimInsert => ("editor.vim_insert", "Vim: insert mode", C::Editor),
             ToggleWrap => ("editor.toggle_wrap", "Toggle line wrap", C::Editor),
             ToggleLineNumbers => (
                 "editor.toggle_line_numbers",

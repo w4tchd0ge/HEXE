@@ -23,6 +23,9 @@ pub enum Region {
     Row(u64),
     /// The lens context line (row 0).
     ContextLine,
+    /// The shown view's name, which opens the navigation menu: the left
+    /// panel's first row, or without a panel the start of the view's line.
+    ViewTitle,
     /// The status line (the last row).
     StatusLine,
     /// The waiting line under the top bar (`docs/ux/no-dashboard.md`).
@@ -115,6 +118,7 @@ const NAMES: &[(&str, Region)] = &[
     ("edit command raw", Region::EditRaw),
     ("selected row", Region::SelectedRow),
     ("context line", Region::ContextLine),
+    ("view title", Region::ViewTitle),
     ("status line", Region::StatusLine),
     ("waiting line", Region::Waiting),
     ("fold line", Region::FoldLine),

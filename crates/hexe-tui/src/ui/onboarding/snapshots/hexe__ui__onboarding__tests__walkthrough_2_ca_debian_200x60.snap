@@ -5,60 +5,60 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │                                                                                                                
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │                                                              │                                                                                                                
- Hosts                  │                                                              │                                                                                                                
-▸all                    │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
- Status                 │                                                              │                                                                                                                
- [ ] 2xx                │                                                              │                                                                                                                
- [ ] 3xx                │                                                              │                                                                                                                
- [ ] 4xx                │                                                              │                                                                                                                
- [ ] 5xx                │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
- Marks                  │                                                              │                                                                                                                
- [ ] ● marked           │                                                              │                                               No request selected                                              
- [ ] with a note        │                                                              │                                              Select one in Traffic                                             
-                        │                                 ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓t · Alt+I Ritual                                          
- Hide                   │                                 ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                          
- [ ] static             │                                 ┃                                                                                  ┃                                                          
- [ ] out of scope       │                                 ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃                                                          
-                        │                                 ┃ CA file     /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                       ┃                                                          
-                        │                                 ┃ System-wide: every user and tool on this machine trusts it. Remove it after      ┃                                                          
-                        │                                 ┃ testing.                                                                         ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] [macOS] [Windows]       ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃ The system store serves curl, wget, Python and most command-line tools; Firefox  ┃                                                          
-                        │                        No traffi┃ and Chrome on Linux do not read it.                                              ┃                                                          
-                        │                    [ Open HEXE's┃   $ sudo cp /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                       ┃                                                          
-                        │              or point your own a┃     /usr/local/share/ca-certificates/hexe-ca.crt                                 ┃──────────────────────────────────────────────────────────
-                        │            certificate: http://1┃   $ sudo update-ca-certificates                                                  ┃                                                          
-                        │    CA file: /home/me/.local/stat┃ Undo: sudo rm /usr/local/share/ca-certificates/hexe-ca.crt, then sudo            ┃                                                          
-                        │                                 ┃ update-ca-certificates --fresh                                                   ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃                                                                                  ┃                                                          
-                        │                                 ┃ [ ◂ Back ]                [ Open HEXE's browser ]  [ Copy commands ]  [ Next ▸ ] ┃                                                          
-                        │                                 ┗━━━━━━━━━━━━━━━ b HEXE's browser · Tab platform · c copy · Enter next · Esc close ┛                                                          
-                        │                                                              │                                              No response selected                                              
-                        │                                                              │                                              Select one in Traffic                                             
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-  Apprentice          0 │                                                              │                                                                                                                
-  ○ off                 │                                                              │                                                                                                                
+ Traffic ▾                          │ / filter…                                                    │                                                                                                    
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+ Hosts                              │                                                              │                                                                                                    
+▸all                                │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+ Status                             │                                                              │                                                                                                    
+ [ ] 2xx                            │                                                              │                                                                                                    
+ [ ] 3xx                            │                                                              │                                                                                                    
+ [ ] 4xx                            │                                                              │                                                                                                    
+ [ ] 5xx                            │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+ Marks                              │                                                              │                                         No request selected                                        
+ [ ] ● marked                       │                                                              │                                        Select one in Traffic                                       
+ [ ] with a note                    │                     ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ Recast · Alt+I Ritual                                    
+                                    │                     ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃                                                          
+ Hide                               │                     ┃                                                                                  ┃                                                          
+ [ ] static                         │                     ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃                                                          
+ [ ] out of scope                   │                     ┃ CA file     /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                       ┃                                                          
+                                    │                     ┃ System-wide: every user and tool on this machine trusts it. Remove it after      ┃                                                          
+                                    │                     ┃ testing.                                                                         ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] [macOS] [Windows]       ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃ The system store serves curl, wget, Python and most command-line tools; Firefox  ┃                                                          
+                                                          ┃ and Chrome on Linux do not read it.                                              ┃                                                          
+                                    ‹                    [┃   $ sudo cp /home/me/.local/state/hexe/ca/hexe-ca-cert.pem                       ┃                                                          
+                                                   or poin┃     /usr/local/share/ca-certificates/hexe-ca.crt                                 ┃──────────────────────────────────────────────────────────
+                                    │            certifica┃   $ sudo update-ca-certificates                                                  ┃                                                          
+                                    │    CA file: /home/me┃ Undo: sudo rm /usr/local/share/ca-certificates/hexe-ca.crt, then sudo            ┃                                                          
+                                    │                     ┃ update-ca-certificates --fresh                                                   ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃                                                                                  ┃                                                          
+                                    │                     ┃ [ ◂ Back ]                [ Open HEXE's browser ]  [ Copy commands ]  [ Next ▸ ] ┃                                                          
+                                    │                     ┗━━━━━━━━━━━━━━━ b HEXE's browser · Tab platform · c copy · Enter next · Esc close ┛                                                          
+                                    │                                                              │                                        No response selected                                        
+                                    │                                                              │                                        Select one in Traffic                                       
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+  Apprentice                      0 │                                                              │                                                                                                    
+  ○ off                             │                                                              │                                                                                                    
  Traffic › First-run walkthrough │ Intercept off

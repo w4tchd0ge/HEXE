@@ -16,6 +16,11 @@
 //!   memory, findings, project, clock; the rail: the project row,
 //!   `TabList "Lenses"`, `List "Bench"` and the Apprentice's state row
 //!   (F3: no proxy block), or on a view's page (F9) that view's entries;
+//! - `Button "<view>"` (`#view-title`): the shown view's name, which opens
+//!   the navigation menu;
+//! - `Button "Collapse the left panel"` (`#panel-button`) and `Splitter
+//!   "Left panel's edge"` (`#panel-edge`): the panel's width and whether it
+//!   shows;
 //! - `TabList "Places"` (`#places`): the tools with no lens and the
 //!   plugin tabs (`HIDDEN`: the lens and navigation menus list them);
 //! - one `Menu` per quick menu (`#go-menu`, `#mode-menu`, `#space-menu`):
@@ -200,9 +205,14 @@ pub fn build(state: &AppState) -> ShellNodes {
         });
         b.out.nodes.push(region);
     }
+    let title = view_title(state, &mut b);
+    b.out.nodes.push(title);
     let rail = rail(state, &mut b, false);
     let places = places(state, &mut b);
-    b.out.nodes.extend([rail, places]);
+    let edge = panel_edge(state, &mut b);
+    b.out.nodes.push(rail);
+    b.out.nodes.extend(edge);
+    b.out.nodes.push(places);
     for kind in [QuickKind::Go, QuickKind::Mode, QuickKind::Space] {
         let menu = menu(state, kind, &mut b);
         b.out.nodes.push(menu);
@@ -254,6 +264,63 @@ fn prompt(p: &crate::shell::quick_menu::GoToPrompt, b: &mut Builder) -> NodeSpec
             crate::ui::roles::field::with_complete(field, at.child(&field_key), &mut b.out.resolve);
     }
     NodeSpec::new(key, Role::Dialog, TreeText::hexe(p.kind.title())).child(field)
+}
+
+/// `Button "<view>"` (`#view-title`): the shown view's whole name, however
+/// it is cut on screen, and the navigation menu it opens. It is one node
+/// whether it stands on the left panel or, without one, on the view's line.
+fn view_title(state: &AppState, b: &mut Builder) -> NodeSpec {
+    let (name, plugin) = state.view_title();
+    let label = match plugin {
+        Some(p) => TreeText::plugin(p, name),
+        None => TreeText::hexe(name),
+    };
+    let open = Action::Shell(ShellCmd::GoMenu);
+    let offered = b.offer(super::rail::title_id(), &open, ActionKind::Primary);
+    NodeSpec::new(NodeKey::slot("view-title"), Role::Button, label)
+        .description(TreeText::hexe("The shown view"))
+        .action(offered)
+}
+
+/// The left panel's edge: `Button` (`#panel-button`), named by what it does
+/// next, and `Splitter` (`#panel-edge`) with the panel's width. `HIDDEN`
+/// where no panel can stand; the splitter also while it is collapsed.
+fn panel_edge(state: &AppState, b: &mut Builder) -> [NodeSpec; 2] {
+    let screen = state.screen.map_or(0, |r| r.width);
+    let mut button = NodeSpec::new(
+        NodeKey::slot("panel-button"),
+        Role::Button,
+        TreeText::hexe(if state.rail.hidden {
+            "Restore the left panel"
+        } else {
+            "Collapse the left panel"
+        }),
+    )
+    .action(b.offer(
+        super::panel_edge::button_id(),
+        &super::panel_edge::tap(),
+        ActionKind::Primary,
+    ));
+    let key = NodeKey::slot("panel-edge");
+    let at = b.root.child(&key);
+    let mut edge = NodeSpec::new(key, Role::Splitter, TreeText::hexe("Left panel's edge"));
+    for cmd in [
+        ShellCmd::RailWider,
+        ShellCmd::RailNarrower,
+        ShellCmd::RailWidthReset,
+    ] {
+        edge = edge.action(b.offer(at, &Action::Shell(cmd), ActionKind::Secondary));
+    }
+    if state.panel_cols(screen) == 0 {
+        button = button.state(NodeState::HIDDEN);
+    }
+    if state.rail_shown_at(screen) {
+        let cells = state.rail_cols(screen).saturating_sub(1);
+        edge = edge.value(TreeText::hexe(format!("{cells} columns")));
+    } else {
+        edge = edge.state(NodeState::HIDDEN);
+    }
+    [button, edge]
 }
 
 /// The label of slot `pos` of `edge`'s bar: `Left`, `Middle`, `Bottom`.

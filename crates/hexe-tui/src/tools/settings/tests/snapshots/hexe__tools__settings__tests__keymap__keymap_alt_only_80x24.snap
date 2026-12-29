@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Bound here ────────────────────────────────────────     
    Mouse           █│ ▸ Change request tem…   [Alt+T] + add                     
    Clipboard       █│                                                           
-   Render          █│   [ Show keyboard shortcuts ]                             
+   Message editor  █│   [ Show keyboard shortcuts ]                             
+   Render          █│                                                           
    Oracle          █│                                                           
    Apprentice      █│                                                           
    Scanner         █│                                                           
    Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [recast] "recast.template_change" ────────────────────────
- ▸ Keymap           │ Change request template · Alt-only: unreliable on macOS a…
- ── read-only ──    │ Default Alt+T · not in keymap.toml                        
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [recast] "recast.template_change" ────────────────────────
+   Logging          │ Change request template · Alt-only: unreliable on macOS a…
+ ▸ Keymap           │ Default Alt+T · not in keymap.toml                        
  Settings │ Intercept off   Enter change · Del remove · ^P palette · M-; menu

@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Cache              128 MiB                       1–1024█
    Mouse           █│                                                          █
    Clipboard       █│   Renderers ────────────────────────────────────────     █
- ▸ Render        •2█│   HTML               ‹ auto ›                      1 of 6█
-   Oracle          █│   PDF                ‹ auto ›                      1 of 7█
-   Apprentice      █│   Images             [auto]  off  image  body      1 of 4█
-   Scanner         █│   SVG                ‹ auto ›                      1 of 5│
-   Jobs            █│                                                          │
-   Findings        █│   Chromium ────────────────────────────────────────      │
-   Target          █│   Binary             unset · searches PATH               │
-   Wordlists       █│   Timeout            10 s                            1–30│
-   Startup         █│   Viewport           auto                        320–2560│
-     Tutorial       │   Images             none  [history-only]          2 of 2│
-   Logging          │ [render] protocol ────────────────────────────────────────
-   Keymap           │ How pictures reach the terminal                           
- ── read-only ──    │ Default auto · set in config.toml:2 · [ Reset to auto ]   
+   Message editor  █│   HTML               ‹ auto ›                      1 of 6█
+ ▸ Render        •2█│   PDF                ‹ auto ›                      1 of 7█
+   Oracle          █│   Images             [auto]  off  image  body      1 of 4█
+   Apprentice      █│   SVG                ‹ auto ›                      1 of 5│
+   Scanner         █│                                                          │
+   Jobs            █│   Chromium ────────────────────────────────────────      │
+   Findings        █│   Binary             unset · searches PATH               │
+   Target          █│   Timeout            10 s                            1–30│
+   Wordlists        │   Viewport           auto                        320–2560│
+   Startup          │   Images             none  [history-only]          2 of 2│
+     Tutorial       │ [render] protocol ────────────────────────────────────────
+   Logging          │ How pictures reach the terminal                           
+   Keymap           │ Default auto · set in config.toml:2 · [ Reset to auto ]   
  Settings │ Intercept off      Right next · Left prev · ^P palette · M-; menu

@@ -1,12 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_tree_pins.rs
-assertion_line: 359
 expression: "checked(& app, id)"
 ---
 Window "HEXE" #root
   Place(plugin) plugin(script.limits-v2)«Rows over the caps» [focusable] ctx=plugin-script-limits-v2-over #plugin:script.limits-v2:over
     Label "◇ plugin" = plugin(script.limits-v2)«script.limits-v2» #owner
-    Button "Lens menu" = plugin(script.limits-v2)«Rows over the caps» {shell.lens_menu "Open lens menu" primary agent=read} #chip
     Split "Panes" #panes
       Region plugin(script.limits-v2)«List» [focusable] ctx=list #ordinal:0
         List "Rows" count=5000@0 #rows

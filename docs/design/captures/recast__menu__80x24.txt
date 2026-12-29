@@ -18,7 +18,7 @@
      ┃  ▣   Paste                            Ctrl+V │
      ┃      Select all                       Ctrl+A │
      ┃      Expand selection           Ctrl+Shift+↑ │
-     ┃  −   Delete line                             │
-     ┃      Convert selection      nothing selected │
- 245 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 12 more ┛
+     ┃  −   Delete line                      Ctrl+K │
+     ┃      Edit line                             ▸ │
+ 245 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 14 more ┛
  Recast › Menu │ Intercept off               Enter run · Esc close · ^P palette

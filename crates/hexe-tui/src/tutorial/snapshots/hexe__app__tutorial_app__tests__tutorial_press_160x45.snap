@@ -5,45 +5,45 @@ expression: steady(app.screen())
                                                                                                                                                                 
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- ← Places       Traffic │ / filter…                                     19 of 20 flows │ #20 · 127.0.0.1:9000              → Recast   → Ritual   ● mark   note… 
- all  proxy  sockets    │   #▼ Method│Path                           Status│ Size│Type││─ Request · 4 derived ──────────────────────── brief  raw  pretty  hex ─
-                        │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 html │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1                       
- Hosts                1 │   19 GET    /account                          200   815 html │  2 Host: 127.0.0.1:9000                                                
-▸all                    │   18 GET    /api/v1/orders                    200   936 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0           
- 127.0.0.1           19 │   17 GET    /favicon.ico                      404   678 html │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=
-                        │   16 DELETE /api/v1/users/42                  200   363 json │    0.8                                                                 
- Status                 │   15 PUT    /api/v1/users/42                  200   418 json │  5 Proxy-Connection: Keep-Alive                                        
- [ ] 2xx             13 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 html │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=               
- [ ] 3xx              1 │   13 GET    /admin                            401   743 html │  7                                                                     
- [ ] 4xx              4 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 text │  8                                                                     
- [ ] 5xx              1 │   11 POST   /api/v1/cart                      201   329 json │                                                                        
-                        │   10 GET    /api/v1/orders                    200   936 json │                                                                        
- Marks                  │    9 GET    /api/v1/users/9001                404   342 json │                                                                        
- [ ] ● marked         0 │    8 GET    /api/v1/users/1                   403   339 json │                                                                        
- [ ] with a note      0 │    7 GET    /api/v1/users/42                  200   418 json │                                                                        
-                        │    6 GET    /search?q=hexe&sort=name&page=1   200   890 html │                                                                        
- Hide                   │    5 GET    /account                          200   815 html │                                                                        
- [x] assets           1 │    4 POST   /login                            302   462 -    │                                                                        
- [ ] static             │    2 GET    /static/app.js                    200  2031 js   │                                                                        
- [ ] out of scope       │    1 GET    /                                 200   914 html │ 288 B │ / find                                                         
-                        │                                                              │─ Response ───────────────────────── raw  decoded  pretty  hex  render ─
-                        │                                                              │  1 HTTP/1.1 200 OK                                                    █
-                        │                                                              │  2 Server: shopd/2.4                                                  █
-                        │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                                █
-                        │                                                              │  4 Content-Type: text/html; charset=utf-8                             █
-                        │                                                              │  5 Content-Length: 582                                                █
-                        │                                                              │  6 X-Content-Type-Options: nosniff                                    █
-                        │                                                              │  7 Content-Security-Policy: default-src 'none'; style-src 'self'; img-█
-                        │                                                              │    src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'n█
-                        │                                                              │    one'                                                               █
-                        │                                                              │  8                                                                    │
-                        │                                                              │  9 <!doctype html>                                                    │
-                        │                                                              │ 10 <html lang="en">                                                   │
-                        │                                                              │ 11 <head>                                                             │
-                        │                                                              │ 12 <meta charset="utf-8">                                             │
-                        │                                                              │ 13 <ti┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓│
-                        │                                                              │ 14 <li┃ ? lists every key for this place.                            ┃│
-                        │                                                              │ 15 </h┃                                                              ┃│
-  Apprentice          0 │                                                              │ 16 <bo┃ [ Show me ]                               [ Back ]  [ Skip ] ┃│
-  ○ off                 │                                                              │ 891 B ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛ 
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #20                   → Recast   → Ritual   ● mark   note… 
+ ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request · 4 derived ──────────── brief  raw  pretty  hex ─
+ all  proxy  sockets                │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 html │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1           
+                                    │   19 GET    /account                          200   815 html │  2 Host: 127.0.0.1:9000                                    
+ Hosts                            1 │   18 GET    /api/v1/orders                    200   936 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.
+▸all                                │   17 GET    /favicon.ico                      404   678 html │    0                                                       
+ 127.0.0.1                       19 │   16 DELETE /api/v1/users/42                  200   363 json │  4 Accept: text/html,application/xhtml+xml,application/xml;
+                                    │   15 PUT    /api/v1/users/42                  200   418 json │    q=0.9,*/*;q=0.8                                         
+ Status                             │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 html │  5 Proxy-Connection: Keep-Alive                            
+ [ ] 2xx                         13 │   13 GET    /admin                            401   743 html │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=   
+ [ ] 3xx                          1 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 text │  7                                                         
+ [ ] 4xx                          4 │   11 POST   /api/v1/cart                      201   329 json │  8                                                         
+ [ ] 5xx                          1 │   10 GET    /api/v1/orders                    200   936 json │                                                            
+                                    │    9 GET    /api/v1/users/9001                404   342 json │                                                            
+ Marks                              │    8 GET    /api/v1/users/1                   403   339 json │                                                            
+ [ ] ● marked                     0 │    7 GET    /api/v1/users/42                  200   418 json │                                                            
+ [ ] with a note                  0 │    6 GET    /search?q=hexe&sort=name&page=1   200   890 html │                                                            
+                                    │    5 GET    /account                          200   815 html │                                                            
+ Hide                               │    4 POST   /login                            302   462 -    │                                                            
+ [x] assets                       1      2 GET    /static/app.js                    200  2031 js   │                                                            
+ [ ] static                         ‹    1 GET    /                                 200   914 html │ 288 B │ / find                                             
+ [ ] out of scope                                                                                  │─ Response ───────────── raw  decoded  pretty  hex  render ─
+                                    │                                                              │  1 HTTP/1.1 200 OK                                        █
+                                    │                                                              │  2 Server: shopd/2.4                                      █
+                                    │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                    █
+                                    │                                                              │  4 Content-Type: text/html; charset=utf-8                 █
+                                    │                                                              │  5 Content-Length: 582                                    █
+                                    │                                                              │  6 X-Content-Type-Options: nosniff                        █
+                                    │                                                              │  7 Content-Security-Policy: default-src 'none'; style-src █
+                                    │                                                              │    'self'; img-src 'self'; base-uri 'none'; form-action 's█
+                                    │                                                              │    elf'; frame-ancestors 'none'                           █
+                                    │                                                              │  8                                                        │
+                                    │                                                              │  9 <!doctype html>                                        │
+                                    │                                                              │ 10 <html lang="en">                                       │
+                                    │                                                              │ 11 <head>                                                 │
+                                    │                                                              │ 12 <meta charset="utf-8">                                 │
+                                    │                                                          ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓│
+                                    │                                                          ┃ ? lists every key for this place.                            ┃│
+                                    │                                                          ┃                                                              ┃│
+  Apprentice                      0 │                                                          ┃ [ Show me ]                               [ Back ]  [ Skip ] ┃│
+  ○ off                             │                                                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛ 
  Tutorial │ example project · nothing leaves this machine                                                                                    ? help · Esc leave

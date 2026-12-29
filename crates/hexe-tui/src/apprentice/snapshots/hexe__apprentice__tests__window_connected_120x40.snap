@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● marked         │                                                                                                 
- [ ] with a note      │                                                                                                 
-                      │                                                                                                 
- Hide                 │                            ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
- [ ] static           │                            ┃ about  no selection attached                                     ┃ 
- [ ] out of scope     │                            ┃                                                                  ┃ 
-                      │─ Request ──────────────────┃ 1 MCP client connected · waiting for its first call              ┃─
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │               No request se┃                                                                  ┃ 
-                      │              Select one in ┃                                                                  ┃ 
-                      │          Ctrl+R Recast · Al┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ > prompts come from your MCP client · 1 connected                ┃ 
-  Apprentice        0 │                            ┃                                                                  ┃ 
-  ● T1 · local        │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks                        │                                                                                         
+ [ ] ● marked                 │                                                                                         
+ [ ] with a note              │                                                                                         
+                                                   ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+ Hide                         ‹                    ┃ about  no selection attached                                     ┃ 
+ [ ] static                                        ┃                                                                  ┃ 
+ [ ] out of scope             │─ Request ──────────┃ 1 MCP client connected · waiting for its first call              ┃─
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │             No requ┃                                                                  ┃ 
+                              │            Select o┃                                                                  ┃ 
+                              │        Ctrl+R Recas┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > prompts come from your MCP client · 1 connected                ┃ 
+  Apprentice                0 │                    ┃                                                                  ┃ 
+  ● T1 · local                │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                         z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
-assertion_line: 941
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
- 1 tab · a.test                     │  1 GET /a?q=1 HTTP/1.1                   │                                        
-▸ 1 GET    /a?q=1                   │  2 Host: a.test                          │                                        
-                                    │  3 Cookie: sid=abc                      ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                                    │  4                                      ┃  ↦   Send to Recast             Ctrl+R ┃
-                                    │  5                                      ┃  ↦   Send to Ritual              Alt+I ┃
-                                    │                                         ┃  ↦   Send to Transmuter          empty ┃
-                                    │                                         ┃      Selection                       ▸ ┃
-                                    │                                         ┃  ↦   Send to Scry                empty ┃
-                                    │                                         ┃      Create finding from this    Alt+F ┃
-                                    │                                         ┃      Add as evidence to…               ┃
-                                    │                                         ┃────────────────────────────────────────┃
-                                    │                                         ┃  −   Cut                     read-only ┃
-                                    │                                         ┃  □   Copy             nothing selected ┃
-                                    │                                         ┃  ▣   Paste                   read-only ┃
-                                    │                                         ┃      Select all                 Ctrl+A ┃
-                                    │                                         ┃      Expand selection     Ctrl+Shift+↑ ┃
-                                    │                                         ┃  −   Delete line             read-only ┃
-                                    │                                         ┃      Convert selection       read-only ┃
-                                    │                                         ┃      Insert Oracle payload   read-only ┃
-                                    │                                         ┃────────────────────────────────────────┃
-                                    │                                         ┃  □   Copy URL                          ┃
-                                    │                                         ┃  □   Copy as curl command              ┃
-                                    │                                         ┃  □   Copy as HTTP request              ┃
-                                    │                                         ┃      Save request to file…             ┃
-                                    │                                         ┃────────────────────────────────────────┃
-                                    │                                         ┃  ↓   Save to file                    ▸ ┃
-                                    │                                         ┃────────────────────────────────────────┃
-                                    │                                         ┃    ✓ Line wrap                   Alt+Z ┃
-                                    │                                         ┃    ✓ Line numbers                Alt+L ┃
-                                    │                                         ┃────────────────────────────────────────┃
-                                    │                                         ┃      Mark response as A    no response ┃
-  Apprentice                      0 │                                         ┃      Compare with A        no anchor A ┃
-  ○ off                             │ 54 B │ / find                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Recast ▾                     │ a.test                                                                                  
+ ← Places                     │        ▶ Cast         GET ▾  redirects off  → Ritual       Group…  Cast Settings  + New 
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /a?q=1 HTTP/1.1                      │                                           
+ 1 tab · a.test               │  2 Host: a.test                             │                                           
+▸ 1 GET    /a?q=1             │  3 Cookie: sid=abc                          │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                              │  4                                          │ ┃  ↦   Send to Recast             Ctrl+R ┃
+                              │  5                                          │ ┃  ↦   Send to Ritual              Alt+I ┃
+                              │                                             │ ┃  ↦   Send to Transmuter          empty ┃
+                              │                                             │ ┃      Selection                       ▸ ┃
+                              │                                             │ ┃  ↦   Send to Scry                empty ┃
+                              │                                             │ ┃      Create finding from this    Alt+F ┃
+                              │                                             │ ┃      Add as evidence to…               ┃
+                              │                                             │ ┃────────────────────────────────────────┃
+                              │                                             │ ┃  −   Cut                     read-only ┃
+                              │                                             │ ┃  □   Copy             nothing selected ┃
+                                                                            │ ┃  ▣   Paste                   read-only ┃
+                              ‹                                             │ ┃      Select all                 Ctrl+A ┃
+                                                                            │ ┃      Expand selection     Ctrl+Shift+↑ ┃
+                              │                                             │ ┃  −   Delete line             read-only ┃
+                              │                                             │ ┃      Convert selection       read-only ┃
+                              │                                             │ ┃      Insert Oracle payload   read-only ┃
+                              │                                             │ ┃────────────────────────────────────────┃
+                              │                                             │ ┃  □   Copy URL                          ┃
+                              │                                             │ ┃  □   Copy as curl command              ┃
+                              │                                             │ ┃  □   Copy as HTTP request              ┃
+                              │                                             │ ┃      Save request to file…             ┃
+                              │                                             │ ┃────────────────────────────────────────┃
+                              │                                             │ ┃  ↓   Save to file                    ▸ ┃
+                              │                                             │ ┃────────────────────────────────────────┃
+                              │                                             │ ┃    ✓ Line wrap                   Alt+Z ┃
+                              │                                             │ ┃    ✓ Line numbers                Alt+L ┃
+                              │                                             │ ┃────────────────────────────────────────┃
+                              │                                             │ ┃      Mark response as A    no response ┃
+  Apprentice                0 │                                             │ ┃      Compare with A        no anchor A ┃
+  ○ off                       │ 54 B │ / find                               │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -256,10 +256,9 @@ fn on_line(app: &App, action: &Action) -> (u16, u16) {
 }
 
 #[test]
-fn the_chip_opens_the_lens_menu_and_a_row_goes_there() {
+fn the_lens_menu_opens_under_the_title_and_a_row_goes_there() {
     let mut a = app(lens(history_state()), 80, 24);
-    let (x, y) = on_line(&a, &Action::LensMenu);
-    a.click(x + 1, y);
+    a.act(Action::LensMenu);
     let Some(Overlay::Menu(m)) = &a.state.overlay else {
         panic!("no lens menu\n{}", a.screen());
     };

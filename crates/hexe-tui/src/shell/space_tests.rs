@@ -538,6 +538,7 @@ fn space_rule(c: Context) -> Space {
         C::Insertion => Space::Local("insertion.open"),
         C::MarkRows => Space::Local("mark.toggle"),
         C::Editor
+        | C::EditorVim
         | C::TextInput
         | C::Palette
         | C::ApprenticePrompt

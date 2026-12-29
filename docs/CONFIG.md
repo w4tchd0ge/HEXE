@@ -848,6 +848,12 @@ the config-load report (`[ui.bars.top] unknown entry `x` ignored`) and that entr
 default. Read at start and on reload. An entry's id in the semantic tree does not include
 its slot (`#stats/findings` in any slot).
 
+### `[editor]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `mode` | `"hexe"` | How the message editor reads its keys: `"hexe"` types what you press, `"vim"` is modal (Normal, Insert, Visual). One switch for every editable message: the Recast request, a held message in Proxy, Ritual's template. `F7` in an editor flips it and writes it here. Also in Settings › Message editor. Any other value is a warning in the config-load report and means `"hexe"`. Applies on reload. |
+
 ### `[mouse]`
 
 | Key | Default | Meaning |
@@ -909,8 +915,13 @@ is ignored and the declared split is used. A table of a plugin that is not
 loaded is left exactly as it is, raises no warning, and is never written to
 by another tab.
 
-`[layout.shell]` `rail_hidden = true` keeps the lens rail hidden
-(`shell.rail_toggle`) across restarts; showing it again removes the key.
+`[layout.shell]` holds the left panel (the rail). `rail_hidden = true` keeps it
+collapsed (`shell.rail_toggle`) across restarts; showing it again removes the
+key. `rail_width` is its width in cells, one for every view, once you drag its
+edge or run *Widen* / *Narrow the left panel*; *Reset the left panel's width*
+removes the key. Without it the panel takes a quarter of the terminal, up to 36
+cells. What is drawn stays between 22 and 60 cells and at most a third of the
+terminal; the saved number is kept as it is.
 
 The resize and turn keys act only on a split the view on screen draws a
 divider for; elsewhere (Settings, Transmuter, Ritual's Payloads/Options,
@@ -938,6 +949,7 @@ tree = "rows(70:rows(tasks, issues), 30:detail)"
 
 [layout.shell]
 rail_hidden = true
+rail_width = 30
 ```
 
 Every multi-pane tool is resizable. The resized boundary per tool:

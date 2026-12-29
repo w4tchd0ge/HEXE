@@ -1,9 +1,11 @@
 //! The lens shell's **rail**, the left bar (`docs/ux/shell.md` L10, U5;
 //! slots F13, `docs/arch/semantic-tree.md` §8.2): the left column of the
-//! three-column form (`W` ≥ 150), 17 cells plus its `│` separator, full
-//! height above the status line.
+//! screen from 100 cells, as wide in every view
+//! ([`super::levels::rail_width`]) plus its `│` ([`super::panel_edge`]),
+//! full height above the status line.
 //!
 //! ```text
+//!  Traffic ▾         the view's title (click: the navigation menu)
 //!  ◆ temporary       top slot: the project, on `surface` (click: Open project…)
 //!                    (blank, beside the list's column header)
 //! ▸ Traffic     20   the lenses, counts right-aligned (`0`, unknown `–`: text_disabled)
@@ -70,11 +72,20 @@ pub struct RailState {
     pub focused: bool,
     /// Where it was drawn last frame (`None`: not drawn).
     pub area: Option<Rect>,
+    /// The width the user gave it, in cells (`None`: its own,
+    /// [`super::levels::rail_width`]); saved with the layouts.
+    pub width: Option<u16>,
+    /// A drag of its edge in progress.
+    pub drag: Option<super::panel_edge::EdgeDrag>,
 }
 
 /// The rail's model: what it shows, from state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rail {
+    /// The shown view's name: the title row ([`AppState::view_title`]).
+    ///
+    /// [`AppState::view_title`]: crate::app::AppState::view_title
+    pub title: String,
     /// The project name (hidden-character safe), empty for none.
     pub project: String,
     /// The lenses with their live counts (`None`: not counted yet).
@@ -209,13 +220,35 @@ pub fn render<'a>(
     hits: &mut HitMap,
     theme: &'a Theme,
 ) {
-    use crate::ui::roles::bar::{BarItem, Form, Size};
-    use hexe_core::tree::BarEdge;
     if area.width == 0 || area.height == 0 {
         return;
     }
     buf.set_style(area, theme.base());
     hits.note(RAIL_NOTE, 0, crate::hit::LayoutNote::Area(area));
+    draw_title(&rail.title, Rect { height: 1, ..area }, buf, hits, theme);
+    let below = Rect {
+        y: area.y + 1,
+        height: area.height - 1,
+        ..area
+    };
+    render_entries(rail, layout, page, below, buf, hits, theme);
+}
+
+/// The rail's entries, below its title: the view's own page, or the places.
+fn render_entries<'a>(
+    rail: &'a Rail,
+    layout: &super::bars::BarLayout,
+    page: Option<Vec<(super::bars::EntryDef, crate::ui::roles::bar::BarItem<'a>)>>,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &'a Theme,
+) {
+    use crate::ui::roles::bar::{BarItem, Form, Size};
+    use hexe_core::tree::BarEdge;
+    if area.is_empty() {
+        return;
+    }
     let lenses = u16::try_from(rail.lenses.len()).unwrap_or(u16::MAX);
     let bench = u16::try_from(rail.bench.len()).unwrap_or(u16::MAX).max(1);
     let item = |id: &'static str, forms: Vec<Form<'a>>| {
@@ -280,6 +313,40 @@ pub fn render<'a>(
         reach: None,
     };
     crate::ui::roles::bar::render(BarEdge::Left, area, [&a, &b, &c], &look, buf, hits);
+}
+
+/// The title row, ` Traffic ▾`: the shown view's name, first on the rail in
+/// every view. A press anywhere on it opens the navigation menu.
+fn draw_title(name: &str, row: Rect, buf: &mut Buffer, hits: &mut HitMap, theme: &Theme) {
+    buf.set_style(row, Style::default().bg(theme.surface).fg(theme.text));
+    let line = Line::from(super::context_line::title_spans(name, row.width, theme));
+    buf.set_line(row.x, row.y, &line, row.width);
+    hits.push(row, super::context_line::title_press());
+    place_title(row, hits);
+    // The lens menu opens under the title wherever it stands.
+    use super::context_line::{CHIP_SLOT, CONTEXT_NOTE};
+    hits.note(CONTEXT_NOTE, CHIP_SLOT, crate::hit::LayoutNote::Area(row));
+}
+
+/// Records that the view's title stands at `at`: its node, and where the
+/// tutorial points.
+pub(crate) fn place_title(at: Rect, hits: &mut HitMap) {
+    hits.place(at, title_id(), crate::ui::roles::Part::Body);
+    hits.name(at, crate::tutorial::anchor::Region::ViewTitle);
+}
+
+/// The first row of a view's own page: the way back to the places.
+pub(crate) fn back_line(theme: &Theme) -> Line<'static> {
+    Line::from(vec![
+        Span::styled(" ← ", theme.accented()),
+        Span::styled("Places", Style::default().fg(theme.text)),
+    ])
+}
+
+/// The view title's node, `#view-title`, wherever the title is drawn.
+pub fn title_id() -> hexe_core::tree::NodeId {
+    hexe_core::tree::NodeId::root(&crate::dispatch::root_key())
+        .child(&hexe_core::tree::NodeKey::slot("view-title"))
 }
 
 /// The project row: ` ◆ project` on `surface` (click: Open project…).
@@ -572,6 +639,7 @@ mod tests {
     /// A rail whose Recast holds `items` items (Ritual and Scanner none).
     fn rail(items: usize) -> Rail {
         Rail {
+            title: "Traffic".into(),
             project: "temporary".into(),
             lenses: Lens::top().map(|l| (l, Some(0))).collect(),
             active_lens: Some(Lens::Traffic),
@@ -670,7 +738,7 @@ mod tests {
         let area = Rect::new(0, 0, 17, h);
         let mut buf = Buffer::empty(area);
         let mut hits = HitMap::new();
-        render(
+        render_entries(
             r,
             &super::super::bars::BarLayout::default(),
             None,
@@ -687,6 +755,27 @@ mod tests {
             })
             .collect();
         (rows, hits)
+    }
+
+    /// The title is the first row, whatever page is under it, and one press
+    /// target from edge to edge.
+    #[test]
+    fn the_title_stands_over_the_entries() {
+        let area = Rect::new(0, 0, 22, 12);
+        let mut buf = Buffer::empty(area);
+        let mut hits = HitMap::new();
+        let bars = super::super::bars::BarLayout::default();
+        let theme = Theme::default();
+        render(&rail(0), &bars, None, area, &mut buf, &mut hits, &theme);
+        let row = |y: u16| -> String { (0..22).map(|x| buf[(x, y)].symbol()).collect() };
+        assert_eq!(row(0).trim_end(), " Traffic ▾");
+        assert_eq!(row(1).trim_end(), " ◆ temporary");
+        for x in [0, 21] {
+            assert_eq!(
+                hits.hit(x, 0),
+                Some(&super::super::context_line::title_press())
+            );
+        }
     }
 
     #[test]
@@ -746,7 +835,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let theme = Theme::default();
         let layout = super::super::bars::BarLayout::default();
-        render(
+        render_entries(
             &r,
             &layout,
             None,
@@ -852,7 +941,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let theme = Theme::default();
         let layout = super::super::bars::BarLayout::default();
-        render(
+        render_entries(
             &r,
             &layout,
             None,

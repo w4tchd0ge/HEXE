@@ -1562,20 +1562,20 @@ fn the_lens_log_folds_constant_columns() {
 /// Esc, the `│` drag; under 100 the one column as before.
 #[test]
 fn the_lens_log_has_the_exchange_column_from_100() {
-    let mut app = App::with_state(one_selected_state(), 120, 40);
-    app.lens();
+    let mut app = App::with_state(one_selected_state(), 121, 40);
+    app.lens().no_panel();
     // Without the page the exchange stands beside the list.
     app.act(Action::History(crate::action::HistoryAction::Places))
         .settle();
     let screen = app.screen();
     let sep = |app: &App| {
-        (0..120u16)
+        (1..121u16)
             .filter(|&x| {
                 (app.state.context_row()..39).all(|y| app.buffer()[(x, y)].symbol() == "│")
             })
             .collect::<Vec<_>>()
     };
-    assert_eq!(sep(&app), [57], "{screen}");
+    assert_eq!(sep(&app), [58], "{screen}");
     let first = screen
         .lines()
         .nth(app.below_bar(1))
@@ -1601,11 +1601,11 @@ fn the_lens_log_has_the_exchange_column_from_100() {
     assert_eq!(focus(&app), REQUEST);
     app.keys("esc").settle();
     assert_eq!(focus(&app), LOG);
-    app.press(57, 10);
-    app.drag((57, 10), (61, 10));
-    app.release(61, 10);
+    app.press(58, 10);
+    app.drag((58, 10), (62, 10));
+    app.release(62, 10);
     app.settle();
-    assert_eq!(sep(&app), [61], "{}", app.screen());
+    assert_eq!(sep(&app), [62], "{}", app.screen());
     app.resize(80, 24).settle();
     assert!(!app.screen().contains("─ Request"), "{}", app.screen());
 }
@@ -1616,13 +1616,13 @@ fn the_lens_log_has_the_exchange_column_from_100() {
 #[test]
 fn the_lens_log_split_resizes_by_drag_and_key_and_persists() {
     use crate::shell::levels::{list_width, Level, LIST_MIN};
-    let mut app = App::with_state(one_selected_state(), 120, 40);
-    app.lens();
+    let mut app = App::with_state(one_selected_state(), 121, 40);
+    app.lens().no_panel();
     // Without the page the exchange stands beside the list.
     app.act(Action::History(crate::action::HistoryAction::Places))
         .settle();
     let sep = |app: &App| {
-        (0..120u16)
+        (1..121u16)
             .filter(|&x| {
                 (app.state.context_row()..39).all(|y| app.buffer()[(x, y)].symbol() == "│")
             })
@@ -1637,9 +1637,10 @@ fn the_lens_log_split_resizes_by_drag_and_key_and_persists() {
             .split_persist();
         let ratio = ratio?;
         assert_eq!(ratio.len(), 3, "{ratio:?}");
-        Some(list_width(Level::Two, 120, ratio.get(2).copied()))
+        Some(list_width(Level::Two, 120, ratio.get(2).copied()) + 1)
     };
-    let start = list_width(Level::Two, 120, None);
+    // The first column is the collapsed panel's edge.
+    let start = list_width(Level::Two, 120, None) + 1;
     assert_eq!(sep(&app), [start], "{}", app.screen());
     // A drag.
     app.press(start, 10);
@@ -1661,8 +1662,8 @@ fn the_lens_log_split_resizes_by_drag_and_key_and_persists() {
         app.keys("ctrl+f11");
     }
     app.settle();
-    assert_eq!(sep(&app), [LIST_MIN], "{}", app.screen());
-    assert_eq!(list(&app), Some(LIST_MIN));
+    assert_eq!(sep(&app), [LIST_MIN + 1], "{}", app.screen());
+    assert_eq!(list(&app), Some(LIST_MIN + 1));
 }
 
 /// UA2 (SCAN-03 / FINDINGS-03): evidence shown in Traffic lands on its own

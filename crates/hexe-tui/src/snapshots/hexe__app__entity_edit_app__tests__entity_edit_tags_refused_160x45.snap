@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │                                                                        
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
-                        │                                                              │                                                                        
- Hosts                  │                                                              │                                                                        
-▸all                    │                                                              │                                                                        
-                        │                                                              │                                                                        
- Status                 │                                                              │                                                                        
- [ ] 2xx                │                                                              │                                                                        
- [ ] 3xx                │                                                              │                                                                        
- [ ] 4xx                │                                                              │                                                                        
- [ ] 5xx                │                                                              │                           No request selected                          
-                        │                                                              │                          Select one in Traffic                         
- Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
- [ ] ● marked           │                       ┏ Tags · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                
- [ ] with a note        │                       ┃ ▸ login-flow                                      [ Remove ] ┃                                                
-                        │                       ┃   prod                                                       ┃                                                
- Hide                   │                       ┃   reviewed                                                   ┃                                                
- [ ] static             │                       ┃ ──────────────────────────────────────────────────────────── ┃                                                
- [ ] out of scope       │                       ┃ Add: stag x                                                  ┃                                                
-                        │                    [ O┃ A tag holds only a-z 0-9 - _ . :                             ┃                                                
-                        │              or point ┃                                                     [ Done ] ┃                                                
-                        │            certificate┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────────────────────────────────
-                        │                   CA file: not created yet                   │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                          No response selected                          
-                        │                                                              │                          Select one in Traffic                         
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-                        │                                                              │                                                                        
-  Apprentice          0 │                                                              │                                                                        
-  ○ off                 │                                                              │                                                                        
+ Traffic ▾                          │ / filter…                                                    │                                                            
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hosts                              │                                                              │                                                            
+▸all                                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Status                             │                                                              │                                                            
+ [ ] 2xx                            │                                                              │                                                            
+ [ ] 3xx                            │                                                              │                                                            
+ [ ] 4xx                            │                                                              │                     No request selected                    
+ [ ] 5xx                            │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                Ctrl+R Recast · Alt+I Ritual                
+ Marks                              │           ┏ Tags · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                
+ [ ] ● marked                       │           ┃ ▸ login-flow                                      [ Remove ] ┃                                                
+ [ ] with a note                    │           ┃   prod                                                       ┃                                                
+                                    │           ┃   reviewed                                                   ┃                                                
+ Hide                               │           ┃ ──────────────────────────────────────────────────────────── ┃                                                
+ [ ] static                         │           ┃ Add: stag x                                                  ┃                                                
+ [ ] out of scope                               ┃ A tag holds only a-z 0-9 - _ . :                             ┃                                                
+                                    ‹           ┃                                                     [ Done ] ┃                                                
+                                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────────────────────────────────
+                                    │                   CA file: not created yet                   │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                    No response selected                    
+                                    │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+  Apprentice                      0 │                                                              │                                                            
+  ○ off                             │                                                              │                                                            
  Traffic › Tags │ Intercept off                                                                                                Enter add · Tab next · Esc close

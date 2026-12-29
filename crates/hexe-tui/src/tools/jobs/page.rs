@@ -2,7 +2,7 @@
 //! line (`docs/ux/jobs.md` §12.1, §12.2):
 //!
 //! ```text
-//!  ← Places        Jobs by host     back to the places
+//!  ← Places             By host     back to the places
 //!
 //!   Run a tool…
 //!
@@ -66,8 +66,6 @@ pub(super) const ENTRIES: [EntryDef; 4] = [
     def(PASSIVE, BarEdge::Left, SlotPos::End, 5),
 ];
 
-/// Cells the page asks of the left bar.
-pub(super) const WIDTH: u16 = 28;
 /// Most host rows a tree lists beyond the page's own.
 const TREE_ROWS: usize = 50;
 
@@ -237,20 +235,7 @@ fn passive_words(n: usize) -> String {
 
 /// `left` … `right` in `cols` cells, the left part cut first.
 fn two_ends(left: Vec<Span<'static>>, right: Vec<Span<'static>>, cols: u16) -> Line<'static> {
-    let w = |v: &[Span<'_>]| v.iter().map(|s| width(&s.content)).sum::<u16>();
-    let room = cols.saturating_sub(w(&right) + 1);
-    let mut used = 0;
-    let mut out = Vec::new();
-    for s in left {
-        let text = columns::fit(&s.content, room.saturating_sub(used));
-        used += width(&text);
-        out.push(Span::styled(text, s.style));
-    }
-    out.push(Span::raw(
-        " ".repeat(usize::from(cols.saturating_sub(used + w(&right)))),
-    ));
-    out.extend(right);
-    Line::from(out)
+    crate::ui::two_ends(left, right, cols, Style::default())
 }
 
 /// Records `rect` as node `n` with its press.
@@ -276,7 +261,7 @@ pub(super) fn item<'a>(
                     Span::styled("Places", theme.base()),
                 ],
                 vec![Span::styled(
-                    "Jobs by host ",
+                    "By host ",
                     theme.base().add_modifier(Modifier::BOLD),
                 )],
                 rect.width,

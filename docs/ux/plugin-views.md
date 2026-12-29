@@ -1362,7 +1362,8 @@ pinned by the `tree__plugin__*` snapshots in `tools/plugin_tab/snapshots/`
 byte-identical. Each frame builds the tree with the rows each pane draws
 (and its selected row), a pane the frame does not draw `HIDDEN`; pane titles
 are drawn from the region nodes and every press the tab draws is placed as
-its node with the press it always had (buttons, chip, crumb, panes, rows).
+its node with the press it always had (buttons, crumb, panes, rows); the
+tab's title is the shell's `#view-title` (`shell.md` L10).
 Keys after `#`; `plugin(<id>)«…»` is text the plugin sent, `"…"` HEXE's.
 
 ```text
@@ -1371,7 +1372,6 @@ Window "HEXE"                                                          #root
    {<every action id that can run now>, plugin_view.actions (when it has actions),
     plugin_view.reload (while faulted)}
    ├─ Label "◇ plugin" = plugin(id)«<id>»                              #owner
-   ├─ Button "Lens menu" = plugin(id)«Title» {shell.lens_menu}          #chip
    ├─ Button "in <Lens>" {<the lens's go action>}  (a hinted view)      #crumb
    ├─ Status "Status" = plugin(id)«status»                              #status
    │  | Status "Waiting for the plugin" = plugin(id)«<id>» [busy] — "open Extensions to disable it"?

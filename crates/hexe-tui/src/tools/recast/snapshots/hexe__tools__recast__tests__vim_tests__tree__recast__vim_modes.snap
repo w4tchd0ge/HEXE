@@ -1,0 +1,12 @@
+---
+source: crates/hexe-tui/src/tools/recast/vim_tests.rs
+expression: out
+---
+HEXE
+      RequestView(editable) "Request" = «GET /shop?id=1 HTTP/1.1 · 41 B» — "mode: HEXE" [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary, editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #request
+NORMAL
+      RequestView(editable) "Request" = «GET /shop?id=1 HTTP/1.1 · 41 B» — "mode: VIM · NORMAL" [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary, editor.mode_toggle "Toggle vim / HEXE editor mode" secondary, editor.vim_insert "Vim: insert mode" secondary, editor.vim_normal "Vim: normal mode" secondary} ctx=editor_vim #request
+INSERT
+      RequestView(editable) "Request" = «GET /shop?id=1 HTTP/1.1 · 41 B» — "mode: VIM · INSERT" [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary, editor.mode_toggle "Toggle vim / HEXE editor mode" secondary, editor.vim_insert "Vim: insert mode" secondary, editor.vim_normal "Vim: normal mode" secondary} ctx=editor_vim #request
+VISUAL
+      RequestView(editable) "Request" = «GET /shop?id=1 HTTP/1.1 · 41 B» — "mode: VIM · VISUAL" [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary, editor.mode_toggle "Toggle vim / HEXE editor mode" secondary, editor.vim_insert "Vim: insert mode" secondary, editor.vim_normal "Vim: normal mode" secondary} ctx=editor_vim #request

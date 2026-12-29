@@ -1,7 +1,7 @@
 Window "HEXE" #root
   Place(settings) "Settings" ctx=settings #settings
     Region "Sections" ctx=settings_sections #sections
-      List "Sections" [focusable] ctx=list count=25@0 #list
+      List "Sections" [focusable] ctx=list count=26@0 #list
         ListItem "Section" = "Proxy" [focusable] #ordinal:0
         ListItem "Section" = "Upstream proxy" [focusable] #ordinal:1
         ListItem "Section" = "Scope" [focusable] #ordinal:2
@@ -9,23 +9,24 @@ Window "HEXE" #root
         ListItem "Section" = "Display" [focusable, selected] #ordinal:4
         ListItem "Section" = "Mouse" [focusable] #ordinal:5
         ListItem "Section" = "Clipboard" [focusable] #ordinal:6
-        ListItem "Section" = "Render" [focusable] #ordinal:7
-        ListItem "Section" = "Oracle" [focusable] #ordinal:8
-        ListItem "Section" = "Apprentice" [focusable] #ordinal:9
-        ListItem "Section" = "Scanner" [focusable] #ordinal:10
-        ListItem "Section" = "Jobs" [focusable] #ordinal:11
-        ListItem "Section" = "Findings" [focusable] #ordinal:12
-        ListItem "Section" = "Target" [focusable] #ordinal:13
-        ListItem "Section" = "Wordlists" [focusable] #ordinal:14
-        ListItem "Section" = "Startup" [focusable] #ordinal:15
-        ListItem "Section" = "Tutorial" [focusable] #ordinal:16
-        ListItem "Section" = "Logging" [focusable] #ordinal:17
-        ListItem "Section" = "Keymap" [focusable] #ordinal:18
-        ListItem "Section" = "Editors" [focusable] #ordinal:20
-        ListItem "Section" = "Tools" [focusable] #ordinal:21
-        ListItem "Section" = "Actions" [focusable] #ordinal:22
-        ListItem "Section" = "Project" [focusable] #ordinal:23
-        ListItem "Section" = "Files" [focusable] #ordinal:24
+        ListItem "Section" = "Message editor" [focusable] #ordinal:7
+        ListItem "Section" = "Render" [focusable] #ordinal:8
+        ListItem "Section" = "Oracle" [focusable] #ordinal:9
+        ListItem "Section" = "Apprentice" [focusable] #ordinal:10
+        ListItem "Section" = "Scanner" [focusable] #ordinal:11
+        ListItem "Section" = "Jobs" [focusable] #ordinal:12
+        ListItem "Section" = "Findings" [focusable] #ordinal:13
+        ListItem "Section" = "Target" [focusable] #ordinal:14
+        ListItem "Section" = "Wordlists" [focusable] #ordinal:15
+        ListItem "Section" = "Startup" [focusable] #ordinal:16
+        ListItem "Section" = "Tutorial" [focusable] #ordinal:17
+        ListItem "Section" = "Logging" [focusable] #ordinal:18
+        ListItem "Section" = "Keymap" [focusable] #ordinal:19
+        ListItem "Section" = "Editors" [focusable] #ordinal:21
+        ListItem "Section" = "Tools" [focusable] #ordinal:22
+        ListItem "Section" = "Actions" [focusable] #ordinal:23
+        ListItem "Section" = "Project" [focusable] #ordinal:24
+        ListItem "Section" = "Files" [focusable] #ordinal:25
     Region "Settings" = "Display · [ui]" ctx=settings_fields #fields
       List "Settings" [focusable] ctx=list count=19@0 #list
         ListItem "Key labels" [focusable, focused, selected] #ordinal:0

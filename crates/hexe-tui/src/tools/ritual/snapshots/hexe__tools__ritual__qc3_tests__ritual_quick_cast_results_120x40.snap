@@ -5,40 +5,40 @@ expression: "out.trim_end_matches('\\n')"
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                         │ Ritual ▾ http 127.0.0.1:#####                                           256 results 
-                                  │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
- Quick Cast: Byte range %00–%ff   │    #▲ Payload          Status   Length      W     L     ± B ◆    Time Why           
-                                  │    32 %1F              200         310     26     4       =       3ms              │
-  ▶ Start again   ‹ Setup         │    33 %20              200         310     26     4       =       3ms              │
- ✓ 256 of 256 · 0.0 s             │    34 %21              200         310     26     4       =       3ms              █
-                                  │    35 %22              200         310     26     4       =       3ms              │
-▸ All, in the order sent      256 │    36 %23              200         310     26     4       =       3ms              │
-                                  │    37 %24              200         310     26     4       =       3ms              │
- Odd                            5 │    38 %25              200         310     26     4       =       3ms              │
-  200 · ~337 B                  2 │    39 %26              200         310     26     4       =       3ms              │
-  200 · 508 B                   1 │    40 %27              200         310     26     4       =       3ms              │
-  500 · 329 B                   1 │    41 %28              200         310     26     4       =       3ms              │
-  slow · over 53 ms             1 │    42 %29              200         310     26     4       =       3ms              │
-                                  │    43 %2A              200         310     26     4       =       3ms              │
- Like the baseline                │    44 %2B              200         310     26     4       =       3ms              │
-  200 · 310 B                 251 │    45 %2C              200         310     26     4       =       3ms              │
-                                  │ ▸▌ 46 %2D              200         337     28     5     +27 ◆     3ms length       │
- Marked                           │ ± B: = same · ~ close · ≠ differs · ? no baseline                                   
-  payload came back             2 │─ Request  Response ─────────────────────────────────────── brief  raw  pretty  hex ─
-                                  │  1 GET /?q=x HTTP/1.1                                                               
-                                  │  2 Host: shop.test                                                                  
-                                  │  3                                                                                  
-                                  │  4                                                                                  
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-  Apprentice                    0 │                                                                                     
-  ○ off                           │ 39 B │ / find                                                                       
+ Ritual ▾                     │ http 127.0.0.1:#####                                                        256 results 
+ ← Places                     │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
+                              │    #▲ Payload              Status   Length      W     L     ± B ◆    Time Why           
+ Quick Cast: Byte range %00–%…│    32 %1F                  200         310     26     4       =       3ms              │
+                              │    33 %20                  200         310     26     4       =       3ms              │
+  ▶ Start again   ‹ Setup     │    34 %21                  200         310     26     4       =       3ms              █
+ ✓ 256 of 256 · 0.0 s         │    35 %22                  200         310     26     4       =       3ms              │
+                              │    36 %23                  200         310     26     4       =       3ms              │
+▸ All, in the order sent  256 │    37 %24                  200         310     26     4       =       3ms              │
+                              │    38 %25                  200         310     26     4       =       3ms              │
+ Odd                        5 │    39 %26                  200         310     26     4       =       3ms              │
+  200 · ~337 B              2 │    40 %27                  200         310     26     4       =       3ms              │
+  200 · 508 B               1 │    41 %28                  200         310     26     4       =       3ms              │
+  500 · 329 B               1 │    42 %29                  200         310     26     4       =       3ms              │
+  slow · over 53 ms         1 │    43 %2A                  200         310     26     4       =       3ms              │
+                              │    44 %2B                  200         310     26     4       =       3ms              │
+ Like the baseline                 45 %2C                  200         310     26     4       =       3ms              │
+  200 · 310 B             251 ‹ ▸▌ 46 %2D                  200         337     28     5     +27 ◆     3ms length       │
+                                ± B: = same · ~ close · ≠ differs · ? no baseline                                       
+ Marked                       │─ Request  Response ─────────────────────────────────────────── brief  raw  pretty  hex ─
+  payload came back         2 │  1 GET /?q=x HTTP/1.1                                                                   
+                              │  2 Host: shop.test                                                                      
+                              │  3                                                                                      
+                              │  4                                                                                      
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │ 39 B │ / find                                                                           
  Ritual › Results │ Intercept off   o outlier · b vs baseline · s sort · ^R recast · ^G go to · ^P palette · Space menu

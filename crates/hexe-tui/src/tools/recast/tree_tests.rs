@@ -286,6 +286,7 @@ async fn the_bar_and_panes_are_in_the_layout_map() {
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     };
     let mut term = match Terminal::new(TestBackend::new(120, 40)) {
         Ok(t) => t,
@@ -387,6 +388,7 @@ async fn budget_build_and_draw() {
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     };
     let builds: Vec<u128> = (0..21)
         .map(|_| {

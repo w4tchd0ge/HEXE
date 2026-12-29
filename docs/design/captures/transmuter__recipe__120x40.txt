@@ -1,25 +1,26 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share
-                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
-  Operations · 146            │ ≡ 1 [x] ✓ URL decode            44 B   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
- › search                     │           → eyJ1c2VyIjoiZGVtbyIsInJvb… │ D
-                              │ ≡ 2 [x] ✓ Base64 decode         31 B   │
- Favourites                12 │           → {"user":"demo","role":"ad… │
-▸ URL decode                ★ │▸≡ 3 [x] ✓ JSON beautify         39 B ✕ │
-  Base64 decode             ★ │           → {\n  "user": "demo",\n  "… │
+ Transmuter ▾                 │ panels  recipe · Untitled •                               payload-safe  open save share
+ ← Places                     │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
+                              │ ≡ 1 [x] ✓ URL decode            44 B   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+  Operations · 146            │           → eyJ1c2VyIjoiZGVtbyIsInJvb… │ D
+ › search                     │ ≡ 2 [x] ✓ Base64 decode         31 B   │
+                              │           → {"user":"demo","role":"ad… │
+ Favourites                12 │▸≡ 3 [x] ✓ JSON beautify         39 B ✕ │
+▸ URL decode                ★ │           → {\n  "user": "demo",\n  "… │
+  Base64 decode             ★ │                                        │
   Hex decode                ★ │                                        │
   HTML decode               ★ │                                        │
   JWT decode                ★ │                                        │
   JSON beautify             ★ │                                        │
-  Gzip decompress           ★ │                                        │
-  URL encode                ★ │                                        │  48 B │ / find
-  Base64 encode             ★ │                                        │─ Output · 39 B ────────────── copy  text  hex ─
-  Hex encode                ★ │                                        │ {
-  Find & replace            ★ │                                        │   "user": "demo",
-  SHA-256                   ★ │                                        │   "role": "admin"
- Text                      15 │                                        │ }
+  Gzip decompress           ★ │                                        │  48 B │ / find
+  URL encode                ★ │                                        │─ Output · 39 B ────────────── copy  text  hex ─
+  Base64 encode             ★ │                                        │ {
+  Hex encode                ★                                          │   "user": "demo",
+  Find & replace            ★ ‹                                        │   "role": "admin"
+  SHA-256                   ★                                          │ }
+ Text                      15 │                                        │
   Find & replace            ★ │                                        │
   Upper case                  │                                        │
   Lower case                  │                                        │
@@ -29,7 +30,6 @@
   Reverse                     │                                        │
   Head                        │                                        │
   Tail                        │                                        │
-  Split                       │                                        │
  ──────────────────────────── │                                        │
  URL decode                   │                                        │
  Decode percent-encoding      │                                        │

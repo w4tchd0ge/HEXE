@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept on │ held 1                       0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                      Held │ http://example.com
-                                    │   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
- Stopped                     oldest │─ Request · as sent ───────────────────────────────────────────────────────────────
-▸ ← GET  /login              1m 30s │  1 POST /login HTTP/1.1
-                                    │  2 Host: example.com
-                                    │  3 Content-Length: 12
-                                    │  4
-                                    │  5 user=alice&x
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │━ ▸ Response · 302 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
-                                    │  1 HTTP/1.1 302 Found
-                                    │  2 Location: /home
-                                    │  3 Content-Length: 0
-                                    │  4
-                                    │  5
-                                    │
-                                    │
-                                    │
- Passes by itself            so far │
- [x] static files                   │
- [x] responses                      │
- [x] sockets                        │
- [ ] anything new                   │
-                                    │
- [ Forward all 1 ]                  │
-                                    │
-  Apprentice                      0 │
-  ○ off                             │ 58 B │ / find
+ Held ▾                       │ http://example.com
+ ← Places                     │   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
+                              │─ Request · as sent ─────────────────────────────────────────────────────────────────────
+ Stopped               oldest │  1 POST /login HTTP/1.1
+▸ ← GET  /login        1m 30s │  2 Host: example.com
+                              │  3 Content-Length: 12
+                              │  4
+                              │  5 user=alice&x
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+
+                              ‹━ ▸ Response · 302 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+                                 1 HTTP/1.1 302 Found
+                              │  2 Location: /home
+                              │  3 Content-Length: 0
+                              │  4
+                              │  5
+                              │
+                              │
+                              │
+ Passes by itself      so far │
+ [x] static files             │
+ [x] responses                │
+ [x] sockets                  │
+ [ ] anything new             │
+                              │
+ [ Forward all 1 ]            │
+                              │
+  Apprentice                0 │
+  ○ off                       │ 58 B │ / find
  Message │ Intercept on · 1 pending  1:1   ^Space forward · ^D drop · ^T intercept · ^G go to · ^P palette · M-; menu

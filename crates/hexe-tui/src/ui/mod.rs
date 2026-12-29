@@ -196,25 +196,27 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             &mut hits,
             &state.theme,
         );
-        // U5 (L3, L10): from 150 cells the rail takes the left 17 cells and
+        // U5 (L3, L10): from 100 cells the rail takes the left columns and
         // its `│`, rows 0..h-2; the tool and its context line get the rest.
-        // F9 (§8.2): a view's own rail page shows it from 100 cells and may
-        // widen it (clamped to a third of the screen).
+        // Its width is the shell's, the same in every view; collapsed, only
+        // its edge is left.
         let rail_on = state.rail_shown_at(area.width);
-        let (tabs, body) = if rail_on {
-            let cols = state.rail_cols(area.width);
+        let cols = state.panel_cols(area.width);
+        let rows = area.height.saturating_sub(1 + strip_rows);
+        let edge = (cols > 0).then(|| crate::shell::panel_edge::Edge {
+            rect: Rect::new(area.x + cols - 1, area.y, 1, rows),
+            collapsed: !rail_on,
+        });
+        let (tabs, body) = if let Some(edge) = edge {
             let carve = |r: Rect| Rect {
                 x: r.x.saturating_add(cols),
                 width: r.width.saturating_sub(cols),
                 ..r
             };
-            let rail = Rect::new(
-                area.x,
-                area.y,
-                cols.saturating_sub(1),
-                area.height.saturating_sub(1 + strip_rows),
-            );
-            render_rail(state, rail, frame.buffer_mut(), &mut hits);
+            let rail = Rect::new(area.x, area.y, cols - 1, rows);
+            if rail_on {
+                render_rail(state, rail, frame.buffer_mut(), &mut hits);
+            }
             // A page's focused text field says where its caret is.
             let caret =
                 hits.notes_for(crate::shell::rail::RAIL_NOTE)
@@ -229,12 +231,13 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             if let Some(r) = caret {
                 frame.set_cursor_position((r.x, r.y));
             }
-            let sep = Rect {
-                x: rail.right(),
-                width: 1,
-                ..rail
-            };
-            crate::shell::draw_separator(frame.buffer_mut(), rail, sep_right(sep), &state.theme);
+            crate::shell::panel_edge::render(
+                edge,
+                state.edge_hovered(),
+                frame.buffer_mut(),
+                &mut hits,
+                &state.theme,
+            );
             (carve(tabs), carve(body))
         } else {
             (tabs, body)
@@ -252,6 +255,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
                 state.render_cx(state.overlay.is_none() && state.scry.is_none() && !rail_focus);
             cx.level = crate::shell::levels::Level::of(area.width);
             cx.side_page = rail_on && state.side_page().is_some();
+            cx.rail = rail_on;
             let cx = cx;
             // Lens (U2): a tool whose first row is a sub-tab strip draws
             // from the context line's row, so its layout is the classic
@@ -307,7 +311,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             // (U5): the tool's over its list column, the exchange
             // header over the exchange column (or, opened, over both).
             let mut line = crate::tools::context_line_of(tool, &cx);
-            // With a rail the rail names the lens: no chip (L7).
+            // With a rail its first row is the view's title: no chip (L7).
             line.rail = rail_on;
             // TV5: a plugin view that asks for this lens is listed
             // last in its view switcher (`◇ Title`).
@@ -463,13 +467,6 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
 /// The rectangle just right of `sep` that [`crate::shell::draw_separator`]
 /// draws the `│` before (the rail's separator, which has no pane right of
 /// it when the tool is narrower).
-fn sep_right(sep: Rect) -> Rect {
-    Rect {
-        x: sep.x.saturating_add(1),
-        ..sep
-    }
-}
-
 /// Where the context lines go on row `tabs` (U5): the tool's line over its
 /// list column and the exchange header over its exchange column, as the
 /// tool noted them ([`crate::shell::levels::LINE_SLOT`] /
@@ -977,6 +974,49 @@ pub(crate) fn ellipsize_left(s: &str, max: u16) -> String {
     } else {
         ellipsize(s, max)
     }
+}
+
+/// A row `cells` wide: `left` from the left edge and `right` flush at the
+/// other end, `fill` between them. `right` (a count, a badge, a mark) keeps
+/// its cells; `left` is cut to what remains and ends in `…`.
+pub(crate) fn two_ends(
+    left: Vec<ratatui::text::Span<'static>>,
+    right: Vec<ratatui::text::Span<'static>>,
+    cells: u16,
+    fill: Style,
+) -> Line<'static> {
+    // Saturating: a name from a target can be longer than a `u16` of cells.
+    let cells_of = |spans: &[ratatui::text::Span<'static>]| {
+        spans
+            .iter()
+            .fold(0u16, |n, s| n.saturating_add(width(&s.content)))
+    };
+    let taken = cells_of(&right);
+    let mut room = cells.saturating_sub(taken.saturating_add(u16::from(taken > 0)));
+    let mut rest = cells_of(&left);
+    let mut out = Vec::with_capacity(left.len() + right.len() + 1);
+    for s in left {
+        let own = width(&s.content);
+        rest = rest.saturating_sub(own);
+        // What follows does not fit: this part ends in the `…` for it all.
+        let cut = own == room && rest > 0;
+        let text = if cut {
+            ellipsize(&format!("{}…", s.content), room)
+        } else {
+            ellipsize(&s.content, room)
+        };
+        room -= width(&text).min(room);
+        let done = cut || own > width(&text);
+        out.push(ratatui::text::Span::styled(text, s.style));
+        if done {
+            break;
+        }
+    }
+    let used = cells_of(&out);
+    let pad = cells.saturating_sub(used.saturating_add(taken));
+    out.push(ratatui::text::Span::styled(" ".repeat(pad.into()), fill));
+    out.extend(right);
+    Line::from(out)
 }
 
 /// `s` cut to at most `max` cells, ending in `…` when cut.

@@ -7,52 +7,75 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-104 text_muted@surface_raised | 104-106 text@surface_raised | 106-108 border@surface_raised | 108-110 text_muted@surface_raised | 110-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new
-    · 0-1 @surface r | 1-12 accent@surface br | 12-21 text_muted@surface | 21-29 text@surface bu | 29-114 text_muted@surface | 114-120 warn@surface b
- tool results went to your MCP client
-    · 1-37 info
- temporary project · handoffs are not kept
-    · 1-42 text_muted
- client · cook_recipe ok
-    · 1-21 text_muted | 22-24 ok
- Recipe html-entity-all · imported
-    · 1-7 text b | 8-23 text | 24-34 text_muted
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory                                             2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-30 text_muted@surface | 30-31 border | 31-32 @surface | 32-39 text_muted@surface | 39-47 text@surface bu | 47-114 text_muted@surface | 114-120 warn@surface b
+ ◆ temporary                  │ tool results went to your MCP client
+    · 0-1 @surface | 1-30 text_muted@surface | 30-31 border | 32-68 info
+                              │ temporary project · handoffs are not kept
+    · 30-31 border | 32-73 text_muted
+  Traffic                   – │ client · cook_recipe ok
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-52 text_muted | 53-55 ok
+  Held                      0 │ Recipe html-entity-all · imported
+    · 2-6 text | 28-29 text_disabled | 30-31 border | 32-38 text b | 39-54 text | 55-65 text_muted
+  Map                       0 │
+    · 2-5 text | 28-29 text_disabled | 30-31 border
+  Findings                  – │ client · add_note ok
+    · 2-10 text | 28-29 text_disabled | 30-31 border | 32-49 text_muted | 50-52 ok
+  Signals                   0 │ Note stack: nginx 1.24, Python app · accepted
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-36 text b | 37-66 text | 67-77 text_muted
+  Jobs                      0 │
+    · 2-6 text | 28-29 text_disabled | 30-31 border
+                              │ client · add_note ok
+    · 30-31 border | 32-49 text_muted | 50-52 ok
+  Bench                       │ Note qty accepts negative numbers · quarantined
+    · 2-7 text_muted | 30-31 border | 32-36 text b | 37-65 text | 66-79 text_muted
+  Recast                    0 │
+    · 2-8 text | 28-29 text_disabled | 30-31 border
+  Ritual                    0 │ client · cook_recipe ok
+    · 2-8 text | 28-29 text_disabled | 30-31 border | 32-52 text_muted | 53-55 ok
+  Scanner                   0 │ Recipe url2-base32 · new
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-38 text b | 39-50 text | 51-56 text_muted
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
 
- client · add_note ok
-    · 1-18 text_muted | 19-21 ok
- Note stack: nginx 1.24, Python app · accepted
-    · 1-5 text b | 6-35 text | 36-46 text_muted
+                              ‹
+    · 30-31 text
 
- client · add_note ok
-    · 1-18 text_muted | 19-21 ok
- Note qty accepts negative numbers · quarantined
-    · 1-5 text b | 6-34 text | 35-48 text_muted
-
- client · cook_recipe ok
-    · 1-21 text_muted | 22-24 ok
- Recipe url2-base32 · new
-    · 1-7 text b | 8-19 text | 20-25 text_muted
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-28 text_muted@surface | 28-32 warn@surface b | 32-59 text_muted@surface | 59-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+▸ Apprentice                2 │
+    · 0-1 text_muted b | 2-29 text b | 30-31 border
+  ● T1 · local                │
+    · 2-3 info | 4-6 info b | 7-14 text_muted | 30-31 border
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-41 text_muted@surface | 41-45 warn@surface b | 45-72 text_muted@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

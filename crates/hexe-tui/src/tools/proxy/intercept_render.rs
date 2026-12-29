@@ -1232,6 +1232,7 @@ fn message_node(
         ) {
             msg = msg.child(c);
         }
+        msg = message::vim::mode(msg, &l.editor, true, ids.message, resolve);
     }
     msg
 }
@@ -1788,7 +1789,7 @@ fn draw_message(
     if body.height > 0 {
         hits.place(body, node.id, Part::Body);
         if let Some(view) = message::draw(node, body, &m.paint, frame.buffer_mut(), theme) {
-            if let (true, Some(pos)) = (focused, view.cursor) {
+            if let (true, Some(pos)) = (focused, view.terminal_caret()) {
                 frame.set_cursor_position(pos);
             }
             let slot = if held { SLOT_EDITOR } else { SLOT_ANSWERS };

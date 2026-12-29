@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
-assertion_line: 1007
 expression: app.screen()
 ---
  inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
@@ -15,15 +14,15 @@ expression: app.screen()
      ┃  ↦   Send to Scry                     █                                  
      ┃      Create finding from this   Alt+F █                                  
      ┃      Add as evidence to…              █                                  
-     ┃───────────────────────────────────────│       No response yet            
+     ┃───────────────────────────────────────█       No response yet            
      ┃  −   Cut                       Ctrl+X │ears after you send the request   
      ┃  □   Copy                      Ctrl+C │                                  
      ┃  ▣   Paste                     Ctrl+V │                                  
      ┃      Select all                Ctrl+A │                                  
      ┃      Expand selection    Ctrl+Shift+↑ │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
-     ┃  −   Delete line                      │┃▸ URL-decode                ┃    
-     ┃▸     Convert selection              ▸ │┃  URL-encode key characters ┃    
-     ┃      Insert Oracle payload          ▸ │┃  Base64-decode             ┃    
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 15 more ┛┃  Base64-encode             ┃    
- 54 B │ / find                          │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+     ┃  −   Delete line               Ctrl+K │┃▸ URL-decode                ┃    
+     ┃      Edit line                      ▸ │┃  URL-encode key characters ┃    
+     ┃▸     Convert selection              ▸ │┃  Base64-decode             ┃    
+     ┃      Insert Oracle payload          ▸ │┃  Base64-encode             ┃    
+ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 16 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

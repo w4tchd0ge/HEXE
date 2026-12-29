@@ -5,11 +5,12 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share 
-                              │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
-  Operations · 146            │ ≡ 1 [x] ✗ Base64 decode        error   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
- › search                     │           ✗ invalid base64: Invalid sy…│ D                                              
-                              │▸≡ 2 [x] · Hex decode         not run ✕ │                                                
+ Transmuter ▾                 │ panels  recipe · Untitled •                               payload-safe  open save share 
+ ← Places                     │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
+                              │ ≡ 1 [x] ✗ Base64 decode        error   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+  Operations · 146            │           ✗ invalid base64: Invalid sy…│ D                                              
+ › search                     │▸≡ 2 [x] · Hex decode         not run ✕ │                                                
+                              │                                        │                                                
  Favourites                12 │                                        │                                                
 ▸ URL decode                ★ │                                        │                                                
   Base64 decode             ★ │                                        │                                                
@@ -17,12 +18,12 @@ expression: app.screen()
   HTML decode               ★ │                                        │                                                
   JWT decode                ★ │                                        │                                                
   JSON beautify             ★ │                                        │                                                
-  Gzip decompress           ★ │                                        │                                                
-  URL encode                ★ │                                        │  48 B │ / find                                 
-  Base64 encode             ★ │                                        │─ Output · stopped at step 1 ─────── text  hex ─
-  Hex encode                ★ │                                        │ ✗ Step 1 · Base64 decode: invalid base64: Inva…
-  Find & replace            ★ │                                        │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
-  SHA-256                   ★ │                                        │ D                                              
+  Gzip decompress           ★ │                                        │  48 B │ / find                                 
+  URL encode                ★ │                                        │─ Output · stopped at step 1 ─────── text  hex ─
+  Base64 encode             ★ │                                        │ ✗ Step 1 · Base64 decode: invalid base64: Inva…
+  Hex encode                ★                                          │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+  Find & replace            ★ ‹                                        │ D                                              
+  SHA-256                   ★                                          │                                                
  Text                      15 │                                        │                                                
   Find & replace            ★ │                                        │                                                
   Upper case                  │                                        │                                                
@@ -33,7 +34,6 @@ expression: app.screen()
   Reverse                     │                                        │                                                
   Head                        │                                        │                                                
   Tail                        │                                        │                                                
-  Split                       │                                        │                                                
  ──────────────────────────── │                                        │                                                
  URL decode                   │                                        │                                                
  Decode percent-encoding      │                                        │                                                

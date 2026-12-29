@@ -9,6 +9,7 @@ use super::*;
 use crate::shell::levels::{Level, LIST_MIN};
 use crate::shell::quick_menu::ShellCmd;
 use crate::theme::Depth;
+use ratatui::layout::Rect;
 
 /// The app over the 20-row session, the proxy listening on 127.0.0.1:8080
 /// in a temporary project (mock 1's rail).
@@ -38,7 +39,13 @@ fn cells(app: &App, x: u16, y: u16, n: u16) -> String {
 fn separators(app: &App) -> Vec<u16> {
     let (w, h) = app.size();
     (0..w)
-        .filter(|&x| (app.state.context_row()..h - 1).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+        .filter(|&x| {
+            // The button in the middle of the left panel's edge (L10).
+            let edge = x + 1 == app.state.panel_cols(w);
+            let middle = (app.state.context_row() + h - 1) / 2;
+            (app.state.context_row()..h - 1)
+                .all(|y| app.buffer()[(x, y)].symbol() == "│" || (edge && y.abs_diff(middle) <= 2))
+        })
         .collect()
 }
 
@@ -46,6 +53,8 @@ fn separators(app: &App) -> Vec<u16> {
 fn gutters(app: &App) -> Vec<u16> {
     let (w, h) = app.size();
     (0..w)
+        // The left panel's edge has its own tests.
+        .filter(|&x| x >= app.state.panel_cols(w))
         .filter(|&x| {
             (app.state.context_row()..h - 1)
                 .all(|y| matches!(app.buffer()[(x, y)].symbol(), "│" | "┃"))
@@ -65,6 +74,14 @@ fn focus(app: &App) -> usize {
     proxy(app).panes().focus()
 }
 
+/// Row `y` of the left panel ([`App::panel_rows`]).
+fn panel_row(app: &App, y: u16) -> String {
+    app.panel_rows()
+        .get(usize::from(y))
+        .cloned()
+        .unwrap_or_default()
+}
+
 fn path_cells(app: &App, list_x: u16) -> usize {
     let header = line(app, app.below_bar(2));
     let chars: Vec<char> = header.chars().skip(usize::from(list_x)).collect();
@@ -80,59 +97,56 @@ fn path_cells(app: &App, list_x: u16) -> usize {
 
 // ---- mocks ---------------------------------------------------------------------
 
-/// Mock 1 (160×45): rail 17 + `│`, list 62, `│`, exchange 79; the rail's
+/// Mock 1 (160×45): rail 36 + `│`, list 62, `│`, exchange 60; the rail's
 /// rows; the list's line without the lens chip; the exchange header; the
 /// request above the response, heights split evenly; `Traffic › 11/20`.
 #[test]
 fn mock_1_three_columns_at_160x45() {
     let app = u5(160, 45);
     let screen = app.screen();
-    assert_eq!(separators(&app), [17, 80], "{screen}");
+    assert_eq!(separators(&app), [36, 99], "{screen}");
     // Under the top bar; the bottom block keeps its rows.
-    assert_eq!(cells(&app, 0, app.below_bar(1), 17), " ◆ temporary     ");
-    assert_eq!(cells(&app, 0, app.below_bar(3), 17), "▸ Traffic     20 ");
+    assert_eq!(panel_row(&app, app.below_bar(2)), " ◆ temporary");
+    assert_eq!(panel_row(&app, app.below_bar(4)), "▸ Traffic  20");
     // F13: the Bench one blank row under the lenses, the Apprentice block
     // on the rail's last rows; F3: no proxy block.
-    assert_eq!(cells(&app, 0, app.below_bar(10), 17), "  Bench          ");
-    assert_eq!(cells(&app, 0, app.below_bar(11), 17), "  Recast       0 ");
-    assert_eq!(cells(&app, 0, app.below_bar(12), 17), "  Ritual       0 ");
-    assert_eq!(cells(&app, 0, app.below_bar(13), 17), "  Scanner      0 ");
-    assert_eq!(cells(&app, 0, 42, 17), "  Apprentice   0 ");
-    assert_eq!(cells(&app, 0, 43, 17), "  ○ off          ");
-    assert_eq!(cells(&app, 0, 41, 17).trim(), "");
+    assert_eq!(panel_row(&app, app.below_bar(11)), "  Bench");
+    assert_eq!(panel_row(&app, app.below_bar(12)), "  Recast  0");
+    assert_eq!(panel_row(&app, app.below_bar(13)), "  Ritual  0");
+    assert_eq!(panel_row(&app, app.below_bar(14)), "  Scanner  0");
+    assert_eq!(panel_row(&app, 42), "  Apprentice  0");
+    assert_eq!(panel_row(&app, 43), "  ○ off");
+    assert_eq!(panel_row(&app, 41), "");
     // The list's line drops the chip (the rail names the lens).
     // UX-02-04: over the 62-cell list the crumb gives way to the chips.
-    let list_line = cells(&app, 18, app.below_bar(1), 62);
+    let list_line = cells(&app, 37, app.below_bar(1), 62);
     assert!(list_line.starts_with(" proxy ▾ "), "{list_line}");
     assert!(list_line.contains("2xx 3xx 4xx 5xx"), "{list_line}");
     assert!(!list_line.contains("Traffic"), "{list_line}");
     // The exchange header: `#id · host · time` and the row's words (§19),
     // nothing from the panes.
-    let ex = cells(&app, 81, app.below_bar(1), 79);
-    assert!(
-        ex.starts_with(" #11 · 127.0.0.1:9000 · 13:46:10 UTC "),
-        "{ex}"
-    );
+    let ex = cells(&app, 100, app.below_bar(1), 60);
+    assert!(ex.starts_with(" #11 "), "{ex}");
     assert!(ex.contains("→ Recast") && ex.contains("note…"), "{ex}");
     // Size and time are the bottom bars' (F5).
-    assert!(cells(&app, 81, app.below_bar(2), 79).starts_with("─ Request ─"));
+    assert!(cells(&app, 100, app.below_bar(2), 60).starts_with("─ Request ─"));
     assert!(
         screen.contains("275 B") && screen.contains("193 B · 0 ms"),
         "{screen}"
     );
     // 40 body rows: the request 20 (rule + 19), the response 20.
     assert!(
-        cells(&app, 81, 24, 79).starts_with("─ Response ─"),
+        cells(&app, 100, 24, 60).starts_with("─ Response ─"),
         "{screen}"
     );
     assert!(
-        cells(&app, 81, 25, 79).contains("HTTP/1.1 201 Created"),
+        cells(&app, 100, 25, 60).contains("HTTP/1.1 201 Created"),
         "{screen}"
     );
-    assert!(path_cells(&app, 18) >= 32, "{screen}");
+    assert!(path_cells(&app, 37) >= 32, "{screen}");
     // Every list row shows; the selected one carries the cue.
     assert!(
-        cells(&app, 18, app.below_bar(13), 62).starts_with("▸  11 POST"),
+        cells(&app, 37, app.below_bar(13), 62).starts_with("▸  11 POST"),
         "{screen}"
     );
     let status = line(&app, 44);
@@ -152,33 +166,41 @@ fn mock_1_three_columns_at_160x45() {
     insta::assert_snapshot!("u5_mock1_160x45", screen);
 }
 
-/// Mock 2 (120×40): list 57, exchange 62, the lens chip on the list's line.
+/// [`u5`] with the left panel collapsed: `w` cells beside its edge.
+fn alone(w: u16, h: u16) -> App {
+    let mut app = u5(w + 1, h);
+    app.no_panel();
+    app
+}
+
+/// Mock 2 (120 cells beside the collapsed panel): list 57, exchange 62, the
+/// view's title on the list's line. With the panel, the same two columns.
 #[test]
 fn mock_2_two_columns_at_120x40() {
-    let app = u5(120, 40);
+    let app = alone(120, 40);
     let screen = app.screen();
-    assert_eq!(separators(&app), [57], "{screen}");
+    assert_eq!(separators(&app), [0, 58], "{screen}");
     assert!(
-        line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"),
+        line(&app, app.below_bar(1)).starts_with("│ Traffic ▾ proxy"),
         "{screen}"
     );
     // In 62 cells the time gives way to the words.
     assert_eq!(
-        cells(&app, 58, app.below_bar(1), 62).trim_end(),
+        cells(&app, 59, app.below_bar(1), 62).trim_end(),
         " #11 · 127.0.0.1:9000    → Recast   → Ritual   ● mark   note…"
     );
     // 35 body rows under the top bar: 17 and 18.
     assert!(
-        cells(&app, 58, app.below_bar(2), 62).starts_with("─ Request"),
+        cells(&app, 59, app.below_bar(2), 62).starts_with("─ Request"),
         "{screen}"
     );
     assert!(
-        cells(&app, 58, app.below_bar(19), 62).starts_with("─ Response"),
+        cells(&app, 59, app.below_bar(19), 62).starts_with("─ Response"),
         "{screen}"
     );
     let status = line(&app, 39);
     assert!(status.starts_with(" 11/20 │ Intercept off"), "{status}");
-    insta::assert_snapshot!("u5_mock2_120x40", screen);
+    insta::assert_snapshot!("u5_mock2_120x40", u5(120, 40).screen());
 }
 
 /// Mocks 3/4 (80×24): one column, unchanged from U4.
@@ -227,19 +249,19 @@ fn opened_exchange_takes_the_two_widest_columns() {
     app.keys("enter").settle();
     let screen = app.screen();
     assert_eq!(
-        cells(&app, 0, app.below_bar(3), 17),
-        "▸ Traffic     20 ",
+        panel_row(&app, app.below_bar(4)),
+        "▸ Traffic  20",
         "the rail stays"
     );
-    assert_eq!(separators(&app), [17], "{screen}");
+    assert_eq!(separators(&app), [36], "{screen}");
     assert_eq!(
-        cells(&app, 18, app.below_bar(1), 142).split("  ").next(),
+        cells(&app, 37, app.below_bar(1), 123).split("  ").next(),
         Some(" ‹ back │ #11 · 127.0.0.1:9000 · 13:46:10 UTC")
     );
-    // W − 18 = 142: request 71, `│`, response 70.
-    assert_eq!(app.buffer()[(89, 5)].symbol(), "│", "{screen}");
+    // W − 37 = 123: request 61, `│`, response 61.
+    assert_eq!(app.buffer()[(98, 5)].symbol(), "│", "{screen}");
     assert!(
-        cells(&app, 18, app.below_bar(2), 20).starts_with("━ ▸ Request"),
+        cells(&app, 37, app.below_bar(2), 20).starts_with("━ ▸ Request"),
         "{screen}"
     );
     insta::assert_snapshot!("u5_mock6_exchange_160x45", screen);
@@ -252,16 +274,16 @@ fn boundaries_and_other_sizes() {
     let mut app = u5(99, 30);
     assert!(separators(&app).is_empty(), "{}", app.screen());
     app.resize(100, 30).settle();
-    assert_eq!(separators(&app), [56], "{}", app.screen());
+    assert_eq!(separators(&app), [25, 62], "{}", app.screen());
     insta::assert_snapshot!("u5_100x30", app.screen());
     app.resize(149, 30).settle();
-    assert_eq!(separators(&app), [71], "{}", app.screen());
+    assert_eq!(separators(&app), [36, 93], "{}", app.screen());
     insta::assert_snapshot!("u5_149x30", app.screen());
     app.resize(150, 30).settle();
-    assert_eq!(separators(&app), [17, 80], "{}", app.screen());
+    assert_eq!(separators(&app), [36, 99], "{}", app.screen());
     insta::assert_snapshot!("u5_150x30", app.screen());
     app.resize(200, 60).settle();
-    assert_eq!(separators(&app), [17, 80], "{}", app.screen());
+    assert_eq!(separators(&app), [36, 99], "{}", app.screen());
     insta::assert_snapshot!("u5_200x60", app.screen());
     app.resize(60, 16).settle();
     assert!(separators(&app).is_empty(), "{}", app.screen());
@@ -275,12 +297,17 @@ fn boundaries_and_other_sizes() {
 fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
     fn rail_rows(app: &App) -> Vec<String> {
         let (_, h) = app.size();
-        (0..h - 1).map(|y| cells(app, 0, y, 17)).collect()
+        app.panel_rows()
+            .into_iter()
+            .take(usize::from(h - 1))
+            .collect()
     }
     fn at(rows: &[String], want: &str) -> Vec<usize> {
         rows.iter()
             .enumerate()
-            .filter(|(_, l)| l.trim_start_matches(['▸', ' ', '●', '○']).starts_with(want))
+            .filter(|(_, l)| {
+                !l.contains('▾') && l.trim_start_matches(['▸', ' ', '●', '○']).starts_with(want)
+            })
             .map(|(i, _)| i)
             .collect()
     }
@@ -288,17 +315,17 @@ fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
     let rows = rail_rows(&app);
     // Under the top bar; the bottom block keeps its rows.
     let top = usize::from(app.state.context_row());
-    assert_eq!(rows[top + 2], "▸ Traffic     20 ");
-    assert_eq!(rows[top + 9], "  Bench          ");
+    assert_eq!(rows[top + 3], "▸ Traffic  20");
+    assert_eq!(rows[top + 10], "  Bench");
     // F11: the Apprentice block on the rail's last rows; F3: no proxy block.
-    assert_eq!(rows[42], "  Apprentice   0 ");
-    assert_eq!(rows[43], "  ○ off          ");
+    assert_eq!(rows[42], "  Apprentice  0");
+    assert_eq!(rows[43], "  ○ off");
     assert!(at(&rows, "Proxy").is_empty() && at(&rows, "Intercept").is_empty());
     for h in 16..=24u16 {
         let app = u5(150, h);
         let rows = rail_rows(&app);
         let s = app.screen();
-        assert_eq!(separators(&app), [17, 80], "h={h}\n{s}");
+        assert_eq!(separators(&app), [36, 99], "h={h}\n{s}");
         let mut last = 0;
         for l in crate::shell::lens::Lens::top() {
             let found = at(&rows, l.title());
@@ -354,15 +381,16 @@ fn at_depth(app: &mut App, depth: Depth) -> ratatui::buffer::Buffer {
 
 /// The focus cues on screen: rows with a reverse-video bar (16 colours and
 /// `none`), and rows with a `━` focus rule.
-fn cues(buf: &ratatui::buffer::Buffer) -> (Vec<u16>, Vec<u16>) {
+fn cues(buf: &ratatui::buffer::Buffer, title: Rect) -> (Vec<u16>, Vec<u16>) {
     let a = buf.area;
     let h = a.height.saturating_sub(1); // not the status line
     let reverse = (0..h)
         .filter(|&y| {
             (0..a.width).any(|x| {
-                buf[(x, y)]
-                    .modifier
-                    .contains(ratatui::style::Modifier::REVERSED)
+                !title.contains((x, y).into())
+                    && buf[(x, y)]
+                        .modifier
+                        .contains(ratatui::style::Modifier::REVERSED)
             })
         })
         .collect();
@@ -378,9 +406,12 @@ fn cues(buf: &ratatui::buffer::Buffer) -> (Vec<u16>, Vec<u16>) {
 fn tab_order_and_exactly_one_cue() {
     let mut app = u5(160, 45);
     fn check(app: &mut App, what: &str) {
+        // The view's title is no focus cue: a button in the accent.
+        let row = app.state.context_row();
+        let title = Rect::new(0, row, app.state.panel_cols(app.size().0), 1);
         for depth in [Depth::None, Depth::C16] {
             let buf = at_depth(app, depth);
-            let (rev, heavy) = cues(&buf);
+            let (rev, heavy) = cues(&buf, title);
             assert_eq!(
                 rev.len() + heavy.len(),
                 1,
@@ -424,7 +455,7 @@ fn rail_arrows_open_at_once() {
         app.screen()
     );
     assert!(
-        cells(&app, 0, app.below_bar(4), 17).starts_with("▸ Held"),
+        panel_row(&app, app.below_bar(5)).starts_with("▸ Held"),
         "{}",
         app.screen()
     );
@@ -433,7 +464,7 @@ fn rail_arrows_open_at_once() {
     assert_eq!(app.state.active, ToolId::Target.tab());
     app.keys("up up").settle();
     assert!(
-        cells(&app, 0, app.below_bar(3), 17).starts_with("▸ Traffic"),
+        panel_row(&app, app.below_bar(4)).starts_with("▸ Traffic"),
         "{}",
         app.screen()
     );
@@ -515,33 +546,33 @@ fn crossing_100_and_150_keeps_selection_and_focus_kind() {
 /// be hidden (then the list's line has its chip back).
 #[test]
 fn resize_by_key_and_hide_the_rail() {
-    let mut app = u5(120, 40);
+    let mut app = alone(120, 40);
     app.keys("shift+f11").settle();
     let at = separators(&app);
-    assert_eq!(at.len(), 1, "{}", app.screen());
-    assert!(at[0] > 57, "grew: {at:?}");
+    assert_eq!(at.len(), 2, "{}", app.screen());
+    assert!(at[1] > 58, "grew: {at:?}");
     for _ in 0..40 {
         app.keys("ctrl+f11");
     }
     app.settle();
     assert_eq!(
         separators(&app),
-        [LIST_MIN],
+        [0, LIST_MIN + 1],
         "clamped at 44\n{}",
         app.screen()
     );
 
     let mut app = u5(160, 45);
     app.act(Action::Shell(ShellCmd::RailToggle)).settle();
-    assert_eq!(separators(&app), [62], "{}", app.screen());
+    assert_eq!(separators(&app), [0, 63], "{}", app.screen());
     assert!(
-        line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"),
+        line(&app, app.below_bar(1)).starts_with("│ Traffic ▾ proxy"),
         "{}",
         app.screen()
     );
     assert!(line(&app, 44).starts_with(" 11/20 │"), "{}", app.screen());
     app.act(Action::Shell(ShellCmd::RailToggle)).settle();
-    assert_eq!(separators(&app), [17, 80]);
+    assert_eq!(separators(&app), [36, 99]);
 }
 
 // ---- mouse ---------------------------------------------------------------------------
@@ -552,7 +583,7 @@ fn resize_by_key_and_hide_the_rail() {
 #[tokio::test]
 async fn rail_rows_are_clickable() {
     let mut app = u5(160, 45);
-    app.click(4, app.below_bar(4)).settle();
+    app.click(4, app.below_bar(5)).settle();
     assert!(
         app.screen().contains("Intercept is off"),
         "Held:\n{}",
@@ -561,24 +592,24 @@ async fn rail_rows_are_clickable() {
     // Held's kinds stand where the places were.
     app.act(Action::Intercept(crate::action::InterceptCmd::HeldPlaces))
         .settle();
-    app.click(4, app.below_bar(3)).settle();
+    app.click(4, app.below_bar(4)).settle();
     assert!(app.screen().contains("/api/v1/cart"), "{}", app.screen());
     let intercept = app.state.proxy.intercept;
     app.click(4, 43).settle();
     assert_eq!(app.state.proxy.intercept, intercept, "never toggles");
-    app.click(4, app.below_bar(3)).settle();
+    app.click(4, app.below_bar(4)).settle();
     // A bench item: a Recast tab.
     app.install(Box::new(crate::tools::recast::tests::tab_with_response()));
     app.settle();
     assert!(
-        !cells(&app, 0, app.below_bar(11), 17).contains("nothing"),
+        !panel_row(&app, app.below_bar(12)).contains("nothing"),
         "{}",
         app.screen()
     );
     // Traffic's page took the rail when Traffic was shown again.
     app.act(Action::History(crate::action::HistoryAction::Places))
         .settle();
-    app.click(4, app.below_bar(11)).settle();
+    app.click(4, app.below_bar(12)).settle();
     assert_eq!(app.state.active, ToolId::Recast.tab());
     // Recast lists its tabs where the places were; `← Places` puts them
     // back.
@@ -586,12 +617,12 @@ async fn rail_rows_are_clickable() {
     app.act(Action::RecastList(crate::action::ListCmd::Places))
         .settle();
     assert!(
-        cells(&app, 0, app.below_bar(11), 17).starts_with('▸'),
+        panel_row(&app, app.below_bar(12)).starts_with('▸'),
         "the bench item is active\n{}",
         app.screen()
     );
     assert!(
-        cells(&app, 0, app.below_bar(3), 17).starts_with("  Traffic"),
+        panel_row(&app, app.below_bar(4)).starts_with("  Traffic"),
         "{}",
         app.screen()
     );
@@ -602,12 +633,12 @@ async fn rail_rows_are_clickable() {
 /// moving focus; clicks land on the row or pane under them.
 #[test]
 fn separator_drag_wheel_and_clicks_per_column() {
-    let mut app = u5(120, 40);
-    app.press(57, 10);
-    app.drag((57, 10), (67, 10));
-    app.release(67, 10);
+    let mut app = alone(120, 40);
+    app.press(58, 10);
+    app.drag((58, 10), (68, 10));
+    app.release(68, 10);
     app.settle();
-    assert_eq!(separators(&app), [67], "{}", app.screen());
+    assert_eq!(separators(&app), [0, 68], "{}", app.screen());
     let (_, ratio) = proxy(&app).resizable().split_persist();
     let ratio = ratio.unwrap_or_default();
     assert_eq!(ratio.len(), 3, "{ratio:?}");
@@ -616,11 +647,11 @@ fn separator_drag_wheel_and_clicks_per_column() {
         67
     );
     // Past the minimum: clamped.
-    app.press(67, 10);
-    app.drag((67, 10), (5, 10));
-    app.release(5, 10);
+    app.press(68, 10);
+    app.drag((68, 10), (6, 10));
+    app.release(6, 10);
     app.settle();
-    assert_eq!(separators(&app), [LIST_MIN]);
+    assert_eq!(separators(&app), [0, LIST_MIN + 1]);
     // The wheel over the response scrolls it; the list keeps focus.
     let all = super::peek_u4::rows_11();
     let (_, mut p) = super::lens_u3::proxy_over(&all, 10, true);
@@ -631,8 +662,8 @@ fn separator_drag_wheel_and_clicks_per_column() {
     }
     rec.response = Some(HttpMessage::response(long.into_bytes()));
     p.show_record_for_test(rec);
-    let mut app = App::with_state(state_with(p), 120, 40);
-    app.lens();
+    let mut app = App::with_state(state_with(p), 121, 40);
+    app.lens().no_panel();
     app.act(Action::History(crate::action::HistoryAction::Places))
         .settle();
     let before = line(&app, 21);
@@ -704,7 +735,8 @@ fn no_size_panics() {
 #[test]
 fn resize_panes_moves_the_list_exchange_split() {
     use crate::shell::quick_menu::{QuickKind, ShellMode};
-    let mut app = u5(120, 40);
+    let mut app = u5(121, 40);
+    app.no_panel();
     let menu = app.state.quick_rows(QuickKind::Mode);
     let row = menu.rows.iter().find(|r| r.name == "Resize panes");
     assert_eq!(row.and_then(|r| r.disabled.clone()), None, "enabled");
@@ -714,14 +746,14 @@ fn resize_panes_moves_the_list_exchange_split() {
         "{:?}",
         app.state.mode
     );
-    assert_eq!(gutters(&app), [57]);
+    assert_eq!(gutters(&app), [58]);
     assert!(
-        app.buffer()[(57, 10)].symbol() == "┃",
+        app.buffer()[(58, 10)].symbol() == "┃",
         "the active gutter is heavy"
     );
     app.keys("right right").settle();
     let moved = gutters(&app);
-    assert!(moved.first().is_some_and(|x| *x > 57), "{}", app.screen());
+    assert!(moved.first().is_some_and(|x| *x > 58), "{}", app.screen());
     let last = line(&app, 39);
     assert!(last.starts_with(" Resize panes"), "{last}");
     app.keys("esc").settle();
@@ -735,11 +767,11 @@ fn resize_panes_moves_the_list_exchange_split() {
             120,
             Some(ratio[2])
         )),
-        moved.first().copied()
+        moved.first().map(|x| x - 1)
     );
     // `0` resets it to the level's default.
     app.keys("f8 r 0 esc").settle();
-    assert_eq!(separators(&app), [57]);
+    assert_eq!(gutters(&app), [58]);
 }
 
 /// Mark rows works in the list column beside the exchange column: `space`
@@ -747,12 +779,12 @@ fn resize_panes_moves_the_list_exchange_split() {
 #[test]
 fn mark_rows_in_the_list_column() {
     use crate::app::Overlay;
-    let mut app = u5(120, 40);
+    let mut app = alone(120, 40);
     app.keys("f8 m space space").settle();
     let plus = app
         .screen()
         .lines()
-        .filter(|l| l.chars().nth(1) == Some('+'))
+        .filter(|l| l.chars().nth(2) == Some('+'))
         .count();
     assert_eq!(plus, 2, "{}", app.screen());
     assert!(line(&app, 39).starts_with(" Mark rows · 2 marked"));
@@ -806,7 +838,7 @@ fn the_apprentice_window_over_the_rail_keeps_the_status_line() {
         "no frame on the status line: {status}"
     );
     // The rail stays beside it.
-    assert_eq!(cells(&app, 0, app.below_bar(3), 17), "▸ Traffic     20 ");
+    assert_eq!(panel_row(&app, app.below_bar(4)), "▸ Traffic  20");
 }
 
 // ---- U5 review fixes ----------------------------------------------------------
@@ -841,11 +873,11 @@ fn the_60x16_edge_glyph_is_the_minimap_of_a_clipped_list() {
     );
 }
 
-/// Mock 5 (U5 review): an opened exchange with no rail names the lens on
-/// its line (` Traffic  #11 · …`, a click opens the lens menu); with the
-/// rail it does not (the rail names it).
+/// Mock 5 (U5 review): an opened exchange with no rail has the view's title
+/// on its line (` Traffic ▾ #11 · …`, a click opens the navigation menu);
+/// with the rail it does not (it is the rail's first row).
 #[test]
-fn the_opened_exchange_keeps_the_lens_chip() {
+fn the_opened_exchange_keeps_the_title() {
     let mut app = u5(80, 24);
     app.keys("enter").settle();
     assert_eq!(
@@ -854,12 +886,12 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     );
     assert_eq!(
         app.hits().hit(3, 1),
-        Some(&HitTarget::Button(Box::new(Action::LensMenu)))
+        Some(&crate::shell::context_line::title_press())
     );
     let mut app = u5(160, 45);
     app.keys("enter").settle();
     assert_eq!(
-        cells(&app, 18, app.below_bar(1), 142).split("  ").next(),
+        cells(&app, 37, app.below_bar(1), 123).split("  ").next(),
         Some(" ‹ back │ #11 · 127.0.0.1:9000 · 13:46:10 UTC")
     );
 }

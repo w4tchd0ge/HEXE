@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │                                                              │
- Hosts                  │                                                              │
-▸all                    │                                                              │
-                        │                                                              │
- Status                 │                                                              │
- [ ] 2xx                │                                                              │
- [ ] 3xx                │                                                              │
- [ ] 4xx                │                                                              │
- [ ] 5xx                │                                                              │
-                        │                                                              │
- Marks                  │                                                              │
- [ ] ● marked           │                                                              │                                               No request selected
- [ ] with a note        │                                                              │                                              Select one in Traffic
-                        │                                 ┏ First-run walkthrough · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓t · Alt+I Ritual
- Hide                   │                                 ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
- [ ] static             │                                 ┃                                                                                  ┃
- [ ] out of scope       │                                 ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃
-                        │                                 ┃ HTTP proxy  127.0.0.1 · port 8080                                                ┃
-                        │                                 ┃ Use it for HTTPS too. hexe changes no proxy settings itself.                     ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃ Firefox: Settings › General › Network Settings › Manual proxy configuration,     ┃
-                        │                                 ┃ HTTP Proxy 127.0.0.1 Port 8080, tick "Also use this proxy for HTTPS".            ┃
-                        │                                 ┃ Chromium, with a profile of its own for testing:                                 ┃
-                        │                                 ┃   $ chromium --proxy-server=127.0.0.1:8080                                       ┃
-                        │                        No traffi┃     --user-data-dir="$HOME/.cache/hexe-chromium"                                 ┃
-                        │                    [ Open HEXE's┃                                                                                  ┃
-                        │              or point your own a┃ Then download the CA through the proxy at http://hexe/cert (http://hexe/ says    ┃──────────────────────────────────────────────────────────
-                        │            certificate: http://1┃ whether the proxy is reached), or use the file from step 2.                      ┃
-                        │                   CA file: not c┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃                                                                                  ┃
-                        │                                 ┃ [ ◂ Back ]           [ Open HEXE's browser ]  [ Copy proxy address ]  [ Next ▸ ] ┃
-                        │                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ b HEXE's browser · c copy · Enter next · Esc close ┛
-                        │                                                              │                                              No response selected
-                        │                                                              │                                              Select one in Traffic
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-  Apprentice          0 │                                                              │
-  ○ off                 │                                                              │
+ Traffic ▾                          │ / filter…                                                    │
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │
+                                    │                                                              │
+ Hosts                              │                                                              │
+▸all                                │                                                              │
+                                    │                                                              │
+ Status                             │                                                              │
+ [ ] 2xx                            │                                                              │
+ [ ] 3xx                            │                                                              │
+ [ ] 4xx                            │                                                              │
+ [ ] 5xx                            │                                                              │
+                                    │                                                              │
+ Marks                              │                                                              │                                         No request selected
+ [ ] ● marked                       │                                                              │                                        Select one in Traffic
+ [ ] with a note                    │                     ┏ First-run walkthrough · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ Recast · Alt+I Ritual
+                                    │                     ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ Hide                               │                     ┃                                                                                  ┃
+ [ ] static                         │                     ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃
+ [ ] out of scope                   │                     ┃ HTTP proxy  127.0.0.1 · port 8080                                                ┃
+                                    │                     ┃ Use it for HTTPS too. hexe changes no proxy settings itself.                     ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃ Firefox: Settings › General › Network Settings › Manual proxy configuration,     ┃
+                                    │                     ┃ HTTP Proxy 127.0.0.1 Port 8080, tick "Also use this proxy for HTTPS".            ┃
+                                    │                     ┃ Chromium, with a profile of its own for testing:                                 ┃
+                                    │                     ┃   $ chromium --proxy-server=127.0.0.1:8080                                       ┃
+                                                          ┃     --user-data-dir="$HOME/.cache/hexe-chromium"                                 ┃
+                                    ‹                    [┃                                                                                  ┃
+                                                   or poin┃ Then download the CA through the proxy at http://hexe/cert (http://hexe/ says    ┃──────────────────────────────────────────────────────────
+                                    │            certifica┃ whether the proxy is reached), or use the file from step 2.                      ┃
+                                    │                   CA┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃                                                                                  ┃
+                                    │                     ┃ [ ◂ Back ]           [ Open HEXE's browser ]  [ Copy proxy address ]  [ Next ▸ ] ┃
+                                    │                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ b HEXE's browser · c copy · Enter next · Esc close ┛
+                                    │                                                              │                                        No response selected
+                                    │                                                              │                                        Select one in Traffic
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+  Apprentice                      0 │                                                              │
+  ○ off                             │                                                              │
  Traffic › First-run walkthrough │ Intercept off

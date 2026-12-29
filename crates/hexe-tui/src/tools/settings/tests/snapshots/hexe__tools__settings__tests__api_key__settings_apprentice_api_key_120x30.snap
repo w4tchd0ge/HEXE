@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Settings ▾ / filter…                                                                                                   
-─ Sections ───────────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 10 more ━
-   Proxy                  │   Confirm sends       [mutations]  all  none                                         1 of 3█
-   Upstream proxy         │   Confirm checks      [x] on                                                               █
-   Scope                  │   Send timeout        30 s                                                            1–600█
-   Browser                │                                                                                            █
-   Display                │   Built-in model ────────────────────────────────────────                                  █
-   Mouse                  │   Model endpoint    • http://127.0.0.1:11434/v1                   http://127.0.0.1:11434/v1█
-   Clipboard              │   Model             • qwen                                                         model id█
-   Render                 │   [ Test connection ]                                                                      █
-   Oracle                 │   Allow remote        [ ] off                                                          asks█
- ▸ Apprentice          •3 │   Allow plain http    [ ] off                                                          asks█
-   Scanner                │   CA file             unset · none                                                 path.pem█
-   Jobs                   │   Use API key       • [x] on                                                               █
-   Findings               │ ▸ API key           • set                                                          keychain█
-   Target                 │   Answer time         120 s                                                         10–1800█
-   Wordlists              │   Idle timeout        30 s                                                            5–600█
-   Startup                │   Rounds per answer   8                                                                1–32│
-     Tutorial             │   Answer size         16384 B                                                   4096–262144│
-   Logging                │   Tool result size    8192 B                                                    2048–262144│
-   Keymap                 │   Earlier exchanges   6                                                                0–64│
- ── read-only ──          │   Context size        32768 B                                                  8192–2097152│
-   Editors                │   Project memory      [on]  review  off                                              1 of 3│
-     Tools                │   Memory per prompt   8192 B                                                       0–262144│
-     Actions              │ [apprentice] ───────────────────────────────────────────────────────────────────────────────
-     Project              │                                                                                             
-   Files                  │                                                                                             
+ Settings ▾                   │ / filter…                                                                               
+ ◆                            │─ Sections ───────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 10 more ━
+                              │   Proxy             █│   Confirm sends       [mutations]  all  none              1 of 3█
+  Traffic                   – │   Upstream proxy    █│   Confirm checks      [x] on                                    █
+  Held                      0 │   Scope             █│   Send timeout        30 s                                 1–600█
+  Map                       0 │   Browser           █│                                                                 █
+  Findings                  – │   Display           █│   Built-in model ────────────────────────────────────────       █
+  Signals                   0 │   Mouse             █│   Model endpoint    • http://…11434/v1                          █
+  Jobs                      0 │   Clipboard         █│   Model             • qwen                              model id█
+                              │   Message editor    █│   [ Test connection ]                                           █
+  Bench                       │   Render            █│   Allow remote        [ ] off                               asks█
+  Recast                    0 │   Oracle            █│   Allow plain http    [ ] off                               asks█
+  Ritual                    0   ▸ Apprentice      •3█│   CA file             unset · none                      path.pem█
+  Scanner                   0 ‹   Scanner           █│   Use API key       • [x] on                                    █
+                                  Jobs              █│ ▸ API key           • set                               keychain█
+                              │   Findings          █│   Answer time         120 s                              10–1800█
+                              │   Target            █│   Idle timeout        30 s                                 5–600█
+                              │   Wordlists         █│   Rounds per answer   8                                     1–32│
+                              │   Startup           █│   Answer size         16384 B                        4096–262144│
+                              │     Tutorial        █│   Tool result size    8192 B                         2048–262144│
+                              │   Logging           █│   Earlier exchanges   6                                     0–64│
+                              │   Keymap            █│   Context size        32768 B                       8192–2097152│
+                              │ ── read-only ──     █│   Project memory      [on]  review  off                   1 of 3│
+                              │   Editors           █│   Memory per prompt   8192 B                            0–262144│
+                              │     Tools           █│ [apprentice] ────────────────────────────────────────────────────
+  Apprentice                0 │     Actions         █│                                                                  
+  ○ off                       │     Project          │                                                                  
  Settings › Apprentice │ Intercept off  Enter set · Del remove · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

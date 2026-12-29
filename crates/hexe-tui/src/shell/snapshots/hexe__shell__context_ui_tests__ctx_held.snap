@@ -6,10 +6,10 @@ expression: at_every_size(&mut a)
  Held ▾ proxy 127.0.0.1:8080                                                    
  Held │ Intercept off         ^T intercept · ^G go to · ^P palette · M-; menu   
 120x40:
- ← Places                      Held │ proxy 127.0.0.1:8080                                                              
+ Held ▾                       │ proxy 127.0.0.1:8080                                                                    
  Held │ Intercept off                 ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
- ← Places                      Held │ proxy 127.0.0.1:8080                                                                                                                                              
+ Held ▾                             │ proxy 127.0.0.1:8080                                                                                                                                              
  Held │ Intercept off                                                                                                 ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Held ▾ proxy 127.0.0.1:8080                                

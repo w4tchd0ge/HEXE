@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● marked         │                                                                                                 
- [ ] with a note      │                                                                                                 
-                      │                                                                                                 
- Hide                 │                            ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
- [ ] static           │                            ┃ about  no selection attached                                     ┃ 
- [ ] out of scope     │                            ┃                                                                  ┃ 
-                      │─ Request ──────────────────┃ cook_recipe · refused                                            ┃─
-                      │                            ┃ ▸ Refused  cook_recipe                                   refused ┃ 
-                      │                            ┃   No operation named rot13-encode                                ┃ 
-                      │                            ┃   step 3                                                         ┃ 
-                      │                            ┃   HEXE has base64-encode, base32-encode, base58-encode,          ┃ 
-                      │                            ┃   base85-encode, url-encode, hex-encode, charcode-encode,        ┃ 
-                      │                            ┃   decimal-encode, +138 more                                      ┃ 
-                      │               No request se┃   Nothing was changed.                                           ┃ 
-                      │              Select one in ┃   [ Dismiss ]                                                    ┃ 
-                      │          Ctrl+R Recast · Al┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ > prompts come from your MCP client · 1 connected                ┃ 
-  Apprentice        0 │                            ┃                                                                  ┃ 
-  ● T1 · local        │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks                        │                                                                                         
+ [ ] ● marked                 │                                                                                         
+ [ ] with a note              │                                                                                         
+                                                   ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+ Hide                         ‹                    ┃ about  no selection attached                                     ┃ 
+ [ ] static                                        ┃                                                                  ┃ 
+ [ ] out of scope             │─ Request ──────────┃ cook_recipe · refused                                            ┃─
+                              │                    ┃ ▸ Refused  cook_recipe                                   refused ┃ 
+                              │                    ┃   No operation named rot13-encode                                ┃ 
+                              │                    ┃   step 3                                                         ┃ 
+                              │                    ┃   HEXE has base64-encode, base32-encode, base58-encode,          ┃ 
+                              │                    ┃   base85-encode, url-encode, hex-encode, charcode-encode,        ┃ 
+                              │                    ┃   decimal-encode, +138 more                                      ┃ 
+                              │             No requ┃   Nothing was changed.                                           ┃ 
+                              │            Select o┃   [ Dismiss ]                                                    ┃ 
+                              │        Ctrl+R Recas┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > prompts come from your MCP client · 1 connected                ┃ 
+  Apprentice                0 │                    ┃                                                                  ┃ 
+  ● T1 · local                │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off         Enter dismiss · z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

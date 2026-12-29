@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Jobs ▾ tools  scans · 3 tasks                                                                  source: all   2 running 
-─ Scan tasks · 2 running ───────────────────────────────────│━ ▸ Issues (2) · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  #     Check           Point             Requests  Issues  │   sev  conf s   × check                                   
-▸     ✓ Path traversal… param.value       7         1 HIGH  │A▸ high   90 A   · Path traversal (Unix)                   
-      ↻ Reflected input header.value:cus… 0         1 HIGH  │B▸ high   90 A   · Reflected input (unencoded)             
-      ↻ Host header in… header:Host       0         0       │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                    No issue selected                                                   
-                                                 Select a row in Issues                                                 
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- 1/3 │ Intercept off  ^F12 compare · m mark/unmark · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ Jobs ▾                       │ tools  scans · 3 tasks                                          source: all   2 running 
+ ◆                            │─ Scan tasks · 2 running ────────────│━ ▸ Issues (2) · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │  #     Check              Requests  │   sev  conf s   × check                           
+  Traffic                   – │▸     ✓ Path traversal (U… 7         │A▸ high   90 A   · Path traversal (Unix)           
+  Held                      0 │      ↻ Reflected input    0         │B▸ high   90 A   · Reflected input (unencoded)     
+  Map                       0 │      ↻ Host header injec… 0         │                                                   
+  Findings                  – │                                     │                                                   
+  Signals                   0 │                                     │                                                   
+  Jobs                      0 │                                     │                                                   
+                              │                                     │                                                   
+  Bench                       │                                     │                                                   
+  Recast                    0 │                                     │                                                   
+  Ritual                    0 │                                     │                                                   
+▸ Scanner                   3 │                                     │                                                   
+                              │                                     │                                                   
+                              │                                     │                                                   
+                                                                    │                                                   
+                              ‹                                     │                                                   
+                                                                    │                                                   
+                              │                                     │                                                   
+                              │                                     │                                                   
+                              │                                     │                                                   
+                              │─ Issue detail ──────────────────────────────────────────────────────────────────────────
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                    No issue selected                                    
+                              │                                 Select a row in Issues                                  
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
+ Jobs › 1/3 │ Intercept off     ^F12 compare · m mark/unmark · M-V views · F8 mode · ^G go to · ^P palette · Space menu

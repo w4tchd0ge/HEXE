@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                                                                                                payload-safe  open save share
-                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ───────────────────────────────────────────────────────────────────────────────────
-  Operations · 146            │ ≡ 1 [x] ✓ URL decode                                          44 B   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3D
- › search                     │           → eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg==             │
-                              │ ≡ 2 [x] ✓ Base64 decode                                       31 B   │
- Favourites                12 │           → {"user":"demo","role":"admin"}\n                         │
-▸ URL decode                ★ │▸≡ 3 [x] ✓ JSON beautify                                       39 B ✕ │
-  Base64 decode             ★ │           → {\n  "user": "demo",\n  "role": "admin"\n}               │
-  Hex decode                ★ │                                                                      │
-  HTML decode               ★ │                                                                      │
-  JWT decode                ★ │                                                                      │
-  JSON beautify             ★ │                                                                      │
-  Gzip decompress           ★ │                                                                      │
-  URL encode                ★ │                                                                      │
-  Base64 encode             ★ │                                                                      │
-  Hex encode                ★ │                                                                      │
-  Find & replace            ★ │                                                                      │
-  SHA-256                   ★ │                                                                      │
- Text                      15 │                                                                      │
-  Find & replace            ★ │                                                                      │
-  Upper case                  │                                                                      │
-  Lower case                  │                                                                      │  48 B │ / find
-  Filter                      │                                                                      │─ Output · 39 B ──────────────────────────────────────────────────────────────── copy  text  hex ─
-  Sort                        │                                                                      │ {
-  Unique                      │                                                                      │   "user": "demo",
-  Reverse                     │                                                                      │   "role": "admin"
-  Head                        │                                                                      │ }
-  Tail                        │                                                                      │
-  Split                       │                                                                      │
-  Remove whitespace           │                                                                      │
-  Remove null bytes           │                                                                      │
-  Pad lines                   │                                                                      │
-  Count occurrences           │                                                                      │
-  Diff                        │                                                                      │
- Encoding                  35 │                                                                      │
-  Base64 encode             ★ │                                                                      │
-  Base64 decode             ★ │                                                                      │
-  Base32 encode               │                                                                      │
-  Base32 decode               │                                                                      │
-  Base58 encode               │                                                                      │
-  Base58 decode               │                                                                      │
-  Base85 encode               │                                                                      │
-  Base85 decode               │                                                                      │
-  URL encode                ★ │                                                                      │
-  URL decode                ★ │                                                                      │
-  Hex encode                ★ │                                                                      │
-  Hex decode                ★ │                                                                      │
-  Charcode encode             │                                                                      │
-  Charcode decode             │                                                                      │
- ──────────────────────────── │                                                                      │
- URL decode                   │                                                                      │
- Decode percent-encoding      │                                                                      │
-                              │                                                                      │
-                              │                                                                      │
-  Apprentice                0 │                                                                      │
-  ○ off                       │                                                                      │  39 B │ / find
+ Transmuter ▾                       │ panels  recipe · Untitled •                                                                                                         payload-safe  open save share
+ ← Places                           │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────────────────────────────────────────────────
+                                    │ ≡ 1 [x] ✓ URL decode                                          44 B   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3D
+  Operations · 146                  │           → eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg==             │
+ › search                           │ ≡ 2 [x] ✓ Base64 decode                                       31 B   │
+                                    │           → {"user":"demo","role":"admin"}\n                         │
+ Favourites                      12 │▸≡ 3 [x] ✓ JSON beautify                                       39 B ✕ │
+▸ URL decode                      ★ │           → {\n  "user": "demo",\n  "role": "admin"\n}               │
+  Base64 decode                   ★ │                                                                      │
+  Hex decode                      ★ │                                                                      │
+  HTML decode                     ★ │                                                                      │
+  JWT decode                      ★ │                                                                      │
+  JSON beautify                   ★ │                                                                      │
+  Gzip decompress                 ★ │                                                                      │
+  URL encode                      ★ │                                                                      │
+  Base64 encode                   ★ │                                                                      │
+  Hex encode                      ★ │                                                                      │
+  Find & replace                  ★ │                                                                      │
+  SHA-256                         ★ │                                                                      │
+ Text                            15 │                                                                      │
+  Find & replace                  ★ │                                                                      │
+  Upper case                        │                                                                      │  48 B │ / find
+  Lower case                        │                                                                      │─ Output · 39 B ────────────────────────────────────────────────────────── copy  text  hex ─
+  Filter                            │                                                                      │ {
+  Sort                              │                                                                      │   "user": "demo",
+  Unique                            │                                                                      │   "role": "admin"
+  Reverse                                                                                                  │ }
+  Head                              ‹                                                                      │
+  Tail                                                                                                     │
+  Split                             │                                                                      │
+  Remove whitespace                 │                                                                      │
+  Remove null bytes                 │                                                                      │
+  Pad lines                         │                                                                      │
+  Count occurrences                 │                                                                      │
+  Diff                              │                                                                      │
+ Encoding                        35 │                                                                      │
+  Base64 encode                   ★ │                                                                      │
+  Base64 decode                   ★ │                                                                      │
+  Base32 encode                     │                                                                      │
+  Base32 decode                     │                                                                      │
+  Base58 encode                     │                                                                      │
+  Base58 decode                     │                                                                      │
+  Base85 encode                     │                                                                      │
+  Base85 decode                     │                                                                      │
+  URL encode                      ★ │                                                                      │
+  URL decode                      ★ │                                                                      │
+  Hex encode                      ★ │                                                                      │
+  Hex decode                      ★ │                                                                      │
+  Charcode encode                   │                                                                      │
+ ────────────────────────────────── │                                                                      │
+ URL decode                         │                                                                      │
+ Decode percent-encoding            │                                                                      │
+                                    │                                                                      │
+                                    │                                                                      │
+  Apprentice                      0 │                                                                      │
+  ○ off                             │                                                                      │  39 B │ / find
  Transmuter › Recipe │ Intercept off                                                                                                Enter edit · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

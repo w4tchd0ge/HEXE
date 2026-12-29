@@ -21,8 +21,8 @@ expression: app.screen()
   ┃ [ Save ]  [ Test ]  [ Cancel ]                                           ┃  
   ┃ Tab next field · Space or ←→ change · Enter saves · Esc cancels          ┃  
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
-     Tutorial       │                                                           
-   Logging          │ [proxy] ──────────────────────────────────────────────────
+   Startup          │                                                           
+     Tutorial       │ [proxy] ──────────────────────────────────────────────────
+   Logging          │                                                           
    Keymap           │                                                           
- ── read-only ──    │                                                           
  Settings › Proxy │ Intercept off

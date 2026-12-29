@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 232
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
-                                    │        ▶ Cast         [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
- / search tabs                      │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────
- 4 tabs · http 127.0.0.1:9000       │┃    one request                          ┃TTP/1.1            │                                                            
-  1 GET    /login                   │┃▸ ✓ sequence, one connection             ┃                   │                                                            
-  2 GET    /account                 │┃    sequence, separate connections       ┃                   │                                                            
-▸ 3 GET    /search?q=%3Cscript…     │┃    at once, single packet               ┃                   │                                                            
-  4 GET    /api/v1/cart             │┃    last byte held, then sent together   ┃                   │                                                            
-                                    │┃    HTTP/1.1, one connection each        ┃                   │                                                            
+ Recast ▾                           │ http 127.0.0.1:9000                                                                                                       
+ ← Places                           │        ▶ Cast         [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
+                                    │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────
+ / search tabs                      │┃    one request                          ┃TTP/1.1            │                                                            
+ 4 tabs · http 127.0.0.1:9000       │┃▸ ✓ sequence, one connection             ┃                   │                                                            
+  1 GET    /login                   │┃    sequence, separate connections       ┃                   │                                                            
+  2 GET    /account                 │┃    at once, single packet               ┃                   │                                                            
+▸ 3 GET    /search?q=%3Cscript…     │┃    last byte held, then sent together   ┃                   │                                                            
+  4 GET    /api/v1/cart             │┃    HTTP/1.1, one connection each        ┃                   │                                                            
                                     │┃    Rename group…                        ┃                   │                                                            
                                     │┃    Group…                       Ctrl+F5 ┃                   │                                                            
                                     │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                   │                                                            
@@ -25,9 +24,9 @@ expression: screen
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
-                                    │                                                              │                                                            
-                                    │                                                              │                                                            
-                                    │                                                              │                       No response yet                      
+                                                                                                   │                                                            
+                                    ‹                                                              │                                                            
+                                                                                                   │                       No response yet                      
                                     │                                                              │             Appears after you send the request             
                                     │                                                              │                                                            
                                     │                                                              │                                                            

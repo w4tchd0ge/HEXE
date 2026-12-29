@@ -5,40 +5,40 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                             → Recast → Ritual ● mark note…   20 flows 
- all  proxy  sockets  │   #▼ Method│Host            │Path                            Status│ Size│Type│ Took│UTC     │  
-                      │   20 GET    www.example.com  /                                  200  1740 html 50 ms 22:13:40  ▀
- Hosts                │▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html 49 ms 22:13:39  ▀
-▸all                  │   18 GET    api.example.com  /static/app.js                     500  1666 js   48 ms 22:13:38  ▀
-                      │   17 POST   www.example.com  /api/v1/users/42                   404  1629 html 47 ms 22:13:37  ▀
- Status               │   16 GET    www.example.com  /login?next=/account               302  1592 html 46 ms 22:13:36  ▀
- [ ] 2xx              │   15 GET    api.example.com  /                                  200  1555 html 45 ms 22:13:35  ▀
- [ ] 3xx              │   14 GET    www.example.com  /search?q=hexe                     200  1518 html 44 ms 22:13:34  ▀
- [ ] 4xx              │   13 POST   www.example.com  /static/app.js                     500  1481 js   43 ms 22:13:33  ▀
- [ ] 5xx              │   12 GE┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓04  1444 html 42 ms 22:13:32  ▀
-                      │   11 GE┃                                                        ┃02  1407 html 41 ms 22:13:31  ▀
- Marks                │   10 GE┃▸ Insertion points   show where a payload can go     F9 ┃00  1370 html 40 ms 22:13:30  ▀
- [ ] ● marked         │    9 PO┃  Mark rows          pick several, act on all           ┃00  1333 html 39 ms 22:13:29  ▀
- [ ] with a note      │    8 GE┃  Resize panes       arrows move the split              ┃00  1296 js   38 ms 22:13:28  ▀
-                      │    7 GE┃  Intercept          hold requests · now off         ^T ┃RR            37 ms 22:13:27  ▀
- Hide                 │    6 GE┃                                                        ┃02  1222 html 36 ms 22:13:26  ▀
- [ ] static           │    5 PO┃  Esc leaves any mode                                   ┃00  1185 html 35 ms 22:13:25  ▀
- [ ] out of scope     │ *  4 GE┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛00  1148 html 34 ms 22:13:24  ▀
-                      │─ Request ──────────── brief  raw  pretty  hex ─│─ Response ─ raw  decoded  pretty  hex  render ─
-                      │  1 GET /search?q=hexe HTTP/1.1                 │  1 HTTP/1.1 200 OK                             
-                      │  2 Host: www.example.com                       │  2 Content-Type: text/html                     
-                      │  3 User-Agent: hexe-test                       │  3 Content-Length: 38                          
-                      │  4 Cookie: session=abc123                      │  4                                             
-                      │  5                                             │  5 <html><title>Hello</title>hi</html>         
-                      │  6                                             │  6                                             
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-  Apprentice        0 │                                                │                                                
-  ○ off               │ 101 B │ / find                                 │ 101 B · 49 ms │ / find                         
+ Traffic ▾                    │ / filter…                                     → Recast → Ritual ● mark note…   20 flows 
+ ← Places                     │   #▼ Method│Host            │Path                             Status│ Size│Type│ Took│  
+ all  proxy  sockets          │   20 GET    www.example.com  /                                   200  1740 html 50 ms  ▀
+                              │▸  19 GET    www.example.com  /search?q=hexe                      200  1703 html 49 ms  ▀
+ Hosts                        │   18 GET    api.example.com  /static/app.js                      500  1666 js   48 ms  ▀
+▸all                          │   17 POST   www.example.com  /api/v1/users/42                    404  1629 html 47 ms  ▀
+                              │   16 GET    www.example.com  /login?next=/account                302  1592 html 46 ms  ▀
+ Status                       │   15 GET    api.example.com  /                                   200  1555 html 45 ms  ▀
+ [ ] 2xx                      │   14 GET    www.example.com  /search?q=hexe                      200  1518 html 44 ms  ▀
+ [ ] 3xx                      │   13 POST   www.example.com  /static/app.js                      500  1481 js   43 ms  ▀
+ [ ] 4xx                      │┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓        404  1444 html 42 ms  ▀
+ [ ] 5xx                      │┃                                                        ┃        302  1407 html 41 ms  ▀
+                              │┃▸ Insertion points   show where a payload can go     F9 ┃        200  1370 html 40 ms  ▀
+ Marks                        │┃  Mark rows          pick several, act on all           ┃        200  1333 html 39 ms  ▀
+ [ ] ● marked                 │┃  Resize panes       arrows move the split              ┃        500  1296 js   38 ms  ▀
+ [ ] with a note              │┃  Intercept          hold requests · now off         ^T ┃        ERR            37 ms  ▀
+                               ┃                                                        ┃        302  1222 html 36 ms  ▀
+ Hide                         ‹┃  Esc leaves any mode                                   ┃        200  1185 html 35 ms  ▀
+ [ ] static                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        200  1148 html 34 ms  ▀
+ [ ] out of scope             │─ Request ──────── brief  raw  pretty  hex ─│─ Response ───── raw  decoded  hex  render ─
+                              │  1 GET /search?q=hexe HTTP/1.1             │  1 HTTP/1.1 200 OK                         
+                              │  2 Host: www.example.com                   │  2 Content-Type: text/html                 
+                              │  3 User-Agent: hexe-test                   │  3 Content-Length: 38                      
+                              │  4 Cookie: session=abc123                  │  4                                         
+                              │  5                                         │  5 <html><title>Hello</title>hi</html>     
+                              │  6                                         │  6                                         
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+  Apprentice                0 │                                            │                                            
+  ○ off                       │ 101 B │ / find                             │ 101 B · 49 ms │ / find                     
  Traffic › Mode │ Intercept off                                                                letter enter · Esc close

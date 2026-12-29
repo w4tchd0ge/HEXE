@@ -1,6 +1,6 @@
 //! The lens shell's **width levels** (`docs/ux/shell.md` L3, U5): one
-//! column under 100 cells, list │ exchange from 100, rail │ list │ exchange
-//! from 150. The terminal width decides the level; nothing is stored but the
+//! column under 100 cells, list │ exchange from 100, three columns from 150;
+//! the rail (the left panel) stands beside them from 100. The terminal width decides the level; nothing is stored but the
 //! user's list ratio (a drag on the list/exchange separator, persisted in
 //! `[layout.<tool>]`).
 //!
@@ -10,11 +10,13 @@
 //! |---|---|---|---|
 //! | one column | — | `W` | — |
 //! | two columns | — | max(56, ⌊0.48·W⌋) | `W` − list − 1 |
-//! | three columns | 17 + 1 | 62 | `W` − 18 − 62 − 1 |
+//! | three columns | — | 62 | `W` − 62 − 1 |
+//!
+//! `W` here is what the rail leaves ([`rail_width`] and its `│`).
 //!
 //! A user ratio is a percentage of the columns' width (list + separator +
 //! exchange), clamped so the list keeps [`LIST_MIN`] cells and the exchange
-//! [`EXCHANGE_MIN`]; the rail is fixed.
+//! [`EXCHANGE_MIN`].
 
 use ratatui::layout::Rect;
 
@@ -22,12 +24,16 @@ use ratatui::layout::Rect;
 pub const TWO_COLUMNS: u16 = 100;
 /// Narrowest terminal with three columns (rail │ list │ exchange).
 pub const THREE_COLUMNS: u16 = 150;
-/// The rail's width, without its separator (L10).
-pub const RAIL: u16 = 17;
-/// The rail plus its `│` separator (a view's page may widen the rail:
-/// `AppState::rail_cols`).
-#[cfg(test)]
-pub const RAIL_COLS: u16 = RAIL + 1;
+/// Narrowest terminal the rail (the left panel) is drawn at, whichever view
+/// is shown.
+pub const RAIL_FROM: u16 = 100;
+/// The widest the rail gets by itself: a wider terminal gives its cells to
+/// the view.
+pub const RAIL_AUTO_MAX: u16 = 36;
+/// The narrowest the rail gets: Traffic's `all  proxy  sockets` row.
+pub const RAIL_MIN: u16 = 22;
+/// The widest the user can drag it.
+pub const RAIL_MAX: u16 = 60;
 /// The list's width in the three-column form (L3: at every width).
 pub const LIST_THREE: u16 = 62;
 /// The two-column list's floor (L3: max(56, ⌊0.48·W⌋)).
@@ -54,7 +60,7 @@ pub enum Level {
     One,
     /// 100 to 149: list │ exchange.
     Two,
-    /// 150 and up: rail │ list │ exchange.
+    /// 150 and up: list │ exchange, the list at its full width.
     Three,
 }
 
@@ -107,8 +113,8 @@ pub fn clamp_list(want: u16, cols: u16) -> u16 {
     let floor = LIST_MIN;
     let ceil = cols.saturating_sub(1).saturating_sub(EXCHANGE_MIN);
     if ceil < floor {
-        // Too narrow for both minimums (never at level Two or Three, whose
-        // columns are at least 100 − 0 or 150 − 18 cells): halve.
+        // Too narrow for both minimums (a rail on a terminal of little more
+        // than 100 cells leaves about 74): halve.
         return cols.saturating_sub(1) / 2;
     }
     want.clamp(floor, ceil)
@@ -160,15 +166,19 @@ pub fn columns(level: Level, body: Rect, pct: Option<u16>) -> (Rect, Rect) {
     )
 }
 
-/// The narrowest terminal the rail shows at while the shown view has a
-/// page of its own on it (F9, `semantic-tree.md` §8.2); under it the view
-/// falls back to its own switcher.
-pub const SIDE_PAGE_MIN: u16 = 100;
+/// True when the rail is drawn at a terminal `width`: from [`RAIL_FROM`]
+/// cells, in every view, unless hidden.
+pub fn rail_shown(width: u16, hidden: bool) -> bool {
+    !hidden && width >= RAIL_FROM
+}
 
-/// True when the rail is drawn at a terminal `width` (L10: from 150 cells,
-/// unless hidden; from [`SIDE_PAGE_MIN`] while the view has a `page`).
-pub fn rail_shown(width: u16, hidden: bool, page: bool) -> bool {
-    !hidden && (Level::of(width) == Level::Three || (page && width >= SIDE_PAGE_MIN))
+/// The rail's width, without its `│`, in a terminal `screen` cells wide: one
+/// answer for every view. The user's width (`saved`), else a quarter of the
+/// terminal up to [`RAIL_AUTO_MAX`]. Clamped so the view keeps two thirds;
+/// only what is drawn is clamped, never what is saved.
+pub fn rail_width(screen: u16, saved: Option<u16>) -> u16 {
+    let want = saved.unwrap_or((screen / 4).min(RAIL_AUTO_MAX));
+    want.clamp(RAIL_MIN, (screen / 3).clamp(RAIL_MIN, RAIL_MAX))
 }
 
 #[cfg(test)]
@@ -176,20 +186,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_side_page_shows_the_rail_from_100_columns() {
-        for (w, page, want) in [
-            (99, true, false),
-            (100, true, true),
-            (149, true, true),
-            (150, true, true),
-            (99, false, false),
-            (100, false, false),
-            (149, false, false),
-            (150, false, true),
-        ] {
-            assert_eq!(rail_shown(w, false, page), want, "{w} page={page}");
-            assert!(!rail_shown(w, true, page), "hidden stays hidden");
+    fn the_rail_shows_from_100_columns() {
+        for (w, want) in [(80, false), (99, false), (100, true), (200, true)] {
+            assert_eq!(rail_shown(w, false), want, "{w}");
+            assert!(!rail_shown(w, true), "hidden stays hidden");
         }
+    }
+
+    #[test]
+    fn the_rail_takes_a_quarter_and_the_users_width_within_limits() {
+        for (w, want) in [(100, 25), (120, 30), (144, 36), (200, 36), (400, 36)] {
+            assert_eq!(rail_width(w, None), want, "{w}");
+        }
+        assert_eq!(rail_width(200, Some(50)), 50);
+        assert_eq!(rail_width(100, Some(50)), 33, "the view keeps two thirds");
+        assert_eq!(rail_width(200, Some(3)), RAIL_MIN);
+        assert_eq!(rail_width(400, Some(u16::MAX)), RAIL_MAX);
+        assert_eq!(rail_width(0, None), RAIL_MIN, "no panic on any size");
     }
 
     #[test]
@@ -213,10 +226,10 @@ mod tests {
             assert_eq!((l.width, e.width), (list, ex), "{w}");
             assert_eq!(e.x, list + 1, "{w}: one separator cell");
         }
-        // Three columns: the rail takes 18, the list 62; 150: 69; 160: 79;
-        // 200: 119.
-        for (w, ex) in [(150, 69), (160, 79), (200, 119)] {
-            let body = Rect::new(RAIL_COLS, 1, w - RAIL_COLS, 10);
+        // Three columns: the rail takes 37, the list 62.
+        for (w, ex) in [(150, 50), (160, 60), (200, 100)] {
+            let rail = rail_width(w, None) + 1;
+            let body = Rect::new(rail, 1, w - rail, 10);
             let (l, e) = columns(Level::of(w), body, None);
             assert_eq!(l.width, LIST_THREE, "{w}");
             assert_eq!(e.width, ex, "{w}");
@@ -228,24 +241,22 @@ mod tests {
     fn every_width_from_60_to_200_lays_out_whole() {
         for w in 60..=200u16 {
             let level = Level::of(w);
-            let rail = rail_shown(w, false, false);
-            let x = if rail { RAIL_COLS } else { 0 };
-            let body = Rect::new(x, 1, w - x, 20);
-            let (l, e) = columns(level, body, None);
-            match level {
-                Level::One => {
-                    assert_eq!(l, body);
-                    assert_eq!(e.width, 0);
+            for x in [0, rail_width(w, None) + 1] {
+                if x > 0 && !rail_shown(w, false) {
+                    continue;
                 }
-                Level::Two => {
-                    assert_eq!(l.width, 56.max(w * 48 / 100), "{w}");
-                    assert_eq!(l.width + 1 + e.width, w, "{w}");
-                    assert!(e.width >= EXCHANGE_MIN, "{w}");
+                let body = Rect::new(x, 1, w - x, 20);
+                let (l, e) = columns(level, body, None);
+                if level == Level::One {
+                    assert_eq!((l, e.width), (body, 0));
+                    continue;
                 }
-                Level::Three => {
-                    assert!(rail);
-                    assert_eq!(l.width, 62, "{w}");
-                    assert_eq!(RAIL_COLS + l.width + 1 + e.width, w, "{w}");
+                assert_eq!(x + l.width + 1 + e.width, w, "{w}");
+                let both = body.width > LIST_MIN + EXCHANGE_MIN;
+                if both {
+                    assert!(l.width >= LIST_MIN && e.width >= EXCHANGE_MIN, "{w} {x}");
+                } else {
+                    assert!(l.width.abs_diff(e.width) <= 1, "{w} {x}: halves");
                 }
             }
         }
@@ -284,12 +295,5 @@ mod tests {
             }
         }
         assert_eq!(pct_of(10, 0), 50);
-    }
-
-    #[test]
-    fn the_rail_shows_from_150_unless_hidden() {
-        assert!(!rail_shown(149, false, false));
-        assert!(rail_shown(150, false, false));
-        assert!(!rail_shown(200, true, false));
     }
 }

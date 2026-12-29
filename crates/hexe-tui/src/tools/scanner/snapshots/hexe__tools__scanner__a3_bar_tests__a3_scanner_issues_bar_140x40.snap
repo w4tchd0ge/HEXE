@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Jobs ▾ tools  scans · 40 tasks                                                                                                 source: all 
-─ Scan tasks ─────────────────────────────────────────────────────────│━ ▸ Issues (40) · Traversal 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  #     Check           Point          Requests  Issues  State        │   sev  conf src   × check                    target                 
-▸     ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 1                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 2                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 3                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 4                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 5                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 6                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 7                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 8                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 9                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 10                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 11                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 12                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 13                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 14                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 15                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 16                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 17                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 18                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 19                                   │
-─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
-                                                              No issue selected                                                             
-                                                           Select a row in Issues                                                           
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
-                                                                                                                                            
- 1/40 │ Intercept off           Enter detail · m mark to compare · ^R recast · M-F finding · M-V views · ^G go to · ^P palette · Space menu
+ Jobs ▾                            │ tools  scans · 40 tasks                                                                    source: all 
+ ◆                                 │─ Scan tasks ───────────────────────────────│━ ▸ Issues (40) · Traversal 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                   │  #     Check                    Requests   │   sev  conf s   × check                                   
+  Traffic                        – │▸     ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 1                            █
+  Held                           0 │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 2                            █
+  Map                            0 │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 3                            █
+  Findings                       – │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 4                            █
+  Signals                        0 │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 5                            █
+  Jobs                           0 │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 6                            █
+                                   │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 7                            █
+  Bench                            │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 8                            █
+  Recast                         0 │      ✓ Path traversal check nu… 7         █│ ▸ high   90 A   · Traversal 9                            █
+  Ritual                         0 │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 10                           │
+▸ Scanner                       40 │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 11                           │
+                                   │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 12                           │
+                                   │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 13                           │
+                                          ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 14                           │
+                                   ‹      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 15                           │
+                                          ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 16                           │
+                                   │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 17                           │
+                                   │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 18                           │
+                                   │      ✓ Path traversal check nu… 7          │ ▸ high   90 A   · Traversal 19                           │
+                                   │─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────
+                                   │                                                                                                        
+                                   │                                                                                                        
+                                   │                                                                                                        
+                                   │                                                                                                        
+                                   │                                                                                                        
+                                   │                                            No issue selected                                           
+                                   │                                         Select a row in Issues                                         
+                                   │                                                                                                        
+                                   │                                                                                                        
+                                   │                                                                                                        
+                                   │                                                                                                        
+  Apprentice                     0 │                                                                                                        
+  ○ off                            │                                                                                                        
+ Jobs › 1/40 │ Intercept off    Enter detail · m mark to compare · ^R recast · M-F finding · M-V views · ^G go to · ^P palette · Space menu

@@ -57,9 +57,6 @@ pub(crate) const ENTRIES: [EntryDef; 2] = [
     def(TOKENS, BarEdge::Left, SlotPos::Mid, 10),
 ];
 
-/// Cells the page asks of the left bar: a kind pair, an IPv4 address and a
-/// time in one row.
-pub(crate) const WIDTH: u16 = 36;
 /// Longest filter text.
 const MAX_FILTER: usize = 200;
 
@@ -403,27 +400,11 @@ pub(crate) fn entry(
 
 /// `left` cut to fit before `right`, which stands flush right in `width`.
 fn two_ends(left: Vec<Span<'static>>, right: Span<'static>, width: u16) -> Line<'static> {
-    let rw = right.width();
-    let room = usize::from(width).saturating_sub(rw + 1);
-    let mut used = 0usize;
-    let mut spans = Vec::with_capacity(left.len() + 2);
-    for sp in left {
-        let left_room = room.saturating_sub(used);
-        if left_room == 0 {
-            break;
-        }
-        let text = columns::fit(&sp.content, u16::try_from(left_room).unwrap_or(u16::MAX));
-        used += columns::cells(&text);
-        spans.push(Span::styled(text, sp.style));
-    }
-    let pad = usize::from(width).saturating_sub(used + rw);
-    let bg = right
-        .style
-        .bg
-        .map_or(Style::default(), |c| Style::default().bg(c));
-    spans.push(Span::styled(" ".repeat(pad), bg));
-    spans.push(right);
-    Line::from(spans)
+    let fill = Style {
+        bg: right.style.bg,
+        ..Style::default()
+    };
+    crate::ui::two_ends(left, vec![right], width, fill)
 }
 
 /// How the left bar's entry `id` draws.
@@ -509,7 +490,7 @@ fn draw_page(
     }
     if let Some(n) = tree.get(entry.id.child(&slot("count"))) {
         let text = n.value.as_ref().map_or("", |v| v.text.as_str());
-        let text = columns::fit(text, area.width.saturating_sub(2));
+        let text = crate::ui::ellipsize(text, area.width.saturating_sub(2));
         Line::from(Span::styled(format!(" {text}"), theme.muted())).render(row(1), buf);
         hits.place_node(row(1), n.id, Part::Body, None);
     }
@@ -568,7 +549,7 @@ pub(super) fn draw_list(
                 two_ends(head, Span::styled(unit, theme.muted()), w).render(r, buf);
             }
             Ln::Note(n) => {
-                let n = columns::fit(n, w.saturating_sub(3));
+                let n = crate::ui::ellipsize(n, w.saturating_sub(3));
                 Line::from(Span::styled(format!("  {n}"), theme.muted())).render(r, buf);
             }
             Ln::Attack(i) => {
@@ -737,7 +718,7 @@ impl Look<'_> {
                 format!("{} · {}", r.name, r.request),
             )
         };
-        let right = columns::fit(&right, w / 2);
+        let right = crate::ui::ellipsize(&right, w / 2);
         two_ends(left, Span::styled(format!("{right} "), self.muted()), w)
     }
 }

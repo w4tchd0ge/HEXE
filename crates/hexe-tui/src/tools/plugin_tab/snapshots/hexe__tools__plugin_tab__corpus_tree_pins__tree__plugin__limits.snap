@@ -1,12 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_tree_pins.rs
-assertion_line: 257
 expression: "checked(& app, id)"
 ---
 Window "HEXE" #root
   Place(plugin) plugin(script.limits)«Limits: a view title that is lon» [focusable] {flood plugin(script.limits)«Twelve effects» secondary, mixed plugin(script.limits)«Effects that cannot all be carried out» secondary, store plugin(script.limits)«Overflow the store» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-limits-over #plugin:script.limits:over
     Label "◇ plugin" = plugin(script.limits)«script.limits» #owner
-    Button "Lens menu" = plugin(script.limits)«Limits: a view title that is lon» {shell.lens_menu "Open lens menu" primary agent=read} #chip
     Status "Status" = plugin(script.limits)«status sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss» #status
     Toolbar "Actions" #actions
       Button plugin(script.limits)«Twelve effects» {flood plugin(script.limits)«Twelve effects» primary} #plugin:script.limits:flood

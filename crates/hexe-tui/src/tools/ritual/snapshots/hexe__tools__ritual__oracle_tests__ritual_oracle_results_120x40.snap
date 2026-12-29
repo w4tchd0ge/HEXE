@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                         │ Ritual ▾ a.test                                                           5 results 
-                                  │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
- GET /                            │   #▲ Payload                             Status   Length     ± B ◆  Interactions    
-                                  │    1 …aaaaaaaaaaaaaaaaaaaak601.oast.test 200         120                            
-  ▶ Start again   ‹ Setup         │ ▸  2 …aaaaaaaaaaaaaaaaaaaak612.oast.test 200         121            2 DNS HTTP      
- ✓ 5 of 5                         │    3 …aaaaaaaaaaaaaaaaaaaak623.oast.test 200         122                            
-                                  │    4 …aaaaaaaaaaaaaaaaaaaak634.oast.test 200         123                            
-▸ All, in the order sent        5 │    5 …aaaaaaaaaaaaaaaaaaaak645.oast.test 200         124            1 DNS           
-                                  │                                                                                     
- Most answers                     │                                                                                     
-  200 · ~122 B                  5 │                                                                                     
-                                  │                                                                                     
- Marked                           │                                                                                     
-  Oracle interactions           2 │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │─ Response  Request ─────────────────────────────────────────────────────────────────
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                            Not recorded (history is off)                            
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-  Apprentice                    0 │                                                                                     
-  ○ off                           │                                                                                     
+ Ritual ▾                     │ a.test                                                                        5 results 
+ ← Places                     │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
+                              │   #▲ Payload                                 Status   Length     ± B ◆  Interactions    
+ GET /                        │    1 …aaaaaaaaaaaaaaaaaaaaaaaak601.oast.test 200         120                            
+                              │ ▸  2 …aaaaaaaaaaaaaaaaaaaaaaaak612.oast.test 200         121            2 DNS HTTP      
+  ▶ Start again   ‹ Setup     │    3 …aaaaaaaaaaaaaaaaaaaaaaaak623.oast.test 200         122                            
+ ✓ 5 of 5                     │    4 …aaaaaaaaaaaaaaaaaaaaaaaak634.oast.test 200         123                            
+                              │    5 …aaaaaaaaaaaaaaaaaaaaaaaak645.oast.test 200         124            1 DNS           
+▸ All, in the order sent    5 │                                                                                         
+                              │                                                                                         
+ Most answers                 │                                                                                         
+  200 · ~122 B              5 │                                                                                         
+                              │                                                                                         
+ Marked                       │                                                                                         
+  Oracle interactions       2 │                                                                                         
+                              │                                                                                         
+                                                                                                                        
+                              ‹                                                                                         
+                                                                                                                        
+                              │─ Response  Request ─────────────────────────────────────────────────────────────────────
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                              Not recorded (history is off)                              
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
  Ritual │ Intercept off         i interactions · s sort · ^R recast · M-Right view · ^G go to · ^P palette · Space menu

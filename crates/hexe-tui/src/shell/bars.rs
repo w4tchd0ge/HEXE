@@ -90,26 +90,13 @@ pub fn entry_key(id: &str) -> hexe_core::tree::NodeKey {
     hexe_core::tree::NodeKey::Slot(id.to_owned().into())
 }
 
-/// A view's own left-bar page (F9, §8.2): its entries and the width it
-/// asks for.
+/// A view's own left-bar page (F9, §8.2): its entries. How wide the bar is
+/// is the shell's word alone ([`crate::shell::levels::rail_width`]).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SidePage {
     /// Its entries (edge `Left`; ids unique to the view, never a slot
     /// name).
     pub entries: Vec<EntryDef>,
-    /// Cells the page asks for; `None`: the bar's own
-    /// ([`crate::shell::levels::RAIL`]).
-    pub width: Option<u16>,
-}
-
-/// The left bar's width in a terminal `screen` cells wide: the page's ask
-/// clamped to `RAIL ..= screen / 3`, else [`crate::shell::levels::RAIL`].
-pub fn side_width(page: Option<&SidePage>, screen: u16) -> u16 {
-    let base = crate::shell::levels::RAIL;
-    match page.and_then(|p| p.width) {
-        Some(w) => w.min(screen / 3).max(base),
-        None => base,
-    }
 }
 
 /// Where an entry sits after `[ui.bars]`.
@@ -472,20 +459,5 @@ mod tests {
             warn[0].contains("slot `left` is not top, mid or bottom"),
             "{warn:?}"
         );
-    }
-
-    #[test]
-    fn a_page_width_is_clamped_to_a_third_of_the_screen() {
-        let page = |w| SidePage {
-            entries: Vec::new(),
-            width: w,
-        };
-        assert_eq!(side_width(None, 200), 17);
-        assert_eq!(side_width(Some(&page(None)), 200), 17);
-        assert_eq!(side_width(Some(&page(Some(36))), 150), 36);
-        assert_eq!(side_width(Some(&page(Some(36))), 100), 33);
-        assert_eq!(side_width(Some(&page(Some(500))), 120), 40);
-        assert_eq!(side_width(Some(&page(Some(5))), 200), 17, "never narrower");
-        assert_eq!(side_width(Some(&page(Some(36))), 30), 17);
     }
 }

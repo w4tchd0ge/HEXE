@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Jobs ▾ tools  scans · 2 tasks                                                                              source: all 
-─ Scan tasks ───────────────────────────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━━━━━━━━━
-  #     Check           Point             Requests  Issues  │   sev  conf s   × check                                   
-▸   1 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ med    90 A   2 Reflected input                         
-    2 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ low   100 P   · HSTS missing                            
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-─ Ran · #1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Result         done · 6/40 requests                                                                                     
-Request        #14 GET /search?q=<script>                                                                               
-Point          param.value q = <script>                                                                                 
-Check          Reflected input · info                                                                                   
-Recipe         none                                                                                                     
-Max requests   40                                                                                                       
-Calibrate      on  2 control samples                                                                                    
-Shared cookies on                                                                                                       
-Target         http://127.0.0.1:9000                                                                                    
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- 1/2 │ Intercept off    Enter detail · m mark to compare · ^R recast · M-F finding · ^G go to · ^P palette · Space menu
+ Jobs ▾                       │ tools  scans · 2 tasks                                                      source: all 
+ ◆                            │─ Scan tasks ────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━
+                              │  #     Check              Requests  │   sev  conf s   × check                           
+  Traffic                   – │▸   1 ✓ Reflected input    6/40      │ ▸ med    90 A   2 Reflected input                 
+  Held                      0 │    2 ✓ Reflected input    6/40      │ ▸ low   100 P   · HSTS missing                    
+  Map                       0 │                                     │                                                   
+  Findings                  – │                                     │                                                   
+  Signals                   0 │                                     │                                                   
+  Jobs                      0 │                                     │                                                   
+                              │                                     │                                                   
+  Bench                       │                                     │                                                   
+  Recast                    0 │                                     │                                                   
+  Ritual                    0 │                                     │                                                   
+▸ Scanner                   2 │                                     │                                                   
+                              │                                     │                                                   
+                              │                                     │                                                   
+                                                                    │                                                   
+                              ‹                                     │                                                   
+                                                                    │                                                   
+                              │                                     │                                                   
+                              │                                     │                                                   
+                              │                                     │                                                   
+                              │─ Ran · #1 ──────────────────────────────────────────────────────────────────────────────
+                              │Result         done · 6/40 requests                                                      
+                              │Request        #14 GET /search?q=<script>                                                
+                              │Point          param.value q = <script>                                                  
+                              │Check          Reflected input · info                                                    
+                              │Recipe         none                                                                      
+                              │Max requests   40                                                                        
+                              │Calibrate      on  2 control samples                                                     
+                              │Shared cookies on                                                                        
+                              │Target         http://127.0.0.1:9000                                                     
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
+ Jobs › 1/2 │ Intercept off           Enter detail · m mark to compare · ^R recast · ^G go to · ^P palette · Space menu

@@ -15,7 +15,7 @@ Window "HEXE" #root
         ListItem "Options" = "8 at once" [selected] {mouse.ritual_section "Show this part of the attack" primary} #options
         Button "▶ Start" = "0 requests" {ritual.start "Start attack" primary} #start
     Region "Template" = "Template · 2 ¤" [focusable] #template
-      RequestView(editable) "Template" = «POST /api/v1/cart HTTP/1.1 · 245» [focusable] ctx=editor #editor
+      RequestView(editable) "Template" = «POST /api/v1/cart HTTP/1.1 · 245» [focusable] {editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #editor
         SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
         Status "Size" = "245 B" #size
     Region "Options" [focusable] #options

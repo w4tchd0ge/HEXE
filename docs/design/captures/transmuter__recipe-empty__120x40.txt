@@ -1,35 +1,35 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled                                open save share
-                              │━ ▸ Recipe · 0 steps ━━━━━━━━━━━━━━━━━━━│─ Input ────────────────────────────────────────
+ Transmuter ▾                 │ panels  recipe · Untitled                                               open save share
+ ← Places                     │━ ▸ Recipe · 0 steps ━━━━━━━━━━━━━━━━━━━│─ Input ────────────────────────────────────────
+                              │                                        │
   Operations · 146            │                                        │
  › search                     │                                        │
                               │                                        │
- Favourites                12 │                                        │
-▸ URL decode                ★ │                                        │                  No input yet
-  Base64 decode             ★ │                                        │               Type or paste here
-  Hex decode                ★ │                                        │ Alt+Shift+D sends a selection from any message
+ Favourites                12 │                                        │                  No input yet
+▸ URL decode                ★ │                                        │               Type or paste here
+  Base64 decode             ★ │                                        │ Alt+Shift+D sends a selection from any message
+  Hex decode                ★ │                                        │
   HTML decode               ★ │                                        │
   JWT decode                ★ │                                        │
   JSON beautify             ★ │                                        │
   Gzip decompress           ★ │                                        │
-  URL encode                ★ │                                        │
-  Base64 encode             ★ │                                        │─ Output · no steps · 0 B ────────── text  hex ─
-  Hex encode                ★ │                                        │
-  Find & replace            ★ │                                        │
-  SHA-256                   ★ │              No steps yet              │
- Text                      15 │    Drag or double-click an operation   │
-  Find & replace            ★ │    Ctrl+P › Open recipe from library   │
-  Upper case                  │            loads a saved one           │
+  URL encode                ★ │                                        │─ Output · no steps · 0 B ────────── text  hex ─
+  Base64 encode             ★ │                                        │
+  Hex encode                ★                                          │
+  Find & replace            ★ ‹              No steps yet              │
+  SHA-256                   ★      Drag or double-click an operation   │
+ Text                      15 │    Ctrl+P › Open recipe from library   │
+  Find & replace            ★ │            loads a saved one           │
+  Upper case                  │                                        │
   Lower case                  │                                        │
   Filter                      │                                        │
-  Sort                        │                                        │
-  Unique                      │                                        │                  No output yet
-  Reverse                     │                                        │          It bakes as you type in Input
+  Sort                        │                                        │                  No output yet
+  Unique                      │                                        │          It bakes as you type in Input
+  Reverse                     │                                        │
   Head                        │                                        │
   Tail                        │                                        │
-  Split                       │                                        │
  ──────────────────────────── │                                        │
  URL decode                   │                                        │
  Decode percent-encoding      │                                        │

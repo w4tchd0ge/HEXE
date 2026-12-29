@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆ temporary     │ inbox  thread  activity  cage  memory   / filter…                                                                                      2 new 
-                 │ tool results went to your MCP client                                                                                                         
-  Traffic      – │ temporary project · handoffs are not kept                                                                                                    
-  Held         0 │ Time      Tool or event     Detail                                                                                           Result          
-  Map          0 │ 13:58:02  cook_recipe       3 steps in, 1 recipe out                                                                         ok              
-  Findings     – │ 13:44:02  query_history     14 rows                                                                                          ok              
-  Signals      0 │ 13:40:02  connected         MCP client                                                                                                       
-  Jobs         0 │ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only                                                                                
-                 │                                                                                                                                              
-  Bench          │                                                                                                                                              
-  Recast       0 │                                                                                                                                              
-  Ritual       0 │                                                                                                                                              
-  Scanner      0 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-▸ Apprentice   2 │                                                                                                                                              
-  ● T1 · local   │                                                                                                                                              
- Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off │ ◆ temporary  / filter · M-Right view · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu
+ Apprentice ▾                       │ inbox  thread  activity  cage  memory   / filter…                                                                   2 new 
+ ◆ temporary                        │ tool results went to your MCP client                                                                                      
+                                    │ temporary project · handoffs are not kept                                                                                 
+  Traffic                         – │ Time      Tool or event     Detail                                                                        Result          
+  Held                            0 │ 13:58:02  cook_recipe       3 steps in, 1 recipe out                                                      ok              
+  Map                             0 │ 13:44:02  query_history     14 rows                                                                       ok              
+  Findings                        – │ 13:40:02  connected         MCP client                                                                                    
+  Signals                         0 │ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only                                                             
+  Jobs                            0 │                                                                                                                           
+                                    │                                                                                                                           
+  Bench                             │                                                                                                                           
+  Recast                          0 │                                                                                                                           
+  Ritual                          0 │                                                                                                                           
+  Scanner                         0 │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                                                                                                                                                
+                                    ‹                                                                                                                           
+                                                                                                                                                                
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+▸ Apprentice                      2 │                                                                                                                           
+  ● T1 · local                      │                                                                                                                           
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off      / filter · M-Right view · F8 mode · ^Q quit · Sh-F9 halt · ^G go to · ^P palette · Space menu

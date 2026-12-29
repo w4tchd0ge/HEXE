@@ -5,40 +5,40 @@ expression: wide.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Jobs ▾ tools  scans · 4 tasks                                                                                1 running 
-━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
-  #     Check           Point             Requests  Issues  │                                                           
-▸   1 ✓ Reflected input param.value q     14/40     1 MED   │                                                           
-    2 ✓ Time-based bli… body.json.value … 22/30     0       │                                                           
-    3 ↻ Host header in… header:Host       9/20      0       │                                                           
-    4 ✗ Reflected i… ↻1 param.value q     0/5       0       │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │             1 issue · its rows are in Traffic             
-                             ┏ Rerun scan ━━━━━━━━━━━━━━ was 14 of 40 requests · 1 issue ━┓(unbound)                    
-                             ┃                                                            ┃ept after a restart          
-                             ┃▸ Check            Reflected input ▾                        ┃                             
-                             ┃  Point            param.value q = <script> ▾               ┃                             
-                             ┃  Recipe           none ▾                                   ┃                             
-                             ┃  Max requests     60 · check says 40  ▎ was 40             ┃                             
-                             ┃  Delay            0 ms                                     ┃                             
-                             ┃  Jitter           ± 0 ms                                   ┃                             
-                             ┃  Calibrate        off  ▎ was on  2 control samples         ┃                             
-                             ┃  Shared cookies   on                                       ┃                             
-                             ┃  Target           http://127.0.0.1:9000  in scope          ┃                             
-─ Ran · #1 ──────────────────┃  diff and anomaly need calibration · they will not fire    ┃─────────────────────────────
-Result         done · 14/40 r┃                                                            ┃                             
-Request        #14 GET /searc┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃                             
-Point          param.value q ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                             
-Check          Reflected input · info                                                                                   
-Recipe         none                                                                                                     
-Max requests   40                                                                                                       
-Calibrate      on  2 control samples                                                                                    
-Shared cookies on                                                                                                       
-Target         http://127.0.0.1:9000                                                                                    
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
+ Jobs ▾                       │ tools  scans · 4 tasks                                                        1 running 
+ ◆                            │━ ▸ Scan tasks · 1 running ━━━━━━━━━━│─ Issues ──────────────────────────────────────────
+                              │  #     Check              Requests  │                                                   
+  Traffic                   – │▸   1 ✓ Reflected input    14/40     │                                                   
+  Held                      0 │    2 ✓ Time-based blind … 22/30     │                                                   
+  Map                       0 │    3 ↻ Host header injec… 9/20      │                                                   
+  Findings                  – │    4 ✗ Reflected input ↻1 0/5       │                                                   
+  Signals                   0 │                                     │                                                   
+  Jobs                      0 │                                     │                                                   
+                              │                                     │                                                   
+  Bench                       │                                     │         1 issue · its rows are in Traffic         
+  Recast                    0 │             ┏ Rerun scan ━━━━━━━━━━━━━━ was 14 of 40 requests · 1 issue ━┓              
+  Ritual                    0 │             ┃                                                            ┃ restart      
+▸ Scanner                   4 │             ┃▸ Check            Reflected input ▾                        ┃              
+                              │             ┃  Point            param.value q = <script> ▾               ┃              
+                              │             ┃  Recipe           none ▾                                   ┃              
+                                            ┃  Max requests     60 · check says 40  ▎ was 40             ┃              
+                              ‹             ┃  Delay            0 ms                                     ┃              
+                                            ┃  Jitter           ± 0 ms                                   ┃              
+                              │             ┃  Calibrate        off  ▎ was on  2 control samples         ┃              
+                              │             ┃  Shared cookies   on                                       ┃              
+                              │             ┃  Target           http://127.0.0.1:9000  in scope          ┃              
+                              │─ Ran · #1 ──┃  diff and anomaly need calibration · they will not fire    ┃──────────────
+                              │Result       ┃                                                            ┃              
+                              │Request      ┃  [ Run ]  [ Run as it was ]  [ Cancel ]                    ┃              
+                              │Point        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛              
+                              │Check          Reflected input · info                                                    
+                              │Recipe         none                                                                      
+                              │Max requests   40                                                                        
+                              │Calibrate      on  2 control samples                                                     
+                              │Shared cookies on                                                                        
+                              │Target         http://127.0.0.1:9000                                                     
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
  Rerun scan │ Intercept off                                                     Tab next field · Enter run · Esc cancel

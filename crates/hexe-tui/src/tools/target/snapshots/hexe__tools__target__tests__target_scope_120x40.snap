@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Map ▾ surface  scope  creds                                                                                    4 rules 
-━ ▸ Scope · 3 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Saved to /data/projects/default/scope.toml ━
- + Include  + Exclude  Edit  Remove  Import…  Export…                                                                   
+ Map ▾                        │ surface  scope  creds                                                           4 rules 
+ ◆                            │━ ▸ Scope · 3 include · 1 exclude ━━━━━━━━━━ Saved to /data/projects/default/scope.toml ━
+                              │ + Include  + Exclude  Edit  Remove  Import…  Export…                                    
+  Traffic                   – │                                                                                         
+  Held                      0 │ Include (3)                                                                             
+▸ Map                       0 │   [x] *.shop.test /api                                                                  
+  Findings                  – │ ▸ [x] https 10.0.0.0/8 port 443,8443                                                    
+  Signals                   0 │   [ ] staging.shop.test  # staging, ask Ana first                                       
+  Jobs                      0 │                                                                                         
+                              │ Exclude (1)                                                                             
+  Bench                       │   [x] any host /logout                                                                  
+  Recast                    0 │                                                                                         
+  Ritual                    0 │                                                                                         
+  Scanner                   0 │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
                                                                                                                         
- Include (3)                                                                                                            
-   [x] *.shop.test /api                                                                                                 
- ▸ [x] https 10.0.0.0/8 port 443,8443                                                                                   
-   [ ] staging.shop.test  # staging, ask Ana first                                                                      
+                              ‹                                                                                         
                                                                                                                         
- Exclude (1)                                                                                                            
-   [x] any host /logout                                                                                                 
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
  Scope │ Intercept off           a include · e exclude · Space toggle · Del remove · ^G go to · ^P palette · M-; menu

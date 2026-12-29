@@ -79,7 +79,7 @@ nudge = "{tutorial.next} goes on"
 [[chapter.step]]
 kind = "look"
 anchors = ["region:context line"]
-words = "The top line says where you are and what the list shows."
+words = "The top line says what the list shows. Its filter is there too."
 plain = "Look at the lit line, then press {tutorial.next}."
 nudge = "{tutorial.next} goes on"
 introduces = ["top line"]
@@ -269,9 +269,10 @@ restore = ["act lens.traffic", "act nav.cancel", "act nav.cancel", "act history.
 
 [[chapter.step]]
 kind = "press"
-anchors = ["hint:shell.go_menu"]
-words = "{shell.go_menu} goes anywhere."
-plain = "Press {shell.go_menu}, or click the lit hint in the bottom line."
+anchors = ["region:view title"]
+words = "{shell.go_menu} goes anywhere. So does a click on the view's name."
+short = "{shell.go_menu} goes anywhere."
+plain = "Press {shell.go_menu}, or click the lit name of the view."
 nudge = "{shell.go_menu} opens the navigation menu"
 action = "shell.go_menu"
 introduces = ["navigation menu"]

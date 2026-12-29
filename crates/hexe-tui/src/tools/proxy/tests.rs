@@ -2096,7 +2096,8 @@ fn truncated_message_snapshot() {
     // Without the page the column's rule has 61 cells (beside the page a
     // rule of 48 has the caveat mark alone, as at 80 columns).
     s.apply(Action::History(HistoryAction::Places));
-    let (screen, _) = draw(&mut s, 120, 40);
+    s.rail.hidden = true;
+    let (screen, _) = draw(&mut s, 121, 40);
     assert!(!screen.contains("K B"), "{screen}");
     assert!(screen.contains("Showing first 256 KiB"), "{screen}");
     insta::assert_snapshot!("history_truncated_120x40", screen);
@@ -2930,6 +2931,7 @@ async fn the_derived_line_reads_the_param_of_this_endpoint_from_the_world() {
     }
     assert!(ready, "the world never held the param");
     let mut app = App::sized(160, 40);
+    app.no_panel();
     app.attach(&rig);
     app.wait_for_screen(&mut rig, "/other?id=3").await;
     // A `/user` row (the oldest; the list is newest first, so the last

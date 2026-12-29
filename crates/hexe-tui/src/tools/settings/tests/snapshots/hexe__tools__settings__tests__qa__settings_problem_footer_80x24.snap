@@ -13,16 +13,16 @@ expression: app.screen()
    Display       •1█│                                                           
    Mouse           █│                                                           
    Clipboard       █│                                                           
+   Message editor  █│                                                           
    Render          █│                                                           
    Oracle          █│                                                           
    Apprentice      █│                                                           
    Scanner         █│                                                           
    Jobs            █│                                                           
    Findings        █│                                                           
-   Target          █│                                                           
+   Target           │                                                           
    Wordlists        │                                                           
-   Startup          │                                                           
-     Tutorial       │ config.toml:2 · Enter goes to Display › Theme ────────────
-   Logging          │ [ui] theme `sepia` is not auto, graphite(-light),         
-   Keymap           │ nightshade, high-contrast(-light) or ansi; using auto     
+   Startup          │ config.toml:2 · Enter goes to Display › Theme ────────────
+     Tutorial       │ [ui] theme `sepia` is not auto, graphite(-light),         
+   Logging          │ nightshade, high-contrast(-light) or ansi; using auto     
  Settings │ ! 1 · Intercept off           Enter go to · ^P palette · M-; menu

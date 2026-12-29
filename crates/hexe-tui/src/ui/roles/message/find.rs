@@ -469,7 +469,19 @@ impl Find {
         if n == 0 {
             return;
         }
-        let at = self.at.unwrap_or(if forward { n - 1 } else { 0 });
+        // In vim mode `n` goes on from where the caret was moved to.
+        let at = if subject.editor.modal() {
+            let at = subject.editor.cursor();
+            let spans = &self.found.spans;
+            Some(if forward {
+                (spans.partition_point(|s| s.start <= at) + n - 1) % n
+            } else {
+                spans.partition_point(|s| s.start < at) % n
+            })
+        } else {
+            self.at
+        };
+        let at = at.unwrap_or(if forward { n - 1 } else { 0 });
         self.at = Some(if forward {
             (at + 1) % n
         } else {
@@ -624,6 +636,14 @@ impl Find {
     /// find field, replace the current match from the replace field.
     fn enter(&mut self, slot: Slot, back: bool, subject: &mut Subject<'_>, cx: &mut ToolCx) {
         match slot {
+            // Vim's `/text Enter`: on the match, back in Normal; `n` goes on.
+            Slot::Query if subject.editor.modal() && !back => {
+                let on = Some(subject.editor.cursor());
+                if self.current().map(|s| s.start) != on {
+                    self.step(true, subject);
+                }
+                self.rest();
+            }
             Slot::Query => self.step(!back, subject),
             Slot::Replace => self.replace(false, subject, cx),
         }
@@ -651,8 +671,12 @@ impl Find {
             FindCmd::Close => self.close(subject),
             FindCmd::Next | FindCmd::Prev => {
                 if !self.open {
-                    self.open_at(Slot::Query, subject);
-                    return;
+                    if !subject.editor.modal() || self.query.text().is_empty() {
+                        self.open_at(Slot::Query, subject);
+                        return;
+                    }
+                    // Vim's `n`: the last search again, the keys stay.
+                    self.open = true;
                 }
                 if self.sync(subject) && self.pending.is_some() {
                     return;

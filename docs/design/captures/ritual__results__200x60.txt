@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                         │ Ritual ▾ a.test                                                                                                                                           3 results
-                                  │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━ ─ Response ────────────────────────────────────────── raw  decoded  pretty  hex ─
- POST /login                      │   #▲ Payload       Status   Length      W     ± B ◆    Time Welcome Why              1 HTTP/1.1 200 OK
-                                  │ ▸  1 admin! · 1    200         100                     10ms ✓                        2 Content-Type: text/plain
-  ‖ Pause   ■ Cancel   ‹ Setup    │    2 root! · 1     302         101                     11ms                          3
- █████░░░░░  3 of 6               │    3 admin!        —           102                     12ms ✓       connection re…   4 Welcome admin
- 1 error                          │
-                                  │
-▸ All, in the order sent        3 │
-                                  │
- Most answers                     │
-  200 · 100 B                   1 │
-  302 · 101 B                   1 │
-  failed · 102 B                1 │
-                                  │
- Marked                           │
-  grep Welcome                  2 │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │
-                                  │─ Request ─────────────────────────────────────────────── brief  raw  pretty  hex ─│
-                                  │  1 POST /login?q=abc HTTP/1.1                                                     │
-                                  │  2 Host: a.test                                                                   │
-                                  │  3 Cookie: s=1                                                                    │
-                                  │  4 Content-Type: application/x-www-form-urlencoded                                │
-                                  │  5 Content-Length: 15                                                             │
-                                  │  6                                                                                │
-                                  │  7 user=al&pass=pw                                                                │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-                                  │                                                                                   │
-  Apprentice                    0 │                                                                                   │
-  ○ off                           │ 141 B │ / find                                                                    │ 58 B │ / find
+ Ritual ▾                           │ a.test                                                                                                                                                  3 results
+ ← Places                           │━ ▸ All, in the order sent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━ ─ Response ───────────────────────────────────────── raw  decoded  pretty  hex ─
+                                    │   #▲ Payload      Status   Length      W     ± B ◆    Time Welcome Why              1 HTTP/1.1 200 OK
+ POST /login                        │ ▸  1 admin! · 1   200         100                     10ms ✓                        2 Content-Type: text/plain
+                                    │    2 root! · 1    302         101                     11ms                          3
+  ‖ Pause   ■ Cancel   ‹ Setup      │    3 admin!       —           102                     12ms ✓       connection re…   4 Welcome admin
+ █████░░░░░  3 of 6                 │
+ 1 error                            │
+                                    │
+▸ All, in the order sent          3 │
+                                    │
+ Most answers                       │
+  200 · 100 B                     1 │
+  302 · 101 B                     1 │
+  failed · 102 B                  1 │
+                                    │
+ Marked                             │
+  grep Welcome                    2 │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+
+                                    ‹
+
+                                    │─ Request ────────────────────────────────────────────── brief  raw  pretty  hex ─│
+                                    │  1 POST /login?q=abc HTTP/1.1                                                    │
+                                    │  2 Host: a.test                                                                  │
+                                    │  3 Cookie: s=1                                                                   │
+                                    │  4 Content-Type: application/x-www-form-urlencoded                               │
+                                    │  5 Content-Length: 15                                                            │
+                                    │  6                                                                               │
+                                    │  7 user=al&pass=pw                                                               │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+  Apprentice                      0 │                                                                                  │
+  ○ off                             │ 141 B │ / find                                                                   │ 58 B │ / find
  Ritual › Results │ Intercept off                                                                            s sort · ^R recast · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

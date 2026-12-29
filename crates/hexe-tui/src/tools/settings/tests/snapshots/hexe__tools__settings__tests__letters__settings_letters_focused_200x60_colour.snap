@@ -8,117 +8,117 @@ expression: "wide.styled_at(Depth::TrueColor)"
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
     · 0-200 surface_raised
- ◆               │ Settings ▾ / filter…
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @accent | 19-28 accent_fg@accent b | 28-30 text_muted@surface | 30-32 key@surface b | 32-200 text_disabled@surface
-                 │━ ▸ Sections ━━━━━━━━━━━━━│─ Proxy · [proxy] ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 17-18 border | 18-19 border_focus | 20-30 accent b | 31-44 border_focus | 44-46 border | 47-62 text_muted | 63-200 border
-  Traffic      – │ ▸ Proxy                  │ ▸ Listen address             127.0.0.1:8080                            ip:port   Address the intercepting proxy listens on
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 18-19 @selection | 19-21 accent@selection b | 21-22 accent@selection bu | 22-44 text@selection | 44-45 border | 46-47 accent b | 48-168 text_muted
-  Held         0 │   Upstream proxy         │   Intercept on start         [ ] off                                             Start with interception turned on
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-35 text | 44-45 border | 48-160 text_muted
-  Map          0 │   Scope                  │   Verify upstream TLS      ! [ ] off                                      asks   Verify the certificates of the servers you test
-    · 2-5 text | 15-16 text_disabled | 17-18 border | 21-26 text | 44-45 border | 48-67 text_muted | 73-74 warn | 75-174 text_muted
-  Findings     – │   Browser                │   Update length on forward   [x] on                                              Fix an edited held message's Content-Length on forward
-    · 2-10 text | 15-16 text_disabled | 17-18 border | 21-22 accent bu | 22-28 text | 44-45 border | 48-181 text_muted
-  Signals      0 │   Display                │   History hides              image, media, css, font, sourcem…                   image, media, css, font, sourcemap, script; empty: none
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-22 accent bu | 22-28 text | 44-45 border | 48-182 text_muted
-  Jobs         0 │   Mouse                  │
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 21-22 accent bu | 22-26 text | 44-45 border
-                 │   Clipboard              │   Match and replace ────────────────────────────────────────
-    · 17-18 border | 21-22 accent bu | 22-30 text | 44-45 border | 48-65 text_muted b | 66-106 border
-  Bench          │   Render                 │   Rules rewrite requests the proxy forwards, before scope and intercept
-    · 2-7 text_muted | 17-18 border | 21-22 accent bu | 22-27 text | 44-45 border | 48-117 text_muted
-  Recast       0 │   Oracle                 │   [ Add rule ]
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-25 text | 25-26 accent bu | 26-27 text | 44-45 border | 48-60 accent
-  Ritual       0 │   Apprentice             │   [ Pause all ]
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-22 accent bu | 22-31 text | 44-45 border | 48-61 accent
-  Scanner      0 │   Scanner                │   0 rules · 0 on · 0 rewritten
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-22 accent bu | 22-28 text | 44-45 border | 48-76 text_muted
-                 │   Jobs                   │
-    · 17-18 border | 21-22 text | 22-23 accent bu | 23-25 text | 44-45 border
-                 │   Findings               │
-    · 17-18 border | 21-22 accent bu | 22-29 text | 44-45 border
-                 │   Target                 │
-    · 17-18 border | 21-22 accent bu | 22-27 text | 44-45 border
-                 │   Wordlists              │
-    · 17-18 border | 21-22 accent bu | 22-30 text | 44-45 border
-                 │   Startup                │
-    · 17-18 border | 21-26 text | 26-27 accent bu | 27-28 text | 44-45 border
-                 │   h Tutorial             │
-    · 17-18 border | 21-22 accent bu | 23-31 text | 44-45 border
-                 │   Logging                │
-    · 17-18 border | 21-26 text | 26-27 accent bu | 27-28 text | 44-45 border
-                 │   Keymap                 │
-    · 17-18 border | 21-23 text | 23-24 accent bu | 24-27 text | 44-45 border
-                 │ ── read-only ──          │
-    · 17-45 border
-                 │   Editors                │
-    · 17-18 border | 21-22 accent bu | 22-28 text | 44-45 border
-                 │   v Tools                │
-    · 17-18 border | 21-22 accent bu | 23-28 text | 44-45 border
-                 │   x Actions              │
-    · 17-18 border | 21-22 accent bu | 23-30 text | 44-45 border
-                 │   z Project              │
-    · 17-18 border | 21-22 accent bu | 23-30 text | 44-45 border
-                 │   Files                  │
-    · 17-18 border | 21-22 text | 22-23 accent bu | 23-26 text | 44-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
-                 │                          │ [proxy] listen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 17-45 border | 46-60 text_muted | 61-200 border
-  Apprentice   0 │                          │ Address the intercepting proxy listens on
-    · 2-12 text | 15-16 text_disabled | 17-45 border | 46-87 text_muted
-  ○ off          │                          │ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart
-    · 2-7 text_muted | 17-45 border | 46-130 text_muted
+ Settings ▾                         │ / filter…
+    · 0-1 @accent | 1-10 accent_fg@accent b | 10-36 text_muted@surface | 36-37 border | 37-38 @surface | 38-40 key@surface b | 40-200 text_disabled@surface
+ ◆                                  │━ ▸ Sections ━━━━━━━━━━━━━│─ Proxy · [proxy] ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-1 @surface | 1-36 text_muted@surface | 36-37 border | 37-38 border_focus | 39-49 accent b | 50-63 border_focus | 63-65 border | 66-81 text_muted | 82-200 border
+                                    │ ▸ Proxy                  │ ▸ Listen address             127.0.0.1:8080                                                                                    ip:port
+    · 36-37 border | 37-38 @selection | 38-40 accent@selection b | 40-41 accent@selection bu | 41-63 text@selection | 63-64 border | 65-66 accent b | 67-199 text_muted
+  Traffic                         – │   Upstream proxy         │   Intercept on start         [ ] off
+    · 2-9 text | 34-35 text_disabled | 36-37 border | 40-54 text | 63-64 border | 67-101 text_muted
+  Held                            0 │   Scope                  │   Verify upstream TLS      ! [ ] off                                                                                              asks
+    · 2-6 text | 34-35 text_disabled | 36-37 border | 40-45 text | 63-64 border | 67-86 text_muted | 92-93 warn | 94-199 text_muted
+  Map                             0 │   Browser                │   Update length on forward   [x] on
+    · 2-5 text | 34-35 text_disabled | 36-37 border | 40-41 accent bu | 41-47 text | 63-64 border | 67-100 text_muted
+  Findings                        – │   Display                │   History hides              image, media, css, font, sourcemap                                                        comma-separated
+    · 2-10 text | 34-35 text_disabled | 36-37 border | 40-41 accent bu | 41-47 text | 63-64 border | 67-199 text_muted
+  Signals                         0 │   Mouse                  │
+    · 2-9 text | 34-35 text_disabled | 36-37 border | 40-41 accent bu | 41-45 text | 63-64 border
+  Jobs                            0 │   Clipboard              │   Match and replace ────────────────────────────────────────
+    · 2-6 text | 34-35 text_disabled | 36-37 border | 40-41 accent bu | 41-49 text | 63-64 border | 67-84 text_muted b | 85-125 border
+                                    │   Message editor         │   Rules rewrite requests the proxy forwards, before scope and intercept
+    · 36-37 border | 40-54 text | 63-64 border | 67-136 text_muted
+  Bench                             │   Render                 │   [ Add rule ]
+    · 2-7 text_muted | 36-37 border | 40-41 accent bu | 41-46 text | 63-64 border | 67-79 accent
+  Recast                          0 │   Oracle                 │   [ Pause all ]
+    · 2-8 text | 34-35 text_disabled | 36-37 border | 40-44 text | 44-45 accent bu | 45-46 text | 63-64 border | 67-80 accent
+  Ritual                          0 │   Apprentice             │   0 rules · 0 on · 0 rewritten
+    · 2-8 text | 34-35 text_disabled | 36-37 border | 40-41 accent bu | 41-50 text | 63-64 border | 67-95 text_muted
+  Scanner                         0 │   Scanner                │
+    · 2-9 text | 34-35 text_disabled | 36-37 border | 40-41 accent bu | 41-47 text | 63-64 border
+                                    │   Jobs                   │
+    · 36-37 border | 40-41 text | 41-42 accent bu | 42-44 text | 63-64 border
+                                    │   Findings               │
+    · 36-37 border | 40-41 accent bu | 41-48 text | 63-64 border
+                                    │   Target                 │
+    · 36-37 border | 40-41 accent bu | 41-46 text | 63-64 border
+                                    │   Wordlists              │
+    · 36-37 border | 40-41 accent bu | 41-49 text | 63-64 border
+                                    │   Startup                │
+    · 36-37 border | 40-45 text | 45-46 accent bu | 46-47 text | 63-64 border
+                                    │   h Tutorial             │
+    · 36-37 border | 40-41 accent bu | 42-50 text | 63-64 border
+                                    │   Logging                │
+    · 36-37 border | 40-45 text | 45-46 accent bu | 46-47 text | 63-64 border
+                                    │   Keymap                 │
+    · 36-37 border | 40-42 text | 42-43 accent bu | 43-46 text | 63-64 border
+                                    │ ── read-only ──          │
+    · 36-64 border
+                                    │   Editors                │
+    · 36-37 border | 40-41 accent bu | 41-47 text | 63-64 border
+                                    │   v Tools                │
+    · 36-37 border | 40-41 accent bu | 42-47 text | 63-64 border
+                                    │   x Actions              │
+    · 36-37 border | 40-41 accent bu | 42-49 text | 63-64 border
+                                        z Project              │
+    · 36-37 @selection | 40-41 accent bu | 42-49 text | 63-64 border
+                                    ‹   Files                  │
+    · 36-37 selection_fg@selection | 40-41 text | 41-42 accent bu | 42-45 text | 63-64 border
+                                                               │
+    · 36-37 @selection | 63-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │
+    · 36-64 border
+                                    │                          │ [proxy] listen ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 36-64 border | 65-79 text_muted | 80-200 border
+  Apprentice                      0 │                          │ Address the intercepting proxy listens on
+    · 2-12 text | 34-35 text_disabled | 36-64 border | 65-106 text_muted
+  ○ off                             │                          │ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart
+    · 2-7 text_muted | 36-64 border | 65-149 text_muted
  Settings › Sections │ Intercept off                                                                                                Enter open · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-10 accent@surface b | 10-132 text_muted@surface | 132-138 key@surface b | 138-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface

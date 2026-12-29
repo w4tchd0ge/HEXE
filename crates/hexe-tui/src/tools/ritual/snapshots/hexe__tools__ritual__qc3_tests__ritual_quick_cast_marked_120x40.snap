@@ -5,40 +5,40 @@ expression: "out.trim_end_matches('\\n')"
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                         │ Ritual ▾ http 127.0.0.1:#####                                           256 results 
-                                  │━ ▸ All, in the order sent · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
- Quick Cast: Byte range %00–%ff   │    #▲ Payload          Status   Length      W     L     ± B ◆    Time Why           
-                                  │    58 %39              200         310     26     4       =       3ms              │
-  ▶ Start again   ‹ Setup         │    59 %3A              200         310     26     4       =       3ms              │
- ✓ 256 of 256 · 0.0 s             │    60 %3B              200         310     26     4       =       3ms              │
-                                  │    61 %3C              200         310     26     4       =       3ms              █
-▸ All, in the order sent      256 │    62 %3D              200         310     26     4       =       3ms              │
-                                  │    63 %3E              200         310     26     4       =       3ms              │
- Odd                            5 │    64 %3F              200         310     26     4       =       3ms              │
-  200 · ~337 B                  2 │    65 %40              200         310     26     4       =       3ms              │
-  200 · 508 B                   1 │ ▌A 66 %41              500         329     26     4     +19       3ms status length│
-  500 · 329 B                   1 │ ▌B 67 %42              200         508     58     7    +198       3ms length       │
-  slow · over 53 ms             1 │ ▸▌ 68 %43              200         338     30     5     +28  r    3ms length       │
-                                  │ ▌  69 %44              200         310     26     4       =     450ms time         │
- Like the baseline                │    70 %45              200         310     26     4       =       3ms              │
-  200 · 310 B                 251 │    71 %46              200         310     26     4       =       3ms              │
-                                  │    72 %47              200         310     26     4       =       3ms              │
- Marked                           │ ± B: = same · ~ close · ≠ differs · ? no baseline                                   
-  payload came back             2 │─ Response  Request · ≠ differs 89% · 30 W · 5 L · reflected · outlier: length ──────
-                                  │  1 HTTP/1.1 200 OK                                                                  
-                                  │  2 Content-Type: text/html                                                          
-                                  │  3▎Content-Length: 254                                                              
-                                  │  4 Connection: close                                                                
-                                  │  5                                                                                  
-                                  │  6 <html><head><title>Shop</title></head><body><h1>Welcome to the shop</h1>         
-                                  │  7 <p>Browse our catalogue of fine goods. Nothing on this page changes              
-                                  │  8 between two requests, so every difference is the payload's doing.</p>            
-                                  │  9▎<p>You searched for %43</p>                                                      
-                                  │ 10 </body></html>                                                                   
-                                  │ 11                                                                                  
-                                  │                                                                                     
-                                  │                                                                                     
-                                  │                                                                                     
-  Apprentice                    0 │ 338 B · # ms │ / find                                                               
-  ○ off                           │ ▎ not in the baseline's response                                                    
+ Ritual ▾                     │ http 127.0.0.1:#####                                                        256 results 
+ ← Places                     │━ ▸ All, in the order sent · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ filter ▾ ━
+                              │    #▲ Payload              Status   Length      W     L     ± B ◆    Time Why           
+ Quick Cast: Byte range %00–%…│    58 %39                  200         310     26     4       =       3ms              │
+                              │    59 %3A                  200         310     26     4       =       3ms              │
+  ▶ Start again   ‹ Setup     │    60 %3B                  200         310     26     4       =       3ms              │
+ ✓ 256 of 256 · 0.0 s         │    61 %3C                  200         310     26     4       =       3ms              █
+                              │    62 %3D                  200         310     26     4       =       3ms              │
+▸ All, in the order sent  256 │    63 %3E                  200         310     26     4       =       3ms              │
+                              │    64 %3F                  200         310     26     4       =       3ms              │
+ Odd                        5 │    65 %40                  200         310     26     4       =       3ms              │
+  200 · ~337 B              2 │ ▌A 66 %41                  500         329     26     4     +19       3ms status length│
+  200 · 508 B               1 │ ▌B 67 %42                  200         508     58     7    +198       3ms length       │
+  500 · 329 B               1 │ ▸▌ 68 %43                  200         338     30     5     +28  r    3ms length       │
+  slow · over 53 ms         1 │ ▌  69 %44                  200         310     26     4       =     450ms time         │
+                              │    70 %45                  200         310     26     4       =       3ms              │
+ Like the baseline                 71 %46                  200         310     26     4       =       3ms              │
+  200 · 310 B             251 ‹    72 %47                  200         310     26     4       =       3ms              │
+                                ± B: = same · ~ close · ≠ differs · ? no baseline                                       
+ Marked                       │─ Response  Request · ≠ differs 89% · 30 W · 5 L · reflected · outlier: length ──────────
+  payload came back         2 │  1 HTTP/1.1 200 OK                                                                      
+                              │  2 Content-Type: text/html                                                              
+                              │  3▎Content-Length: 254                                                                  
+                              │  4 Connection: close                                                                    
+                              │  5                                                                                      
+                              │  6 <html><head><title>Shop</title></head><body><h1>Welcome to the shop</h1>             
+                              │  7 <p>Browse our catalogue of fine goods. Nothing on this page changes                  
+                              │  8 between two requests, so every difference is the payload's doing.</p>                
+                              │  9▎<p>You searched for %43</p>                                                          
+                              │ 10 </body></html>                                                                       
+                              │ 11                                                                                      
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │ 338 B · # ms │ / find                                                                   
+  ○ off                       │ ▎ not in the baseline's response                                                        
  Ritual │ Intercept off          ^F12 compare · m mark/unmark · s sort · ^R recast · ^G go to · ^P palette · Space menu

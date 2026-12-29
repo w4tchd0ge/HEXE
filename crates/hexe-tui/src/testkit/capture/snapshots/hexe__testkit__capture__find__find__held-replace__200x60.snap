@@ -8,16 +8,16 @@ expression: app.styled()
     · 0-1 @surface_raised | 1-14 accent@surface_raised b | 14-16 border@surface_raised | 16-85 accent@surface_raised b | 85-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
     · 0-200 surface_raised
- ← Places                      Held │ http://example.com
-    · 1-2 accent b | 3-9 text | 31-35 text b | 36-37 border | 37-38 @surface | 38-200 text@surface
-                                    │   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
-    · 36-37 border | 38-40 r | 40-51 text_disabled r | 53-73 text_muted | 76-104 text_disabled | 106-113 text_muted
- Stopped                     oldest │─ Response ! · 200 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── raw  pretty ─
-    · 1-8 text_muted b | 29-35 text_muted | 36-38 border | 39-47 text | 48-49 warn | 50-55 text_muted | 56-186 border | 186-187 @selection | 187-191 selection_fg@selection b | 192-198 text_muted | 199-200 border
-▸ ← GET  /a                  1m 30s │  1 HTTP/1.1 200 OK
-    · 0-1 text_muted b | 2-11 text b | 29-35 warn | 36-37 border | 39-40 text_muted | 41-49 match_fg@match bu | 50-53 http.status_2xx b | 54-56 http.reason
-                                    │  2 Content-Type: text/plain
-    · 36-37 border | 39-40 text_muted | 41-53 http.header_name | 53-54 http.header_separator | 55-65 http.header_value
+ Held ▾                             │ http://example.com
+    · 0-1 @accent | 1-6 accent_fg@accent b | 6-36 text_muted@surface | 36-37 border | 37-38 @surface | 38-200 text@surface
+ ← Places                           │   ▶ Forward    this is the response   [ Drop ]  Let this kind pass  wider ▾
+    · 1-2 accent b | 3-9 text | 36-37 border | 38-40 r | 40-51 text_disabled r | 53-73 text_muted | 76-104 text_disabled | 106-113 text_muted
+                                    │─ Response ! · 200 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── raw  pretty ─
+    · 36-38 border | 39-47 text | 48-49 warn | 50-55 text_muted | 56-186 border | 186-187 @selection | 187-191 selection_fg@selection b | 192-198 text_muted | 199-200 border
+ Stopped                     oldest │  1 HTTP/1.1 200 OK
+    · 1-8 text_muted b | 29-35 text_muted | 36-37 border | 39-40 text_muted | 41-49 match_fg@match bu | 50-53 http.status_2xx b | 54-56 http.reason
+▸ ← GET  /a                  1m 30s │  2 Content-Type: text/plain
+    · 0-1 text_muted b | 2-11 text b | 29-35 warn | 36-37 border | 39-40 text_muted | 41-53 http.header_name | 53-54 http.header_separator | 55-65 http.header_value
                                     │  3 Content-Length: 38
     · 36-37 border | 39-40 text_muted | 41-55 http.header_name | 55-56 http.header_separator | 57-59 http.header_value
                                     │  4
@@ -60,12 +60,12 @@ expression: app.styled()
     · 36-37 border
                                     │
     · 36-37 border
-                                    │
-    · 36-37 border
-                                    │
-    · 36-37 border
-                                    │
-    · 36-37 border
+
+    · 36-37 @selection
+                                    ‹
+    · 36-37 selection_fg@selection
+
+    · 36-37 @selection
                                     │
     · 36-37 border
                                     │

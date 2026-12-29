@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places      Jobs by host │ tools  scans                                                                                                               0 jobs 
-                            │─ Jobs ─────────────────────────────────────────────────────────────────│─ Output ─────────────────────────────────────────────────
-  Run a tool…               │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                             ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              
-                            │                             ┃                                                                      ┃                              
-                            │                             ┃  Tool      nmap   ffuf   subfinder   sslscan                         ┃                              
-                            │                             ┃  Target    acme.test                                                 ┃                              
-                            │                             ┃  Sources   [x] All sources (slower)                                  ┃                              
-                            │           n runs nmap, ffuf,┃                                                                      ┃ selected                     
-                            │             Scans you start ┃  A domain · passive sources, no traffic to it                        ┃ and results show here        
-                            │                You see the e┃  Enter shows the command · Tab next field · Esc cancels              ┃                              
-                            │           Out-of-scope targe┃                                                                      ┃                              
-                            │                             ┃                       [ Review ]   [ Cancel ]                        ┃                              
-                            │                             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                              
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-  Apprentice              0 │                                                                        │                                                          
-  ○ off                     │                                                                        │                                                          
+ Jobs ▾                             │ tools  scans                                                                                                       0 jobs 
+ ← Places                   By host │─ Jobs ─────────────────────────────────────────────────────────────│─ Output ─────────────────────────────────────────────
+                                    │                                                                    │                                                      
+  Run a tool…                       │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                         ┏ Run a tool ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                          
+                                    │                         ┃                                                                      ┃                          
+                                    │                         ┃  Tool      nmap   ffuf   subfinder   sslscan                         ┃                          
+                                    │                         ┃  Target    acme.test                                                 ┃                          
+                                                              ┃  Sources   [x] All sources (slower)                                  ┃                          
+                                    ‹         n runs nmap, ffu┃                                                                      ┃elected                   
+                                                Scans you star┃  A domain · passive sources, no traffic to it                        ┃nd results show here      
+                                    │              You see the┃  Enter shows the command · Tab next field · Esc cancels              ┃                          
+                                    │         Out-of-scope tar┃                                                                      ┃                          
+                                    │                         ┃                       [ Review ]   [ Cancel ]                        ┃                          
+                                    │                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                          
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+  Apprentice                      0 │                                                                    │                                                      
+  ○ off                             │                                                                    │                                                      
  Jobs › 0/0 │ Intercept off                                                                                  subfinder is ready in Run a tool · nothing has run

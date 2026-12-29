@@ -974,7 +974,8 @@ fn request(
     for c in find::nodes(find, &meta, id, focused, false, true, &mut b.resolve) {
         n = n.child(c);
     }
-    n
+    let keys = !(focused && find.typing());
+    crate::ui::roles::message::vim::mode(n, &ui.request, keys, id, &mut b.resolve)
 }
 
 /// The request's view switch. `raw` and `pretty` are views of the response

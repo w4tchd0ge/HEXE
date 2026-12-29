@@ -4,7 +4,7 @@
 //! mouse, the keymap (rebinding a letter, `ctrl+g` alone), stacking over the
 //! Apprentice window, and the guards (unique letters, every row an action).
 
-use super::quick_menu::{QuickKind, ShellMode};
+use super::quick_menu::{QuickKind, ShellCmd, ShellMode};
 use super::Shell;
 use crate::action::Action;
 use crate::app::{AppState, Overlay};
@@ -457,7 +457,8 @@ fn every_letter_maps_to_one_row_and_every_row_is_a_palette_action() {
 fn the_mode_menu_chords_resolve_everywhere() {
     let km = keymap_with("");
     for chain in crate::keymap::KNOWN_CHAINS {
-        if chain.contains(&Context::Resize) {
+        // (Vim mode owns the editor's keys: `editor-vim.md` §6.)
+        if chain.contains(&Context::Resize) || chain.contains(&Context::EditorVim) {
             continue;
         }
         assert_eq!(
@@ -499,6 +500,47 @@ fn a_click_runs_a_row_hover_lights_it_and_a_click_outside_closes() {
     let (x, y) = a.find_text("Held");
     a.wheel(x, y, 1);
     assert!(matches!(&a.state.overlay, Some(Overlay::Quick(q)) if q.selected == Some(1)));
+}
+
+/// User 2026-12-29: a right click escapes the menu, wherever it lands.
+#[test]
+fn a_right_click_closes_the_menu_and_does_nothing_else() {
+    for on_a_row in [false, true] {
+        let mut a = traffic(80, 24);
+        a.keys("ctrl+g");
+        let (x, y) = if on_a_row {
+            a.find_text("Scry")
+        } else {
+            (1, 2)
+        };
+        a.right_click(x, y);
+        assert!(a.state.overlay.is_none(), "row {on_a_row}: {}", a.screen());
+        assert_eq!(a.active(), ToolId::Proxy, "row {on_a_row}");
+        assert!(a.state.menu_runs.is_empty(), "{:?}", a.state.menu_runs);
+    }
+}
+
+/// The view's title opens the menu, and a click on it with either button
+/// closes it again: with the panel, collapsed, and without one.
+#[test]
+fn the_title_closes_the_menu_it_opened() {
+    for (w, collapsed) in [(120, false), (120, true), (80, false)] {
+        let mut a = traffic(w, 40);
+        if collapsed {
+            a.act(Action::Shell(ShellCmd::RailToggle)).settle();
+        }
+        let (x, y) = a.find_text("Traffic");
+        for right in [false, true] {
+            a.click(x, y);
+            assert_eq!(open_kind(&a), Some(QuickKind::Go), "{w} {collapsed}");
+            if right {
+                a.right_click(x, y);
+            } else {
+                a.click(x, y);
+            }
+            assert!(a.state.overlay.is_none(), "{w} {collapsed} {right}");
+        }
+    }
 }
 
 #[test]

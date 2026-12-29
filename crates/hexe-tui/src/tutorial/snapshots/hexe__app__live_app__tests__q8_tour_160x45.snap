@@ -5,45 +5,45 @@ expression: app.screen()
                                                                                                                                                                 
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- ◆               │ Transmuter ▾ │ panels  recipe                                                                                                                
-                 │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  ┃ Paste a value here, or send one from any request. Alt+S      ┃                                       
-  Held         0 │                                       ┃ peels the layers it recognises, one step of a chain at a     ┃                                       
-  Map          0 │                                       ┃ time.                                                        ┃                                       
-  Findings     – │                                       ┃ any key carries on                                           ┃                                       
-  Signals      0 │                                       ┃ [ OK ]                                  [ Don't show again ] ┃                                       
-  Jobs         0 │                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                       
-                 │                                                                                                                                              
-  Bench          │                                                                                                                                              
-  Recast       0 │                                                                                                                                              
-  Ritual       0 │                                                                                                                                              
-  Scanner      0 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                             Nothing to decode yet                                                            
-                 │                                                            Type or paste text here                                                           
-                 │                                                Alt+Shift+D sends a selection from any message                                                
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Apprentice   0 │                                                                                                                                              
-  ○ off          │                                                                                                                                              
+ Transmuter ▾                       │ panels  recipe                                                                                                            
+ ◆                                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                    │ Text  Hex   Decode as ▾  Enc┃ Paste a value here, or send one from any request. Alt+S      ┃                              
+  Traffic                         – │                             ┃ peels the layers it recognises, one step of a chain at a     ┃                              
+  Held                            0 │                             ┃ time.                                                        ┃                              
+  Map                             0 │                             ┃ any key carries on                                           ┃                              
+  Findings                        – │                             ┃ [ OK ]                                  [ Don't show again ] ┃                              
+  Signals                         0 │                             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                              
+  Jobs                            0 │                                                                                                                           
+                                    │                                                                                                                           
+  Bench                             │                                                                                                                           
+  Recast                          0 │                                                                                                                           
+  Ritual                          0 │                                                                                                                           
+  Scanner                         0 │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                                                                                                                                                
+                                    ‹                                                    Nothing to decode yet                                                  
+                                                                                        Type or paste text here                                                 
+                                    │                                       Alt+Shift+D sends a selection from any message                                      
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+  Apprentice                      0 │                                                                                                                           
+  ○ off                             │                                                                                                                           
  Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0                                              F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

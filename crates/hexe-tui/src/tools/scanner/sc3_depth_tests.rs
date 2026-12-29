@@ -16,8 +16,8 @@ fn listening_and_hint_rows_in_c16_and_none() {
         (Depth::C16, "sc3d_listening_120x30_c16"),
         (Depth::None, "sc3d_listening_120x30_none"),
     ] {
-        let mut app = lens_app_with(listening(), 120, 30);
-        app.settle();
+        let mut app = lens_app_with(listening(), 121, 30);
+        app.no_panel();
         let styled = app.styled_at(depth);
         assert!(
             styled.contains("inconclusive · listening 2m"),

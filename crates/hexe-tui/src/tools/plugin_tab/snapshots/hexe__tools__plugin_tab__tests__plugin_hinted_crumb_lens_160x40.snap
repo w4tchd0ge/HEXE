@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ ◇ Host notes  in Findings   host-notes · 5 hosts, 2 flagged                                                                                5 
-                 │━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes ────────────────────────────────────────────────────────────────────────────
-  Traffic      – │▸ api.shop.test  3                                       │ host    api.shop.test                                                              
-  Held         0 │  www.shop.test  1                                       │ scope   in scope                                                                   
-  Map          0 │  cdn.shop.test  0                                       │ notes   3                                                                          
-▸ Findings     – │  admin.shop.test  2                                     │ owner   –                                                                          
-  Signals      0 │  mail.shop.test  0                                      │ first   token in the URL of /v1/export, seen twice on Monday and once more later   
-  Jobs         0 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-  Bench          │                                                         │                                                                                    
-  Recast       0 │                                                         │                                                                                    
-  Ritual       0 │                                                         │                                                                                    
-  Scanner      0 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-                 │                                                         │                                                                                    
-  Apprentice   0 │                                                         │                                                                                    
-  ○ off          │                                                         │                                                                                    
+ ◇ Host notes ▾                     │ in Findings   host-notes · 5 hosts, 2 flagged                                                                           5 
+ ◆                                  │━ ▸ Hosts · 5 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes ─────────────────────────────────────────────────────────────────
+                                    │▸ api.shop.test  3                               │ host    api.shop.test                                                   
+  Traffic                         – │  www.shop.test  1                               │ scope   in scope                                                        
+  Held                            0 │  cdn.shop.test  0                               │ notes   3                                                               
+  Map                             0 │  admin.shop.test  2                             │ owner   –                                                               
+▸ Findings                        – │  mail.shop.test  0                              │ first   token in the URL of /v1/export, seen twice on Monday and once   
+  Signals                         0 │                                                 │         more later                                                      
+  Jobs                            0 │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Bench                             │                                                 │                                                                         
+  Recast                          0 │                                                 │                                                                         
+  Ritual                          0 │                                                 │                                                                         
+  Scanner                         0 │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                                                                      │                                                                         
+                                    ‹                                                 │                                                                         
+                                                                                      │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Apprentice                      0 │                                                 │                                                                         
+  ○ off                             │                                                 │                                                                         
  ◇ host-notes: Host notes › Hosts │ Intercept off                                                        F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

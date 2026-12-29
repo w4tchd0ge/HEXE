@@ -22,7 +22,9 @@ pub struct Settings {
     pub ui: UiConfig,
     /// `[mouse]`
     pub mouse: MouseConfig,
-    /// `[editors]`
+    /// `[editor]`: the message editor.
+    pub editor: EditorConfig,
+    /// `[editors]`: external ones.
     pub editors: EditorsConfig,
     /// `[proxy]`
     pub proxy: ProxyConfig,
@@ -164,6 +166,11 @@ impl LayoutConfig {
     pub fn rail_hidden(&self) -> Option<bool> {
         self.entries.get(SHELL_LAYOUT).and_then(|e| e.rail_hidden)
     }
+
+    /// `[layout.shell] rail_width`, when saved.
+    pub fn rail_width(&self) -> Option<u16> {
+        self.entries.get(SHELL_LAYOUT).and_then(|e| e.rail_width)
+    }
 }
 
 /// Old `[layout.<id>]` table names and the id each is now (the compare
@@ -197,6 +204,8 @@ pub struct LayoutEntry {
     pub tree: Option<String>,
     /// `[layout.shell]`: the rail hidden (`shell.rail_toggle`).
     pub rail_hidden: Option<bool>,
+    /// `[layout.shell]`: the width the user gave the rail, in cells.
+    pub rail_width: Option<u16>,
     /// `[layout.<tool>.<view>]` tables under a tool's table.
     pub views: BTreeMap<String, LayoutEntry>,
 }
@@ -223,6 +232,12 @@ impl LayoutEntry {
                 ("rail_hidden", toml::Value::Boolean(b)) if path == "layout.shell" => {
                     out.rail_hidden = Some(*b);
                 }
+                ("rail_width", toml::Value::Integer(n)) if path == "layout.shell" => {
+                    match u16::try_from(*n) {
+                        Ok(w) => out.rail_width = Some(w),
+                        Err(_) => problems.push(format!("`{at}` ignored: not a width in cells")),
+                    }
+                }
                 ("ratio", toml::Value::Array(items)) => {
                     let pcts: Option<Vec<u16>> = items
                         .iter()
@@ -240,7 +255,7 @@ impl LayoutEntry {
                 ("orientation" | "tree" | "version" | "ratio" | "columns", _) => {
                     problems.push(format!("`{at}` ignored: wrong type"));
                 }
-                ("rail_hidden", _) if path == "layout.shell" => {
+                ("rail_hidden" | "rail_width", _) if path == "layout.shell" => {
                     problems.push(format!("`{at}` ignored: wrong type"));
                 }
                 _ => problems.push(format!("unknown key `{at}` ignored")),
@@ -497,6 +512,42 @@ impl Default for MouseConfig {
             double_click_ms: 400,
             scroll_lines: 3,
             hover: true,
+        }
+    }
+}
+
+/// `[editor]`: HEXE's own message editor (`docs/ux/editor-vim.md`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct EditorConfig {
+    /// Whose keys it starts with: `"hexe"` or `"vim"` (anything else is a
+    /// warning and means hexe, see [`EditorConfig::mode`]).
+    pub mode: String,
+}
+
+/// The accepted `[editor] mode` spellings, for messages.
+pub const EDITOR_MODES: &str = "`hexe` or `vim`";
+
+impl EditorConfig {
+    /// `[editor] mode`; `None` for anything but the two values. True is vim.
+    pub fn mode(&self) -> Option<bool> {
+        match self.mode.trim() {
+            "hexe" => Some(false),
+            "vim" => Some(true),
+            _ => None,
+        }
+    }
+
+    /// True for vim mode.
+    pub fn vim(&self) -> bool {
+        self.mode().unwrap_or_default()
+    }
+}
+
+impl Default for EditorConfig {
+    fn default() -> Self {
+        Self {
+            mode: "hexe".to_owned(),
         }
     }
 }

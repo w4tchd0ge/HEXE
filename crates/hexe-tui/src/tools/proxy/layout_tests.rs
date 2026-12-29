@@ -109,7 +109,7 @@ fn layouts_at_160x45() {
     let app = at(TrafficLayout::Bottom, 160, 45);
     let screen = app.screen();
     // The rail stays; beside it the list and the pair share 40 rows.
-    let rule = row_of(&app, 18, "─ Request").unwrap_or_else(|| panic!("{screen}"));
+    let rule = row_of(&app, 37, "─ Request").unwrap_or_else(|| panic!("{screen}"));
     assert_eq!(rule, 24, "{screen}");
     insta::assert_snapshot!("e3_bottom_160x45", screen);
     let app = at(TrafficLayout::Side, 160, 45);

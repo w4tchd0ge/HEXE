@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Map ▾ surface  scope  creds                                                                                      1 URL 
-━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ URL ───────────────────────────────────────
- URLs · 1 · sort path                                                     │ URL         https://shop.acme.test/backup   
- / filter…                                         2xx 3xx 401/403 5xx new│ Status      200                             
-     St       Size    Words   Lines        Type  Path▾                    │ Body        512 bytes · 40 words · 9 lines  
- ▸  200        512       40       9  html        /backup                  │ Type        text/html                       
-                                                                          │ Found       2026-11-18 11:07 → 2026-11-18   
-                                                                          │             11:07                           
-                                                                          │                                             
-                                                                          │   [ Send to Recast ]                        
-                                                                          │   [ Show in Site map ]                      
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
-                                                                          │                                             
+ Map ▾                        │ surface  scope  creds                                                             1 URL 
+ ◆                            │━ ▸ Map › 192.0.2.10:443 › URLs ━━━━━━━━━━━━━━━━━━━━━━━│─ URL ───────────────────────────
+                              │ URLs · 1 · sort path                                  │ URL         https://            
+  Traffic                   – │ / filter…                      2xx 3xx 401/403 5xx new│             shop.acme.test/     
+  Held                      0 │     St       Size    Words   Lines  Path▾             │             backup              
+▸ Map                       3 │ ▸  200        512       40       9  /backup           │ Status      200                 
+  Findings                  – │                                                       │ Body        512 bytes · 40      
+  Signals                   0 │                                                       │             words · 9 lines     
+  Jobs                      0 │                                                       │ Type        text/html           
+                              │                                                       │ Found       2026-11-18 11:07 →  
+  Bench                       │                                                       │             2026-11-18 11:07    
+  Recast                    0 │                                                       │                                 
+  Ritual                    0 │                                                       │   [ Send to Recast ]            
+  Scanner                   0 │                                                       │   [ Show in Site map ]          
+                              │                                                       │                                 
+                              │                                                       │                                 
+                                                                                      │                                 
+                              ‹                                                       │                                 
+                                                                                      │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+                              │                                                       │                                 
+  Apprentice                0 │                                                       │                                 
+  ○ off                       │                                                       │                                 
  Discovered URLs │ Intercept off         ^R recast · Esc back · / filter · g group · ^G go to · ^P palette · M-; menu

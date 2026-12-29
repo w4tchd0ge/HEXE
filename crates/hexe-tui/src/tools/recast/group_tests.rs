@@ -401,19 +401,15 @@ async fn the_rail_has_one_recast_row_and_no_group_tree() {
     // The tab list stands there until `← Places` puts the places back.
     assert!(screen.contains("4 tabs · "), "{screen}");
     let mut app = app;
-    app.act(Action::RecastList(super::list_actions::ListCmd::Places));
-    let screen = app.screen();
-    let rail: Vec<String> = screen
-        .lines()
-        .take(44)
-        .map(|l| l.chars().take(17).collect())
-        .collect();
-    assert!(rail.iter().any(|l| l == "▸ Recast       4 "), "{screen}");
+    app.act(Action::RecastList(super::list_actions::ListCmd::Places))
+        .settle();
+    let rail = app.panel_rows();
+    assert!(rail.iter().any(|l| l == "▸ Recast  4"), "{rail:#?}");
     assert!(
         !rail
             .iter()
             .any(|l| l.contains("login") || l.contains("GET")),
-        "{screen}"
+        "{rail:#?}"
     );
     // The navigation menu's Bench lists the tools, not the items.
     app.keys("ctrl+g");

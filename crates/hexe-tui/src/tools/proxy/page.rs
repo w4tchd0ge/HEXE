@@ -3,7 +3,7 @@
 //! and Traffic › all:
 //!
 //! ```text
-//!  ← Places     Traffic     back to the places
+//!  ← Places                 back to the places
 //!   all  proxy  sockets     the lens's views
 //!
 //!  Hosts              4     the hosts, most rows first; one is picked
@@ -77,17 +77,13 @@ const HEAD: &str = "traffic-head";
 /// The filter groups.
 const FILTERS: &str = "traffic-filters";
 
-/// Cells the page asks of the left bar from 150 columns.
-const WIDTH_WIDE: u16 = 24;
-/// Cells it asks under 150 columns.
-const WIDTH: u16 = 22;
 /// The layout note the filters record: their area.
 pub(crate) const NOTE: usize = 34;
 /// The layout note whose height is how far the filters scroll.
 const NOTE_BELOW: usize = 35;
 /// Fewest cells under the list, beside the page, with request │ response
-/// side by side (a terminal of 100 cells leaves 77).
-pub(crate) const PAIR_FROM: u16 = 76;
+/// side by side (a terminal of 100 cells leaves 74).
+pub(crate) const PAIR_FROM: u16 = 73;
 /// Hosts listed while there is room.
 const HOSTS: usize = 8;
 /// Hosts always listed, whatever the room.
@@ -238,7 +234,7 @@ fn hosts(
     let more = counts.is_some_and(|c| c.hosts_more);
     let row = |host: &str, n: Option<u64>| Row {
         key: row_key(host),
-        label: columns::fit(&columns::clean(host), HOST_CELLS)
+        label: crate::ui::ellipsize(&columns::clean(host), HOST_CELLS)
             .trim_end()
             .to_owned(),
         untrusted: true,
@@ -731,7 +727,7 @@ fn host_menu(table: &HistoryTable) -> Vec<Entry> {
             n: h.count,
             more: c.hosts_more,
         });
-        let name = columns::fit(&columns::clean(&h.host), HOST_CELLS);
+        let name = crate::ui::ellipsize(&columns::clean(&h.host), HOST_CELLS);
         let name = name.trim_end();
         let label = if exact {
             format!("{name} · {n}")
@@ -748,7 +744,7 @@ fn host_menu(table: &HistoryTable) -> Vec<Entry> {
 
 /// What the page asks of the left bar.
 /// (`filters`: the view has filters for it, else the head alone).
-pub(crate) fn side_page(level: Level, filters: bool) -> SidePage {
+pub(crate) fn side_page(filters: bool) -> SidePage {
     const ENTRIES: [EntryDef; 2] = [
         def(HEAD, BarEdge::Left, SlotPos::Start, 10),
         def(FILTERS, BarEdge::Left, SlotPos::Mid, 10),
@@ -758,11 +754,6 @@ pub(crate) fn side_page(level: Level, filters: bool) -> SidePage {
             .into_iter()
             .filter(|e| filters || e.id == HEAD)
             .collect(),
-        width: Some(if level == Level::Three {
-            WIDTH_WIDE
-        } else {
-            WIDTH
-        }),
     }
 }
 
@@ -895,34 +886,11 @@ pub(crate) fn entry(
 
 /// `left` cut to leave `right` flush right on a line `width` cells wide.
 fn two_ends(left: Vec<Span<'static>>, right: Span<'static>, width: u16) -> Line<'static> {
-    let rw = right.width();
-    let room = usize::from(width).saturating_sub(rw + usize::from(rw > 0));
-    let mut used = 0usize;
-    let mut spans = Vec::with_capacity(left.len() + 2);
-    for sp in left {
-        let free = room.saturating_sub(used);
-        if free == 0 {
-            break;
-        }
-        let text = columns::fit(&sp.content, u16::try_from(free).unwrap_or(u16::MAX));
-        // `fit` pads: a label keeps its own cells only.
-        let own = columns::cells(&sp.content).min(free);
-        let text: String = if columns::cells(&text) > own {
-            text.trim_end().to_owned()
-        } else {
-            text
-        };
-        used += columns::cells(&text);
-        spans.push(Span::styled(text, sp.style));
-    }
-    let pad = usize::from(width).saturating_sub(used + rw);
-    let base = Style {
+    let fill = Style {
         bg: right.style.bg,
         ..Style::default()
     };
-    spans.push(Span::styled(" ".repeat(pad), base));
-    spans.push(right);
-    Line::from(spans)
+    crate::ui::two_ends(left, vec![right], width, fill)
 }
 
 /// How the left bar's entry `id` draws, from its `node` of the bar's tree.
@@ -948,7 +916,7 @@ pub(crate) fn item<'a>(
     })
 }
 
-/// `← Places   Traffic`, then the view switch.
+/// `← Places`, then the view switch.
 fn draw_head(
     node: &Node,
     view: &crate::dispatch::View,
@@ -959,20 +927,8 @@ fn draw_head(
 ) {
     let tree = view.tree();
     let row = Rect { height: 1, ..rect };
-    two_ends(
-        vec![
-            Span::styled(" ← ", theme.accented()),
-            Span::styled("Places", Style::default().fg(theme.text)),
-        ],
-        Span::styled(
-            "Traffic ",
-            Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
-        ),
-        rect.width,
-    )
-    .render(row, buf);
+    crate::shell::rail::back_line(theme).render(row, buf);
     if let Some(back) = tree.get(node.id.child(&slot("places"))) {
-        // The press is on `← Places`, not on the page's title.
         let spot = Rect {
             width: rect.width.min(10),
             ..row

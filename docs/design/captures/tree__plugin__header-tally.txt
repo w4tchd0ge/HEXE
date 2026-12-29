@@ -1,7 +1,6 @@
 Window "HEXE" #root
   Place(plugin) plugin(script.header-tally)«Header tally» [focusable] {mark plugin(script.header-tally)«Mark this header» secondary, clear plugin(script.header-tally)«Clear the tally» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-header-tally-tally #plugin:script.header-tally:tally
     Label "◇ plugin" = plugin(script.header-tally)«script.header-tally» #owner
-    Button "Lens menu" = plugin(script.header-tally)«Header tally» {shell.lens_menu "Open lens menu" primary agent=read} #chip
     Status "Status" = plugin(script.header-tally)«7 header names» #status
     Toolbar "Actions" #actions
       Button plugin(script.header-tally)«Mark this header» {mark plugin(script.header-tally)«Mark this header» primary} #plugin:script.header-tally:mark

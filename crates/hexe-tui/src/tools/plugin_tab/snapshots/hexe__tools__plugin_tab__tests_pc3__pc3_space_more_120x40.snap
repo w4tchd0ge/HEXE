@@ -5,17 +5,17 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act · nothing selected   Find                     App                                        
 ▸ Traffic                  recast                   / filter                 modes…                                     
@@ -32,8 +32,8 @@ expression: app.screen()
                                                                              Traffic                                    
                                                                              peek                                       
                                                                              mark response as A                         
-                                                                             compare with A         lected              
-                                                                                                    Traffic             
+                                                                             compare with A         selected            
+                                                                                                    n Traffic           
                                                                              ◇ Plugins                                  
                                                                              ◇ Command number 0 w…                      
                                                                              ◇ Command number 1 w…                      

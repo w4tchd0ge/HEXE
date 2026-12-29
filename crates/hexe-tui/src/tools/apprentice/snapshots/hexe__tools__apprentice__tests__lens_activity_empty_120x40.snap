@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory   / filter…                                                         
- your pentest data never leaves this box                                                                                
- temporary project · handoffs are not kept                                                                              
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory   / filter…                                       
+ ◆ temporary                  │ your pentest data never leaves this box                                                 
+                              │ temporary project · handoffs are not kept                                               
+  Traffic                   – │                                                                                         
+  Held                      0 │ No tool calls yet                                                                       
+  Map                       0 │                                                                                         
+  Findings                  – │                                                                                         
+  Signals                   0 │                                                                                         
+  Jobs                      0 │                                                                                         
+                              │                                                                                         
+  Bench                       │                                                                                         
+  Recast                    0 │                                                                                         
+  Ritual                    0 │                                                                                         
+  Scanner                   0 │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
                                                                                                                         
- No tool calls yet                                                                                                      
+                              ‹                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- Apprentice off │ Intercept off │ ◆ temporary    / filter · M-Right view · F8 mode · ^G go to · ^P palette · Space menu
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+▸ Apprentice                0 │                                                                                         
+  ○ off                       │                                                                                         
+ Apprentice › Apprentice off │ Intercept off     / filter · M-Right view · F8 mode · ^G go to · ^P palette · Space menu

@@ -6,10 +6,10 @@ expression: at_every_size(&mut l)
  Traffic ▾ all ▾       from proxy recast ritual ffuf  2xx 3xx 4xx 5xx pause  24 
  2/24 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu 
 120x40:
- ← Places     Traffic │ / filter…                               pause clear…  → Recast → Ritual ● mark note…   24 flows 
+ Traffic ▾                    │ / filter…                       pause clear…  → Recast → Ritual ● mark note…   24 flows 
  Traffic › 2/24 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu 
 200x60:
- ← Places       Traffic │ / filter…                            pause clear…   24 flows │ #23 · ritual · api.shop.test · 11-14 22:13 UTC                 → Recast ^R   → Ritual M-I   ● mark h   note… c 
+ Traffic ▾                          │ / filter…                            pause clear…   24 flows │ #23 · ritual · api.shop.test · 11-14 22:13 UTC     → Recast ^R   → Ritual M-I   ● mark h   note… c 
  Traffic › 2/24 │ Intercept off             Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Traffic ▾ all ▾     from proxy recast ritual ffuf  2xx  24 

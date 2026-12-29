@@ -15,7 +15,7 @@ You will use the bench, the lens shell's list of the tools that hold your work i
 
 ## Steps
 
-1. Look at the bench. It is not a pane: it is a block on the rail (terminals 150 columns wide or more) and a block in the navigation menu. It always has the same three rows, Recast, Ritual and Scanner, each with how many items it holds: Recast tabs, Ritual attacks and Scanner tasks. The tool you are in is highlighted.
+1. Look at the bench. It is not a pane: it is a block on the rail (terminals 100 columns wide or more; `← Places` where the view has its own page there) and a block in the navigation menu. It always has the same three rows, Recast, Ritual and Scanner, each with how many items it holds: Recast tabs, Ritual attacks and Scanner tasks. The tool you are in is highlighted.
 2. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. The navigation menu shows the Bench block with numbers.
 
    ![The navigation menu with the Bench block listing 1 Recast 2, 2 Ritual 1 and 3 Scanner 0.](../../assets/shots/ui-bench-menu.svg)

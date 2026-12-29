@@ -1,17 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 652
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                                                                      
-                                    │        ▶ Cast         GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────────────────────────────────────────────
- 1 tab · http 127.0.0.1:9000        │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                                │                                                                                
-▸ 1 GET    /search?q=%3Cscript…     │  2 Host: 127.0.0.1:9000                                                          │                                                                                
-                                    │  3 User-Agent: Mozilla/5.0                                                       │                                                                                
+ Recast ▾                           │ http 127.0.0.1:9000                                                                                                                                               
+ ← Places                           │        ▶ Cast         GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
+                                    │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────────────────────────────────────────────
+ / search tabs                      │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                                │                                                                                
+ 1 tab · http 127.0.0.1:9000        │  2 Host: 127.0.0.1:9000                                                          │                                                                                
+▸ 1 GET    /search?q=%3Cscript…     │  3 User-Agent: Mozilla/5.0                                                       │                                                                                
                                     │  4 Accept: */*                                                                   │                                                                                
                                     │  5 Cookie: sid=c0ffee1234                                                        │                                                                                
                                     │  6                                                                               │                                                                                
@@ -32,9 +31,9 @@ expression: screen
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
+                                                                                                                       │                                                                                
+                                    ‹                                                                                  │                                                                                
+                                                                                                                       │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │─ Cast Settings ──────────────────────── selection  request  response  options ─

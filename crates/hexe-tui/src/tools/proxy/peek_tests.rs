@@ -782,7 +782,8 @@ fn a_large_body_and_many_rows_stay_within_budget() {
 /// chip switches the pane it sits on (focusing it) whichever is focused.
 #[test]
 fn view_switches_follow_the_focused_message_pane() {
-    let mut app = app_at(120, 40);
+    let mut app = app_at(121, 40);
+    app.no_panel();
     app.keys("enter").settle();
     app.keys("tab").settle();
     let screen = app.screen();

@@ -881,6 +881,7 @@ proptest! {
                     tab_width: *tab,
                     show_status: *status,
                     read_only: *ro,
+                    modal: true,
                     scroll_lines: 3,
                     mode: super::ViewMode::Http,
                     mark_empty_points: true,

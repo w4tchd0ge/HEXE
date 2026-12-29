@@ -1,14 +1,14 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 828
 expression: menu
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
-                                    │        ▶ Cast         [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────────────────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────
+ Recast ▾                           │ http 127.0.0.1:9000                                                                                                       
+ ← Places                           │        ▶ Cast         [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
+                                    │─ Request ────────────────────────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────────────────────
+ / search tabs                      │  1 GET /login HTTP/1.1                                       │                                                            
  4 t┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                     │                                                            
 ▸ 1 ┃    Rename tab                                       F2 ┃                                     │                                                            
   2 ┃    Restore automatic tit…  not named by the Apprentice ┃                                     │                                                            
@@ -26,9 +26,8 @@ expression: menu
     ┃    Group…                                      Ctrl+F5 ┃                                     │                                                            
     ┃    Delete group…                                       ┃                                     │                                                            
     ┃  item GET /login                                       ┃                                     │                                                            
-    ┃    Remove from group                                   ┃                                     │                                                            
-    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                     │                       No response yet                      
-                                    │                                                              │             Appears after you send the request             
+    ┃    Remove from group                                   ┃                                     │                       No response yet                      
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                     │             Appears after you send the request             
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            

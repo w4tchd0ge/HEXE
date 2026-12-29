@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/tree_tests.rs
-assertion_line: 55
 expression: snapshot(window(&app).tree())
 ---
 Window "HEXE" #root
-  Place(recast) "Recast" {shell.rail_focus "Focus the rail" secondary} ctx=recast #recast
+  Place(recast) "Recast" {shell.rail_focus "Focus the left panel" secondary} ctx=recast #recast
     TabPanel "#1" #recast-tab:1
       Button "Set target" = "not set" [focusable] {recast.edit_target "Edit target" secondary} #target
       Toolbar "Cast bar" #bar
@@ -15,7 +14,7 @@ Window "HEXE" #root
         Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
       Split "Request | Response" = "auto (by size)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by size)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, recast.layout_single "Recast layout: one at a time" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
-        RequestView(editable) "Request" = « · 0 B» [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
+        RequestView(editable) "Request" = « · 0 B» [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary, editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #request
           TabList "View" #view
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
@@ -34,6 +33,7 @@ Window "HEXE" #root
       Label "Traffic" = "0.0 Mb/s" #traffic
     BarSlot(end) "Right" #right
       Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Button "Recast" — "The shown view" {shell.go_menu "Open navigation menu" primary agent=read} #view-title
   Bar(left) "Rail" ctx=recast #rail
     BarSlot(start) "Top" #top
       Button "Places" {recast.places "Show places in the left bar" primary agent=read} #recast-back
@@ -45,6 +45,8 @@ Window "HEXE" #root
           Tab "#1" = «New request» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
     BarSlot(end) "Bottom" #bottom
       Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  Button "Collapse the left panel" {shell.rail_toggle "Show / hide left panel" primary} #panel-button
+  Splitter "Left panel's edge" = "36 columns" {shell.rail_wider "Widen the left panel" secondary, shell.rail_narrower "Narrow the left panel" secondary, shell.rail_width_reset "Reset the left panel's width" secondary} #panel-edge
   TabList "Places" [hidden] #places
     Tab "Recast" [selected] {recast.switch_to "Go to Recast" primary agent=read} #recast
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual

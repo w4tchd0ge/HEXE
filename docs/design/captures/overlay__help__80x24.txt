@@ -20,5 +20,5 @@
 ┃                                                                              │
 ┃ Traffic · History                                                            │
 ┃   Move up ····························································· ↑  k │
-┗ ↓ 689 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┗ ↓ 715 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off            Esc close · ^P palette

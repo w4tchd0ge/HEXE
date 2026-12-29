@@ -1739,3 +1739,17 @@ proptest::proptest! {
         }
     }
 }
+
+/// VIM: `[editor] mode` knows two words; anything else is a warning and
+/// HEXE's keys.
+#[test]
+fn the_editor_mode_is_hexe_or_vim() {
+    assert!(!load_text("").unwrap().settings.editor.vim());
+    let c = load_text("[editor]\nmode = \"vim\"\n").unwrap();
+    assert!(c.settings.editor.vim() && c.warnings.is_empty());
+    let c = load_text("[editor]\nmode = \"emacs\"\n").unwrap();
+    assert!(!c.settings.editor.vim());
+    assert_eq!(c.warnings.len(), 1);
+    let text = c.warnings[0].to_string();
+    assert!(text.contains("[editor] mode `emacs`"), "{text}");
+}

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Settings ▾ / filter…                                                                                                   
-─ Sections ───────────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   Proxy                  │ ◇ acme.oast · a plugin's settings, checked by HEXE                                          
-   Upstream proxy         │                                                                                             
-   Scope                  │   Server URL    • https://oast.acme.test                                             max 64 
-   Browser                │   Token           unset                                                                     
-   Display                │   Timeout       • 30 s                                                                1–120 
-   Mouse               •1 │   Mode            [fast]  slow  careful                                              1 of 3 
-   Clipboard              │ ▸ Allowed hosts • 3 items · a.example.test, b.example.test, c.example.test            edit… 
-   Render                 │   Labels        • 2 entries · env, team                                               edit… 
-   Oracle                 │   Verbose log     [ ] off                                                                   
-   Apprentice             │   Ratio           0.35                                                            0.00–1.00 
-   Scanner                │                                                                                             
-   Jobs                   │               ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
-   Findings               │               ┃ [plugins.acme-oast] hosts                                  ┃                
-   Target                 │               ┃                                                            ┃                
-   Wordlists              │               ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃                
-   Startup                │               ┃   2    b.example.test                                      ┃                
-     Tutorial             │               ┃   3    c.example.test                                      ┃                
-   Logging                │               ┃   + add item                                               ┃                
-   Keymap                 │               ┃                                                            ┃                
- ── read-only ──          │               ┃ Enter edit · Del remove · Esc close                        ┃                
-   Editors                │               ┃ [ Close ]                                                  ┃                
-     Tools                │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
-     Actions              │                                                                                             
-     Project              │                                                                                             
-   Files                  │                                                                                             
- ── Plugins ──            │                                                                                             
- ▸ ◇ Acme OAST         •4 │                                                                                             
-   ◇ Host notes           │                                                                                             
-                          │                                                                                             
-                          │                                                                                             
-                          │                                                                                             
-                          │ [plugins.acme-oast] hosts ───────────────────────────────────────────────────── ◇ acme.oast 
-                          │ ◇ Hosts the plugin may poll                                                                 
-                          │ Default empty · set in config.toml:12 · applies now · [ Reset to empty ]                    
+ Settings ▾                   │ / filter…                                                                               
+ ◆                            │─ Sections ───────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │   Proxy              │ ◇ acme.oast · a plugin's settings, checked by HEXE               
+  Traffic                   – │   Upstream proxy     │                                                                  
+  Held                      0 │   Scope              │   Server URL    • https://oast.acme.test                  max 64 
+  Map                       0 │   Browser            │   Token           unset                                          
+  Findings                  – │   Display            │   Timeout       • 30 s                                     1–120 
+  Signals                   0 │   Mouse           •1 │   Mode            [fast]  slow  careful                   1 of 3 
+  Jobs                      0 │   Clipboard          │ ▸ Allowed hosts • 3 items · a.example.test, b.example.te…  edit… 
+                              │   Message editor     │   Labels        • 2 entries · env, team                    edit… 
+  Bench                       │   Render             │   Verbose log     [ ] off                                        
+  Recast                    0 │   Oracle             │   Ratio           0.35                                 0.00–1.00 
+  Ritual                    0 │   Apprentice         │                                                                  
+  Scanner                   0 │   Scanner            │  ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+                              │   Jobs               │  ┃ [plugins.acme-oast] hosts                                  ┃  
+                              │   Findings           │  ┃                                                            ┃  
+                                  Target             │  ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃  
+                              ‹   Wordlists          │  ┃   2    b.example.test                                      ┃  
+                                  Startup            │  ┃   3    c.example.test                                      ┃  
+                              │     Tutorial         │  ┃   + add item                                               ┃  
+                              │   Logging            │  ┃                                                            ┃  
+                              │   Keymap             │  ┃ Enter edit · Del remove · Esc close                        ┃  
+                              │ ── read-only ──      │  ┃ [ Close ]                                                  ┃  
+                              │   Editors            │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+                              │     Tools            │                                                                  
+                              │     Actions          │                                                                  
+                              │     Project          │                                                                  
+                              │   Files              │                                                                  
+                              │ ── Plugins ──        │                                                                  
+                              │ ▸ ◇ Acme OAST     •4 │                                                                  
+                              │   ◇ Host notes       │                                                                  
+                              │                      │                                                                  
+                              │                      │                                                                  
+                              │                      │ [plugins.acme-oast] hosts ────────────────────────── ◇ acme.oast 
+  Apprentice                0 │                      │ ◇ Hosts the plugin may poll                                      
+  ○ off                       │                      │ Default empty · set in config.toml:12 · [ Reset to empty ]       
  Settings › ◇ Acme OAST │ Intercept off           Enter edit · Del reset · F8 mode · ^G go to · ^P palette · M-; menu

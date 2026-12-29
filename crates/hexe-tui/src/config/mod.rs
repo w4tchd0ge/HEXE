@@ -639,6 +639,16 @@ pub fn from_sources(dir: &Path, sources: &Sources) -> Result<Config, ConfigError
             ),
         });
     }
+    if settings.editor.mode().is_none() {
+        warnings.push(ConfigWarning {
+            file: config_path.clone(),
+            message: format!(
+                "[editor] mode `{}` is not {}; using hexe",
+                settings.editor.mode,
+                settings::EDITOR_MODES
+            ),
+        });
+    }
     if crate::tools::recast::layout::RecastLayout::parse(&settings.ui.recast_layout).is_none() {
         warnings.push(ConfigWarning {
             file: config_path.clone(),

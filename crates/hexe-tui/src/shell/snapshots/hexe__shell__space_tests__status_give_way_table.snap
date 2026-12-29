@@ -38,7 +38,7 @@ expression: table
  apprentice window  80 │ Apprentice │ Intercept off    Enter start · Esc hide · ^P palette · M-; menu
  apprentice window  60 │ Apprentice │ Intercept off          Enter start · Esc hide
    apprentice lens 160 │ Apprentice › Apprentice off │ Intercept off                              M-Sh-A window · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
-   apprentice lens 120 │ Apprentice off │ Intercept off   M-Sh-A window · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+   apprentice lens 120 │ Apprentice › Apprentice off │ Intercept off          M-Sh-A window · M-Right view · ^G go to · ^P palette · Space menu
    apprentice lens 100 │ Apprentice off │ Intercept off   M-Sh-A window · M-Right view · ^G go to · ^P palette · Space menu
    apprentice lens  80 │ Apprentice │ Intercept off  M-Sh-A window · ^G go to · ^P palette · Space menu
    apprentice lens  60 │ Apprentice off │ Intercept off    M-Sh-A window · ^G go to

@@ -5,12 +5,12 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
-          ┃› next                                                                                            ┃gs  + New 
- / search ┃ Here: global > recast > editor                                                                   ┃──────────
- 1 tab    ┃                                                                                                  ┃          
-▸ 1       ┃ Recast                                                                                           █          
-          ┃   Next request in history ····························· Alt+Shift+.  Alt+→  Ctrl+Shift+. (kitty) █          
+ Recast ▾ ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+ ← Places ┃› next                                                                                            ┃gs  + New 
+          ┃ Here: global > recast > editor                                                                   ┃──────────
+ / search ┃                                                                                                  ┃          
+ 1 tab    ┃ Recast                                                                                           █          
+▸ 1       ┃   Next request in history ····························· Alt+Shift+.  Alt+→  Ctrl+Shift+. (kitty) █          
           ┃   Next Recast tab ························································ Alt+.  Ctrl+. (kitty) █          
           ┃                                                                                                  █          
           ┃ Global · Navigation                                                                              █          
@@ -20,11 +20,14 @@ expression: screen
           ┃                                                                                                  █          
           ┃ ── Elsewhere · not active in this pane ──                                                        █          
           ┃                                                                                                  █          
-          ┃ Ritual                                                                                           █          
+          ┃ Ritual                                                                                           │          
           ┃   Next Ritual tab ························································ Alt+.  Ctrl+. (kitty) │          
           ┃   Next Ritual view ················································· Alt+→  Ctrl+Shift+. (kitty) │          
           ┃                                                                                                  │          
-          ┃ List                                                                                             │request   
+          ┃ Editor (vim mode, built-in)                                                                      │quest     
+          ┃   Find in the message, next, previous ·················································· /  n  N │          
+          ┃                                                                                                  │          
+          ┃ List                                                                                             │          
           ┃   Pivot (next actions) ······································································· . │          
           ┃                                                                                                  │          
           ┃ History table                                                                                    │          
@@ -36,9 +39,6 @@ expression: screen
           ┃   Next outlier result ········································································ o │          
           ┃                                                                                                  │          
           ┃ Discovered URLs                                                                                  │          
-          ┃   Sort URLs: next order ······································································ s │          
-          ┃   Next new URL ··············································································· n │          
-          ┃                                                                                                  │          
-  Apprenti┃ Scry                                                                                             │          
-  ○ off   ┗ ↓ 52 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
+  Apprenti┃   Sort URLs: next order ······································································ s │          
+  ○ off   ┗ ↓ 55 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
  Recast › Keyboard shortcuts │ Intercept off                                                     Esc close · ^P palette

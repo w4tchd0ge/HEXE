@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Settings ▾ / filter…
-─ Sections ───────────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   Proxy                  │ ▸ Key labels            [physical]  produced                                         1 of 2
-   Upstream proxy         │   Theme                 [auto]  dark  light  ansi                                    1 of 4
-   Scope                  │   Colour depth          [auto]  truecolor  256  16  none                             1 of 5
-   Browser                │   Accent                default                                             name or #rrggbb
- ▸ Display                │   [ Choose your colours… ]
-   Mouse                  │   Glyphs                [auto]  unicode  plain                                       1 of 3
-   Clipboard              │   Terminal              ‹ auto ›                                                    1 of 14
-   Render                 │   Inside                [auto]  none  tmux  zellij  screen                           1 of 5
-   Oracle                 │   [ Choose your terminal… ]
-   Apprentice             │   Brief folds           User-Agent, Accept*, Conn…ngth, Date, Server, Sec-*
-   Scanner                │   Traffic layout        [auto]  side  bottom                                         1 of 3
-   Jobs                   │   Recast layout         [auto]  side  stacked  single                                1 of 4
-   Findings               │   Window title          [x] on
-   Target                 │   Eye candy             [x] on
-   Wordlists              │   Reduced motion        [ ] off
-   Startup                │   Dim unfocused panes   [x] on
-     Tutorial             │   Menu icons            [x] on
-   Logging                │   Tree watch (local)    [ ] off
-   Keymap                 │   Recipe favourites     url-decode, base64-decode, hex-decode, html-decode…
- ── read-only ──          │
-   Editors                │
-     Tools                │
-     Actions              │
-     Project              │
-   Files                  │
-                          │
-                          │
-                          │
-                          │
-                          │
-                          │
-                          │ [ui] key_labels ────────────────────────────────────────────────────────────────────────────
-                          │ How chords are labelled in the palette, help, menus
-                          │ Default physical · No config.toml yet · your first change creates it · applies now
+ Settings ▾                   │ / filter…
+ ◆                            │─ Sections ───────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │   Proxy              │ ▸ Key labels            [physical]  produced              1 of 2
+  Traffic                   – │   Upstream proxy     │   Theme                 [auto]  dark  light  ansi         1 of 4
+  Held                      0 │   Scope              │   Colour depth          [auto]  truecolor  256  16  none  1 of 5
+  Map                       0 │   Browser            │   Accent                default                  name or #rrggbb
+  Findings                  – │ ▸ Display            │   [ Choose your colours… ]
+  Signals                   0 │   Mouse              │   Glyphs                [auto]  unicode  plain            1 of 3
+  Jobs                      0 │   Clipboard          │   Terminal              ‹ auto ›                         1 of 14
+                              │   Message editor     │   Inside                ‹ auto ›                          1 of 5
+  Bench                       │   Render             │   [ Choose your terminal… ]
+  Recast                    0 │   Oracle             │   Brief folds           User-Agent,…erver, Sec-*
+  Ritual                    0 │   Apprentice         │   Traffic layout        [auto]  side  bottom              1 of 3
+  Scanner                   0 │   Scanner            │   Recast layout         [auto]  side  stacked  single     1 of 4
+                              │   Jobs               │   Window title          [x] on
+                              │   Findings           │   Eye candy             [x] on
+                                  Target             │   Reduced motion        [ ] off
+                              ‹   Wordlists          │   Dim unfocused panes   [x] on
+                                  Startup            │   Menu icons            [x] on
+                              │     Tutorial         │   Tree watch (local)    [ ] off
+                              │   Logging            │   Recipe favourites     url-decode, base64-deco…
+                              │   Keymap             │
+                              │ ── read-only ──      │
+                              │   Editors            │
+                              │     Tools            │
+                              │     Actions          │
+                              │     Project          │
+                              │   Files              │
+                              │                      │
+                              │                      │
+                              │                      │
+                              │                      │
+                              │                      │
+                              │                      │ [ui] key_labels ─────────────────────────────────────────────────
+  Apprentice                0 │                      │ How chords are labelled in the palette, help, menus
+  ○ off                       │                      │ Default physical
  Settings › Display │ Intercept off                    ^E path · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

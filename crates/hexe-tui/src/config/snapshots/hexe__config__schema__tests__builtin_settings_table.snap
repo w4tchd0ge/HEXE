@@ -45,6 +45,8 @@ Mouse · [mouse] · mouse · editable
 Clipboard · [clipboard] · clipboard · editable
   [clipboard] backend | Clipboard | Enum([Choice { value: "auto", doc: "OSC 52, plus native on a local desktop", unavailable: None }, Choice { value: "osc52", doc: "OSC 52 only: the terminal sets it", unavailable: None }, Choice { value: "native", doc: "The native clipboard only", unavailable: None }, Choice { value: "internal", doc: "hexe's own clipboard: nothing leaves", unavailable: None }]) | Now | None | None | None
   [clipboard] osc52_max_bytes | OSC 52 limit | Int { min: 1024, max: 10485760, step: 1024, unit: "B", special: None } | Now | None | None | None
+Message editor · [editor] · editor · editable
+  [editor] mode | Editor mode | Enum([Choice { value: "hexe", doc: "HEXE's keys: typing types, chords act", unavailable: None }, Choice { value: "vim", doc: "Modal: Normal, Insert and Visual", unavailable: None }]) | Now | None | None | None
 Editors · [editors] · editors · read-only
 Render · [render] · render · editable
   [render] enabled | Render view | Bool | Now | None | None | None

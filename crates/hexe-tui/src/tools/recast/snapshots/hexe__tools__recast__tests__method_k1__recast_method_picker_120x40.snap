@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ shop.test                                                                
-                                    │   ▶ Cast    POST ▾  redirects off  → Ritual          Group…  Cast Settings  + New 
- / search tabs                      │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓nse ─────────────────────────────
- 1 tab · shop.test                  │┃  Form parameters move between query and body   ┃                                 
-▸ 1 POST   /login?next=%2F          │┃    GET                                         ┃                                 
-                                    │┃▸ ✓ POST                                        ┃                                 
-                                    │┃    PUT                                         ┃                                 
-                                    │┃    PATCH                                       ┃                                 
-                                    │┃    DELETE                                      ┃                                 
-                                    │┃    HEAD                                        ┃                                 
-                                    │┃    OPTIONS                                     ┃                                 
-                                    │┃────────────────────────────────────────────────┃                                 
-                                    │┃    Custom…                                     ┃                                 
-                                    │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                 
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │             No response yet            
-                                    │                                          │   Appears after you send the request   
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 136 B │ / find                           │                                        
+ Recast ▾                     │ shop.test                                                                               
+ ← Places                     │        ▶ Cast         POST ▾  redirects off  → Ritual      Group…  Cast Settings  + New 
+                              │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓sponse ────────────────────────────────
+ / search tabs                │┃  Form parameters move between query and body   ┃                                       
+ 1 tab · shop.test            │┃    GET                                         ┃                                       
+▸ 1 POST   /login?next=%…     │┃▸ ✓ POST                                        ┃                                       
+                              │┃    PUT                                         ┃                                       
+                              │┃    PATCH                                       ┃                                       
+                              │┃    DELETE                                      ┃                                       
+                              │┃    HEAD                                        ┃                                       
+                              │┃    OPTIONS                                     ┃                                       
+                              │┃────────────────────────────────────────────────┃                                       
+                              │┃    Custom…                                     ┃                                       
+                              │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                       
+                              │                                             │                                           
+                              │                                             │                                           
+                                                                            │                                           
+                              ‹                                             │                                           
+                                                                            │              No response yet              
+                              │                                             │    Appears after you send the request     
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │                                             │                                           
+  ○ off                       │ 136 B │ / find                              │                                           
  Recast › Menu │ Intercept off                                                       Enter run · Esc close · ^P palette

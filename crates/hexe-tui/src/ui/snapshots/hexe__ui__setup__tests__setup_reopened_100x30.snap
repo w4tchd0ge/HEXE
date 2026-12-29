@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ←┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
- a┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this  ┃  
-  ┃ card sends a request, and Settings changes all of it later.                                  ┃  
- H┃                                                                                              ┃  
-▸a┃ Look                            │─ Terminal ──────────────────────────────────────────────── ┃  
-  ┃▸ Terminal   Other               │ HEXE detected Other. It only picks which keys and pictures ┃  
- S┃  Colours    auto (dark)         │ HEXE shows first.                                          ┃  
- [┃  Eye candy  [x] on              │ Space opens the list of terminals; it comes back here.     ┃  
+ T┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+ ←┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this  ┃  
+ a┃ card sends a request, and Settings changes all of it later.                                  ┃  
+  ┃                                                                                              ┃  
+ H┃ Look                            │─ Terminal ──────────────────────────────────────────────── ┃  
+▸a┃▸ Terminal   Other               │ HEXE detected Other. It only picks which keys and pictures ┃  
+  ┃  Colours    auto (dark)         │ HEXE shows first.                                          ┃  
+ S┃  Eye candy  [x] on              │ Space opens the list of terminals; it comes back here.     ┃  
  [┃                                 │                                                            ┃  
  [┃ Scanner                         │                                                            ┃  
  [┃  Passive    [x] on           41 │                                                            ┃  
-  ┃  Active     [x] on           51 │                                                            ┃  
- M┃  Intrusive  [ ] off          17 │                                                            ┃  
- [┃                                 │                                                            ┃  
+ [┃  Active     [x] on           51 │                                                            ┃  
+  ┃  Intrusive  [ ] off          17 │                                                            ┃  
+ M┃                                 │                                                            ┃  
  [┃                                 │                                                            ┃──
+ [┃                                 │                                                            ┃  
   ┃                                 │                                                            ┃  
  H┃                                 │                                                            ┃  
  [┃                                 │                                                            ┃  
  [┃                                 │                                                            ┃  
  [┃                                 │                                                            ┃  
-  ┃                                 │                                                            ┃  
   ┃                                                                                              ┃  
   ┃ 41 passive checks on · 51 active on · 17 intrusive off. Nothing is sent until you start a    ┃  
   ┃ check.                                                                                       ┃  
   ┃ [ Use these ]  [ Cancel ]                                                                    ┃  
   ┗ ↑↓ move · Space change · Tab buttons · Enter use these · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
-  ○ off               │                                      │                                      
+  ○ off                  │                                     │                                    
  Setup │ Intercept off                                                  Enter use these · Esc close

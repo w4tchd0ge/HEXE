@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● marked         │                                                                                                 
- [ ] with a note      │                                                                                                 
-                      │                                                                                                 
- Hide                 │                            ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓ 
- [ ] static           │                            ┃ about  no selection attached                                     ┃ 
- [ ] out of scope     │                            ┃                                                                  ┃ 
-                      │─ Request ──────────────────┃ Apprentice is off.                                               ┃─
-                      │                            ┃ It lets an MCP client, or a local model, read this project and   ┃ 
-                      │                            ┃ hand work back to you.                                           ┃ 
-                      │                            ┃ Read-only and local by default. Nothing is sent to any target.   ┃ 
-                      │                            ┃ [ Start ]  starts it at Tier 1 · ^P › Start the Apprentice       ┃ 
-                      │                            ┃ Tier 2 (scope-caged send) is started from the palette only.      ┃ 
-                      │                            ┃ Tier 3 (autonomous run): palette › Tier 3 run panel.             ┃ 
-                      │               No request se┃                                                                  ┃ 
-                      │              Select one in ┃                                                                  ┃ 
-                      │          Ctrl+R Recast · Al┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
-  Apprentice        0 │                            ┃                                                                  ┃ 
-  ○ off               │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks                        │                                                                                         
+ [ ] ● marked                 │                                                                                         
+ [ ] with a note              │                                                                                         
+                                                   ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓ 
+ Hide                         ‹                    ┃ about  no selection attached                                     ┃ 
+ [ ] static                                        ┃                                                                  ┃ 
+ [ ] out of scope             │─ Request ──────────┃ Apprentice is off.                                               ┃─
+                              │                    ┃ It lets an MCP client, or a local model, read this project and   ┃ 
+                              │                    ┃ hand work back to you.                                           ┃ 
+                              │                    ┃ Read-only and local by default. Nothing is sent to any target.   ┃ 
+                              │                    ┃ [ Start ]  starts it at Tier 1 · ^P › Start the Apprentice       ┃ 
+                              │                    ┃ Tier 2 (scope-caged send) is started from the palette only.      ┃ 
+                              │                    ┃ Tier 3 (autonomous run): palette › Tier 3 run panel.             ┃ 
+                              │             No requ┃                                                                  ┃ 
+                              │            Select o┃                                                                  ┃ 
+                              │        Ctrl+R Recas┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
+  Apprentice                0 │                    ┃                                                                  ┃ 
+  ○ off                       │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                        Enter start · z open · Esc hide · ^G go to · ^P palette · M-; menu

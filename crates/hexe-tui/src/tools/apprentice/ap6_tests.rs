@@ -409,7 +409,7 @@ fn memory_empty_states_and_the_settings_route() {
         snap.memory.available = available;
         let mut app = lens_app(120, 40, snap);
         app.act(Action::Apprentice(Cmd::View(LensTab::Memory)));
-        app.settle();
+        app.no_panel();
         let screen = app.screen();
         assert!(screen.contains(title) && screen.contains(why), "{screen}");
     }

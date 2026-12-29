@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…
- all  proxy  sockets  │
-                      │
- Hosts                │
-▸all                  │
-                  ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Status           ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
- [ ] 2xx          ┃                                                                                  ┃
- [ ] 3xx          ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃
- [ ] 4xx          ┃ itself.                                                                          ┃
- [ ] 5xx          ┃                                                                                  ┃
-                  ┃ … Proxy     starting on 127.0.0.1:8080                                           ┃
- Marks            ┃ … Browser   Waiting for your browser…                                            ┃
- [ ] ● marked     ┃ … HTTPS     Waiting for an https:// page                                         ┃
- [ ] with a note  ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃
-                  ┃                                                                                  ┃
- Hide             ┃ Requests show up in Traffic. Set the scope in Map › scope before you test. The   ┃
- [ ] static       ┃ palette reopens this walkthrough.                                                ┃
- [ ] out of scope ┃                                                                                  ┃
-                  ┃                                                                                  ┃──────────────────
-                  ┃                                                                                  ┃
-                  ┃                                                                                  ┃
+ Traffic ▾                    │ / filter…
+ ← Places                     │
+ all  proxy  sockets          │
+                              │
+ Hosts                        │
+▸all              ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                  ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ Status           ┃                                                                                  ┃
+ [ ] 2xx          ┃ Browse to any site through the proxy. This step only watches: hexe sends nothing ┃
+ [ ] 3xx          ┃ itself.                                                                          ┃
+ [ ] 4xx          ┃                                                                                  ┃
+ [ ] 5xx          ┃ … Proxy     starting on 127.0.0.1:8080                                           ┃
+                  ┃ … Browser   Waiting for your browser…                                            ┃
+ Marks            ┃ … HTTPS     Waiting for an https:// page                                         ┃
+ [ ] ● marked     ┃ Nothing yet? Check the browser's proxy settings (step 3).                        ┃
+ [ ] with a note  ┃                                                                                  ┃
+                  ┃ Requests show up in Traffic. Set the scope in Map › scope before you test. The   ┃
+ Hide             ┃ palette reopens this walkthrough.                                                ┃
+ [ ] static       ┃                                                                                  ┃
+ [ ] out of scope ┃                                                                                  ┃──────────────────
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
-                  ┃                                                                                  ┃cted
-                  ┃                                                                                  ┃affic
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃lected
+                  ┃                                                                                  ┃Traffic
                   ┃ [ ◂ Back ]                                                              [ Done ] ┃
                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter done · Esc close ┛
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │                                                │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │                                            │
  Traffic › First-run walkthrough │ Intercept off

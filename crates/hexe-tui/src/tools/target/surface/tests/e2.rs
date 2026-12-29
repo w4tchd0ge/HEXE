@@ -57,7 +57,7 @@ fn the_hosts_stand_on_the_left_bar_from_a_hundred_columns() {
     for (w, h) in [(100, 30), (173, 53)] {
         let a = lens_app(mock_on_cart(), w, h);
         let s = a.screen();
-        assert!(s.contains("← Places") && s.contains("Map hosts"), "{s}");
+        assert!(s.contains("← Places") && s.contains("Hosts "), "{s}");
         assert!(target(&a).surface.host_only(), "{w}x{h}");
         // The page names the Map's views: the line's switcher is gone.
         assert!(!s.contains("Map ▾ surface"), "{s}");
@@ -229,14 +229,14 @@ fn the_mouse_picks_a_host_a_kind_and_places() {
     a.click(px, py);
     a.settle();
     let s = a.screen();
-    assert!(!s.contains("Map hosts"), "{s}");
+    assert!(!s.contains("  Hosts "), "{s}");
     assert!(!target(&a).surface.host_only());
     assert!(s.contains("fs01.corp.acme.test"), "{s}");
     // The chips' row offers the way back.
     let (hx, hy) = a.find_text("‹ Hosts");
     a.click(hx, hy);
     a.settle();
-    assert!(a.screen().contains("Map hosts"), "{}", a.screen());
+    assert!(a.screen().contains("  Hosts "), "{}", a.screen());
     assert!(target(&a).surface.host_only());
     // The Map's other views are one click away at the page's bottom.
     let (sx, sy) = a.find_text("Scope rules");
@@ -547,7 +547,7 @@ fn the_wheel_scrolls_the_hosts_both_ways() {
             .collect()
     };
     let top = page(&a);
-    let (x, y) = a.find_text("Map hosts");
+    let (x, y) = a.find_text("  Hosts ");
     a.wheel(x, y + 6, 3).settle();
     assert_ne!(page(&a), top, "down");
     a.wheel(x, y + 6, -3).settle();

@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
-assertion_line: 542
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
- 1 tab · a.test                     │  1 GET /?q=abc HTTP/1.1                  │                                        
-▸ 1 GET    /?q=abc                  │  2 Host: a.test                          │                                        
-                                    │  3                                       │                                        
-                                    │  4                                       │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │              ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
-                                    │              ┃ about  selection q                                               ┃ 
-                                    │              ┃                                                                  ┃ 
-                                    │              ┃ Cast  "Quote breakers"                                3 requests ┃ 
-                                    │              ┃   payloads  list · 3 items                                       ┃ 
-                                    │              ┃   insert    append · encoding context · encode url-encode        ┃ 
-                                    │              ┃   first     %27  last  a%2Cb                                     ┃ 
-                                    │              ┃             before the point's own encoding (preview adds it)    ┃ 
-                                    │              ┃   why       the value sits in a query parameter                  ┃ 
-                                    │              ┃   asked by  task #1 · Cast for param.value                       ┃ 
-                                    │              ┃   Nothing runs until you press Run in Quick Cast.                ┃ 
-                                    │              ┃                                                                  ┃ 
-                                    │              ┃   [ Open as Quick Cast ]   [ Dismiss ]                           ┃ 
-                                    │              ┃                                                                  ┃ 
-                                    │              ┃                                                                  ┃ 
-                                    │              ┃                                                                  ┃ 
-                                    │              ┃                                                                  ┃ 
-                                    │              ┃ > ask the Apprentice · main…                                     ┃ 
-  Apprentice                      1 │              ┃                                                                  ┃ 
-  ● T1 · local                      │ 38 B │ / find┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Recast ▾                     │ a.test                                                                                  
+ ← Places                     │        ▶ Cast         GET ▾  redirects off  → Ritual       Group…  Cast Settings  + New 
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /?q=abc HTTP/1.1                     │                                           
+ 1 tab · a.test               │  2 Host: a.test                             │                                           
+▸ 1 GET    /?q=abc            │  3                                          │                                           
+                              │  4                                          │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                                                   ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+                              ‹                    ┃ about  selection q                                               ┃ 
+                                                   ┃                                                                  ┃ 
+                              │                    ┃ Cast  "Quote breakers"                                3 requests ┃ 
+                              │                    ┃   payloads  list · 3 items                                       ┃ 
+                              │                    ┃   insert    append · encoding context · encode url-encode        ┃ 
+                              │                    ┃   first     %27  last  a%2Cb                                     ┃ 
+                              │                    ┃             before the point's own encoding (preview adds it)    ┃ 
+                              │                    ┃   why       the value sits in a query parameter                  ┃ 
+                              │                    ┃   asked by  task #1 · Cast for param.value                       ┃ 
+                              │                    ┃   Nothing runs until you press Run in Quick Cast.                ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃   [ Open as Quick Cast ]   [ Dismiss ]                           ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > ask the Apprentice · main…                                     ┃ 
+  Apprentice                1 │                    ┃                                                                  ┃ 
+  ● T1 · local                │ 38 B │ / find      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off          Enter send · M-Z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

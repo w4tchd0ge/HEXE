@@ -537,6 +537,8 @@ fn every_credentials_button_answers_a_click() {
                     {
                         None
                     }
+                    // The left panel has its own tests.
+                    _ if r.right() <= app.state.panel_cols(100) => None,
                     crate::hit::HitTarget::Button(a) => Some((r.x, r.y, format!("{a:?}"))),
                     _ => None,
                 })

@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Bound here ────────────────────────────────────────     
    Mouse           █│ ▸ Cast request     [Ctrl+Space] F5  + add                 
    Clipboard       █│   Cast group        Shift+F5  F17  + add                  
-   Render          █│                                                           
-   Oracle          █│   [ Show keyboard shortcuts ]                             
+   Message editor  █│                                                           
+   Render          █│   [ Show keyboard shortcuts ]                             
+   Oracle          █│                                                           
    Apprentice      █│                                                           
    Scanner         █│                                                           
    Jobs            █│                                                           
-   Findings        █│                                                           
-   Target          █│ Cast request · [recast] · change Ctrl+Space ──────────────
-   Wordlists       █│ Got Ctrl+I · the terminal sent 'i' + Ctrl                 
-   Startup         █│ ! It hides [global] Send to Ritual (selection becomes a   
-     Tutorial       │   payload position) wherever [recast] has focus           
-   Logging          │ ! Needs the kitty keyboard protocol, which is off here:   
- ▸ Keymap           │   this terminal sends Tab                                 
- ── read-only ──    │ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]  
+   Findings        █│ Cast request · [recast] · change Ctrl+Space ──────────────
+   Target          █│ Got Ctrl+I · the terminal sent 'i' + Ctrl                 
+   Wordlists        │ ! It hides [global] Send to Ritual (selection becomes a   
+   Startup          │   payload position) wherever [recast] has focus           
+     Tutorial       │ ! Needs the kitty keyboard protocol, which is off here:   
+   Logging          │   this terminal sends Tab                                 
+ ▸ Keymap           │ [ Bind ]  [ Bind, unbind it ]  [ Other key ]  [ Cancel ]  
  Settings │ Intercept off   Enter choose · Right next · ^P palette · M-; menu

@@ -616,12 +616,15 @@ fn rail_traffic(state: &AppState) -> String {
     }
     let buf = term.backend().buffer();
     (0..buf.area.height)
-        .map(|y| (0..16).map(|x| buf[(x, y)].symbol()).collect::<String>())
+        .map(|y| (0..36).map(|x| buf[(x, y)].symbol()).collect::<String>())
         .find(|row| {
-            row.trim_start()
-                .trim_start_matches('▸')
-                .trim_start()
-                .starts_with("Traffic ")
+            // Not the title over the entries.
+            !row.contains('▾')
+                && row
+                    .trim_start()
+                    .trim_start_matches('▸')
+                    .trim_start()
+                    .starts_with("Traffic ")
         })
         .unwrap_or_default()
         .trim_end()
@@ -1420,7 +1423,7 @@ async fn proxied_requests_show_up_in_the_history_table() {
         .lines()
         .find(|l| l.contains("Traffic ▾"))
         .unwrap_or_default();
-    let list = line.split('│').next().unwrap_or_default();
+    let list = line.split('│').nth(1).unwrap_or_default();
     let count = list.trim_end().rsplit(' ').next().unwrap_or_default();
     assert_eq!(count, "3", "{s}");
 
@@ -1428,7 +1431,7 @@ async fn proxied_requests_show_up_in_the_history_table() {
     // list, left of the exchange column's `│`).
     let list: String = s
         .lines()
-        .map(|l| l.split('│').next().unwrap_or_default())
+        .map(|l| l.split('│').nth(1).unwrap_or_default())
         .collect::<Vec<_>>()
         .join("\n");
     let at = |path: &str| list.find(path).unwrap_or(usize::MAX);

@@ -688,7 +688,7 @@ fn the_detail_shows_settings_and_stored_data_and_asks_before_deleting() {
     // The settings line goes to the plugin's section in Settings.
     let (x, y) = app.find_text("open");
     app.click(x + 1, y);
-    app.settle();
+    app.no_panel();
     let screen = app.screen();
     assert!(screen.contains("◇ Demo · [plugins.hexe-demo]"), "{screen}");
     assert!(screen.contains("▸ Verbose"), "{screen}");

@@ -153,7 +153,9 @@ async fn pivot_rows_landing_never_move_the_row_under_the_pointer() {
         .position(|l| l.contains("/b?id=2"))
         .and_then(|y| u16::try_from(y).ok())
         .expect("a history row");
-    let x = 30;
+    // On the row's own path: a fixed column was the left panel's edge once
+    // the panel got wider, and that press only asks about the selection.
+    let x = app.find_text("/b?id=2").0;
     app.right_click(x, y);
     assert!(app.screen().contains("loading"), "{}", app.screen());
     let before = menu_rows(&app);
@@ -227,7 +229,7 @@ async fn a_filter_history_pivot_opens_the_logger() {
 async fn proxy_request_detail_shows_enrichment() {
     let mut rig = RealEngine::start().await;
     let handle = rig.engine.handle();
-    let mut app = App::sized(100, 30);
+    let mut app = App::sized(120, 30);
     app.attach(&rig);
     let jwt = "eyJhbGciOiJub25lIn0.eyJhIjoxfQ.";
     handle
@@ -241,12 +243,12 @@ async fn proxy_request_detail_shows_enrichment() {
         .await
         .unwrap();
     app.act(Action::SelectTab(TabId(1))); // Proxy
-    app.wait_for_screen(&mut rig, "GET    /a").await;
+    app.wait_for_screen(&mut rig, " /a ").await;
     app.keys("g"); // select the row (loads the record, requests enrichment)
                    // QA-1246: the muted "derived" enrichment line shows in the
                    // detail, once its word on the rule is pressed (§19).
-    app.wait_for_screen(&mut rig, "· derived").await;
-    let (x, y) = app.find_text("· derived");
+    app.wait_for_screen(&mut rig, "1 derived").await;
+    let (x, y) = app.find_text("1 derived");
     app.click(x + 3, y);
     app.wait_for_screen(&mut rig, "cookie `sid` decodes as a")
         .await;

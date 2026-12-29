@@ -1,26 +1,26 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…
- all  proxy  sockets  │
-                      │
- Hosts                │
-▸all                  │
-                  ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Status           ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
- [ ] 2xx          ┃                                                                                  ┃
- [ ] 3xx          ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃
- [ ] 4xx          ┃ CA file     not created yet (hexe creates it at start)                           ┃
- [ ] 5xx          ┃ Trust it only in a Firefox profile kept for testing, and remove it after         ┃
-                  ┃ testing: whoever holds hexe's CA key can read its HTTPS.                         ┃
- Marks            ┃                                                                                  ┃
- [ ] ● marked     ┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] [macOS] [Windows]       ┃
- [ ] with a note  ┃                                                                                  ┃
-                  ┃ Firefox keeps its own store. Settings › Privacy & Security › Certificates › View ┃
- Hide             ┃ Certificates › Authorities › Import…, pick the file, tick "Trust this CA to      ┃
- [ ] static       ┃ identify websites".                                                              ┃
- [ ] out of scope ┃ Or with NSS certutil, Firefox closed, <profile> your test profile:               ┃
-                  ┃   $ certutil -A -n 'hexe CA' -t C,, -i hexe-ca.pem -d                            ┃──────────────────
+ Traffic ▾                    │ / filter…
+ ← Places                     │
+ all  proxy  sockets          │
+                              │
+ Hosts                        │
+▸all              ┏ First-run walkthrough · 2 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                  ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ Status           ┃                                                                                  ┃
+ [ ] 2xx          ┃ HEXE's own browser needs no setup: b opens it. Or set up your own:               ┃
+ [ ] 3xx          ┃ CA file     not created yet (hexe creates it at start)                           ┃
+ [ ] 4xx          ┃ Trust it only in a Firefox profile kept for testing, and remove it after         ┃
+ [ ] 5xx          ┃ testing: whoever holds hexe's CA key can read its HTTPS.                         ┃
+                  ┃                                                                                  ┃
+ Marks            ┃ [Firefox] [Chrome (Linux)] [Debian/Ubuntu] [Fedora/Arch] [macOS] [Windows]       ┃
+ [ ] ● marked     ┃                                                                                  ┃
+ [ ] with a note  ┃ Firefox keeps its own store. Settings › Privacy & Security › Certificates › View ┃
+                  ┃ Certificates › Authorities › Import…, pick the file, tick "Trust this CA to      ┃
+ Hide             ┃ identify websites".                                                              ┃
+ [ ] static       ┃ Or with NSS certutil, Firefox closed, <profile> your test profile:               ┃
+ [ ] out of scope ┃   $ certutil -A -n 'hexe CA' -t C,, -i hexe-ca.pem -d                            ┃──────────────────
                   ┃     sql:"$HOME/.mozilla/firefox/<profile>"                                       ┃
                   ┃ Undo: certutil -D -n 'hexe CA' -d sql:"$HOME/.mozilla/firefox/<profile>"         ┃
                   ┃ hexe-ca.pem is the file http://hexe/cert downloads on that machine.              ┃
@@ -28,13 +28,13 @@
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
-                  ┃                                                                                  ┃cted
-                  ┃                                                                                  ┃affic
+                  ┃                                                                                  ┃lected
+                  ┃                                                                                  ┃Traffic
                   ┃ [ ◂ Back ]                [ Open HEXE's browser ]  [ Copy commands ]  [ Next ▸ ] ┃
                   ┗━━━━━━━━━━━━━━━ b HEXE's browser · Tab platform · c copy · Enter next · Esc close ┛
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │                                                │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │                                            │
  Traffic › First-run walkthrough │ Intercept off

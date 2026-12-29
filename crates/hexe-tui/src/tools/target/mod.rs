@@ -4519,11 +4519,6 @@ impl ToolView for Target {
         // MAP-E2: the hosts stand on the left bar while the Map shows.
         self.page_offered().then(|| crate::shell::bars::SidePage {
             entries: page::ENTRIES.to_vec(),
-            width: Some(if self.level == crate::shell::levels::Level::Three {
-                page::WIDTH_WIDE
-            } else {
-                page::WIDTH
-            }),
         })
     }
 

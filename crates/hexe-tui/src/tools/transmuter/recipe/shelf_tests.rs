@@ -734,7 +734,7 @@ fn a_hostile_value_stays_on_its_line() {
 /// view chips of a failed Output stay before `copy`.
 #[test]
 fn a_narrow_body_keeps_the_name_and_the_output_views() {
-    let mut app = shelf(100, 30);
+    let mut app = shelf(70, 30);
     broken(&mut app);
     // Without a name the commands stay instead.
     let screen = app.screen();

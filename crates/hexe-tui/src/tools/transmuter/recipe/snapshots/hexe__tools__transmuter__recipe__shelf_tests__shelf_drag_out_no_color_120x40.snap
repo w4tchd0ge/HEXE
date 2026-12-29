@@ -7,22 +7,22 @@ expression: text
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share
-    · 1-9 text_muted | 30-31 border | 31-32 @surface r | 32-43 accent@surface br | 43-45 text_muted@surface | 45-47 border@surface | 47-55 text_muted@surface | 55-62 text@surface bu | 62-64 border@surface | 64-90 text@surface | 90-104 text_muted@surface | 104-120 key@surface b
-                              │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
-    · 30-31 border | 31-32 border_focus | 33-41 accent b | 42-51 text_muted | 52-71 border_focus | 71-73 border | 74-79 text | 80-86 text_muted | 87-120 border
-  Operations · 146            │ ≡ 1 [x] ✗ Base64 decode        error   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
-    · 2-18 text b | 30-33 border | 34-35 text_muted | 36-39 key | 40-55 danger | 63-68 text_muted | 71-72 border | 73-120 plain
-                              │           ✗ invalid base64: Invalid sy…│ D
-    · 30-31 border | 42-71 danger | 71-72 border | 73-74 plain
+ Transmuter ▾                 │ panels  recipe · Untitled •                               payload-safe  open save share
+    · 0-1 @surface r | 1-12 accent@surface br | 12-30 text_muted@surface | 30-31 border | 31-32 @surface | 32-40 text_muted@surface | 40-47 text@surface bu | 47-49 border@surface | 49-90 text@surface | 90-104 text_muted@surface | 104-120 key@surface b
+ ← Places                     │━ ▸ Recipe · 2 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 48 B ─────────────────────────────────
+    · 1-9 text_muted | 30-31 border | 31-32 border_focus | 33-41 accent b | 42-51 text_muted | 52-71 border_focus | 71-73 border | 74-79 text | 80-86 text_muted | 87-120 border
+                              │ ≡ 1 [x] ✗ Base64 decode        error   │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+    · 30-33 border | 34-35 text_muted | 36-39 key | 40-55 danger | 63-68 text_muted | 71-72 border | 73-120 plain
+  Operations · 146            │           ✗ invalid base64: Invalid sy…│ D
+    · 2-18 text b | 30-31 border | 42-71 danger | 71-72 border | 73-74 plain
                               │▸≡ 2 [x] · He…✕ let go to take it out   │
     · 30-31 border | 31-32 accent b | 32-33 border | 34-35 text_muted | 36-39 key | 40-41 text_muted | 42-68 danger | 71-72 border
                               │                                        │
     · 30-72 border
                               │                                        │
-    · 0-30 r | 30-72 border
-                              │                                        │
     · 30-72 border
+                              │                                        │
+    · 0-30 r | 30-72 border
                               │                                        │
     · 30-72 border
        ≡ Hex decode  ✕ take out                                        │
@@ -39,12 +39,12 @@ expression: text
     · 8-22 danger b | 30-73 border | 74-80 text | 81-100 text_muted | 101-108 border | 109-113 accent b | 115-118 text_muted | 119-120 border
                               │                                        │ ✗ Step 1 · Base64 decode: invalid base64: Inva…
     · 30-72 border | 73-120 danger b
-                              │                                        │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
-    · 30-72 border | 73-120 plain
-                              │                                        │ D
-    · 30-72 border | 73-74 plain
-                              │                                        │
-    · 30-72 border
+                                                                       │ eyJ1c2VyIjoiZGVtbyIsInJvbGUiOiJhZG1pbiJ9Cg%3D%3
+    · 71-72 border | 73-120 plain
+                              ‹                                        │ D
+    · 30-31 text | 71-72 border | 73-74 plain
+                                                                       │
+    · 71-72 border
                               │                                        │
     · 30-72 border
                               │                                        │

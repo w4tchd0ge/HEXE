@@ -20,9 +20,9 @@ expression: app.screen()
  ┃                                                                            ┃ 
  ┃                          [ Allow ]   [ Not now ]                           ┃ 
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-   Startup         █│   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
-     Tutorial       │                                                           
-   Logging          │ [proxy] ──────────────────────────────────────────────────
+   Wordlists        │   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
+   Startup          │                                                           
+     Tutorial       │ [proxy] ──────────────────────────────────────────────────
+   Logging          │                                                           
    Keymap           │                                                           
- ── read-only ──    │                                                           
  Settings › Allow this project's proxy rules? │ Intercept off

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe                                                                                          
-━ ▸ Input · 11 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                                                        
- one two one                                                                                                            
+ Transmuter ▾                 │ panels  recipe                                                                          
+ ◆                            │━ ▸ Input · 11 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                         
+  Traffic                   – │ one two one                                                                             
+  Held                      0 │                                                                                         
+  Map                       0 │                                                                                         
+  Findings                  – │                                                                                         
+  Signals                   0 │                                                                                         
+  Jobs                      0 │                                                                                         
+                              │                                                                                         
+  Bench                       │                                                                                         
+  Recast                    0 │                                                                                         
+  Ritual                    0 │                                                                                         
+  Scanner                   0 │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-   Plain  ▾  / one                                      1/2 ‹ ›  Aa  sel                                           11 B 
-             → 1                                         Replace  All                                                   
-─ Output 1 · Base64 encode · 16 B ────────────────────────────────────────────────────────────────────────────────── ✕ ─
- Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                                                        
- b25lIHR3byBvbmU=                                                                                                       
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-  16 B │ / find                                                                                                         
+                              ‹   Plain  ▾  / one                                      1/2 ‹ ›  Aa  sel            11 B 
+                                            → 1                                         Replace  All                    
+                              │─ Output 1 · Base64 encode · 16 B ─────────────────────────────────────────────────── ✕ ─
+                              │ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                         
+                              │ b25lIHR3byBvbmU=                                                                        
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │  16 B │ / find                                                                          
  Transmuter │ Intercept off  1:1    M-S smart · M-D decode · M-E encode · M-H hash · ^G go to · ^P palette · M-; menu

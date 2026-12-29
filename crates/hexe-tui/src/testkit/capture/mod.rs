@@ -243,6 +243,11 @@ fn render(s: &Scenario, size: (u16, u16)) -> Result<Frame, String> {
         app.lens();
         (s.setup)(&mut app);
         app.resize(size.0, size.1).settle();
+        // Whatever stands on it, the left panel is as wide in every view.
+        if let Some(panel) = app.state.rail.area {
+            let want = crate::shell::levels::rail_width(size.0, app.state.rail.width);
+            assert_eq!(panel.width, want, "the left panel's width");
+        }
         Frame {
             text: ansi::plain(app.buffer()),
             ansi: ansi::sgr(app.buffer()),

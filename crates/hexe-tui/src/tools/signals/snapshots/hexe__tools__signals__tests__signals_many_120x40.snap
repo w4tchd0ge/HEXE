@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                           + payload + canary 
-                                    │─ Planted · #212 · Recast · 22:21:07 UT… ─│─ Came back · 203.0.113.7 · +2m 25s ────
- / filter                           │POST /api/import HTTP/1.1                 │ DNS +2m 24s  HTTP +2m 25s              
- 2 hit · 1 waiting                  │Host: shop.test                           │GET /x HTTP/1.1                         
-                                    │                                          │Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g
- Hits                           UTC │{"url":"http://ssrf1.c58bduhe008dovpvhvugm│00001.oast.fun                          
-▸ HTTP DNS  203.0.113.7    22:23:32 │z6kfa5g00001.oast.fun/x"}                 │User-Agent: curl/8.5.0                  
-    ssrf1 · POST /api/import        │                                          │Accept: */*                             
-  6 in traffic · 1 DOM     22:02:16 │                                          │                                        
-    admin-id · GET /search?q=…      │                                          │                                        
-                                    │                                          │                                        
- Waiting                            │                                          │                                        
-  c58b…004     copied · in no … 39m │                                          │                                        
-                                    │                                          │                                        
-  Sends outside HEXE are not seen   │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │ 113 B │ / find                           │ 112 B │ / find                         
-  ○ off                             │     Edit Oracle's Response    Show in Traffic    Send to Recast    Create finding 
+ Signals ▾                    │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                 + payload + canary 
+ ← Places                     │─ Planted · #212 · Recast · 22:21:07 UTC ·… ─│─ Came back · 203.0.113.7 · +2m 25s ───────
+                              │POST /api/import HTTP/1.1                    │ DNS +2m 24s  HTTP +2m 25s                 
+ / filter                     │Host: shop.test                              │GET /x HTTP/1.1                            
+ 2 hit · 1 waiting            │                                             │Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g000
+                              │{"url":"http://ssrf1.c58bduhe008dovpvhvugmz6k│01.oast.fun                                
+ Hits                     UTC │fa5g00001.oast.fun/x"}                       │User-Agent: curl/8.5.0                     
+▸ HTTP DNS  203.0.1… 22:23:32 │                                             │Accept: */*                                
+    ssrf1 · POST /api/import  │                                             │                                           
+  6 in traffic · 1 … 22:02:16 │                                             │                                           
+    admin-id · GET /search?…  │                                             │                                           
+                              │                                             │                                           
+ Waiting                      │                                             │                                           
+  c58b…004   copied · in… 39m │                                             │                                           
+                              │                                             │                                           
+  Sends outside HEXE are not… │                                             │                                           
+                                                                            │                                           
+                              ‹                                             │                                           
+                                                                            │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │ 113 B │ / find                              │ 112 B │ / find                            
+  ○ off                       │           Edit Oracle's Response    Show in Traffic    Send to Recast    Create finding 
  List │ Intercept off             n canary · M-C payload · / filter · y copy again · ^G go to · ^P palette · M-; menu

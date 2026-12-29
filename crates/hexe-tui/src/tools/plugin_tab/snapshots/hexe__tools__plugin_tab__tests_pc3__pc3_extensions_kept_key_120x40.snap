@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Extensions ▾                                                                                                           
-━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
-▸ ○ DISABLED acme.oast                                │acme.oast                                                        
-                                                      │id       acme.oast                                               
-                                                      │version  1.0  api      1.5                                       
-                                                      │source   native  state    DISABLED                               
-                                                      │surfaces command                                                 
-                                                      │commands Ctrl+K → scan · plugin not loaded                       
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
+ Extensions ▾                 │                                                                                         
+ ◆                            │━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━│─ Details ──────────────────────────────────────
+                              │▸ ○ DISABLED acme.oast                  │acme.oast                                       
+  Traffic                   – │                                        │id       acme.oast                              
+  Held                      0 │                                        │version  1.0  api      1.5                      
+  Map                       0 │                                        │source   native  state    DISABLED              
+  Findings                  – │                                        │surfaces command                                
+  Signals                   0 │                                        │commands Ctrl+K → scan · plugin not loaded      
+  Jobs                      0 │                                        │                                                
+                              │                                        │                                                
+  Bench                       │                                        │                                                
+  Recast                    0 │                                        │                                                
+  Ritual                    0 │                                        │                                                
+  Scanner                   0 │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                                                                       │                                                
+                              ‹                                        │                                                
+                                                                       │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │                                                
  Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

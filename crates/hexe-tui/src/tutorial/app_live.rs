@@ -38,6 +38,7 @@ pub(crate) struct LiveBefore {
     intercept: bool,
     rail: bool,
     selection: bool,
+    vim: bool,
 }
 
 /// How long after the tutorial's last card (or leaving it) no first-visit
@@ -155,6 +156,7 @@ impl AppState {
             intercept: self.proxy.intercept,
             rail: self.rail_shown(),
             selection: self.editor_selected(),
+            vim: crate::editor::vim::on(),
         };
         (false, before)
     }
@@ -189,6 +191,9 @@ impl AppState {
         }
         if self.tutorial.dead_keys == crate::tutorial::DEAD_KEYS {
             self.offer_tip(Moment::DeadKeys);
+        }
+        if !before.vim && crate::editor::vim::on() {
+            self.offer_tip(Moment::VimMode);
         }
         if !before.selection && self.editor_selected() {
             self.offer_tip(Moment::RequestSelection);
@@ -1452,7 +1457,8 @@ impl AppState {
     pub(crate) fn live_fill(&self, text: &str) -> String {
         let mut chain = self.tool_chain();
         for c in self.keymap.contexts() {
-            if !chain.contains(&c) {
+            // (Vim mode's level would end the search there.)
+            if !chain.contains(&c) && !c.is_closed() {
                 chain.push(c);
             }
         }

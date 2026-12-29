@@ -324,6 +324,7 @@ impl Clipboard {
 
     /// Copies `text` along the write chain.
     pub fn copy(&mut self, text: String) -> Copied {
+        crate::editor::vim::forget_deleted();
         let plan = self.plan();
         let mut system = false;
         let mut osc52_only = false;

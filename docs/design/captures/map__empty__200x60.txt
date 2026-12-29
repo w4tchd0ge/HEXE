@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   0 │
-                 │                                                              │
-  Traffic      – │                                                              │
-  Held         0 │                                                              │
-▸ Map          0 │                                                              │
-  Findings     – │                                                              │
-  Signals      0 │                                                              │
-  Jobs         0 │                                                              │
-                 │                                                              │
-  Bench          │                                                              │
-  Recast       0 │                                                              │
-  Ritual       0 │                                                              │
-  Scanner      0 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                         No hosts yet                         │
-                 │                 Browse through 127.0.0.1:8080                │                                                   Nothing selected
-                 │                 or import an nmap scan with i                │                                            Select a host, service or path
-                 │             Hosts, services and paths appear here            │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │                                                              │
+ Map ▾                              │ surface  scope  creds   / filter…   hide:404 hide:static   0 │
+ ◆                                  │                                                              │
+                                    │                                                              │
+  Traffic                         – │                                                              │
+  Held                            0 │                                                              │
+▸ Map                             0 │                                                              │
+  Findings                        – │                                                              │
+  Signals                         0 │                                                              │
+  Jobs                            0 │                                                              │
+                                    │                                                              │
+  Bench                             │                                                              │
+  Recast                          0 │                                                              │
+  Ritual                          0 │                                                              │
+  Scanner                         0 │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                                              No hosts yet                         │
+                                    ‹                 Browse through 127.0.0.1:8080                │                                          Nothing selected
+                                                      or import an nmap scan with i                │                                   Select a host, service or path
+                                    │             Hosts, services and paths appear here            │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+  Apprentice                      0 │                                                              │
+  ○ off                             │                                                              │
  Map │ Intercept off                                                                                             n scan · i import · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -52,11 +52,13 @@ steps = [
 
 # ---- lenses ----------------------------------------------------------------
 
-# The lens menu, opened from the lens chip.
+# The lens menu, opened from the palette.
 [[scene]]
 name = "ui-lens-menu"
 steps = [
-  { click = "Traffic ▾" },
+  { keys = "ctrl+shift+p" },
+  { type = "Open lens menu" },
+  { keys = "enter" },
   { wait_for = "Go to Held" },
 ]
 

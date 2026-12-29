@@ -213,7 +213,7 @@ async fn a_real_nmap_job_reaches_the_map_and_toasts() {
     assert_eq!(app.toast(), "nmap done · 3 new hosts · 7 services");
     app.wait_for_screen_within(&mut rig, "www.example", step)
         .await;
-    assert!(app.screen().contains("Map hosts"), "{}", app.screen());
+    assert!(app.screen().contains("← Places"), "{}", app.screen());
     app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Show));
     app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Results));
     app.wait_for_screen_within(&mut rig, "[ Show in Map ]", step)

@@ -48,6 +48,7 @@ Window "HEXE" #root
       Label "Traffic" = "0.0 Mb/s" #traffic
     BarSlot(end) "Right" #right
       Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Button "Map" — "The shown view" {shell.go_menu "Open navigation menu" primary agent=read} #view-title
   Bar(left) "Rail" ctx=target #rail
     BarSlot(start) "Top" #top
       Button "Places" {map.places "Map: back to Places on the left bar" primary} #map-back
@@ -72,6 +73,8 @@ Window "HEXE" #root
         Button "Scope rules" = "3" {target.show_scope "Show scope rules" primary} #scope
         Button "Credentials" = "0" {target.show_credentials "Show credentials" primary} #creds
       Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  Button "Collapse the left panel" {shell.rail_toggle "Show / hide left panel" primary} #panel-button
+  Splitter "Left panel's edge" = "30 columns" {shell.rail_wider "Widen the left panel" secondary, shell.rail_narrower "Narrow the left panel" secondary, shell.rail_width_reset "Reset the left panel's width" secondary} #panel-edge
   TabList "Places" [hidden] #places
     Tab "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual

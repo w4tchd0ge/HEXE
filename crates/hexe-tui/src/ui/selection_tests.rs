@@ -801,6 +801,7 @@ fn render_send_to_scry_takes_the_selection() {
     app.drag((x + 4, y), (x + 11, y));
     app.act(Action::SendToScry);
     app.act(Action::SelectTab(ToolId::Scry.tab()));
+    app.no_panel();
     let screen = app.screen();
     assert!(screen.contains("Response · selection"), "{screen}");
     assert!(screen.contains("Welcome"), "{screen}");

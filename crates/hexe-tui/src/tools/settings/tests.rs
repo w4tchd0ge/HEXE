@@ -1040,6 +1040,7 @@ fn a_permission_error_is_shown_until_a_write_succeeds() {
 fn oracle_server_urls_use_the_clients_check() {
     let dir = dir_with(Some("[oracle]\nbackend = \"interactsh\"\n"));
     let (mut app, fake) = app_on(dir.path(), 120, 30);
+    app.no_panel();
     open(&mut app, SectionId::Oracle);
     for (typed, why) in [
         ("ftp://x", "scheme must be http or https"),
@@ -1069,6 +1070,7 @@ fn oracle_payload_domain_is_refused_inline_unless_a_dns_name() {
         "[oracle]\nbackend = \"hexe-oracle\"\nserver_url = \"https://api.example:8443\"\n",
     ));
     let (mut app, fake) = app_on(dir.path(), 120, 30);
+    app.no_panel();
     open(&mut app, SectionId::Oracle);
     for (typed, why) in [
         ("https://oast.example", "no scheme, only a DNS name"),
@@ -1124,6 +1126,7 @@ fn switching_the_oracle_backend_keeps_an_unused_payload_domain() {
     .is_err());
     std::fs::write(dir.path().join("config.toml"), &switched).unwrap();
     let (mut app, _fake) = app_on(dir.path(), 120, 30);
+    app.no_panel();
     open(&mut app, SectionId::Oracle);
     select(&mut app, "Payload domain");
     let screen = app.screen();
@@ -1575,6 +1578,7 @@ fn the_history_hide_list_is_a_settings_row() {
 fn emptied_favourites_are_none_and_the_reset_is_its_own_button() {
     let dir = dir_with(None);
     let (mut app, fake) = app_on(dir.path(), 100, 30);
+    app.no_panel();
     let count = |app: &App| {
         app.state
             .config

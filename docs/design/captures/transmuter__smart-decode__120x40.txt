@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe
-━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
- Header · alg HS256 · typ JWT
- {
-   "alg": "HS256",
-   "typ": "JWT"
- }
+ Transmuter ▾                 │ panels  recipe
+ ◆                            │━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                              │ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
+  Traffic                   – │ Header · alg HS256 · typ JWT
+  Held                      0 │ {
+  Map                       0 │   "alg": "HS256",
+  Findings                  – │   "typ": "JWT"
+  Signals                   0 │ }
+  Jobs                      0 │
+                              │ Payload
+  Bench                       │ {
+  Recast                    0 │   "sub": "alice",
+  Ritual                    0 │   "role": "user",
+  Scanner                   0 │   "iat": 1795009200
+                              │ }
+                              │ iat  2026-11-18T13:40:00Z
 
- Payload
- {
-   "sub": "alice",
-   "role": "user",
-   "iat": 1795009200
- }
- iat  2026-11-18T13:40:00Z
-
- Signature · 18 bytes · not verified
- 7369676e61747572652d6e6f742d7265616c
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  124 B │ / find
+                              ‹ Signature · 18 bytes · not verified
+                                7369676e61747572652d6e6f742d7265616c
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+  Apprentice                0 │
+  ○ off                       │  124 B │ / find
  Transmuter │ Intercept off                Looks like a JWT · showing the JWT view · ^G go to · ^P palette · M-; menu

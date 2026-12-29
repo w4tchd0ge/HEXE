@@ -12,6 +12,7 @@ expression: app.screen()
    Display         █│                                                           
    Mouse           █│                                                           
    Clipboard       █│                                                           
+   Message editor  █│                                                           
    Render          █│                                                           
    Oracle          █│                                                           
    Apprentice      █│                                                           
@@ -19,10 +20,9 @@ expression: app.screen()
    Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
- ▸ Wordlists      2█│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [wordlists] new entry ────────────────────────────────────
-   Keymap           │ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -    
- ── read-only ──    │ Enter goes on to the path · Esc drops it                  
+ ▸ Wordlists      2 │                                                           
+   Startup          │                                                           
+     Tutorial       │ [wordlists] new entry ────────────────────────────────────
+   Logging          │ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -    
+   Keymap           │ Enter goes on to the path · Esc drops it                  
  Settings │ Intercept off     Enter save · Esc cancel · ^P palette · M-; menu

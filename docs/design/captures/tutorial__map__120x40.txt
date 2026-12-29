@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                       → Recast → Ritual ● mark note…   19 of 20 flows
- all  proxy  sockets  │   #▼ Method│Path                                             Status│ Size│Type│ Took│UTC     │
-                      │▸  20 GET    /search?q=shoes&sort=name&page=2                    200  2844 html 83 ms 13:42:20  ▀
- Hosts              1 │   19 GET    /account                                            200   441 html 70 ms 13:42:13  ▀
-▸all                  │   18 GET    /api/v1/orders                                      200  2299 json 57 ms 13:42:06  ▀
- 127.0.0.1         19 │   17 GET    /favicon.ico                                        404   182 html 44 ms 13:41:59  ▀
-                      │   16 DELETE /api/v1/users/42                                    200   266 json 31 ms 13:41:52  ▀
- Status               │   15 PUT    /api/v1/users/42                                    200   266 json 18 ms 13:41:45  ▀
- [ ] 2xx           13 │   14 GET    /search?q=%3Cscript%3E&sort=price                   200  2852 html  5 ms 13:41:38  ▀
- [ ] 3xx            1 │   13 GET    /admin                                              401   216 html 82 ms 13:41:31  ▀
- [ ] 4xx            4 │ ●┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓64 text 69 ms 13:41:24  ▀
- [ ] 5xx            1 │ ●┃                                                                    ┃93 json 56 ms 13:41:17  ▀
-                      │  ┃▸ 1 Look around        1 min   top line, bottom line, help          ┃99 json 43 ms 13:41:10  ▀
- Marks                │  ┃✓ 2 Traffic            2 min   filter, peek, open, back             ┃96 json 30 ms 13:41:03  ▀
- [ ] ● marked       2 │  ┃  3 Getting around     1 min   navigation menu, Space, palette      ┃19 json 17 ms 13:40:56  ▀
- [ ] with a note    1 │  ┃  4 Map                1 min   the tree and the card                ┃66 json  4 ms 13:40:49  ▀
-                      │  ┃  5 Recast             3 min   change a request and send it         ┃44 html 81 ms 13:40:42  ▀
- Hide                 │  ┃  6 Insertion points   1 min   where a test value can go            ┃41 html 68 ms 13:40:35  ▀
- [x] assets           │  ┃  7 Scan               2 min   run a check, read the evidence       ┃17 -    55 ms 13:40:28  ▀
- [ ] static           │─ ┃  8 Settings           1 min   make it yours                        ┃ed  pretty  hex  render ─
- [ ] out of scope     │  ┃                                                                    ┃d
-                      │  ┃                                                                    ┃
-                      │  ┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃026 13:46:10 GMT
-                      │  ┃                                                                    ┃cation/json
-                      │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                      │  5 Cookie: sid=c0ffee1234                      │  6
-                      │  6 Content-Type: application/json              │  7 {"ok": true, "items": 3}
-                      │  7 Content-Length: 45                          │
-                      │  8                                             │
-                      │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"│
-                      │    }                                           │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │ 245 B │ / find                                 │ 156 B · 56 ms │ / find
+ Traffic ▾                    │ / filter…                               → Recast → Ritual ● mark note…   19 of 20 flows
+ ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
+ all  proxy  sockets          │▸  20 GET    /search?q=shoes&sort=name&page=2                     200  2844 html 83 ms  ▀
+                              │   19 GET    /account                                             200   441 html 70 ms  ▀
+ Hosts                      1 │   18 GET    /api/v1/orders                                       200  2299 json 57 ms  ▀
+▸all                          │   17 GET    /favicon.ico                                         404   182 html 44 ms  ▀
+ 127.0.0.1                 19 │   16 DELETE /api/v1/users/42                                     200   266 json 31 ms  ▀
+                              │   15 PUT    /api/v1/users/42                                     200   266 json 18 ms  ▀
+ Status                       │   14 GET    /search?q=%3Cscript%3E&sort=price                    200  2852 html  5 ms  ▀
+ [ ] 2xx                   13 │   13 GET    /admin                                               401   216 html 82 ms  ▀
+ [ ] 3xx                 ┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓  500   264 text 69 ms  ▀
+ [ ] 4xx                 ┃                                                                    ┃  201   193 json 56 ms  ▀
+ [ ] 5xx                 ┃▸ 1 Look around        1 min   top line, bottom line, help          ┃  200  2299 json 43 ms  ▀
+                         ┃✓ 2 Traffic            2 min   filter, peek, open, back             ┃  404   196 json 30 ms  ▀
+ Marks                   ┃  3 Getting around     1 min   navigation menu, Space, palette      ┃  403   219 json 17 ms  ▀
+ [ ] ● marked            ┃  4 Map                1 min   the tree and the card                ┃  200   266 json  4 ms  ▀
+ [ ] with a note         ┃  5 Recast             3 min   change a request and send it         ┃  200  2844 html 81 ms  ▀
+                         ┃  6 Insertion points   1 min   where a test value can go            ┃  200   441 html 68 ms  ▀
+ Hide                    ┃  7 Scan               2 min   run a check, read the evidence       ┃  302   217 -    55 ms  ▀
+ [x] assets              ┃  8 Settings           1 min   make it yours                        ┃w  decoded  hex  render ─
+ [ ] static              ┃                                                                    ┃eated
+ [ ] out of scope        ┃                                                                    ┃.4
+                         ┃  [ Continue ]  [ Start over ]  [ Close ]                           ┃ov 2026 13:46:10 GMT
+                         ┃                                                                    ┃pplication/json
+                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 24
+                              │  5 Cookie: sid=c0ffee1234                  │  6
+                              │  6 Content-Type: application/json          │  7 {"ok": true, "items": 3}
+                              │  7 Content-Length: 45                      │
+                              │  8                                         │
+                              │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOM│
+                              │    E10"}                                   │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │ 245 B │ / find                             │ 156 B · 56 ms │ / find
  Tutorial │ capture                                                                          Enter continue · Esc close

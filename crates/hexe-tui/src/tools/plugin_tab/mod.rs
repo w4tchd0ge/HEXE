@@ -486,6 +486,11 @@ impl PluginTab {
     }
 
     /// The plugin's id.
+    pub(crate) fn title_text(&self) -> &str {
+        &self.tab_title
+    }
+
+    /// The plugin that owns the tab.
     pub(crate) fn plugin(&self) -> &str {
         &self.plugin
     }

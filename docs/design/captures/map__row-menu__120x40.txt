@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ 22 ssh on shop.acme.test            service · in scope
-                        │ all  • visited 14  ◌ found 2         │ Traffic  × Exclude  Run…
- 3 hosts · 2 in scope   │▸    ssh 22  OpenSSH 9.7p1            │
-                        │     http 80  nginx · not browsed     │
- [x] http(s)          4 │   ▼ ht┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- [x] smb              1 │     • ┃▸ ● Include in scope                               a ┃
- [x] ssh              1 │     • ┃  × Exclude from scope                             e ┃
- [x] rdp/vnc          1 │     • ┃  − Remove from scope…              no item selected ┃
- [x] other            1 │     ▼ ┃    Undo scope change                nothing to undo ┃
-                        │       ┃─────────────────────────────────────────────────────┃
-▸● shop.acme.test    23 │       ┃  ↻ Run                              engine starting ┃
- ● fs01.corp.acme.test  │       ┃  ↗ Show these requests in Traffic   no requests yet ┃
- × cdn.acme.test     12 │       ┃─────────────────────────────────────────────────────┃
-                        │       ┃  □ Copy URL                              for a path ┃
-                        │       ┃  □ Copy address                                     ┃
-                        │       ┃─────────────────────────────────────────────────────┃
-                        │       ┃  − Remove from the Map                            ▸ ┃
-                        │     ◌ ┃─────────────────────────────────────────────────────┃
-                        │     • ┃    Expand everything below            nothing below ┃ Loading…
-                        │     • ┃    Collapse the whole map                           ┃
-                        │     • ┃  Edit                                               ┃
-                        │     ▶ ┃    Tags…                            needs a project ┃
-                        │     ht┃    Note…                            needs a project ┃
-                        │       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                        │                                      │
-                        │                                      │
-                        │                                      │
-                        │                                      │
-                        │                                      │
-                        │                                      │
-                        │                                      │
-  Scope rules       3 › │                                      │
-  Credentials         › │                                      │
-                        │                                      │
-  Apprentice          0 │                                      │
-  ○ off                 │                                      │
+ Map ▾                        │ /   in scope hide:404 hide:static  3 │ 22 ssh on shop.acme.test      service · in scope
+ ← Places               Hosts │ all  • visited 14  ◌ found 2         │ Traffic  × Exclude  Run…
+                              │▸    ssh 22  OpenSSH 9.7p1            │
+ 3 hosts · 2 in scope         │     http 80  nginx · not browsed     │
+                              │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ [x] http(s)                4 │ ┃▸ ● Include in scope                               a ┃
+ [x] smb                    1 │ ┃  × Exclude from scope                             e ┃
+ [x] ssh                    1 │ ┃  − Remove from scope…              no item selected ┃
+ [x] rdp/vnc                1 │ ┃    Undo scope change                nothing to undo ┃
+ [x] other                  1 │ ┃─────────────────────────────────────────────────────┃
+                              │ ┃  ↻ Run                              engine starting ┃
+▸● shop.acme.test          23 │ ┃  ↗ Show these requests in Traffic   no requests yet ┃
+ ● fs01.corp.acme.test        │ ┃─────────────────────────────────────────────────────┃
+ × cdn.acme.test           12 │ ┃  □ Copy URL                              for a path ┃
+                              │ ┃  □ Copy address                                     ┃
+                              │ ┃─────────────────────────────────────────────────────┃
+                                ┃  − Remove from the Map                            ▸ ┃
+                              ‹ ┃─────────────────────────────────────────────────────┃
+                                ┃    Expand everything below            nothing below ┃    Loading…
+                              │ ┃    Collapse the whole map                           ┃
+                              │ ┃  Edit                                               ┃
+                              │ ┃    Tags…                            needs a project ┃
+                              │ ┃    Note…                            needs a project ┃
+                              │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                              │                                      │
+                              │                                      │
+                              │                                      │
+                              │                                      │
+                              │                                      │
+                              │                                      │
+                              │                                      │
+  Scope rules             3 › │                                      │
+  Credentials               › │                                      │
+                              │                                      │
+  Apprentice                0 │                                      │
+  ○ off                       │                                      │
  Map › Menu │ Intercept off                                                          Enter run · Esc close · ^P palette

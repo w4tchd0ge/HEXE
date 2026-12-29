@@ -1,40 +1,40 @@
 
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- ← Places                      / filter │                                                                    5 findings
-                                        │─ Detail · F-5 · v1 ───────────────────────────────────────────────────────────
-▸  Missing HSTS header                ✗ │ Title       Missing HSTS header
-   Default credentials on…       retest │ Status       New  Confirmed [Not real] Fixed  Retest
-   SQL injection in login           new │ Severity     None  Info [Low] Medium  High  Critical
-   Reflected XSS in search            ✓ │ CVSS 4.0    not set · Enter sets one
-   Verbose error page lea…          new │ Asset       shop.test
-                                        │             + add asset
-                                        │             + add reference
-                                        │ Tags        none
-                                        │ Description empty · Enter writes it
-                                        │ Risk        empty · Enter writes it
-                                        │ Remediation empty · Enter writes it
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │─ Description ─────────────────────────────────────────────────────────────────
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-                                        │
-  Apprentice                          0 │
-  ○ off                                 │
+ Findings ▾                   │                                                                              5 findings
+ ← Places            / filter │─ Detail · F-5 · v1 ─────────────────────────────────────────────────────────────────────
+                              │ Title       Missing HSTS header
+▸  Missing HSTS header      ✗ │ Status       New  Confirmed [Not real] Fixed  Retest
+   Default credential… retest │ Severity     None  Info [Low] Medium  High  Critical
+   SQL injection in login new │ CVSS 4.0    not set · Enter sets one
+   Reflected XSS in search  ✓ │ Asset       shop.test
+   Verbose error page le… new │             + add asset
+                              │             + add reference
+                              │ Tags        none
+                              │ Description empty · Enter writes it
+                              │ Risk        empty · Enter writes it
+                              │ Remediation empty · Enter writes it
+                              │
+                              │
+                              │
+
+                              ‹
+
+                              │
+                              │─ Description ───────────────────────────────────────────────────────────────────────────
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+  Apprentice                0 │
+  ○ off                       │
  Findings › 1/5 │ Intercept off    / filter · . pivot · n new · s status · F8 mode · ^G go to · ^P palette · Space menu

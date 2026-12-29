@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ proxy ▾   /       2xx  3xx  4xx  5xx   static  scope filters │                                                                               
-                 │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
-▸ Traffic      – │                                                              │                                                                               
-  Held         0 │                                                              │                                                                               
-  Map          0 │                                                              │                                                                               
-  Findings     – │                                                              │                                                                               
-  Signals      0 │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
-  Jobs         0 │                                  ┃  Lenses                     Tools and pages         ┃                                                     
-                 │                                  ┃▸ Traffic              –     Recast                  ┃    No request selected                              
-  Bench          │                                  ┃  Held                 0     Ritual                  ┃   Select one in Traffic                             
-  Recast       0 │                                  ┃  Map                  0     Transmuter              ┃trl+R Recast · Alt+I Ritual                          
-  Ritual       0 │                                  ┃  Findings             –     Scry                    ┃                                                     
-  Scanner      0 │                                  ┃  Signals              0     v HEXE's browser        ┃                                                     
-                 │                                  ┃  Jobs                 0     d Messages              ┃                                                     
-                 │                                  ┃  Apprentice           0     Settings                ┃                                                     
-                 │                                  ┃                             Extensions              ┃                                                     
-                 │                        No traffic┃  Learn                                              ┃                                                     
-                 │                    [ Open HEXE's ┃  k Start the tutorial       Bench                   ┃                                                     
-                 │              or point your own at┃  b Practice tasks           1 Recast               0┃─────────────────────────────────────────────────────
-                 │            certificate: http://12┃  w Open example project     2 Ritual               0┃                                                     
-                 │                   CA file: not cr┃                             3 Scanner              0┃                                                     
-                 │                                  ┃                                                     ┃                                                     
-                 │                                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                             No response selected                              
-                 │                                                              │                             Select one in Traffic                             
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
+ Traffic ▾                          │ proxy ▾   /       2xx  3xx  4xx  5xx   static  scope filters │                                                            
+ ◆                                  │                                                              │─ Request ──────────────────────────────────────────────────
+                                    │                                                              │                                                            
+▸ Traffic                         – │                                                              │                                                            
+  Held                            0 │                                                              │                                                            
+  Map                             0 │                                                              │                                                            
+  Findings                        – │               ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
+  Signals                         0 │               ┃  Lenses                     Tools and pages         ┃                                                     
+  Jobs                            0 │               ┃▸ Traffic              –     Recast                  ┃              No request selected                    
+                                    │               ┃  Held                 0     Ritual                  ┃             Select one in Traffic                   
+  Bench                             │               ┃  Map                  0     Transmuter              ┃         Ctrl+R Recast · Alt+I Ritual                
+  Recast                          0 │               ┃  Findings             –     Scry                    ┃                                                     
+  Ritual                          0 │               ┃  Signals              0     v HEXE's browser        ┃                                                     
+  Scanner                         0 │               ┃  Jobs                 0     d Messages              ┃                                                     
+                                    │               ┃  Apprentice           0     Settings                ┃                                                     
+                                    │               ┃                             Extensions              ┃                                                     
+                                                    ┃  Learn                                              ┃                                                     
+                                    ‹               ┃  k Start the tutorial       Bench                   ┃                                                     
+                                                   o┃  b Practice tasks           1 Recast               0┃nse ─────────────────────────────────────────────────
+                                    │            cer┃  w Open example project     2 Ritual               0┃                                                     
+                                    │               ┃                             3 Scanner              0┃                                                     
+                                    │               ┃                                                     ┃                                                     
+                                    │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                    No response selected                    
+                                    │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+  Apprentice                      0 │                                                              │                                                            
+  ○ off                             │                                                              │                                                            
  Traffic › Go to │ Intercept off                                                                                               letter go · Enter go · Esc close

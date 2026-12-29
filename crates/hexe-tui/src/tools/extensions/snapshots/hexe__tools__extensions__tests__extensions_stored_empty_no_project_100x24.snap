@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤                         findings 0 
- Extensions ▾                                                                                       
-━ ▸ Extensions (2) ━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ────────────────────────────────────────────
-▸ ● ENABLED  Dotted                          │Dotted                                                
-  ○ DISABLED Dashed                          │id       a.b                                          
-                                             │version  1.0  api      1.0                            
-                                             │source   native  state    ENABLED                     
-                                             │surfaces none                                         
-                                             │stored   project · no project open · user 0 keys      
-                                             │         [ Delete project… ]  [ Delete user… ]        
-                                             │                                                      
-                                             │Dotted sample                                         
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
+ Extensions ▾            │                                                                          
+ ◆                       │━ ▸ Extensions (2) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                         │▸ ● ENABLED  Dotted                                                       
+  Traffic              – │  ○ DISABLED Dashed                                                       
+  Held                 0 │                                                                          
+  Map                  0 │                                                                          
+  Findings             – │                                                                          
+  Signals              0 │                                                                          
+  Jobs                 0 │                                                                          
+                                                                                                    
+  Bench                  ‹─ Details ────────────────────────────────────────────────────────────────
+  Recast               0  Dotted                                                                    
+  Ritual               0 │id       a.b                                                              
+  Scanner              0 │version  1.0  api      1.0                                                
+                         │source   native  state    ENABLED                                         
+                         │surfaces none                                                             
+                         │stored   project · no project open · user 0 keys                          
+                         │         [ Delete project… ]  [ Delete user… ]                            
+                         │                                                                          
+                         │Dotted sample                                                             
+  Apprentice           0 │                                                                          
+  ○ off                  │                                                                          
  Extensions │ Intercept off       l load · e enable · x unload · ^G go to · ^P palette · Space menu

@@ -141,6 +141,17 @@ multiplexer = "auto"
 # `raw` shows every header.
 brief_fold_headers = "User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*"
 
+[editor]
+# HEXE's own message editor (Recast's request, a held message, Ritual's
+# template). The external one Ctrl+E opens is set in [editors].
+#   "hexe"  typing types, HEXE's chords act (the default)
+#   "vim"   modal: Normal, Insert and Visual with vim's keys. While a message
+#           has the focus they own the keyboard; HEXE's verbs are in the
+#           palette, the Space menu and the context menu.
+# F7 in a message switches, and writes this key. Anything else is a warning
+# and means "hexe". Applies at once.
+mode = "hexe"
+
 [mouse]
 # Two clicks on the same cell within this many milliseconds are a
 # double-click (select token, or open a list row). Range 50..=2000.

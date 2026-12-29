@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC            → Recast ^R   → Ritual M-I   ● mark h   coupon applied twice? c
- all  proxy  sockets    │   #▼ Method│Path                           Status│ Size│Type││━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
-                        │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 POST /api/v1/cart HTTP/1.1
- Hosts                1 │   19 GET    /account                          200   441 html │  2 Host: 127.0.0.1:9000
-▸all                    │   18 GET    /api/v1/orders                    200  2299 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
- 127.0.0.1           19 │   17 GET    /favicon.ico                      404   182 html │  4 Accept: */*
-                        │   16 DELETE /api/v1/users/42                  200   266 json │  5 Cookie: sid=c0ffee1234
- Status                 │   15 PUT    /api/v1/users/42                  200   266 json │  6 Content-Type: application/json
- [ ] 2xx             13 │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 html │  7 Content-Length: 45
- [ ] 3xx              1 │   13 GET    /admin                            401   216 html │  8
- [ ] 4xx              4 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 text │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
- [ ] 5xx              1 │▸● 11 POST   /api/v1/cart                      201   193 json │
-                        │   10 GET    /api/v1/orders                    200  2299 json │
- Marks                  │    9 GET    /api/v1/users/9001                404   196 json │
- [ ] ● marked         2 │    8 GET    /api/v1/users/1                   403   219 json │
- [ ] with a note      1 │    7 GET    /api/v1/users/42                  200   266 json │
-                        │    6 GET    /search?q=hexe&sort=name&page=1   200  2844 html │
- Hide                   │    5 GET    /account                          200   441 html │
- [x] assets             │    4 POST   /login                            302   217 -    │
- [ ] static             │    2 GET    /static/app.js                    200  3784 js   │
- [ ] out of scope       │    1 GET    /                                 200   481 html │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │ 245 B │ / find
-                        │                                                              │─ Response ───────────────────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
-                        │                                                              │  1 HTTP/1.1 201 Created
-                        │                                                              │  2 Server: shopd/2.4
-                        │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                        │                                                              │  4 Content-Type: application/json
-                        │                                                              │  5 Content-Length: 24
-                        │                                                              │  6
-                        │                                                              │  7 {"ok": true, "items": 3}
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-  Apprentice          0 │                                                              │
-  ○ off                 │                                                              │ 156 B · 56 ms │ / find
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC   → Recast ^R   → Ritual M-I   ● mark h   coupon applied tw… c
+ ← Places                           │   #▼ Method│Path                           Status│ Size│Type││━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
+ all  proxy  sockets                │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 POST /api/v1/cart HTTP/1.1
+                                    │   19 GET    /account                          200   441 html │  2 Host: 127.0.0.1:9000
+ Hosts                            1 │   18 GET    /api/v1/orders                    200  2299 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+▸all                                │   17 GET    /favicon.ico                      404   182 html │  4 Accept: */*
+ 127.0.0.1                       19 │   16 DELETE /api/v1/users/42                  200   266 json │  5 Cookie: sid=c0ffee1234
+                                    │   15 PUT    /api/v1/users/42                  200   266 json │  6 Content-Type: application/json
+ Status                             │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 html │  7 Content-Length: 45
+ [ ] 2xx                         13 │   13 GET    /admin                            401   216 html │  8
+ [ ] 3xx                          1 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 text │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+ [ ] 4xx                          4 │▸● 11 POST   /api/v1/cart                      201   193 json │
+ [ ] 5xx                          1 │   10 GET    /api/v1/orders                    200  2299 json │
+                                    │    9 GET    /api/v1/users/9001                404   196 json │
+ Marks                              │    8 GET    /api/v1/users/1                   403   219 json │
+ [ ] ● marked                     2 │    7 GET    /api/v1/users/42                  200   266 json │
+ [ ] with a note                  1 │    6 GET    /search?q=hexe&sort=name&page=1   200  2844 html │
+                                    │    5 GET    /account                          200   441 html │
+ Hide                               │    4 POST   /login                            302   217 -    │
+ [x] assets                         │    2 GET    /static/app.js                    200  3784 js   │
+ [ ] static                         │    1 GET    /                                 200   481 html │
+ [ ] out of scope                   │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                                                                                   │
+                                    ‹                                                              │ 245 B │ / find
+                                                                                                   │─ Response ───────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
+                                    │                                                              │  1 HTTP/1.1 201 Created
+                                    │                                                              │  2 Server: shopd/2.4
+                                    │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                    │                                                              │  4 Content-Type: application/json
+                                    │                                                              │  5 Content-Length: 24
+                                    │                                                              │  6
+                                    │                                                              │  7 {"ok": true, "items": 3}
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+  Apprentice                      0 │                                                              │
+  ○ off                             │                                                              │ 156 B · 56 ms │ / find
  Traffic › 10/19 │ Intercept off  Ln 1, Col 1 · offset 0   read-only · JSON · ascii · CRLF     ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^G go to · ^P palette · M-; menu

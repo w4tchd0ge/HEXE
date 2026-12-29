@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Allow plain http    [ ] off                        asks█
    Mouse           █│   CA file             unset · none               path.pem█
    Clipboard       █│   Use API key       • [x] on                             █
-   Render          █│   API key           • set                        keychain█
-   Oracle          █│   Answer time         120 s                       10–1800█
- ▸ Apprentice    •3█│   Idle timeout        30 s                          5–600█
-   Scanner         █│   Rounds per answer   8                              1–32█
-   Jobs            █│   Answer size         16384 B                 4096–262144█
-   Findings        █│   Tool result size    8192 B                  2048–262144│
-   Target          █│   Earlier exchanges   6                              0–64│
-   Wordlists       █│   Context size        32768 B                8192–2097152│
-   Startup         █│   Project memory      [on]  review  off            1 of 3│
-     Tutorial       │ ▸ Memory per prompt   8192 B                     0–262144│
-   Logging          │ [apprentice] memory_context_bytes ────────────────────────
-   Keymap           │ MEMORY.md bytes sent with each prompt                     
- ── read-only ──    │ Default 8192 · not in config.toml · applies now           
+   Message editor  █│   API key           • set                        keychain█
+   Render          █│   Answer time         120 s                       10–1800█
+   Oracle          █│   Idle timeout        30 s                          5–600█
+ ▸ Apprentice    •3█│   Rounds per answer   8                              1–32█
+   Scanner         █│   Answer size         16384 B                 4096–262144█
+   Jobs            █│   Tool result size    8192 B                  2048–262144│
+   Findings        █│   Earlier exchanges   6                              0–64│
+   Target          █│   Context size        32768 B                8192–2097152│
+   Wordlists        │   Project memory      [on]  review  off            1 of 3│
+   Startup          │ ▸ Memory per prompt   8192 B                     0–262144│
+     Tutorial       │ [apprentice] memory_context_bytes ────────────────────────
+   Logging          │ MEMORY.md bytes sent with each prompt                     
+   Keymap           │ Default 8192 · not in config.toml · applies now           
  Settings │ Intercept off      Right more · Left less · ^P palette · M-; menu

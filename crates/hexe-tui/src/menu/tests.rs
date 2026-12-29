@@ -913,8 +913,9 @@ fn keyboard_menu_opens_at_the_caret_with_the_first_row_selected() {
     assert_eq!(selected(menu(&app)).as_deref(), Some("Send to Recast"));
     app.keys("esc");
     assert!(app.state.overlay.is_none());
-    // End reaches the last row; Enter runs it (Line numbers off).
-    app.keys("alt+m end enter");
+    // End reaches the last row, Vim mode; Enter runs the one above it
+    // (Line numbers off).
+    app.keys("alt+m end up enter");
     assert!(app.state.overlay.is_none());
     let numbers = app
         .state

@@ -5,8 +5,9 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary 
-                                    │─ Planted ────────────────────────────────────────────────────────────────────────│─ Came back ────────────────────────────────────────────────────────────────────
+ Signals ▾                          │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary 
+ ← Places                           │─ Planted ────────────────────────────────────────────────────────────────────────│─ Came back ────────────────────────────────────────────────────────────────────
+                                    │                                                                                  │                                                                                
  / filter                           │                                                                                  │                                                                                
  3 waiting                          │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
@@ -30,10 +31,9 @@ expression: app.screen()
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
-                                    │                    c58bduhe008dovpvhvugmz6kfa5g00004.oast.fun                    │                              Nothing came back yet                             
-                                    │                            copied · in no request seen                           │                 HEXE keeps listening while the project is open                 
+                                                                                                                       │                                                                                
+                                    ‹                    c58bduhe008dovpvhvugmz6kfa5g00004.oast.fun                    │                              Nothing came back yet                             
+                                                                 copied · in no request seen                           │                 HEXE keeps listening while the project is open                 
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                

@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                → Recast → Ritual ● mark coupon appl…   19 of 20 flows
- all  proxy  sockets  │   #▼ Method│Path                                             Status│ Size│Type│ Took│UTC     │
-                ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓7 ms 13:42:06  ▀
- Hosts          ┃› send to rec                                                                         ┃4 ms 13:41:59  ▀
-▸all            ┃▸ Message: Send to Recast                                                      Ctrl+R ┃1 ms 13:41:52  ▀
- 127.0.0.1      ┃  Target: Send example request to Recast                                              ┃8 ms 13:41:45  ▀
-                ┃  Message: Send to Ritual (selection becomes a payload positio… Alt+I  Ctrl+I (kitty) ┃5 ms 13:41:38  ▀
- Status         ┃  Apprentice: Send the prompt to the Apprentice            Enter in Apprentice prompt ┃2 ms 13:41:31  ▀
- [ ] 2xx        ┃  Message: Save response body to file… (as received)                                  ┃9 ms 13:41:24  ▀
- [ ] 3xx        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛6 ms 13:41:17  ▀
- [ ] 4xx            4 │   10 GET    /api/v1/orders                                      200  2299 json 43 ms 13:41:10  ▀
- [ ] 5xx            1 │    9 GET    /api/v1/users/9001                                  404   196 json 30 ms 13:41:03  ▀
-                      │    8 GET    /api/v1/users/1                                     403   219 json 17 ms 13:40:56  ▀
- Marks                │    7 GET    /api/v1/users/42                                    200   266 json  4 ms 13:40:49  ▀
- [ ] ● marked       2 │    6 GET    /search?q=hexe&sort=name&page=1                     200  2844 html 81 ms 13:40:42  ▀
- [ ] with a note    1 │    5 GET    /account                                            200   441 html 68 ms 13:40:35  ▀
-                      │    4 POST   /login                                              302   217 -    55 ms 13:40:28  ▀
- Hide                 │    2 GET    /static/app.js                                      200  3784 js   29 ms 13:40:14  ▀
- [x] assets           │    1 GET    /                                                   200   481 html 16 ms 13:40:07  ▀
- [ ] static           │─ Request ─ coupon … ─ brief  raw  pretty  hex ─│─ Response ─ raw  decoded  pretty  hex  render ─
- [ ] out of scope     │  1 POST /api/v1/cart HTTP/1.1                  │  1 HTTP/1.1 201 Created
-                      │  2 Host: 127.0.0.1:9000                        │  2 Server: shopd/2.4
-                      │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                      │    Firefox/131.0                               │  4 Content-Type: application/json
-                      │  4 Accept: */*                                 │  5 Content-Length: 24
-                      │  5 Cookie: sid=c0ffee1234                      │  6
-                      │  6 Content-Type: application/json              │  7 {"ok": true, "items": 3}
-                      │  7 Content-Length: 45                          │
-                      │  8                                             │
-                      │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"│
-                      │    }                                           │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │ 245 B │ / find                                 │ 156 B · 56 ms │ / find
+ Traffic ▾                    │ / filter…                        → Recast → Ritual ● mark coupon appl…   19 of 20 flows
+ ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
+ all  proxy  soc┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓99 json 57 ms  ▀
+                ┃› send to rec                                                                         ┃82 html 44 ms  ▀
+ Hosts          ┃▸ Message: Send to Recast                                                      Ctrl+R ┃66 json 31 ms  ▀
+▸all            ┃  Target: Send example request to Recast                                              ┃66 json 18 ms  ▀
+ 127.0.0.1      ┃  Message: Send to Ritual (selection becomes a payload positio… Alt+I  Ctrl+I (kitty) ┃52 html  5 ms  ▀
+                ┃  Apprentice: Send the prompt to the Apprentice            Enter in Apprentice prompt ┃16 html 82 ms  ▀
+ Status         ┃  Message: Save response body to file… (as received)                                  ┃64 text 69 ms  ▀
+ [ ] 2xx        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛93 json 56 ms  ▀
+ [ ] 3xx                    1 │   10 GET    /api/v1/orders                                       200  2299 json 43 ms  ▀
+ [ ] 4xx                    4 │    9 GET    /api/v1/users/9001                                   404   196 json 30 ms  ▀
+ [ ] 5xx                    1 │    8 GET    /api/v1/users/1                                      403   219 json 17 ms  ▀
+                              │    7 GET    /api/v1/users/42                                     200   266 json  4 ms  ▀
+ Marks                        │    6 GET    /search?q=hexe&sort=name&page=1                      200  2844 html 81 ms  ▀
+ [ ] ● marked               2 │    5 GET    /account                                             200   441 html 68 ms  ▀
+ [ ] with a note            1      4 POST   /login                                               302   217 -    55 ms  ▀
+                              ‹    2 GET    /static/app.js                                       200  3784 js   29 ms  ▀
+ Hide                              1 GET    /                                                    200   481 html 16 ms  ▀
+ [x] assets                   │─ Request ─ cou… ─ brief  raw  pretty  hex ─│─ Response ───── raw  decoded  hex  render ─
+ [ ] static                   │  1 POST /api/v1/cart HTTP/1.1              │  1 HTTP/1.1 201 Created
+ [ ] out of scope             │  2 Host: 127.0.0.1:9000                    │  2 Server: shopd/2.4
+                              │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                              │    64) Firefox/131.0                       │  4 Content-Type: application/json
+                              │  4 Accept: */*                             │  5 Content-Length: 24
+                              │  5 Cookie: sid=c0ffee1234                  │  6
+                              │  6 Content-Type: application/json          │  7 {"ok": true, "items": 3}
+                              │  7 Content-Length: 45                      │
+                              │  8                                         │
+                              │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOM│
+                              │    E10"}                                   │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │ 245 B │ / find                             │ 156 B · 56 ms │ / find
  Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

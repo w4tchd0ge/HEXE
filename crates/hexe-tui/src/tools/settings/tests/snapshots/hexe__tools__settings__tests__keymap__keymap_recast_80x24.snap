@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Bound here ────────────────────────────────────────    │
    Mouse           █│   Cast request        •  F9  + add                       │
    Clipboard       █│   Next request in hi…    Ctrl+Shift+. (kitty)  +2 + add  │
-   Render          █│ ▸ Previous request i…   [Ctrl+Shift+, (kitty)] +2 + add  │
-   Oracle          █│   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    │
-   Apprentice      █│   Previous Recast tab    Ctrl+, (kitty)  Alt+,  + add    │
-   Scanner         █│   New Recast tab         Ctrl+N  + add                   │
-   Jobs            █│   Close Recast tab       Ctrl+W  Alt+W  + add            │
-   Findings        █│   Reopen closed tab      Ctrl+Shift+T (kitty)  +1 + add  │
-   Target          █│   Tab menu…              Shift+F4  + add                 │
-   Wordlists       █│   Rename Recast tab      F2  + add                       │
-   Startup         █│   Duplicate Recast t…    unbound here  + add             │
-     Tutorial       │   Restore automatic …    unbound here  + add             │
-   Logging          │ [recast] "recast.history_prev" ───────────────────────────
- ▸ Keymap        •1 │ Previous request in history · Enter changes Ctrl+Shift+, …
- ── read-only ──    │ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                  
+   Message editor  █│ ▸ Previous request i…   [Ctrl+Shift+, (kitty)] +2 + add  │
+   Render          █│   Next Recast tab        Ctrl+. (kitty)  Alt+.  + add    │
+   Oracle          █│   Previous Recast tab    Ctrl+, (kitty)  Alt+,  + add    │
+   Apprentice      █│   New Recast tab         Ctrl+N  + add                   │
+   Scanner         █│   Close Recast tab       Ctrl+W  Alt+W  + add            │
+   Jobs            █│   Reopen closed tab      Ctrl+Shift+T (kitty)  +1 + add  │
+   Findings        █│   Tab menu…              Shift+F4  + add                 │
+   Target          █│   Rename Recast tab      F2  + add                       │
+   Wordlists        │   Duplicate Recast t…    unbound here  + add             │
+   Startup          │   Restore automatic …    unbound here  + add             │
+     Tutorial       │ [recast] "recast.history_prev" ───────────────────────────
+   Logging          │ Previous request in history · Enter changes Ctrl+Shift+, …
+ ▸ Keymap        •1 │ Default Ctrl+Shift+,, Alt+Shift+,, Alt+←                  
  Settings │ Intercept off   Enter change · Del remove · ^P palette · M-; menu

@@ -6,59 +6,59 @@ expression: none
     · 1-99 default
 ────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-100 default
- ← Places     Traffic │ / filter…                         → Recast → Ritual ● mark note…   20 flows
-    · 1-2 default b | 3-9 default | 14-21 default b | 22-23 default | 24-25 default b | 26-33 default | 58-93 default b | 94-99 default
- all  proxy  sockets  │   #▲ Method│Path                                    Status│ Size│Type│ Took│
-    · 1-4 default | 6-11 default bu | 13-23 default | 26-100 default b
-                      │    1 POST   /login?next=/account                       302  1037 html 31 ms█
-    · 22-28 default | 29-33 default b | 36-56 default | 79-82 default b | 84-100 default
- Hosts                │▸   2 GET    /api/v1/users/42                           404  1074 html 32 ms█
-    · 1-6 default b | 22-23 default | 23-27 default br | 27-29 default r | 29-36 default br | 36-79 default r | 79-84 default br | 84-99 default r | 99-100 default
-▸all                  │ ●  3 GET    /static/app.js                             500  1111 js   33 ms█
-    · 0-1 default | 1-4 default b | 22-28 default | 29-32 default b | 36-50 default | 79-82 default b | 84-100 default
-                      │ *  4 GET    /search?q=hexe                             200  1148 html 34 ms█
-    · 22-28 default | 29-32 default b | 36-50 default | 79-82 default b | 84-100 default
- Status               │    5 POST   /                                          200  1185 html 35 ms█
-    · 1-7 default b | 22-28 default | 29-33 default b | 36-37 default | 79-82 default b | 84-100 default
- [ ] 2xx              │    6 GET    /login?next=/account                       302  1222 html 36 ms█
-    · 1-28 default | 29-32 default b | 36-56 default | 79-82 default b | 84-100 default
- [ ] 3xx              │    7 GET    /api/v1/users/42                           ERR            37 ms█
-    · 1-28 default | 29-32 default b | 36-52 default | 79-82 default b | 94-100 default
- [ ] 4xx              │    8 GET    /static/app.js                             500  1296 js   38 ms│
-    · 1-28 default | 29-32 default b | 36-50 default | 79-82 default b | 84-100 default
- [ ] 5xx              │    9 POST   /search?q=hexe                             200  1333 html 39 ms│
-    · 1-28 default | 29-33 default b | 36-50 default | 79-82 default b | 84-100 default
-                      │   10 GET    /                                          200  1370 html 40 ms│
-    · 22-28 default | 29-32 default b | 36-37 default | 79-82 default b | 84-100 default
- Marks                │   11 GET    /login?next=/account                       302  1407 html 41 ms│
-    · 1-6 default b | 22-28 default | 29-32 default b | 36-56 default | 79-82 default b | 84-100 default
- [ ] ● marked         │   12 GET    /api/v1/users/42                           404  1444 html 42 ms│
-    · 1-28 default | 29-32 default b | 36-52 default | 79-82 default b | 84-100 default
- [ ] with a note      │─ Request ── brief  raw  pretty  hex ─│─ Response  raw  pretty  hex  render ─
-    · 1-41 default | 43-46 default bu | 48-72 default | 74-77 default bu | 79-100 default
-                      │  1 GET /api/v1/users/42 HTTP/1.1     │  1 HTTP/1.1 200 OK
-    · 22-26 default | 27-30 default b | 31-74 default | 75-78 default b | 79-81 default
- Hide                 │  2 Host: www.example.com             │  2 Content-Type: text/html
-    · 1-5 default b | 22-89 default
- [ ] static           │  3 User-Agent: hexe-test             │  3 Content-Length: 38
-    · 1-84 default
- [ ] out of scope     │  4 Cookie: session=abc123            │  4
-    · 1-65 default
-                      │  5                                   │  5 <html><title>Hello</title>hi</html
-    · 22-100 default
-                      │  6                                   │    >
-    · 22-67 default
-                      │                                      │  6
-    · 22-65 default
-                      │                                      │
-    · 22-62 default
-                      │                                      │
-    · 22-62 default
-                      │                                      │
-    · 22-62 default
-  Apprentice        0 │                                      │
-    · 2-62 default
-  ○ off               │ 103 B │ / find                       │ 101 B · 32 ms │ / find
-    · 2-85 default
+ Traffic ▾               │ / filter…                      → Recast → Ritual ● mark note…   20 flows
+    · 0-1 r | 1-9 default br | 9-26 default | 27-28 default b | 29-36 default | 58-93 default b | 94-99 default
+ ← Places                │   #▲ Method│Path                                 Status│ Size│Type│ Took│
+    · 1-2 default b | 3-26 default | 29-100 default b
+ all  proxy  sockets     │    1 POST   /login?next=/account                    302  1037 html 31 ms█
+    · 1-4 default | 6-11 default bu | 13-31 default | 32-36 default b | 39-59 default | 79-82 default b | 84-100 default
+                         │▸   2 GET    /api/v1/users/42                        404  1074 html 32 ms█
+    · 25-26 default | 26-30 default br | 30-32 default r | 32-39 default br | 39-79 default r | 79-84 default br | 84-99 default r | 99-100 default
+ Hosts                   │ ●  3 GET    /static/app.js                          500  1111 js   33 ms█
+    · 1-6 default b | 25-31 default | 32-35 default b | 39-53 default | 79-82 default b | 84-100 default
+▸all                     │ *  4 GET    /search?q=hexe                          200  1148 html 34 ms█
+    · 0-1 default | 1-4 default b | 25-31 default | 32-35 default b | 39-53 default | 79-82 default b | 84-100 default
+                         │    5 POST   /                                       200  1185 html 35 ms█
+    · 25-31 default | 32-36 default b | 39-40 default | 79-82 default b | 84-100 default
+ Status                  │    6 GET    /login?next=/account                    302  1222 html 36 ms█
+    · 1-7 default b | 25-31 default | 32-35 default b | 39-59 default | 79-82 default b | 84-100 default
+ [ ] 2xx                 │    7 GET    /api/v1/users/42                        ERR            37 ms█
+    · 1-31 default | 32-35 default b | 39-55 default | 79-82 default b | 94-100 default
+ [ ] 3xx                 │    8 GET    /static/app.js                          500  1296 js   38 ms│
+    · 1-31 default | 32-35 default b | 39-53 default | 79-82 default b | 84-100 default
+ [ ] 4xx                 │    9 POST   /search?q=hexe                          200  1333 html 39 ms│
+    · 1-31 default | 32-36 default b | 39-53 default | 79-82 default b | 84-100 default
+ [ ] 5xx                 │   10 GET    /                                       200  1370 html 40 ms│
+    · 1-31 default | 32-35 default b | 39-40 default | 79-82 default b | 84-100 default
+                             11 GET    /login?next=/account                    302  1407 html 41 ms│
+    · 29-31 default | 32-35 default b | 39-59 default | 79-82 default b | 84-100 default
+ Marks                   ‹   12 GET    /api/v1/users/42                        404  1444 html 42 ms│
+    · 1-6 default b | 25-31 default | 32-35 default b | 39-55 default | 79-82 default b | 84-100 default
+ [ ] ● marked             ─ Request ─ brief  raw  pretty  hex ─│─ Response ────── raw  hex  render ─
+    · 1-43 default | 45-48 default bu | 50-81 default | 82-85 default bu | 87-100 default
+ [ ] with a note         │  1 GET /api/v1/users/42 HTTP/1.1    │  1 HTTP/1.1 200 OK
+    · 1-29 default | 30-33 default b | 34-76 default | 77-80 default b | 81-83 default
+                         │  2 Host: www.example.com            │  2 Content-Type: text/html
+    · 25-91 default
+ Hide                    │  3 User-Agent: hexe-test            │  3 Content-Length: 38
+    · 1-5 default b | 25-86 default
+ [ ] static              │  4 Cookie: session=abc123           │  4
+    · 1-67 default
+ [ ] out of scope        │  5                                  │  5 <html><title>Hello</title>hi</ht
+    · 1-100 default
+                         │  6                                  │    ml>
+    · 25-71 default
+                         │                                     │  6
+    · 25-67 default
+                         │                                     │
+    · 25-64 default
+                         │                                     │
+    · 25-64 default
+                         │                                     │
+    · 25-64 default
+  Apprentice           0 │                                     │
+    · 2-64 default
+  ○ off                  │ 103 B │ / find                      │ 101 B · 32 ms │ / find
+    · 2-87 default
  2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
     · 1-21 default | 27-32 default b | 33-39 default | 40-42 default b | 43-51 default | 52-55 default b | 56-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default

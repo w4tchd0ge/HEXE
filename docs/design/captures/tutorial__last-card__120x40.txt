@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…
- all  proxy  sockets  │
-                      │
- Hosts                │
-▸all                  │
-                      │
- Status               │
- [ ] 2xx              │                                         No traffic yet
- [ ] 3xx              │                                     [ Open HEXE's browser ]
- [ ] 4xx              │  ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
- [ ] 5xx              │  ┃ No leads found yet: they are still there to find.                  ┃
-                      │  ┃                                                                    ┃
- Marks                │  ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
- [ ] ● marked         │  ┃  Space  every verb                  Ctrl+Space cast                ┃
- [ ] with a note      │  ┃  Ctrl+P any action by name          F9     insertion points        ┃
-                      │  ┃  ?      keys for this place         palette issue source           ┃
- Hide                 │  ┃  /      filter the list             palette pair: b against a      ┃
- [ ] static           │  ┃  v      peek a request or a card    palette inside encoded values  ┃
- [ ] out of scope     │  ┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃
-                      │─ ┃                                                                    ┃─────────────────────────
-                      │  ┃ Left for you: an account you should not be able to read.           ┃
-                      │  ┃                                                                    ┃
-                      │  ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃
-                      │  ┃                                                                    ┃
-                      │  ┃  [ Keep exploring ]  [ Open a project ]                            ┃
-                      │  ┃                                                                    ┃
-                      │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                      │              Select one in Traffic             │              No response selected
-                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │                                                │
+ Traffic ▾                    │ / filter…
+ ← Places                     │
+ all  proxy  sockets          │
+                              │
+ Hosts                        │
+▸all                          │
+                              │
+ Status                       │                                     No traffic yet
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]
+ [ ] 3xx                 ┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 3 leads ━┓
+ [ ] 4xx                 ┃ No leads found yet: they are still there to find.                  ┃
+ [ ] 5xx                 ┃                                                                    ┃
+                         ┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃
+ Marks                   ┃  Space  every verb                  Ctrl+Space cast                ┃
+ [ ] ● marked            ┃  Ctrl+P any action by name          F9     insertion points        ┃
+ [ ] with a note         ┃  ?      keys for this place         palette issue source           ┃
+                         ┃  /      filter the list             palette pair: b against a      ┃
+ Hide                    ┃  v      peek a request or a card    palette inside encoded values  ┃
+ [ ] static              ┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃
+ [ ] out of scope        ┃                                                                    ┃─────────────────────────
+                         ┃ Left for you: an account you should not be able to read.           ┃
+                         ┃                                                                    ┃
+                         ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃
+                         ┃                                                                    ┃
+                         ┃  [ Keep exploring ]  [ Open a project ]                            ┃
+                         ┃                                                                    ┃
+                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                              │            Select one in Traffic           │            No response selected
+                              │        Ctrl+R Recast · Alt+I Ritual        │            Select one in Traffic
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │                                            │
  Tutorial │ Practice tasks · palette                                        Enter keep exploring · Tab next · Esc close

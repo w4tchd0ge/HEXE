@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Bound here ────────────────────────────────────────     
    Mouse           █│ ▸ Show keyboard shor…   [?] F1  + add                     
    Clipboard       █│                                                           
-   Render          █│   In other contexts ───────────────────────────────────── 
-   Oracle          █│   Show keyboard shor…    ?  + add           in Space menu 
-   Apprentice      █│                                                           
-   Scanner         █│   [ Show keyboard shortcuts ]                             
+   Message editor  █│   In other contexts ───────────────────────────────────── 
+   Render          █│   Show keyboard shor…    ?  + add           in Space menu 
+   Oracle          █│                                                           
+   Apprentice      █│   [ Show keyboard shortcuts ]                             
+   Scanner         █│                                                           
    Jobs            █│                                                           
-   Findings        █│                                                           
-   Target          █│ Show keyboard shortcuts · [global] · change ? ────────────
-   Wordlists       █│ Got Ctrl+Q · the terminal sent 'q' + Ctrl                 
-   Startup         █│ ✗ Ctrl+Q is Quit hexe here: only one can have it          
-     Tutorial       │ ! Without the kitty protocol Ctrl+Shift+Q arrives as      
-   Logging          │   Ctrl+Q too                                              
- ▸ Keymap        •1 │ ✗ needs any key · Quit hexe                               
- ── read-only ──    │ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]            
+   Findings        █│ Show keyboard shortcuts · [global] · change ? ────────────
+   Target          █│ Got Ctrl+Q · the terminal sent 'q' + Ctrl                 
+   Wordlists        │ ✗ Ctrl+Q is Quit hexe here: only one can have it          
+   Startup          │ ! Without the kitty protocol Ctrl+Shift+Q arrives as      
+     Tutorial       │   Ctrl+Q too                                              
+   Logging          │ ✗ needs any key · Quit hexe                               
+ ▸ Keymap        •1 │ [ Bind, unbind it ]  [ Other key ]  [ Cancel ]            
  Settings │ Intercept off   Enter choose · Right next · ^P palette · M-; menu

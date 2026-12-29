@@ -11,6 +11,7 @@ use crate::action::Action;
 use crate::keymap::Context;
 use crate::shell::bench::BENCH;
 use crate::shell::lens::Lens;
+use crate::shell::quick_menu::ShellCmd;
 use crate::shell::rail::Rail;
 use crate::toast::ToastLevel;
 use crate::tools::descriptor::BenchEntry;
@@ -19,10 +20,10 @@ use crate::tools::tab::TabId;
 use crate::tools::ToolId;
 
 impl AppState {
-    /// True when the rail is drawn in a frame `width` cells wide (lens
-    /// shell, from 150 cells, not hidden).
+    /// True when the rail is drawn in a frame `width` cells wide (from 100
+    /// cells in every view, not hidden).
     pub fn rail_shown_at(&self, width: u16) -> bool {
-        crate::shell::levels::rail_shown(width, self.rail.hidden, self.side_page().is_some())
+        crate::shell::levels::rail_shown(width, self.rail.hidden)
     }
 
     /// The shown view's own rail page (F9, §8.2), if it offers one.
@@ -37,10 +38,10 @@ impl AppState {
         self.active_tool().and_then(|t| t.side_page())
     }
 
-    /// The rail's columns with its `│` at a terminal `width` (a view's
-    /// page may widen it, clamped: [`crate::shell::bars::side_width`]).
+    /// The rail's columns with its `│` at a terminal `width`, the same in
+    /// every view ([`crate::shell::levels::rail_width`]).
     pub fn rail_cols(&self, width: u16) -> u16 {
-        crate::shell::bars::side_width(self.side_page().as_ref(), width).saturating_add(1)
+        crate::shell::levels::rail_width(width, self.rail.width).saturating_add(1)
     }
 
     /// True when the rail is on screen (the last frame's size).
@@ -180,6 +181,7 @@ impl AppState {
             .active_tool()
             .and_then(|t| crate::shell::bench::position(t.id()));
         Rail {
+            title: self.view_title().0,
             // Q7: the example project names its shop's port.
             project: self.example_rail_name().unwrap_or_else(|| {
                 crate::ui::project_name(&self.project.name, crate::shell::rail::PROJECT_MAX)
@@ -193,20 +195,31 @@ impl AppState {
         }
     }
 
+    /// The view's title: its whole name (a lens, a tool, a plugin's tab), and
+    /// the plugin that wrote it, if one did.
+    pub(crate) fn view_title(&self) -> (String, Option<String>) {
+        if let Some(tab) = self.active_plugin_tab() {
+            let mark = crate::tools::plugin_tab::marker(&self.theme);
+            let title = crate::tools::proxy::columns::clean(tab.title_text());
+            return (format!("{mark} {title}"), Some(tab.plugin().to_owned()));
+        }
+        let name = self.active_tool().map_or("HEXE", |tool| {
+            crate::tools::context_line_of(tool, &self.render_cx(false)).chip
+        });
+        (name.to_owned(), None)
+    }
+
     /// `shell.rail_toggle`: hides or shows the rail for this session.
     pub(super) fn rail_toggle(&mut self) {
         self.rail.hidden = !self.rail.hidden;
         self.rail.focused = false;
         self.save_rail_layout();
         let text = if self.rail.hidden {
-            "Rail hidden".to_owned()
+            "Left panel collapsed".to_owned()
         } else if self.rail_shown() {
-            "Rail shown".to_owned()
+            "Left panel shown".to_owned()
         } else {
-            format!(
-                "Rail shown from {} columns",
-                crate::shell::levels::THREE_COLUMNS
-            )
+            self.no_rail_reason()
         };
         self.toast(text, ToastLevel::Info);
     }
@@ -224,21 +237,10 @@ impl AppState {
                 return;
             }
         }
-        // The places take the keys: they must have room without a view's
-        // page (a page alone shows the rail from 100 cells).
-        let width = self.screen.map_or(0, |r| r.width);
-        if crate::shell::levels::rail_shown(width, self.rail.hidden, false) {
+        if self.rail_shown() {
             self.rail.focused = true;
-        } else if self.rail.hidden {
-            self.toast("The rail is hidden", ToastLevel::Info);
         } else {
-            self.toast(
-                format!(
-                    "The rail shows from {} columns",
-                    crate::shell::levels::THREE_COLUMNS
-                ),
-                ToastLevel::Info,
-            );
+            self.toast(self.no_rail_reason(), ToastLevel::Info);
         }
     }
 
@@ -249,6 +251,16 @@ impl AppState {
         if !self.rail_shown() {
             self.rail.focused = false;
             return false;
+        }
+        // The pane resize keys move the panel's edge while it has the keys.
+        let step = match action {
+            Action::PaneGrow => Some(ShellCmd::RailWider),
+            Action::PaneShrink => Some(ShellCmd::RailNarrower),
+            _ => None,
+        };
+        if let Some(cmd) = step.filter(|_| self.panel_has_keys()) {
+            self.resize_rail(cmd);
+            return true;
         }
         // The wheel over the rail stays with the rail (every row is on
         // screen, so nothing scrolls); it never reaches the list beside it.
@@ -361,6 +373,7 @@ mod tests {
     #[test]
     fn a_lens_go_action_opens_the_rails_row() {
         let rail = Rail {
+            title: String::new(),
             project: String::new(),
             lenses: vec![(Lens::Traffic, None)],
             active_lens: Some(Lens::Traffic),

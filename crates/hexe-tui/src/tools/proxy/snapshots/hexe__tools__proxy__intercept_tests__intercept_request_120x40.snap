@@ -5,40 +5,40 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept on │ held 1                       0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                      Held │ http://example.com                                                                
-                                    │   ▶ Forward    [ ] stop its response  [ Drop ]  Let this kind pass       → Recast 
- Stopped                     oldest │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
-▸ POST /login                1m 30s │  1 POST /login HTTP/1.1                                                           
-                                    │  2 Host: example.com                                                              
-                                    │  3 Content-Length: 12                                                             
-                                    │  4                                                                                
-                                    │  5 user=alice&x                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
-                                    │                                                                                   
- Passes by itself            so far │                                                                                   
- [x] static files                   │                                                                                   
- [x] responses                      │                                                                                   
- [x] sockets                        │                                                                                   
- [ ] anything new                   │                                                                                   
-                                    │                                                                                   
- [ Forward all 1 ]                  │                                                                                   
-                                    │                                                                                   
-  Apprentice                      0 │                                                                                   
-  ○ off                             │ 75 B │ / find                                                                     
+ Held ▾                       │ http://example.com                                                                      
+ ← Places                     │   ▶ Forward    [ ] stop its response  [ Drop ]  Let this kind pass  wider ▾    → Recast 
+                              │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+ Stopped               oldest │  1 POST /login HTTP/1.1                                                                 
+▸ POST /login          1m 30s │  2 Host: example.com                                                                    
+                              │  3 Content-Length: 12                                                                   
+                              │  4                                                                                      
+                              │  5 user=alice&x                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                                                                                                                        
+                              ‹                                                                                         
+                                                                                                                        
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+ Passes by itself      so far │                                                                                         
+ [x] static files             │                                                                                         
+ [x] responses                │                                                                                         
+ [x] sockets                  │                                                                                         
+ [ ] anything new             │                                                                                         
+                              │                                                                                         
+ [ Forward all 1 ]            │                                                                                         
+                              │                                                                                         
+  Apprentice                0 │                                                                                         
+  ○ off                       │ 75 B │ / find                                                                           
  Message │ Intercept on · 1 pending  1:1      ^Space forward · ^D drop · ^R recast · ^G go to · ^P palette · M-; menu

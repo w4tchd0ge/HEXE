@@ -56,13 +56,13 @@ pub(crate) const ENTRIES: [EntryDef; 3] = [
     def(REST, BarEdge::Left, SlotPos::End, 5),
 ];
 
-/// Cells the page asks of the left bar (the shell clamps it to a third of
-/// the terminal: 33 at 100 columns, all of it from 138).
-pub(crate) const WIDTH: u16 = 46;
 /// List rows from which the severities are set apart by a blank row.
 const AIRY: usize = 30;
 /// Rows a tree lists beyond the window's start.
 const TREE_ROWS: usize = 256;
+/// Narrowest list whose marks stand in columns; under it the title gets the
+/// cells a row's own marks leave.
+const ALIGNED: u16 = 36;
 /// Cells of the state word at a row's end (`retest`).
 const STATE: u16 = 6;
 /// Cells of the places count before it (`999×`).
@@ -698,7 +698,7 @@ fn draw_filter(
     };
     place(hits, sheet, n, field);
     let Some(Input::Filter(l)) = sheet.f.input.as_ref() else {
-        buf.set_string(field.x, field.y, columns::fit(&shown, w), st);
+        buf.set_string(field.x, field.y, crate::ui::ellipsize(&shown, w), st);
         return None;
     };
     // The end of a long filter stays in view with the caret.
@@ -822,7 +822,7 @@ fn draw_list(sheet: Sheet<'_>, mut area: Rect, buf: &mut Buffer, hits: &mut HitM
         buf.set_stringn(
             area.x.saturating_add(3),
             area.bottom().saturating_sub(1),
-            text,
+            crate::ui::ellipsize(&text, area.width.saturating_sub(3)),
             usize::from(area.width.saturating_sub(3)),
             theme.muted(),
         );
@@ -869,7 +869,7 @@ fn draw_empty(sheet: Sheet<'_>, area: Rect, buf: &mut Buffer) {
         buf.set_stringn(
             area.x.saturating_add(1),
             y,
-            &l.text,
+            crate::ui::ellipsize(&l.text, area.width.saturating_sub(1)),
             usize::from(area.width.saturating_sub(1)),
             st,
         );
@@ -959,7 +959,14 @@ fn draw_row(
         _ => theme.tint(base, theme.text_muted, selected),
     };
     put_right(buf, row.x, right, row.y, state_mark(r.status), state);
-    let places_end = right.saturating_sub(STATE).saturating_sub(1);
+    // On a narrow bar the marks take only the cells this row's own need.
+    let narrow = row.width < ALIGNED;
+    let state_w = if narrow {
+        cells(state_mark(r.status))
+    } else {
+        STATE
+    };
+    let places_end = right.saturating_sub(state_w).saturating_sub(1);
     if r.exchange_count > 1 {
         let n = if r.exchange_count > 999 {
             "999+×".to_owned()
@@ -970,7 +977,12 @@ fn draw_row(
         put_right(buf, row.x, places_end, row.y, &n, st);
     }
     let x = row.x.saturating_add(3);
-    let room = places_end.saturating_sub(PLACES + 1).saturating_sub(x);
+    let places_w = if narrow && r.exchange_count <= 1 {
+        0
+    } else {
+        PLACES + 1
+    };
+    let room = places_end.saturating_sub(places_w).saturating_sub(x);
     let title = if new {
         base.add_modifier(Modifier::BOLD)
     } else {

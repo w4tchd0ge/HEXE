@@ -238,7 +238,8 @@ fn the_state_matrix_at_120x40_and_80x24() {
     ];
     for (w, h) in [(120, 40), (80, 24)] {
         for (n, cue) in cues.iter().enumerate() {
-            let app = listed(w, h, matrix(), n);
+            let mut app = listed(w, h, matrix(), n);
+            app.no_panel();
             let screen = app.screen();
             // A long cue wraps in the narrow pane: read the detail's text
             // with its line breaks taken out.
@@ -253,7 +254,8 @@ fn the_state_matrix_at_120x40_and_80x24() {
 
 #[test]
 fn the_list_tags_and_the_detail_rows_say_the_exact_words() {
-    let app = listed(120, 40, matrix(), 6);
+    let mut app = listed(120, 40, matrix(), 6);
+    app.no_panel();
     let s = app.screen();
     for want in [
         "UNLOADED",
@@ -897,7 +899,8 @@ fn dialog_rows(screen: &str) -> Vec<String> {
 fn lens_detail_text(screen: &str) -> String {
     let words: Vec<&str> = screen
         .lines()
-        .filter_map(|l| l.split('│').nth(1))
+        .filter(|l| l.contains('│'))
+        .filter_map(|l| l.rsplit('│').next())
         .flat_map(str::split_whitespace)
         .collect();
     words.join(" ")
@@ -1183,12 +1186,12 @@ fn a_native_plugin_shows_what_it_declares_and_holds() {
         assert_screen!(app, format!("pc6_native_access_{w}x{h}"));
     }
     // One that declares nothing and read a secret anyway.
-    let app = listed_lens(120, 40, rows, 1);
+    let mut app = listed_lens(120, 40, rows, 1);
+    app.no_panel();
     let s = app.screen();
     assert!(s.contains("access   none declared"), "{s}");
     assert!(s.contains("1 refused · needs secrets · not granted"), "{s}");
     // Its actions say it is built in; nothing opens.
-    let mut app = app;
     app.act(Action::Extensions(ExtensionsCmd::Autoload))
         .settle();
     assert!(

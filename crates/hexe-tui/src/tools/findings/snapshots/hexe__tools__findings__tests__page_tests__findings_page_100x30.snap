@@ -4,31 +4,31 @@ expression: screen
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places               / filter │                                                       4 findings 
-                                 │ SQL injection in login                         Copy as Markdown  
- Critical            1 new ·   2 │ F-3 · Critical · CVSS 9.3 · 2026-09-21                           
-   Default credent…       retest │                                                                  
-▸  SQL injection i…    2×    new │    Confirm       Not real     Retest     Fixed         Details…  
- Medium                        1 │                                                                  
-   Reflected XSS i…            ✓ │ The `user` parameter is concatenated into SQL.                   
- Info                1 new ·   1 │ See the evidence.                                                
-   Verbose error p…          new │                                                                  
-                                 │─ Note ────────────────────────────────────────────────────────── 
-                                 │ Write what you saw. It is part of the Markdown.                  
-                                 │                                                                  
-                                 │                                                                  
-                                 │─ Places · 2 ──────────────────────────────────────────────────── 
-                                 │▸ POST  api.shop.test/login       500   → Recast   Traffic   Map  
-                                 │      1 SQLSTATE[42000]: syntax error                             
-                                 │  POST  api.shop.test/reset?u=1     –   → Recast   Traffic   Map  
-                                 │      1 POST /login HTTP/1.1                                      
-                                 │      2                                                           
-                                 │      3 user=admin'--                                             
-                                 │                                                                  
-                                 │                                                                  
-                                 │                                                                  
- 1 not real  show                │                                                                  
-                                 │                                                                  
-  Apprentice                   0 │                                                                  
-  ○ off                          │                                                                  
+ Findings ▾              │                                                               4 findings 
+ ← Places       / filter │ SQL injection in login                                 Copy as Markdown  
+                         │ F-3 · Critical · CVSS 9.3 · 2026-09-21                                   
+ Critical    1 new ·   2 │                                                                          
+   Default crede… retest │    Confirm       Not real     Retest     Fixed                 Details…  
+▸  SQL inject…    2× new │                                                                          
+ Medium                1 │ The `user` parameter is concatenated into SQL.                           
+   Reflected XSS in s… ✓ │ See the evidence.                                                        
+ Info        1 new ·   1 │                                                                          
+   Verbose error pa… new │─ Note ────────────────────────────────────────────────────────────────── 
+                         │ Write what you saw. It is part of the Markdown.                          
+                         │                                                                          
+                                                                                                    
+                         ‹─ Places · 2 ──────────────────────────────────────────────────────────── 
+                          ▸ POST  api.shop.test/login               500   → Recast   Traffic   Map  
+                         │      1 SQLSTATE[42000]: syntax error                                     
+                         │  POST  api.shop.test/reset?u=1             –   → Recast   Traffic   Map  
+                         │      1 POST /login HTTP/1.1                                              
+                         │      2                                                                   
+                         │      3 user=admin'--                                                     
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+ 1 not real  show        │                                                                          
+                         │                                                                          
+  Apprentice           0 │                                                                          
+  ○ off                  │                                                                          
  2/4 │ Intercept off           Esc back · s status · ^R recast · ^G go to · ^P palette · Space menu

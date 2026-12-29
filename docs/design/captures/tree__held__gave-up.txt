@@ -17,7 +17,7 @@ Lens(held) "Held" = "on" ctx=proxy #held
     Button "Discard the edit" {proxy.discard_edit "Discard the edit of a message that left the queue" secondary} #discard
     Label "Why it left" = "the browser gave up waiting" #why
   Label "Held message" = «→ GET http://example.com/api/poll?t=1 · from 127.0.0.1:50001 at 22:13:21» #info
-  RequestView(editable) "Request · edit kept" = «XGET /api/poll?t=1 HTTP/1.1 · 73» [focusable, focused] ctx=editor #message
+  RequestView(editable) "Request · edit kept" = «XGET /api/poll?t=1 HTTP/1.1 · 73» [focusable, focused] {editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #message
     TabList "View" #view
       Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
       Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty

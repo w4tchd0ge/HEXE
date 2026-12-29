@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/shell/panel_edge_tests.rs
+expression: app.styled()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-39 text@surface_raised | 39-98 text_muted@surface_raised | 98-100 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-100 surface_raised
+ Traffic ▾               │ / filter…
+    · 0-1 @accent | 1-9 accent_fg@accent b | 9-25 text_muted@surface | 25-26 border | 26-27 @surface | 27-29 key@surface b | 29-100 text_disabled@surface
+ ← Places                │
+    · 1-2 accent b | 3-9 text | 25-26 border
+ all  proxy  sockets     │
+    · 1-4 text_muted | 5-6 @selection | 6-12 selection_fg@selection b | 13-20 text_muted | 25-26 border
+                         │
+    · 25-26 border
+ Hosts                   │
+    · 1-6 text_muted b | 25-26 border
+▸all                     │                              No traffic yet
+    · 0-1 text_muted | 1-4 text b | 25-26 border | 56-70 text b
+                         │                          [ Open HEXE's browser ]
+    · 25-26 border | 52-75 accent b
+ Status                  │                    or point your own at 127.0.0.1:8080
+    · 1-7 text_muted b | 25-26 border | 46-81 text_muted
+ [ ] 2xx                 │                  certificate: http://127.0.0.1:8080/cert
+    · 1-4 text | 5-8 ok | 25-26 border | 44-83 text_muted
+ [ ] 3xx                 │                         CA file: not created yet
+    · 1-4 text | 5-8 info | 25-26 border | 51-75 text_muted
+ [ ] 4xx                 │
+    · 1-4 text | 5-8 warn | 25-26 border
+ [ ] 5xx                 │
+    · 1-4 text | 5-8 danger | 25-26 border
+
+    · 25-26 @accent
+ Marks                   ‹
+    · 1-6 text_muted b | 25-26 accent_fg@accent b
+ [ ] ● marked             ─ Request ───────────────────────────│─ Response ─────────────────────────
+    · 1-4 text | 5-6 highlight.red | 7-13 text | 25-26 @accent | 26-27 border | 28-35 text_muted | 36-65 border | 66-74 text_muted | 75-100 border
+ [ ] with a note         │                                     │
+    · 1-16 text | 25-64 border
+                         │                                     │
+    · 25-64 border
+ Hide                    │                                     │
+    · 1-5 text_muted b | 25-64 border
+ [ ] static              │                                     │
+    · 1-11 text | 25-64 border
+ [ ] out of scope        │         No request selected         │
+    · 1-17 text | 25-26 border | 35-54 text_muted b | 63-64 border
+                         │        Select one in Traffic        │        No response selected
+    · 25-26 border | 34-55 text_muted | 63-64 border | 72-92 text_muted b
+                         │    Ctrl+R Recast · Alt+I Ritual     │        Select one in Traffic
+    · 25-26 border | 30-36 key b | 37-45 text_muted | 46-51 key b | 52-58 text_muted | 63-64 border | 72-93 text_muted
+                         │                                     │
+    · 25-64 border
+                         │                                     │
+    · 25-64 border
+                         │                                     │
+    · 25-64 border
+  Apprentice           0 │                                     │
+    · 2-12 text | 23-24 text_disabled | 25-64 border
+  ○ off                  │                                     │
+    · 2-7 text_muted | 25-64 border
+ HTTP history │ Intercept off         ^T intercept · M-V views · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-14 text@surface | 14-38 text_muted@surface | 38-41 key@surface b | 41-51 text@surface | 51-53 border@surface | 53-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-95 key@surface b | 95-100 text@surface

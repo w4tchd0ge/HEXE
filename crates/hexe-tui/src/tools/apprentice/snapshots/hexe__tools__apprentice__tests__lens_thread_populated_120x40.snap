@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new 
- tool results went to your MCP client                                                                                   
- temporary project · handoffs are not kept                                                                              
- client · cook_recipe ok                                                                                                
- Recipe html-entity-all · imported                                                                                      
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory                                             2 new 
+ ◆ temporary                  │ tool results went to your MCP client                                                    
+                              │ temporary project · handoffs are not kept                                               
+  Traffic                   – │ client · cook_recipe ok                                                                 
+  Held                      0 │ Recipe html-entity-all · imported                                                       
+  Map                       0 │                                                                                         
+  Findings                  – │ client · add_note ok                                                                    
+  Signals                   0 │ Note stack: nginx 1.24, Python app · accepted                                           
+  Jobs                      0 │                                                                                         
+                              │ client · add_note ok                                                                    
+  Bench                       │ Note qty accepts negative numbers · quarantined                                         
+  Recast                    0 │                                                                                         
+  Ritual                    0 │ client · cook_recipe ok                                                                 
+  Scanner                   0 │ Recipe url2-base32 · new                                                                
+                              │                                                                                         
+                              │                                                                                         
                                                                                                                         
- client · add_note ok                                                                                                   
- Note stack: nginx 1.24, Python app · accepted                                                                          
+                              ‹                                                                                         
                                                                                                                         
- client · add_note ok                                                                                                   
- Note qty accepts negative numbers · quarantined                                                                        
-                                                                                                                        
- client · cook_recipe ok                                                                                                
- Recipe url2-base32 · new                                                                                               
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · Sh-F9 halt · ^G go to · ^P palette · Space menu
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+▸ Apprentice                2 │                                                                                         
+  ● T1 · local                │                                                                                         
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · ^G go to · ^P palette · Space menu

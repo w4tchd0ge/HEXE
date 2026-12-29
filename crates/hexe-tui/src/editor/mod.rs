@@ -75,6 +75,7 @@ mod render;
 mod status;
 #[cfg(test)]
 mod tests;
+pub mod vim;
 
 use std::time::{Duration, Instant};
 
@@ -130,6 +131,11 @@ pub struct EditorOptions {
     /// Otherwise everything up to the first empty line is a head and gets
     /// that head's line ends.
     pub plain_breaks: bool,
+    /// Vim's keys work here while the shared mode switch is on
+    /// ([`vim::on`]). The default, so every editable message has them; a
+    /// host whose text is no message (the Transmuter, a finding's note)
+    /// opts out. A read-only editor is never modal.
+    pub modal: bool,
 }
 
 /// How an editor reads its bytes.
@@ -160,6 +166,7 @@ impl Default for EditorOptions {
             private: false,
             pretty: false,
             plain_breaks: false,
+            modal: true,
         }
     }
 }
@@ -242,6 +249,10 @@ pub enum Rejection {
     /// The pretty view is on: what a line break or an indent typed there
     /// would mean for the bytes is not visible.
     PrettyView,
+    /// Vim's `.` with no single change to repeat.
+    NoRepeat,
+    /// Vim's `:`, which has no line here.
+    NoCommandLine,
 }
 
 impl Rejection {
@@ -255,6 +266,8 @@ impl Rejection {
             Rejection::LengthMatches => "Content-Length already matches the body",
             Rejection::TransferEncoded => "Transfer-Encoding frames the body · unchanged",
             Rejection::PrettyView => "The pretty view is read-only · edit in raw",
+            Rejection::NoRepeat => "Nothing to repeat · . repeats one plain change",
+            Rejection::NoCommandLine => "No : line here · use the command palette",
         }
     }
 }
@@ -288,6 +301,9 @@ pub struct EditorView {
     pub footer: Option<Rect>,
     /// Screen position of the caret, if visible.
     pub cursor: Option<Position>,
+    /// The caret is a block the editor drew (vim's Normal and Visual): the
+    /// host leaves the terminal's own caret off ([`Self::terminal_caret`]).
+    pub block: bool,
     /// The vertical scroll bar this render drew (playtest A3), for the
     /// host's hit map ([`crate::hit::HitMap::note`] records it).
     pub vbar: Option<EditorBar>,
@@ -373,6 +389,14 @@ impl WrapScale {
     }
 }
 
+impl EditorView {
+    /// Where the host puts the terminal's caret while the editor has the
+    /// focus: none where the editor drew a block.
+    pub fn terminal_caret(&self) -> Option<Position> {
+        self.cursor.filter(|_| !self.block)
+    }
+}
+
 impl Default for EditorView {
     fn default() -> Self {
         let area = Rect::new(0, 0, 80, 24);
@@ -383,6 +407,7 @@ impl Default for EditorView {
             status: Some(Rect::new(0, 23, 80, 1)),
             footer: None,
             cursor: None,
+            block: false,
             vbar: None,
         }
     }
@@ -472,6 +497,12 @@ pub struct Editor {
     /// Rows reserved under the text and above the status row for a host's
     /// strip (SC4 insertion Structural strip); zero by default.
     footer_rows: u16,
+    /// This editor's place in vim's grammar ([`vim`]).
+    vim: vim::VimState,
+    /// What the last key asks of the app ([`Editor::take_ask`], through a
+    /// shared reference: the app only borrows the focused editor). A mutex
+    /// because an editor is `Sync`; nothing contends for it.
+    ask: std::sync::Mutex<Option<vim::Ask>>,
 }
 
 /// Summary only: the derived form would print every syntax run.
@@ -589,6 +620,8 @@ impl Editor {
             hit_at: None,
             revision: 0,
             footer_rows: 0,
+            vim: vim::VimState::default(),
+            ask: std::sync::Mutex::new(None),
         };
         ed.refresh();
         ed
@@ -617,6 +650,7 @@ impl Editor {
         self.top = Anchor::default();
         self.hcol = 0;
         self.history = History::default();
+        self.vim = vim::VimState::default();
         self.expand_stack.clear();
         self.overlays.clear();
         self.empty_points.clear();
@@ -864,6 +898,7 @@ impl Editor {
             before,
             after: self.caret(),
             kind: EditKind::Other,
+            joined: false,
         });
         self.history.close_group();
         self.ensure_visible();
@@ -906,6 +941,7 @@ impl Editor {
             before,
             after: self.caret(),
             kind: EditKind::Other,
+            joined: false,
         });
         self.history.close_group();
         self.ensure_visible();
@@ -947,6 +983,7 @@ impl Editor {
             before,
             after: self.caret(),
             kind: EditKind::Other,
+            joined: false,
         });
         self.history.close_group();
         self.ensure_visible();
@@ -1120,6 +1157,7 @@ impl Editor {
             before,
             after: self.caret(),
             kind: EditKind::Other,
+            joined: false,
         });
         self.history.close_group();
         EditorOutcome::Edited
@@ -1729,6 +1767,7 @@ impl Editor {
             before,
             after: self.caret(),
             kind,
+            joined: false,
         });
         self.ensure_visible();
         EditorOutcome::Edited
@@ -1739,17 +1778,22 @@ impl Editor {
         if self.opts.read_only {
             return EditorOutcome::Rejected(Rejection::ReadOnly);
         }
-        let Some(r) = self.history.pop_undo() else {
-            return EditorOutcome::Handled;
-        };
-        let span = Span::new(r.at, r.at + r.inserted.len());
-        if self.msg.replace_span(span, &r.removed).is_err() {
-            return EditorOutcome::Handled;
+        let mut out = EditorOutcome::Handled;
+        while let Some(r) = self.history.pop_undo() {
+            let span = Span::new(r.at, r.at + r.inserted.len());
+            if self.msg.replace_span(span, &r.removed).is_err() {
+                break;
+            }
+            self.after_edit(span, r.removed.len(), EditKind::Other);
+            self.restore(r.before);
+            out = EditorOutcome::Edited;
+            let joined = r.joined;
+            self.history.push_redo(r);
+            if !joined {
+                break;
+            }
         }
-        self.after_edit(span, r.removed.len(), EditKind::Other);
-        self.restore(r.before);
-        self.history.push_redo(r);
-        EditorOutcome::Edited
+        out
     }
 
     /// Redoes the last undone edit group.
@@ -1757,17 +1801,21 @@ impl Editor {
         if self.opts.read_only {
             return EditorOutcome::Rejected(Rejection::ReadOnly);
         }
-        let Some(r) = self.history.pop_redo() else {
-            return EditorOutcome::Handled;
-        };
-        let span = Span::new(r.at, r.at + r.removed.len());
-        if self.msg.replace_span(span, &r.inserted).is_err() {
-            return EditorOutcome::Handled;
+        let mut out = EditorOutcome::Handled;
+        while let Some(r) = self.history.pop_redo() {
+            let span = Span::new(r.at, r.at + r.removed.len());
+            if self.msg.replace_span(span, &r.inserted).is_err() {
+                break;
+            }
+            self.after_edit(span, r.inserted.len(), EditKind::Other);
+            self.restore(r.after);
+            out = EditorOutcome::Edited;
+            self.history.push_undo(r);
+            if !self.history.redo_joined() {
+                break;
+            }
         }
-        self.after_edit(span, r.inserted.len(), EditKind::Other);
-        self.restore(r.after);
-        self.history.push_undo(r);
-        EditorOutcome::Edited
+        out
     }
 
     fn restore(&mut self, c: Caret) {

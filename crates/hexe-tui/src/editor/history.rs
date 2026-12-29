@@ -5,7 +5,9 @@
 //! needs in either direction. Consecutive typing (up to a word boundary),
 //! consecutive backspaces and consecutive forward deletes merge into one
 //! record while the group is open; any cursor move or other action closes
-//! it. History is bounded by record count and bytes held.
+//! it. A vim insert session ([`History::begin_session`]) keeps one group from
+//! the operator that opened it to `Esc`, across words. History is bounded by
+//! record count and bytes held.
 
 use std::collections::VecDeque;
 
@@ -63,6 +65,8 @@ pub(super) struct Record {
     pub after: Caret,
     /// Grouping class.
     pub kind: EditKind,
+    /// Undone and redone together with the record before it.
+    pub joined: bool,
 }
 
 impl Record {
@@ -70,8 +74,9 @@ impl Record {
         self.removed.len() + self.inserted.len()
     }
 
-    /// Tries to fold `next` into `self`; true on success.
-    fn merge(&mut self, next: &Record) -> bool {
+    /// Tries to fold `next` into `self`; true on success. Typing stops at a
+    /// new word unless it runs `across` words.
+    fn merge(&mut self, next: &Record, across: bool) -> bool {
         match (self.kind, next.kind) {
             (EditKind::Typing, EditKind::Typing) => {
                 let contiguous =
@@ -79,7 +84,7 @@ impl Record {
                 let ws = |b: &u8| b.is_ascii_whitespace();
                 let word_break =
                     next.inserted.iter().all(ws) && self.inserted.last().is_some_and(|b| !ws(b));
-                if !contiguous || word_break {
+                if !contiguous || (word_break && !across) {
                     return false;
                 }
                 self.inserted.extend_from_slice(&next.inserted);
@@ -116,18 +121,25 @@ pub(super) struct History {
     redo: Vec<Record>,
     bytes: usize,
     open: bool,
+    /// Inside a session: `Some(true)` once it has recorded an edit.
+    session: Option<bool>,
 }
 
 impl History {
     /// Records a new edit, merging it into the open group if possible.
     /// Clears the redo stack.
-    pub fn record(&mut self, r: Record) {
+    pub fn record(&mut self, mut r: Record) {
         self.redo.clear();
+        if let Some(used) = self.session.as_mut() {
+            r.joined |= *used;
+            *used = true;
+        }
+        let across = self.session.is_some();
         let merged = self.open
             && match self.undo.back_mut() {
                 Some(last) => {
                     let before = last.size();
-                    let ok = last.merge(&r);
+                    let ok = last.merge(&r, across);
                     if ok {
                         self.bytes = self.bytes - before + last.size();
                     }
@@ -148,9 +160,33 @@ impl History {
         self.open = false;
     }
 
-    /// Takes the newest undo record.
+    /// Every edit from here to [`end_session`](Self::end_session) is one
+    /// undo step.
+    pub fn begin_session(&mut self) {
+        self.open = false;
+        self.session = Some(false);
+    }
+
+    /// Ends the session, if one runs.
+    pub fn end_session(&mut self) {
+        self.open = false;
+        self.session = None;
+    }
+
+    /// True while a session runs.
+    pub fn in_session(&self) -> bool {
+        self.session.is_some()
+    }
+
+    /// True if the newest redo record belongs to the step just redone.
+    pub fn redo_joined(&self) -> bool {
+        self.redo.last().is_some_and(|r| r.joined)
+    }
+
+    /// Takes the newest undo record. A session goes on as a new step.
     pub fn pop_undo(&mut self) -> Option<Record> {
         self.open = false;
+        self.session = self.session.map(|_| false);
         let r = self.undo.pop_back()?;
         self.bytes -= r.size();
         Some(r)
@@ -164,6 +200,7 @@ impl History {
     /// Takes the newest redo record.
     pub fn pop_redo(&mut self) -> Option<Record> {
         self.open = false;
+        self.session = self.session.map(|_| false);
         self.redo.pop()
     }
 
@@ -215,6 +252,7 @@ mod tests {
             before: caret(at),
             after: caret(at + s.len()),
             kind: EditKind::Typing,
+            joined: false,
         }
     }
 
@@ -241,6 +279,30 @@ mod tests {
         assert_eq!(h.undo_len(), 2);
     }
 
+    /// A session's edits are one step: typing merges across words, and
+    /// what cannot merge is joined to the record before it.
+    #[test]
+    fn a_session_is_one_step() {
+        let mut h = History::default();
+        h.record(typed(0, "x"));
+        h.begin_session();
+        h.record(Record {
+            kind: EditKind::Other,
+            ..typed(1, "\n")
+        });
+        for (i, c) in "ab cd".chars().enumerate() {
+            h.record(typed(2 + i, &c.to_string()));
+        }
+        h.end_session();
+        h.record(typed(7, "y"));
+        assert_eq!(h.undo_len(), 4);
+        assert!(!h.pop_undo().unwrap().joined, "typed after the session");
+        let r = h.pop_undo().unwrap();
+        assert_eq!((r.inserted.as_slice(), r.joined), (&b"ab cd"[..], true));
+        assert!(!h.pop_undo().unwrap().joined, "the session's first edit");
+        assert!(!h.pop_undo().unwrap().joined);
+    }
+
     #[test]
     fn backspaces_group() {
         let mut h = History::default();
@@ -252,6 +314,7 @@ mod tests {
                 before: caret(at + 1),
                 after: caret(at),
                 kind: EditKind::DeleteBack,
+                joined: false,
             });
         }
         assert_eq!(h.undo_len(), 1);

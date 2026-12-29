@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 1134
 expression: "mask(app.styled_at(crate::theme::Depth::None))"
 ---
 
@@ -8,77 +7,77 @@ expression: "mask(app.styled_at(crate::theme::Depth::None))"
     · 0-1 @surface_raised | 1-120 border@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- ← Places                           │ Recast ▾ http 127.0.0.1:PORT_
-    · 1-2 border b | 3-37 border | 37-38 @surface r | 38-45 border@surface br | 45-120 border@surface
-                                    │   ▶ Cast    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off  → Ritual
-    · 36-37 border | 38-40 r | 40-48 border br | 50-72 border | 74-75 r | 75-81 border br | 83-116 border
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ────── raw  decoded  render ─
-    · 1-59 border | 61-64 border bu | 66-97 border | 98-101 border bu | 103-120 border
- 1 tab · http 127.0.0.1:PORT_       │  1 GET /start HTTP/1.1                   │  1 HTTP/1.1 302 Found
-    · 1-40 border | 41-44 border b | 45-92 border | 93-96 border b | 97-102 border
-▸ 1 GET    /start               302 │  2 Host: a.test                          │  2 Location: http://169.254.169.254/lat
-    · 0-1 border | 2-7 border b | 11-17 border | 32-35 border b | 36-120 border
-                                    │  3                                       │    est/meta-data/
-    · 36-98 border
-                                    │  4                                       │  3 Content-Length: 0
-    · 36-101 border
-                                    │                                          │  4 Connection: close
-    · 36-101 border
-                                    │                                          │  5
-    · 36-83 border
-                                    │                                          │  6
-    · 36-83 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                               ┏ Follow redirect? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 31-33 border_focus@surface | 33-50 accent@surface b | 50-89 border_focus@surface
-                               ┃                                                        ┃
-    · 31-89 border_focus@surface
-                               ┃ http://169.254.169.254 is link-local or cloud metadata ┃
-    · 31-33 border_focus@surface | 33-88 text@surface | 88-89 border_focus@surface
+ Recast ▾                     │ http 127.0.0.1:PORT_
+    · 0-1 @surface r | 1-8 border@surface br | 8-30 border@surface | 30-31 border | 31-32 @surface | 32-120 border@surface
+ ← Places                     │   ▶ Cast    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off  → Ritual
+    · 1-2 border b | 3-31 border | 32-34 r | 34-42 border br | 44-66 border | 68-69 r | 69-75 border br | 77-110 border
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ─ raw  decoded  pretty  render ─
+    · 30-56 border | 58-61 border bu | 63-89 border | 90-93 border bu | 95-120 border
+ / search tabs                │  1 GET /start HTTP/1.1                      │  1 HTTP/1.1 302 Found
+    · 1-34 border | 35-38 border b | 39-89 border | 90-93 border b | 94-99 border
+ 1 tab · http 127.0.0.1:PORT_ │  2 Host: a.test                             │  2 Location: http://169.254.169.254/latest
+    · 1-120 border
+▸ 1 GET    /start         302 │  3                                          │    /meta-data/
+    · 0-1 border | 2-7 border b | 11-17 border | 26-29 border b | 30-92 border
+                              │  4                                          │  3 Content-Length: 0
+    · 30-98 border
+                              │                                             │  4 Connection: close
+    · 30-98 border
+                              │                                             │  5
+    · 30-80 border
+                              │                                             │  6
+    · 30-80 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │┏ Follow redirect? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 30-31 border | 31-33 border_focus@surface | 33-50 accent@surface b | 50-89 border_focus@surface
+                              │┃                                                        ┃
+    · 30-31 border | 31-89 border_focus@surface
+                              │┃ http://169.254.169.254 is link-local or cloud metadata ┃
+    · 30-31 border | 31-33 border_focus@surface | 33-88 text@surface | 88-89 border_focus@surface
                                ┃   An internal address: never followed without a yes.   ┃
     · 31-35 border_focus@surface | 35-88 text@surface | 88-89 border_focus@surface
-                               ┃           Nothing is sent unless you follow.           ┃
-    · 31-43 border_focus@surface | 43-88 text@surface | 88-89 border_focus@surface
+                              ‹┃           Nothing is sent unless you follow.           ┃
+    · 30-31 border | 31-43 border_focus@surface | 43-88 text@surface | 88-89 border_focus@surface
                                ┃            Y follows it · Esc sends nothing            ┃
     · 31-44 border_focus@surface | 44-88 text_muted@surface | 88-89 border_focus@surface
-                               ┃                                                        ┃# ms │ / find
-    · 31-89 border_focus@surface | 89-102 border
-                               ┃                [ Follow ]   [ Cancel ]                 ┃ttings ─ sel  req  resp  opts ─
-    · 31-48 border_focus@surface | 48-61 danger@surface | 61-71 accent@surface br | 71-88 @surface | 88-89 border_focus@surface | 89-106 border | 108-112 border bu | 114-120 border
-                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      302 Found
-    · 31-89 border_focus@surface | 95-98 border b | 99-104 border
-                                    │                                          │   Size        0 B (112 B with headers)
-    · 36-119 border
-                                    │                                          │   Time        # ms
-    · 36-99 border
-                                    │                                          │   Redirect    →
-    · 36-96 border
-                                    │                                          │               http://169.254.169.254/la
-    · 36-120 border
-                                    │                                          │               test/meta-data/
-    · 36-110 border
-                                    │                                          │   Headers 3
-    · 36-92 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-  Apprentice                      0 │                                          │
-    · 2-80 border
-  ○ off                             │ 37 B │ / find                            │
-    · 2-80 border
+                              │┃                                                        ┃s │ / find
+    · 30-31 border | 31-89 border_focus@surface | 89-99 border
+                              │┃                [ Follow ]   [ Cancel ]                 ┃ngs ──── sel  req  resp  opts ─
+    · 30-31 border | 31-48 border_focus@surface | 48-61 danger@surface | 61-71 accent@surface br | 71-88 @surface | 88-89 border_focus@surface | 89-106 border | 108-112 border bu | 114-120 border
+                              │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   302 Found
+    · 30-31 border | 31-89 border_focus@surface | 92-95 border b | 96-101 border
+                              │                                             │   Size        0 B (112 B with headers)
+    · 30-116 border
+                              │                                             │   Time        # ms
+    · 30-96 border
+                              │                                             │   Redirect    →
+    · 30-93 border
+                              │                                             │               http://169.254.169.254/lates
+    · 30-120 border
+                              │                                             │               t/meta-data/
+    · 30-104 border
+                              │                                             │   Headers 3
+    · 30-89 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+  Apprentice                0 │                                             │
+    · 2-77 border
+  ○ off                       │ 37 B │ / find                               │
+    · 2-77 border
  Recast › Follow redirect? │ Intercept off
     · 0-1 @surface | 1-8 border@surface b | 8-120 border@surface

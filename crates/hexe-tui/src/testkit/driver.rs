@@ -555,6 +555,37 @@ impl App {
         y + T::from(u8::try_from(more).unwrap_or(0))
     }
 
+    /// Collapses the left panel, for a test of a view that wants the
+    /// terminal's cells for itself.
+    pub fn no_panel(&mut self) -> &mut Self {
+        self.state.rail.hidden = true;
+        self.state.dirty = true;
+        self.settle()
+    }
+
+    /// The left panel's rows, runs of blanks inside a row drawn as two
+    /// (`▸ Recast  2`), so a test reads the same at every width.
+    pub fn panel_rows(&self) -> Vec<String> {
+        let panel = usize::from(self.state.rail.area.map_or(0, |r| r.width));
+        let squeeze = |row: String| {
+            let mut out = String::new();
+            let mut blanks = 0;
+            for c in row.trim_end().chars() {
+                blanks = if c == ' ' { blanks + 1 } else { 0 };
+                if blanks <= 2 {
+                    out.push(c);
+                }
+            }
+            out
+        };
+        self.screen()
+            .lines()
+            // Not the status line under the panel.
+            .take(usize::from(self.size().1.saturating_sub(1)))
+            .map(|l| squeeze(l.chars().take(panel).collect()))
+            .collect()
+    }
+
     /// The last frame's hit regions.
     pub fn hits(&self) -> &HitMap {
         &self.hits

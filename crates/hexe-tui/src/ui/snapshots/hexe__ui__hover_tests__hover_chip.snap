@@ -4,22 +4,22 @@ expression: "hovered(&mut app, at, &[at.1], true)"
 ---
 before
 truecolor:
- 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
-    · 1-4 text | 5-8 ok | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
+10|  [ ] 2xx                 │   14 GET    /search?q=hexe                        200  1518 html 44 ms  ▀
+    · 1-4 text | 5-8 ok | 25-26 border | 29-31 text_muted | 32-35 text b | 39-46 text | 46-53 text_muted | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
 16 colours:
- 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
-    · 1-4 text | 5-8 ok | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text@text
+10|  [ ] 2xx                 │   14 GET    /search?q=hexe                        200  1518 html 44 ms  ▀
+    · 1-4 text | 5-8 ok | 25-26 border | 29-31 text_muted | 32-35 text b | 39-46 text | 46-53 text_muted | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text@text
 no colour:
- 9|  [ ] 2xx              │   15 GET    /                                          200  1555 html 45 ms█
-    · 1-28 default | 29-32 default b | 36-37 default | 79-82 default b | 84-100 default
+10|  [ ] 2xx                 │   14 GET    /search?q=hexe                          200  1518 html 44 ms█
+    · 1-31 default | 32-35 default b | 39-53 default | 79-82 default b | 84-100 default
 
-hovered at (0, 9)
+hovered at (0, 10)
 truecolor:
- 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
-    · 0-1 @hover | 1-5 text@hover | 5-22 ok@hover | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
+10|  [ ] 2xx                 │   14 GET    /search?q=hexe                        200  1518 html 44 ms  ▀
+    · 0-1 @hover | 1-5 text@hover | 5-25 ok@hover | 25-26 border | 29-31 text_muted | 32-35 text b | 39-46 text | 46-53 text_muted | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
 16 colours:
- 9|  [ ] 2xx              │   15 GET    /                                        200  1555 html 45 ms  ▀
-    · 1-4 text u | 5-8 ok u | 22-23 border | 26-28 text_muted | 29-32 text b | 36-37 text | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text@text
+10|  [ ] 2xx                 │   14 GET    /search?q=hexe                        200  1518 html 44 ms  ▀
+    · 1-4 text u | 5-8 ok u | 25-26 border | 29-31 text_muted | 32-35 text b | 39-46 text | 46-53 text_muted | 77-80 ok b | 82-86 text | 87-97 text_muted | 99-100 text@text
 no colour:
- 9|  [ ] 2xx              │   15 GET    /                                          200  1555 html 45 ms█
-    · 1-8 default u | 22-28 default | 29-32 default b | 36-37 default | 79-82 default b | 84-100 default
+10|  [ ] 2xx                 │   14 GET    /search?q=hexe                          200  1518 html 44 ms█
+    · 1-8 default u | 25-31 default | 32-35 default b | 39-53 default | 79-82 default b | 84-100 default

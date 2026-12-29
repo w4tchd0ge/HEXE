@@ -5,40 +5,40 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
- Hosts          ┃› rec                                                                                 ┃                
-▸all            ┃  Recast: Toggle Cast Settings                                          Shift+F7  F19 █                
-                ┃▸ Navigation: Go to Recast                          Alt+Shift+R  Ctrl+Shift+R (kitty) │                
- Status         ┃  Message: Send to Recast                                                      Ctrl+R │                
- [ ] 2xx        ┃  Recast: Cast request                                           Ctrl+Space in Recast │                
- [ ] 3xx        ┃  Recast: Next request in history                               Alt+Shift+. in Recast │                
- [ ] 4xx        ┃  Recast: Previous request in history                           Alt+Shift+, in Recast │                
- [ ] 5xx        ┃  Recast: Next Recast tab                                             Alt+. in Recast │                
-                ┃  Recast: Previous Recast tab                                         Alt+, in Recast │                
- Marks          ┃  Recast: New Recast tab                                             Ctrl+N in Recast │                
- [ ] ● marked   ┃  Recast: Close Recast tab                                           Ctrl+W in Recast │                
- [ ] with a note┃  Recast: Reopen closed tab                                     Alt+Shift+T in Recast │                
-                ┃  Recast: Tab menu…                                                Shift+F4 in Recast │                
- Hide           ┃  Recast: Rename Recast tab                                              F2 in Recast │                
- [ ] static     ┃  Recast: Edit target                                                Ctrl+L in Recast │                
- [ ] out of scop┃  Recast: Change request template                                     Alt+T in Recast │                
-                ┃  Recast: Cast Settings: selection view                            1 in Cast Settings │────────────────
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  soc┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+                ┃› rec                                                                                 ┃                
+ Hosts          ┃  Recast: Toggle Cast Settings                                          Shift+F7  F19 █                
+▸all            ┃▸ Navigation: Go to Recast                          Alt+Shift+R  Ctrl+Shift+R (kitty) │                
+                ┃  Message: Send to Recast                                                      Ctrl+R │                
+ Status         ┃  Recast: Cast request                                           Ctrl+Space in Recast │                
+ [ ] 2xx        ┃  Recast: Next request in history                               Alt+Shift+. in Recast │                
+ [ ] 3xx        ┃  Recast: Previous request in history                           Alt+Shift+, in Recast │                
+ [ ] 4xx        ┃  Recast: Next Recast tab                                             Alt+. in Recast │                
+ [ ] 5xx        ┃  Recast: Previous Recast tab                                         Alt+, in Recast │                
+                ┃  Recast: New Recast tab                                             Ctrl+N in Recast │                
+ Marks          ┃  Recast: Close Recast tab                                           Ctrl+W in Recast │                
+ [ ] ● marked   ┃  Recast: Reopen closed tab                                     Alt+Shift+T in Recast │                
+ [ ] with a note┃  Recast: Tab menu…                                                Shift+F4 in Recast │                
+                ┃  Recast: Rename Recast tab                                              F2 in Recast │                
+ Hide           ┃  Recast: Edit target                                                Ctrl+L in Recast │                
+ [ ] static     ┃  Recast: Change request template                                     Alt+T in Recast │                
+ [ ] out of scop┃  Recast: Cast Settings: selection view                            1 in Cast Settings │────────────────
                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │               No request selected              │                                                
-                      │              Select one in Traffic             │              No response selected              
-                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic             
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │             No request selected            │                                            
+                              │            Select one in Traffic           │            No response selected            
+                              │        Ctrl+R Recast · Alt+I Ritual        │            Select one in Traffic           
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

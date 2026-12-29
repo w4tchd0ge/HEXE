@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / host:shop.example                                                          clear pause clear… 
- all  proxy  sockets  │   #▼ Tool   │Method│Host            │Path                               Status│ Size│Type│ Took│
-                      │                                                                                                 
- Hosts                │                                                                                                 
- all                  │                                                                                                 
-▸shop.example         │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                        Loading the log…                                         
- [ ] 3xx              │                                                                                                 
- [ ] 4xx              │                                                                                                 
- [ ] 5xx              │                                                                                                 
- From                 │                                                                                                 
- [ ] proxy            │                                                                                                 
- [ ] recast           │                                                                                                 
- [ ] ritual           │─ Request ──────────────────────────────────────│─ Response ─────────────────────────────────────
- [ ] ffuf             │                                                │                                                
- Marks                │                                                │                                                
- [ ] ● marked         │                                                │                                                
- [ ] with a note      │                                                │                                                
- Hide                 │               No request selected              │                                                
- [ ] static           │              Select one in Logger              │              No response selected              
- [ ] out of scope     │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Logger              
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+ Traffic ▾                    │ / host:shop.example                                                  clear pause clear… 
+ ← Places                     │   #▼ Tool   │Method│Host            │Path                             Status│ Size│Type│
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+ all                          │                                                                                         
+▸shop.example                 │                                                                                         
+ Status                       │                                    Loading the log…                                     
+ [ ] 2xx                      │                                                                                         
+ [ ] 3xx                      │                                                                                         
+ [ ] 4xx                      │                                                                                         
+ [ ] 5xx                      │                                                                                         
+ From                                                                                                                   
+ [ ] proxy                    ‹                                                                                         
+ [ ] recast                    ─ Request ──────────────────────────────────│─ Response ─────────────────────────────────
+ [ ] ritual                   │                                            │                                            
+ [ ] ffuf                     │                                            │                                            
+ Marks                        │                                            │                                            
+ [ ] ● marked                 │                                            │                                            
+ [ ] with a note              │             No request selected            │                                            
+ Hide                         │            Select one in Logger            │            No response selected            
+ [ ] static                   │        Ctrl+R Recast · Alt+I Ritual        │            Select one in Logger            
+ [ ] out of scope             │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  Logger │ Intercept off                  From the browser · Traffic › shop.example · ^G go to · ^P palette · Space menu

@@ -298,6 +298,7 @@ fn section_meta(s: SectionId) -> (&'static str, &'static str) {
         SectionId::Display => ("settings.section.display", "Settings: Display"),
         SectionId::Mouse => ("settings.section.mouse", "Settings: Mouse"),
         SectionId::Clipboard => ("settings.section.clipboard", "Settings: Clipboard"),
+        SectionId::Editor => ("settings.section.editor", "Settings: Message editor"),
         SectionId::Editors => ("settings.section.editors", "Settings: Editors"),
         SectionId::Render => ("settings.section.render", "Settings: Render"),
         SectionId::Oracle => ("settings.section.oracle", "Settings: Oracle"),

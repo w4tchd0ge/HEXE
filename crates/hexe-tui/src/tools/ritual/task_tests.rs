@@ -243,7 +243,7 @@ async fn send_to_recast_keeps_the_rows_target_after_the_tab_target_changed() {
     assert!(screen.contains("GET /?q=%61 HTTP/1.1"), "{screen}");
     assert!(
         // The lens context line names the target (compact, F2).
-        screen.contains(&format!("Recast ▾ http 127.0.0.1:{port}")),
+        screen.contains(&format!("│ http 127.0.0.1:{port}")),
         "{screen}"
     );
     rig.shutdown(Duration::from_secs(3)).await;

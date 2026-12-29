@@ -5,24 +5,25 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share 
-                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 3 B ──────────────────────────────────
-  Operations · 146            │ ≡ 1 [x] ✓ Fork \n → \n           3 B   │ a                                              
- › search                     │           → A\nB                       │ b                                              
-                              │▸≡ 2 [x] ✓ │ Upper case       ×2  2 B ✕ │                                                
- Favourites                12 │             → 1 of 2 · A               │                                                
-▸ URL decode                ★ │ ≡ 3 [x]   └ Merge                      │                                                
+ Transmuter ▾                 │ panels  recipe · Untitled •                               payload-safe  open save share 
+ ← Places                     │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 3 B ──────────────────────────────────
+                              │ ≡ 1 [x] ✓ Fork \n → \n           3 B   │ a                                              
+  Operations · 146            │           → A\nB                       │ b                                              
+ › search                     │▸≡ 2 [x] ✓ │ Upper case       ×2  2 B ✕ │                                                
+                              │             → 1 of 2 · A               │                                                
+ Favourites                12 │ ≡ 3 [x]   └ Merge                      │                                                
+▸ URL decode                ★ │                                        │                                                
   Base64 decode             ★ │                                        │                                                
   Hex decode                ★ │                                        │                                                
   HTML decode               ★ │                                        │                                                
   JWT decode                ★ │                                        │                                                
   JSON beautify             ★ │                                        │                                                
-  Gzip decompress           ★ │                                        │                                                
-  URL encode                ★ │                                        │  3 B │ / find                                  
-  Base64 encode             ★ │                                        │─ Output · after step 2 ─── ‹  all 2  ›  final ─
-  Hex encode                ★ │                                        │ A                                              
-  Find & replace            ★ │                                        │ B                                              
-  SHA-256                   ★ │                                        │                                                
+  Gzip decompress           ★ │                                        │  3 B │ / find                                  
+  URL encode                ★ │                                        │─ Output · after step 2 ─── ‹  all 2  ›  final ─
+  Base64 encode             ★ │                                        │ A                                              
+  Hex encode                ★                                          │ B                                              
+  Find & replace            ★ ‹                                        │                                                
+  SHA-256                   ★                                          │                                                
  Text                      15 │                                        │                                                
   Find & replace            ★ │                                        │                                                
   Upper case                  │                                        │                                                
@@ -33,7 +34,6 @@ expression: app.screen()
   Reverse                     │                                        │                                                
   Head                        │                                        │                                                
   Tail                        │                                        │                                                
-  Split                       │                                        │                                                
  ──────────────────────────── │                                        │                                                
  URL decode                   │                                        │                                                
  Decode percent-encoding      │                                        │                                                

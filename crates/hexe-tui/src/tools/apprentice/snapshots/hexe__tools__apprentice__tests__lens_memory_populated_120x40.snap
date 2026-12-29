@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new 
- tool results went to your MCP client                                                                                   
- temporary project · handoffs are not kept                                                                              
- memory off · the Apprentice neither reads nor writes it  · Settings ›                                                  
- Files are not scrubbed: they hold what the agent wrote, target data and tokens included.                               
- Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into one is on disk there.            
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory                                             2 new 
+ ◆ temporary                  │ tool results went to your MCP client                                                    
+                              │ temporary project · handoffs are not kept                                               
+  Traffic                   – │ memory off · the Apprentice neither reads nor writes it  · Settings ›                   
+  Held                      0 │ Files are not scrubbed: they hold what the agent wrote, target data and tokens          
+  Map                       0 │ included.                                                                               
+  Findings                  – │ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into   
+  Signals                   0 │ one is on disk there.                                                                   
+  Jobs                      0 │                                                                                         
+                              │ No project is open                                                                      
+  Bench                       │ Memory lives in the project folder (apprentice/memory/); open or create a project to    
+  Recast                    0 │ keep it.                                                                                
+  Ritual                    0 │                                                                                         
+  Scanner                   0 │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
                                                                                                                         
- No project is open                                                                                                     
- Memory lives in the project folder (apprentice/memory/); open or create a project to keep it.                          
+                              ‹                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- Tier 1 read-only · local │ ! 1 · Intercept off         Right version · Sh-F9 halt · ^G go to · ^P palette · Space menu
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+▸ Apprentice                2 │                                                                                         
+  ● T1 · local                │                                                                                         
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off         Right version · ^G go to · ^P palette · Space menu

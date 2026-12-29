@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● mar┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
- [ ] with ┃                                                                                                  ┃          
-          ┃  Your prompt and what it reads are sent to api.example.com:443.                                  ┃          
- Hide     ┃  The model reads this project through the Apprentice's tools. You are asked again next session   ┃om:443 ━┓ 
- [ ] stati┃  and after the endpoint changes.                                                                 ┃        ┃ 
- [ ] out o┃                                     Esc keeps the prompt here                                    ┃        ┃ 
-          ┃                                                                                                  ┃        ┃─
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks    ┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+ [ ] ● mar┃                                                                                                  ┃          
+ [ ] with ┃  Your prompt and what it reads are sent to api.example.com:443.                                  ┃          
+          ┃  The model reads this project through the Apprentice's tools. You are asked again next session   ┃om:443 ━┓ 
+ Hide     ┃  and after the endpoint changes.                                                                 ┃        ┃ 
+ [ ] stati┃                                     Esc keeps the prompt here                                    ┃        ┃ 
+ [ ] out o┃                                                                                                  ┃        ┃─
           ┃                                      [ Send ]   [ Cancel ]                                       ┃        ┃ 
           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛h       ┃ 
-                      │                            ┃ read-only tools.                                                 ┃ 
-                      │                            ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
-                      │                            ┃ target.                                                          ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │               No request se┃                                                                  ┃ 
-                      │              Select one in ┃                                                                  ┃ 
-                      │          Ctrl+R Recast · Al┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ > hello                                                          ┃ 
-  Apprentice        0 │                            ┃                                                                  ┃ 
-  ● T1 · remote       │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                              │                    ┃ read-only tools.                                                 ┃ 
+                              │                    ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
+                              │                    ┃ target.                                                          ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │             No requ┃                                                                  ┃ 
+                              │            Select o┃                                                                  ┃ 
+                              │        Ctrl+R Recas┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > hello                                                          ┃ 
+  Apprentice                0 │                    ┃                                                                  ┃ 
+  ● T1 · remote               │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Traffic › Remote model endpoint │ Intercept off                                 Enter choose · Tab switch · Esc cancel

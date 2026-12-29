@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   History hides              image, medi…                 
    Mouse           █│                                                           
    Clipboard       █│   Match and replace ───────────────────────────────────── 
-   Render          █│   Rules rewrite requests the proxy forwards, before scope…
-   Oracle          █│ ▸ [x] swap-role  Swap role                         project
-   Apprentice      █│   [x] trace      set X-Trace           project · scope · …
-   Scanner         █│   [ ] no-gzip    Remove Accept-Encoding           built-in
-   Jobs            █│   [ Add rule ]                                            
-   Findings        █│   [ Pause all ]                                           
-   Target          █│   3 rules · 2 on · 0 rewritten                            
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [proxy] ──────────────────────────────────────────────────
+   Message editor  █│   Rules rewrite requests the proxy forwards, before scope…
+   Render          █│ ▸ [x] swap-role  Swap role                         project
+   Oracle          █│   [x] trace      set X-Trace           project · scope · …
+   Apprentice      █│   [ ] no-gzip    Remove Accept-Encoding           built-in
+   Scanner         █│   [ Add rule ]                                            
+   Jobs            █│   [ Pause all ]                                           
+   Findings        █│   3 rules · 2 on · 0 rewritten                            
+   Target          █│                                                           
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [proxy] ──────────────────────────────────────────────────
+   Logging          │                                                           
    Keymap           │                                                           
- ── read-only ──    │                                                           
  Settings › Proxy │ Intercept off  ^E path · ^G go to · ^P palette · M-; menu

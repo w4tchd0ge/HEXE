@@ -555,6 +555,43 @@ fn editor_group(src: &Source, section: Section) -> Group {
     }
 }
 
+/// Vim mode's keys (`editor-vim.md` §5): built in like the caret keys, so
+/// they are listed here and nowhere else.
+fn vim_group(section: Section) -> Group {
+    let rows = vec![
+        Row::keys("Move by character or line", &["h", "j", "k", "l"]),
+        Row::keys("Move by word", &["w", "b", "e", "W", "B", "E"]),
+        Row::keys("Start, first text, end of line", &["0", "^", "$"]),
+        Row::keys("Top, bottom, line N", &["gg", "G", "NG"]),
+        Row::keys("Block before or after", &["{", "}"]),
+        Row::keys(
+            "To a character on the line, again",
+            &["f", "t", "F", "T", ";", ","],
+        ),
+        Row::keys("Page, half page", &["Ctrl+F", "Ctrl+B", "Ctrl+D", "Ctrl+U"]),
+        Row::keys("Insert", &["i", "a", "I", "A", "o", "O"]),
+        Row::keys("Delete, change, copy + a move key", &["d", "c", "y"]),
+        Row::keys(
+            "… or a word, a quoted or bracketed text",
+            &["iw", "a\"", "i("],
+        ),
+        Row::keys("… or whole lines", &["dd", "cc", "yy"]),
+        Row::keys("Delete a character, to line end", &["x", "D"]),
+        Row::keys("Replace a character, join lines", &["r", "J"]),
+        Row::keys("Paste after or before", &["p", "P"]),
+        Row::keys("Select by character or line", &["v", "V"]),
+        Row::keys("URL-decode, URL-encode + a move key", &["gu", "gU"]),
+        Row::keys("Undo, redo, repeat a change", &["u", "Ctrl+R", "."]),
+        Row::keys("Find in the message, next, previous", &["/", "n", "N"]),
+        Row::note("A number before a command repeats it: 3dd, d2w"),
+    ];
+    Group {
+        title: "Editor (vim mode, built-in)".to_owned(),
+        section,
+        rows,
+    }
+}
+
 /// The history table's mouse-only paths (`proxy-history.md` #18), plus
 /// the Logger's border buttons while it is the tool (`logger.md` §10 #6)
 /// and, over the Proxy history and the Logger (`newest_first`), which end
@@ -914,6 +951,9 @@ pub fn groups(src: &Source) -> Vec<Group> {
     for level in chain_only().filter(|c| c.is_generic()) {
         here_level(level, &mut out);
     }
+    if has(Context::EditorVim) {
+        out.push(vim_group(Section::Here));
+    }
     if has(Context::Editor) {
         out.push(editor_group(src, Section::Here));
     }
@@ -997,6 +1037,9 @@ pub fn groups(src: &Source) -> Vec<Group> {
         }
         if ctx == Context::Editor {
             out.push(editor_group(src, Section::Elsewhere));
+        }
+        if ctx == Context::EditorVim {
+            out.push(vim_group(Section::Elsewhere));
         }
     }
     if !has(Context::History) {

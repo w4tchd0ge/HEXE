@@ -1447,6 +1447,10 @@ impl InterceptView {
         let mut chain = match pane {
             // A find field of the bottom bar has the keys.
             MESSAGE if self.find_typing() => vec![Context::TextInput],
+            MESSAGE if self.current_loaded().is_some_and(|l| l.before.is_none()) => self
+                .current_loaded()
+                .map(|l| crate::ui::roles::message::vim::contexts(&l.editor).to_vec())
+                .unwrap_or_default(),
             MESSAGE | ANSWERS if self.current_loaded().is_some() => vec![Context::Editor],
             // Nothing held: the chooser's rows.
             MESSAGE if self.current.is_none() && !self.passing.seen.is_empty() => {

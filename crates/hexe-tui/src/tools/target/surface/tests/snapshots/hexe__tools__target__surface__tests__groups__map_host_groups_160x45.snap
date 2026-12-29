@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   5 │                                                                            
-                               │ all  • visited 0  ◌ found 0                       │                                                                            
- 5 hosts · 4 in scope          │   a group of hosts · select a host                │                                                                            
-                               │                                                   │                                                                            
- [x] http(s)                 4 │                                                   │                                                                            
- [x] smb                     1 │                                                   │                                                                            
- [x] ssh                     1 │                                                   │                                                                            
- [x] rdp/vnc                 1 │                                                   │                                                                            
- [x] other                   1 │                                                   │                                                                            
-                               │                                                   │                                                                            
- ▼ Open Ports Identified     3 │                                                   │                                                                            
- ● shop.acme.test           23 │                                                   │                                                                            
- ● fs01.corp.acme.test         │                                                   │                                                                            
- × cdn.acme.test            12 │                                                   │                                                                            
-▸▼ No Open Ports Identified  2 │                                                   │                                                                            
- ● quiet.acme.test             │                                                   │                                                                            
- ● silent.acme.test            │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                              Nothing selected                              
-                               │                                                   │                       Select a host, service or path                       
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-  Scope rules              3 › │                                                   │                                                                            
-  Credentials                › │                                                   │                                                                            
-                               │                                                   │                                                                            
-  Apprentice                 0 │                                                   │                                                                            
-  ○ off                        │                                                   │                                                                            
+ Map ▾                              │ / filter…     in scope hide:404 hide:static   5 │                                                                         
+ ← Places                     Hosts │ all  • visited 0  ◌ found 0                     │                                                                         
+                                    │   a group of hosts · select a host              │                                                                         
+ 5 hosts · 4 in scope               │                                                 │                                                                         
+                                    │                                                 │                                                                         
+ [x] http(s)                      4 │                                                 │                                                                         
+ [x] smb                          1 │                                                 │                                                                         
+ [x] ssh                          1 │                                                 │                                                                         
+ [x] rdp/vnc                      1 │                                                 │                                                                         
+ [x] other                        1 │                                                 │                                                                         
+                                    │                                                 │                                                                         
+ ▼ Open Ports Identified          3 │                                                 │                                                                         
+ ● shop.acme.test                23 │                                                 │                                                                         
+ ● fs01.corp.acme.test              │                                                 │                                                                         
+ × cdn.acme.test                 12 │                                                 │                                                                         
+▸▼ No Open Ports Identified       2 │                                                 │                                                                         
+ ● quiet.acme.test                  │                                                 │                                                                         
+ ● silent.acme.test                 │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                                                                      │                                                                         
+                                    ‹                                                 │                            Nothing selected                             
+                                                                                      │                     Select a host, service or path                      
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Scope rules                   3 › │                                                 │                                                                         
+  Credentials                     › │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Apprentice                      0 │                                                 │                                                                         
+  ○ off                             │                                                 │                                                                         
  Map › No Open Ports Identified │ Intercept off                        Left collapse group · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

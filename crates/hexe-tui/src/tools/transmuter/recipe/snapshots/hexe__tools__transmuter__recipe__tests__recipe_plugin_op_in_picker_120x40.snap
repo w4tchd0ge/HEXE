@@ -5,9 +5,10 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled                                open save share 
-                              │─ Recipe · 0 steps ─────────────────────│─ Input · 5 B ──────────────────────────────────
-▸ Operations · 14 of 147      │                                        │ Hello                                          
+ Transmuter ▾                 │ panels  recipe · Untitled                                               open save share 
+ ← Places                     │─ Recipe · 0 steps ─────────────────────│─ Input · 5 B ──────────────────────────────────
+                              │                                        │ Hello                                          
+▸ Operations · 14 of 147      │                                        │                                                
  › rot                        │                                        │                                                
                               │                                        │                                                
 ▸ ROT13                     ☆ │                                        │                                                
@@ -17,14 +18,13 @@ expression: app.screen()
   ROT-n (demo) ◇ hexe.demo    │                                        │                                                
   From UNIX timestamp         │                                        │                                                
   Remove whitespace           │                                        │                                                
-  Remove null bytes           │                                        │                                                
-  Translate date and time …   │                                        │  5 B │ / find                                  
-  HTML decode = From HTML E ★ │                                        │─ Output · no steps · 5 B ──── copy  text  hex ─
-  Octal decode = From Octal   │                                        │ Hello                                          
-  Quoted-printable decode =   │                                        │                                                
-  Rail fence encode = trans   │              No steps yet              │                                                
-  Rail fence decode = trans   │    Drag or double-click an operation   │                                                
-                              │    Ctrl+P › Suggest recipe (Magic)…    │                                                
+  Remove null bytes           │                                        │  5 B │ / find                                  
+  Translate date and time …   │                                        │─ Output · no steps · 5 B ──── copy  text  hex ─
+  HTML decode = From HTML E ★ │                                        │ Hello                                          
+  Octal decode = From Octal                                            │                                                
+  Quoted-printable decode =   ‹              No steps yet              │                                                
+  Rail fence encode = trans        Drag or double-click an operation   │                                                
+  Rail fence decode = trans   │    Ctrl+P › Suggest recipe (Magic)…    │                                                
                               │       guesses the Input's layers       │                                                
                               │                                        │                                                
                               │                                        │                                                

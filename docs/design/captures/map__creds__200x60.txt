@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ surface  scope  creds                                                                                                                                                  0 credentials
-                 │━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Traffic      – │ Checking the keychain…
-  Held         0 │ + Add  Edit  Test unlock  Delete
-▸ Map          0 │
-  Findings     – │
-  Signals      0 │
-  Jobs         0 │
-                 │
-  Bench          │
-  Recast       0 │
-  Ritual       0 │
-  Scanner      0 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │                                                                                  No credentials yet
-                 │                                                                      a adds one · secrets go to the OS keychain
-                 │                                                                  Service actions that log in pick one when they run
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-  Apprentice   0 │
-  ○ off          │
+ Map ▾                              │ surface  scope  creds                                                                                                                               0 credentials
+ ◆                                  │━ ▸ Credentials ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                    │ Checking the keychain…
+  Traffic                         – │ + Add  Edit  Test unlock  Delete
+  Held                            0 │
+▸ Map                             0 │
+  Findings                        – │
+  Signals                         0 │
+  Jobs                            0 │
+                                    │
+  Bench                             │
+  Recast                          0 │
+  Ritual                          0 │
+  Scanner                         0 │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+
+                                    ‹
+
+                                    │                                                                         No credentials yet
+                                    │                                                             a adds one · secrets go to the OS keychain
+                                    │                                                         Service actions that log in pick one when they run
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+  Apprentice                      0 │
+  ○ off                             │
  Credentials │ Intercept off                                                                                                 a add · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

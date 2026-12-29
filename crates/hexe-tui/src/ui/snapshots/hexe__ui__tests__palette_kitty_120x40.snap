@@ -5,40 +5,40 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
- Hosts          ┃› Type to filter actions                                                              ┃                
-▸all            ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █                
-                ┃  Traffic · Traffic list: Peek / close peek                                         v │                
- Status         ┃  Traffic · Traffic list: Sort history by next column                               s │                
- [ ] 2xx        ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │                
- [ ] 3xx        ┃  Traffic · Traffic list: Highlight history item (next colour)                      h │                
- [ ] 4xx        ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │                
- [ ] 5xx        ┃  Traffic · Traffic list: Comment on history item                                   c │                
-                ┃  Traffic · Traffic list: Delete history item                                     Del │                
- Marks          ┃  Traffic · Traffic list: Clear history filters                                     x │                
- [ ] ● marked   ┃  Traffic: Forward intercepted message                                     Ctrl+Space │                
- [ ] with a note┃  Traffic: Fix Content-Length now                                 Ctrl+Shift+K  Alt+K │                
-                ┃  Traffic · Traffic layout: Traffic layout: next                                      │                
- Hide           ┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │                
- [ ] static     ┃  Traffic · Traffic layout: Traffic layout: side by side                              │                
- [ ] out of scop┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │                
-                ┃  Traffic · History: Pivot (next actions)                                           . │────────────────
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  soc┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+                ┃› Type to filter actions                                                              ┃                
+ Hosts          ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █                
+▸all            ┃  Traffic · Traffic list: Peek / close peek                                         v │                
+                ┃  Traffic · Traffic list: Sort history by next column                               s │                
+ Status         ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │                
+ [ ] 2xx        ┃  Traffic · Traffic list: Highlight history item (next colour)                      h │                
+ [ ] 3xx        ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │                
+ [ ] 4xx        ┃  Traffic · Traffic list: Comment on history item                                   c │                
+ [ ] 5xx        ┃  Traffic · Traffic list: Delete history item                                     Del │                
+                ┃  Traffic · Traffic list: Clear history filters                                     x │                
+ Marks          ┃  Traffic: Forward intercepted message                                     Ctrl+Space │                
+ [ ] ● marked   ┃  Traffic: Fix Content-Length now                                 Ctrl+Shift+K  Alt+K │                
+ [ ] with a note┃  Traffic · Traffic layout: Traffic layout: next                                      │                
+                ┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │                
+ Hide           ┃  Traffic · Traffic layout: Traffic layout: side by side                              │                
+ [ ] static     ┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │                
+ [ ] out of scop┃  Traffic · History: Pivot (next actions)                                           . │────────────────
                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │               No request selected              │                                                
-                      │              Select one in Traffic             │              No response selected              
-                      │          Ctrl+R Recast · Ctrl+I Ritual         │              Select one in Traffic             
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-                      │                                                │                                                
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │             No request selected            │                                            
+                              │            Select one in Traffic           │            No response selected            
+                              │        Ctrl+R Recast · Ctrl+I Ritual       │            Select one in Traffic           
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+                              │                                            │                                            
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

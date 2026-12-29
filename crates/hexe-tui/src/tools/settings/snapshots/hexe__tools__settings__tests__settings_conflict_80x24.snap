@@ -12,6 +12,7 @@ expression: app.screen()
    Display         █│   Hover highlight • [x] on                                
  ▸ Mouse         •2█│                                                           
    Clipboard       █│                                                           
+   Message editor  █│                                                           
    Render          █│                                                           
    Oracle          █│                                                           
    Apprentice      █│                                                           
@@ -19,10 +20,9 @@ expression: app.screen()
    Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [mouse] scroll_lines ─────────────────────────────────────
-   Keymap           │ Lines scrolled per mouse-wheel notch                      
- ── read-only ──    │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [mouse] scroll_lines ─────────────────────────────────────
+   Logging          │ Lines scrolled per mouse-wheel notch                      
+   Keymap           │ Default 3 · set in config.toml:2 · [ Reset to 3 ]         
  Settings                ✓ Config reloaded · ^G go to · ^P palette · M-; menu

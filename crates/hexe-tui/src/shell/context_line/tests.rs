@@ -569,7 +569,7 @@ fn hits_cover_every_element() {
         })
         .collect();
     for want in [
-        Action::LensMenu,
+        Action::Shell(crate::shell::quick_menu::ShellCmd::GoMenu),
         Action::SelectTab(crate::tools::ToolId::Logger.tab()),
         Action::Intercept(InterceptCmd::ShowHistory),
         Action::Intercept(InterceptCmd::ShowWebSockets),

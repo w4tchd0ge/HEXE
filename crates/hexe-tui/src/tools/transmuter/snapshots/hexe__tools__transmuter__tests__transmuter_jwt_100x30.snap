@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Transmuter ▾ │ panels  recipe                                                                      
-━ ▸ Input · 84 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                               
- Header · alg HS256 · typ JWT                                                                       
- {                                                                                                  
-   "alg": "HS256",                                                                                  
-   "typ": "JWT"                                                                                     
- }                                                                                                  
-                                                                                                    
- Payload                                                                                            
- {                                                                                                  
-   "sub": "1234",                                                                                   
-   "exp": 1000                                                                                      
- }                                                                                                  
- exp  1970-01-01T00:16:40Z · expired                                                                
-                                                                                                    
- Signature · 9 bytes · not verified                                                                 
- 7369676e6174757265                                                                                 
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-  84 B │ / find                                                                                     
+ Transmuter ▾            │ panels  recipe                                                           
+ ◆                       │━ ▸ Input · 84 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                         │ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode     
+  Traffic              – │ Header · alg HS256 · typ JWT                                             
+  Held                 0 │ {                                                                        
+  Map                  0 │   "alg": "HS256",                                                        
+  Findings             – │   "typ": "JWT"                                                           
+  Signals              0 │ }                                                                        
+  Jobs                 0 │                                                                          
+                         │ Payload                                                                  
+  Bench                  │ {                                                                        
+  Recast               0 │   "sub": "1234",                                                         
+  Ritual               0     "exp": 1000                                                            
+  Scanner              0 ‹ }                                                                        
+                           exp  1970-01-01T00:16:40Z · expired                                      
+                         │                                                                          
+                         │ Signature · 9 bytes · not verified                                       
+                         │ 7369676e6174757265                                                       
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+                         │                                                                          
+  Apprentice           0 │                                                                          
+  ○ off                  │  84 B │ / find                                                           
  Transmuter            Looks like a JWT · showing the JWT view · ^G go to · ^P palette · M-; menu

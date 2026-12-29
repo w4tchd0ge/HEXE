@@ -1,12 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_tree_pins.rs
-assertion_line: 351
 expression: "checked(& app, id)"
 ---
 Window "HEXE" #root
   Place(plugin) plugin(script.rows-v2)«Hosts seen» [focusable] {refresh plugin(script.rows-v2)«Refresh» secondary, forget plugin(script.rows-v2)«Forget» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-rows-v2-hosts #plugin:script.rows-v2:hosts
     Label "◇ plugin" = plugin(script.rows-v2)«script.rows-v2» #owner
-    Button "Lens menu" = plugin(script.rows-v2)«Hosts seen» {shell.lens_menu "Open lens menu" primary agent=read} #chip
     Status "Status" = plugin(script.rows-v2)«3 hosts» #status
     Toolbar "Actions" #actions
       Button plugin(script.rows-v2)«Refresh» {refresh plugin(script.rows-v2)«Refresh» primary} #plugin:script.rows-v2:refresh

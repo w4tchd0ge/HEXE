@@ -2714,7 +2714,8 @@ impl Proxy {
                 // H3: Send to Scry stays a palette action here, so the
                 // longest menu still fits 24 rows; the selection verbs
                 // after Send to Transmuter (P0.1) likewise.
-                // Delete line (playtest K3) and Expand selection likewise:
+                // Delete line (playtest K3), the line edits and Expand
+                // selection likewise:
                 // palette and key here (P-DE-9: Save request's row).
                 entries.retain(|e| {
                     !matches!(e, Entry::Item(i)
@@ -2723,14 +2724,20 @@ impl Proxy {
                             || i.action == Action::ExpandSelection
                             || (i.action != Action::SendToTransmuter
                                 && crate::verbs::Verb::for_action(&i.action).is_some()))
-                        && !matches!(e, Entry::Submenu(m) if m.label == crate::verbs::SUBMENU)
+                        && !matches!(e, Entry::Submenu(m)
+                            if m.label == crate::verbs::SUBMENU || m.label == menu::EDIT_LINE)
                 });
                 // How the text is shown: one row, so the longest menu fits
                 // 24 rows with `This kind` and `Save request`.
                 let mut looks = Vec::new();
                 entries.retain(|e| {
                     let look = matches!(e, Entry::Item(i)
-                        if matches!(i.action, Action::ToggleWrap | Action::ToggleLineNumbers));
+                    if matches!(
+                        i.action,
+                        Action::ToggleWrap
+                            | Action::ToggleLineNumbers
+                            | Action::EditorModeToggle
+                    ));
                     if look {
                         looks.push(e.clone());
                     }
@@ -2947,7 +2954,7 @@ impl ToolView for Proxy {
             return held_page::side_page(&self.intercept);
         }
         let offered = !self.traffic.page.places;
-        offered.then(|| page::side_page(self.traffic.level, self.view == View::History))
+        offered.then(|| page::side_page(self.view == View::History))
     }
 
     fn side_entry(

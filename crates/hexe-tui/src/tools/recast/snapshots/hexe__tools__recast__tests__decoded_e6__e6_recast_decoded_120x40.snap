@@ -1,17 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/recast/decoded_tests.rs
-assertion_line: 102
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ shop.test                                                                                                        
-                                    │        ▶ Cast         ‹   1 200   ›  POST ▾  redirects off  → Ritual                         Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────────────────── brief  raw  pretty  hex ─│━ ▸ Response · decoded view (gzip) · ≠ wire ━ raw  decoded ━
- 1 tab · shop.test                  │  1 POST /api/login HTTP/1.1                                  │  1 HTTP/1.1 200 OK                                         
-▸ 1 POST   /api/login           200 │  2 Host: shop.test                                           │  2 Content-Type: application/json                          
-                                    │  3 Content-Type: application/json                            │  3 Content-Encoding: gzip                                  
+ Recast ▾                           │ shop.test                                                                                                                 
+ ← Places                           │        ▶ Cast         ‹   1 200   ›  POST ▾  redirects off  → Ritual                         Group…  Cast Settings  + New 
+                                    │─ Request ────────────────────────── brief  raw  pretty  hex ─│━ ▸ Response · decoded view (gzip) · ≠ wire ━ raw  decoded ━
+ / search tabs                      │  1 POST /api/login HTTP/1.1                                  │  1 HTTP/1.1 200 OK                                         
+ 1 tab · shop.test                  │  2 Host: shop.test                                           │  2 Content-Type: application/json                          
+▸ 1 POST   /api/login           200 │  3 Content-Type: application/json                            │  3 Content-Encoding: gzip                                  
                                     │  4 Content-Length: 27                                        │  4 Content-Length: 58                                      
                                     │  5 Cookie: sid=abc123                                        │  5                                                         
                                     │  6                                                           │  6 {"ok":true,"note":"decoded-marker"}                     
@@ -25,9 +24,9 @@ expression: screen
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
-                                    │                                                              │                                                            
-                                    │                                                              │                                                            
-                                    │                                                              │                                                            
+                                                                                                   │                                                            
+                                    ‹                                                              │                                                            
+                                                                                                   │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            

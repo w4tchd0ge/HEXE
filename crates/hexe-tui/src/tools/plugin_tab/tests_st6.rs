@@ -123,11 +123,12 @@ fn a_clamped_list_holds_its_window_and_says_it_was_cut() {
     assert!(snap.contains("host-4999.test"), "{snap}");
 }
 
-/// The press of every control the tab draws is its node's: the lens chip,
-/// an action button, the `⋯` button, a pane and a row.
+/// The press of every control the tab draws is its node's (the view's title
+/// is the shell's, `#view-title`): an action button, the `⋯` button, a pane and a row.
 #[test]
 fn every_press_the_tab_draws_is_a_node() {
-    let (app, id) = shown(120, 30, keyed_spec(), actions_model(1));
+    let (mut app, id) = shown(120, 30, keyed_spec(), actions_model(1));
+    app.no_panel();
     let hits = app.hits();
     let at = |what: &str, pred: &dyn Fn(&HitTarget) -> bool| {
         let (x, y) = app.find(|t| pred(t));
@@ -140,10 +141,6 @@ fn every_press_the_tab_draws_is_a_node() {
     at(
         "the more button",
         &|t| matches!(t, HitTarget::Button(a) if **a == Action::PluginViewActions),
-    );
-    at(
-        "the chip",
-        &|t| matches!(t, HitTarget::Button(a) if **a == Action::LensMenu),
     );
     at(
         "a row",

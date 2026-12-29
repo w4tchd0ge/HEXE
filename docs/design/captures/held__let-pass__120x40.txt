@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept on │ held 4                       0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                      Held │ http://example.com
-                                    │   ▶ Forward    [ ] stop its response  [ Drop ]                           → Recast
- Stopped                     oldest │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
-▸ GET  /api/poll          3  1m 30s │  1 GET /api/poll?t=1 HTTP/1.1
-  GET  /api/cart                45s │  2 Host: example.com
-                                    │  3 User-Agent: hexe-test
-                                    │  4
-                                    │  5
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
- Passes by itself            so far │
- [x] GET /api/poll                  │
- [x] static files                   │
- [x] responses                      │
- [x] sockets                        │
- [ ] anything new                   │ 72 B │ / find
-                                    │─ GET /api/poll · 3 · example.com ─────────────────────────────────────────────────
- [ Forward all 4 ]                  │▸ GET  /api/poll?t=1                                                        1m 30s
-                                    │  GET  /api/poll?t=3                                                           30s
-  Apprentice                      0 │  GET  /api/poll?t=4                                                           22s
-  ○ off                             │ [ Forward these 3 ]  Stop this kind again  [ Drop 3 ]
+ Held ▾                       │ http://example.com
+ ← Places                     │   ▶ Forward    [ ] stop its response  [ Drop ]                                 → Recast
+                              │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ raw  pretty ━
+ Stopped               oldest │  1 GET /api/poll?t=1 HTTP/1.1
+▸ GET  /api/poll    3  1m 30s │  2 Host: example.com
+  GET  /api/cart          45s │  3 User-Agent: hexe-test
+                              │  4
+                              │  5
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+
+                              ‹
+
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+ Passes by itself      so far │
+ [x] GET /api/poll            │
+ [x] static files             │
+ [x] responses                │
+ [x] sockets                  │
+ [ ] anything new             │ 72 B │ / find
+                              │─ GET /api/poll · 3 · example.com ───────────────────────────────────────────────────────
+ [ Forward all 4 ]            │▸ GET  /api/poll?t=1                                                              1m 30s
+                              │  GET  /api/poll?t=3                                                                 30s
+  Apprentice                0 │  GET  /api/poll?t=4                                                                 22s
+  ○ off                       │ [ Forward these 3 ]  Stop this kind again  [ Drop 3 ]
  Message │ Intercept on · 4 pending  1:1      ^Space forward · ^D drop · ^R recast · ^G go to · ^P palette · M-; menu

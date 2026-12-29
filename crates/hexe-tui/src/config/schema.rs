@@ -29,6 +29,8 @@ pub enum SectionId {
     Mouse,
     /// `[clipboard]`
     Clipboard,
+    /// `[editor]`: the message editor.
+    Editor,
     /// `[editors]` (read-only in J5).
     Editors,
     /// `[render]` and its sub-tables.
@@ -67,7 +69,7 @@ pub enum SectionId {
 
 impl SectionId {
     /// Every section in list order (Problems first; shown only when any).
-    pub const ALL: [SectionId; 25] = [
+    pub const ALL: [SectionId; 26] = [
         SectionId::Problems,
         SectionId::Proxy,
         SectionId::UpstreamProxy,
@@ -76,6 +78,7 @@ impl SectionId {
         SectionId::Display,
         SectionId::Mouse,
         SectionId::Clipboard,
+        SectionId::Editor,
         SectionId::Editors,
         SectionId::Render,
         SectionId::Oracle,
@@ -106,6 +109,7 @@ impl SectionId {
             SectionId::Display => "Display",
             SectionId::Mouse => "Mouse",
             SectionId::Clipboard => "Clipboard",
+            SectionId::Editor => "Message editor",
             SectionId::Editors => "Editors",
             SectionId::Render => "Render",
             SectionId::Oracle => "Oracle",
@@ -136,6 +140,7 @@ impl SectionId {
             SectionId::Display => "[ui]",
             SectionId::Mouse => "[mouse]",
             SectionId::Clipboard => "[clipboard]",
+            SectionId::Editor => "[editor]",
             SectionId::Editors => "[editors]",
             SectionId::Render => "[render]",
             SectionId::Oracle => "[oracle]",
@@ -164,6 +169,7 @@ impl SectionId {
             SectionId::Display => "ui",
             SectionId::Mouse => "mouse",
             SectionId::Clipboard => "clipboard",
+            SectionId::Editor => "editor",
             SectionId::Editors => "editors",
             SectionId::Render => "render",
             SectionId::Oracle => "oracle",
@@ -467,6 +473,10 @@ const RECAST_LAYOUTS: &[Choice] = &[
     choice("side", "Request │ response at any width"),
     choice("stacked", "Request above response at any width"),
     choice("single", "One at a time, switch in the header"),
+];
+const EDITOR_MODES: &[Choice] = &[
+    choice("hexe", "HEXE's keys: typing types, chords act"),
+    choice("vim", "Modal: Normal, Insert and Visual"),
 ];
 const TERMINALS: &[Choice] = &[
     choice("auto", "Detected from TERM, TERM_PROGRAM, …"),
@@ -955,6 +965,16 @@ pub const SETTINGS: &[Setting] = &[
         int(1024, 10_485_760, 1024, "B"),
         Now,
         "Largest OSC 52 sequence sent; bigger copies stay here",
+    ),
+    // [editor]
+    setting(
+        S::Editor,
+        &["editor"],
+        "mode",
+        "Editor mode",
+        Kind::Enum(EDITOR_MODES),
+        Now,
+        "Whose keys the editable messages read (all of them)",
     ),
     // [render]
     setting(

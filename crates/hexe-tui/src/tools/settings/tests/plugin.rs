@@ -769,6 +769,7 @@ fn the_project_value_wins_and_the_edit_is_the_users_own() {
 fn two_sections_with_one_name_say_their_keys() {
     let dir = dir_with(None);
     let (mut app, _f) = app_on(dir.path(), 120, 40);
+    app.no_panel();
     deliver(
         &mut app,
         update(
@@ -1010,7 +1011,8 @@ fn a_not_loaded_section_says_when_its_values_apply() {
         ),
     ] {
         for (w, h) in [(120, 40), (80, 24)] {
-            let (app, _f) = pending_on(dir.path(), w, h, pending);
+            let (mut app, _f) = pending_on(dir.path(), w, h, pending);
+            app.no_panel();
             let screen = app.screen();
             let want = if w >= 120 { line_wide } else { line_narrow };
             assert!(

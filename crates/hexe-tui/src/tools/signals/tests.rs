@@ -843,7 +843,7 @@ fn a_request_that_stands_out_is_probable_and_can_be_changed() {
     assert!(title.ends_with("the hit probably leads to #213"), "{title}");
     let src = t.finding().unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(src.title, "HTTP callback after POST /api/import");
-    let screen = app(view(one_stands_out()), 120, 40).screen();
+    let screen = app(view(one_stands_out()), 160, 45).screen();
     assert!(screen.contains("probably #213"), "{screen}");
     assert!(screen.contains(text::FRESH_PAYLOAD_SHORT), "{screen}");
 }
@@ -890,7 +890,7 @@ fn the_view_says_that_it_does_not_see_everything() {
     let t = view(first_hit());
     assert!(text::notes(&t).contains(&text::OUTSIDE.to_owned()));
     assert!(text::title(&t, PLANTED).ends_with(text::ONLY_RECORDED));
-    assert!(app(t, 120, 40).screen().contains(text::OUTSIDE));
+    assert!(app(t, 160, 45).screen().contains(text::OUTSIDE));
     // A tool was given the payload before the hit.
     let mut s = first_hit();
     s.unlinked = hexe_core::oast::planted::Unlinked::one(pid(1), at(22, 22, 0));
@@ -1580,7 +1580,10 @@ fn every_row_drawn_says_what_its_node_says() {
             })
             .collect();
         assert_eq!(rows.len(), t.rows.len());
-        let screen = app(t, w, h).screen();
+        let mut a = app(t, w, h);
+        a.state.rail.width = Some(40);
+        a.state.dirty = true;
+        let screen = a.settle().screen();
         let lines: Vec<&str> = screen.lines().collect();
         let headed = lines.iter().any(|l| {
             let mut words = l.split_whitespace();
@@ -1597,8 +1600,10 @@ fn every_row_drawn_says_what_its_node_says() {
             // A hit has its name on the line below on the left bar.
             let drawn = lines.iter().enumerate().any(|(i, l)| {
                 let under = lines.get(i + 1).copied().unwrap_or_default();
-                value.split_whitespace().all(|word| l.contains(word))
-                    && (l.contains(&name) || under.contains(&name))
+                value.split_whitespace().all(|word| {
+                    // A long address gives way in the panel.
+                    l.contains(word) || (l.contains('…') && l.contains(&word[..word.len().min(6)]))
+                }) && (l.contains(&name) || under.contains(&name))
             });
             assert!(drawn, "{w}x{h}: {name} = {value}\n{screen}");
         }

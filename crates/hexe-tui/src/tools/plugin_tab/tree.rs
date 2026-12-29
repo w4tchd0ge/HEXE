@@ -5,7 +5,7 @@
 //!
 //! Under the window root sits `Place(plugin)`, keyed
 //! `plugin:<plugin>:<view>`, carrying the view's keymap context and every
-//! action the view offers now. Under it HEXE's identity cue, the lens chip,
+//! action the view offers now. Under it HEXE's identity cue,
 //! the crumb of a hinted view, the status, the action buttons and the
 //! body: the error pane, the loading or empty notice, or one `Region` per
 //! declared pane (`list` context) holding its v1 widget as nodes:
@@ -45,7 +45,7 @@
 //! text. **No agent reach** (O3, decided 2026-12-20): every action a
 //! plugin causes (its actions, a row's activate, the actions menu,
 //! reload) is `AgentExposure::Never` and none is in `a11y/allow.rs`;
-//! only HEXE's own navigation (the lens chip, the crumb, Open
+//! only HEXE's own navigation (the crumb, Open
 //! Extensions) keeps the exposure the shell gives it.
 
 use std::borrow::Cow;
@@ -100,11 +100,6 @@ impl Ids {
     /// `Place(plugin)`.
     pub fn place(&self) -> NodeId {
         self.place
-    }
-
-    /// The lens chip.
-    pub fn chip(&self) -> NodeId {
-        self.place.child(&slot("chip"))
     }
 
     /// The crumb of a hinted view (`in <Lens>`).
@@ -288,21 +283,10 @@ pub(crate) fn build(tab: &PluginTab, windows: &[Window], show_focus: bool) -> Bu
         resolve.push((ids.place(), ActionName::new(reload.id()), reload));
     }
 
-    // HEXE's chrome: whose view this is, the chip, the crumb.
+    // HEXE's chrome: whose view this is, the crumb.
     place = place.child(
         NodeSpec::new(slot("owner"), Role::Label, TreeText::hexe(OWNER_LABEL))
             .value(ptext(&tab.plugin)),
-    );
-    let lens_menu = Action::LensMenu;
-    resolve.push((
-        ids.chip(),
-        ActionName::new(lens_menu.id()),
-        lens_menu.clone(),
-    ));
-    place = place.child(
-        NodeSpec::new(slot("chip"), Role::Button, TreeText::hexe("Lens menu"))
-            .value(ptext(&tab.tab_title))
-            .action(hexe_action(&lens_menu, ActionKind::Primary)),
     );
     if let Some(lens) = tab.lens() {
         let go = lens.go_action();

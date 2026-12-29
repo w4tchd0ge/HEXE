@@ -10,7 +10,7 @@ expression: app.screen()
    Apprentice       │   Server URL    • https://oast.acme.test           max 64 
    Scanner          │   Token           unset                                   
    Jobs             │   Timeout       • 30 s                              1–120 
-   Findings        █│ ▸ Mode            [fast]  slow  careful            1 of 3 
+   Findings         │ ▸ Mode            [fast]  slow  careful            1 of 3 
    Target          █│   Allowed hosts • 3 items · a.example.test, b.exa…  edit… 
    Wordlists       █│   Labels        • 2 entries · env, team             edit… 
    Startup         █│   Verbose log     [ ] off                                 

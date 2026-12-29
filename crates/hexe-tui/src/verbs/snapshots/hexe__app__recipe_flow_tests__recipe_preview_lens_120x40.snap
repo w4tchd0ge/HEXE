@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/verbs/recipe_tests.rs
-assertion_line: 350
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1                                                           
-                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
- 1 tab · http 127.0.0.1             │  1 GET /?q=hello HTTP/1.1                │                                        
-▸ 1 GET    /?q=hello                │  2 Host: 127.0.0.1:80                    │                                        
-                                    │  3                                       │                                        
-                                    │  4                                       │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                               ┏ Recipe prefs-dark · 5 B → 5 B ━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+ Recast ▾                     │ http 127.0.0.1                                                                          
+ ← Places                     │        ▶ Cast         GET ▾  redirects off  → Ritual       Group…  Cast Settings  + New 
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /?q=hello HTTP/1.1                   │                                           
+ 1 tab · http 127.0.0.1       │  2 Host: 127.0.0.1:80                       │                                           
+▸ 1 GET    /?q=hello          │  3                                          │                                           
+                              │  4                                          │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │┏ Recipe prefs-dark · 5 B → 5 B ━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+                              │┃                                                        ┃                               
+                              │┃  Selection · 5 B                                       ┃                               
+                              │┃  hello                                                 ┃                               
                                ┃                                                        ┃                               
-                               ┃  Selection · 5 B                                       ┃                               
-                               ┃  hello                                                 ┃                               
-                               ┃                                                        ┃                               
-                               ┃  Result · 5 B                                          ┃                               
-                               ┃  HELLO                                                 ┃    No response yet            
-                               ┃        Enter replaces the selection · Esc closes       ┃s after you send the request   
-                               ┃                                                        ┃                               
-                               ┃ [ Replace ]   [ Copy ]   [ To Transmuter ]   [ Close ] ┃                               
-                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 46 B │ / find                            │                                        
+                              ‹┃  Result · 5 B                                          ┃                               
+                               ┃  HELLO                                                 ┃  No response yet              
+                              │┃        Enter replaces the selection · Esc closes       ┃after you send the request     
+                              │┃                                                        ┃                               
+                              │┃ [ Replace ]   [ Copy ]   [ To Transmuter ]   [ Close ] ┃                               
+                              │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │                                             │                                           
+  ○ off                       │ 46 B │ / find                               │                                           
  Recast › Recipe prefs-dark · 5 B → 5 B │ Intercept off

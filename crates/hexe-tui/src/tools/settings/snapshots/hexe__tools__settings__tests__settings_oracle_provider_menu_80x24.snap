@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│                                                           
    Mouse           █│ ▸ Backend          [none]  interactsh  hexe-oracle        
    Clipboard       █│  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
-   Render          █│  ┃▸ ✓ none          Oracle off: no server sees anything ┃ 
- ▸ Oracle          █│  ┃    interactsh    An interactsh server at the server… ┃ 
-   Apprentice      █│  ┃    hexe-oracle   Your own hexe-oracle at the server… ┃ 
-   Scanner         █│  ┃    ◇ Line OAST   plugin example.line-oast            ┃ 
-   Jobs            █│  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+   Message editor  █│  ┃▸ ✓ none          Oracle off: no server sees anything ┃ 
+   Render          █│  ┃    interactsh    An interactsh server at the server… ┃ 
+ ▸ Oracle          █│  ┃    hexe-oracle   Your own hexe-oracle at the server… ┃ 
+   Apprentice      █│  ┃    ◇ Line OAST   plugin example.line-oast            ┃ 
+   Scanner         █│  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+   Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [oracle] backend ─────────────────────────────────────────
-   Keymap           │ Where out-of-band interactions are collected              
- ── read-only ──    │ Default none · not in config.toml · restart               
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [oracle] backend ─────────────────────────────────────────
+   Logging          │ Where out-of-band interactions are collected              
+   Keymap           │ Default none · not in config.toml · restart               
  Settings › Menu │ Intercept off             Enter run · Esc close · ^P palette

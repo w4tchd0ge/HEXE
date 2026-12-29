@@ -21,6 +21,10 @@
 //! widget as typed text and never reach outer levels. So `ctrl+space` still
 //! reaches `[recast]` from the request editor while `?` and `j` are text.
 //!
+//! `[editor_vim]` is a closed level ([`Context::is_closed`]): the message
+//! editor in vim mode owns every key, so past it only the doors out
+//! ([`is_door`]) are looked up and any other chord goes to the editor.
+//!
 //! Chord syntax and the canonical form are documented in [`chord`].
 
 pub mod chord;
@@ -63,6 +67,9 @@ pub enum Context {
     Ritual,
     /// A focused text/message editor.
     Editor,
+    /// The same editor in vim mode, in front of `Editor`
+    /// (`docs/ux/editor-vim.md`): `editor_vim > editor > <tool> > global`.
+    EditorVim,
     /// A focused single-line text field (search/filter, settings, payloads).
     TextInput,
     /// A focused list or table.
@@ -258,12 +265,13 @@ impl Context {
     /// ([`Context::PluginView`]) exists only while its tab does, so it is
     /// not here: code that means "every context there is now" iterates
     /// [`Keymap::contexts`].
-    pub const ALL: [Context; 63] = [
+    pub const ALL: [Context; 64] = [
         Context::Global,
         Context::Proxy,
         Context::Recast,
         Context::Ritual,
         Context::Editor,
+        Context::EditorVim,
         Context::TextInput,
         Context::List,
         Context::Palette,
@@ -332,6 +340,7 @@ impl Context {
             Context::Recast => "recast",
             Context::Ritual => "ritual",
             Context::Editor => "editor",
+            Context::EditorVim => "editor_vim",
             Context::TextInput => "text_input",
             Context::List => "list",
             Context::Palette => "palette",
@@ -402,6 +411,7 @@ impl Context {
             Context::Recast => "Recast",
             Context::Ritual => "Ritual",
             Context::Editor => "Editor",
+            Context::EditorVim => "Editor (vim mode)",
             Context::TextInput => "Text field",
             Context::List => "List",
             Context::Palette => "Command palette",
@@ -481,7 +491,12 @@ impl Context {
     pub fn is_generic(self) -> bool {
         matches!(
             self,
-            Context::List | Context::Editor | Context::TextInput | Context::Palette | Context::Menu
+            Context::List
+                | Context::Editor
+                | Context::EditorVim
+                | Context::TextInput
+                | Context::Palette
+                | Context::Menu
         )
     }
 
@@ -496,6 +511,12 @@ impl Context {
                 | Context::TransmuterArgs
                 | Context::TransmuterCatalog
         )
+    }
+
+    /// True for a level that owns every key: past its own bindings only the
+    /// doors ([`is_door`]) are looked up, the rest is the widget's.
+    pub fn is_closed(self) -> bool {
+        self == Context::EditorVim
     }
 
     /// True for the remote contexts (`[browser]`, `[browser_menu]`): keys
@@ -521,6 +542,7 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     &[Context::List, Context::Proxy],
     &[Context::List, Context::History, Context::Proxy],
     &[Context::Editor, Context::Proxy],
+    &[Context::EditorVim, Context::Editor, Context::Proxy],
     &[
         Context::TextInput,
         Context::List,
@@ -529,9 +551,11 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     ],
     &[Context::Recast],
     &[Context::Editor, Context::Recast],
+    &[Context::EditorVim, Context::Editor, Context::Recast],
     &[Context::TextInput, Context::Recast],
     &[Context::Ritual],
     &[Context::Editor, Context::Ritual],
+    &[Context::EditorVim, Context::Editor, Context::Ritual],
     &[Context::List, Context::Ritual],
     &[Context::List, Context::Results, Context::Ritual],
     &[Context::TextInput, Context::Ritual],
@@ -742,6 +766,24 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     ],
     &[Context::Tip, Context::Editor, Context::Recast],
     &[Context::Tip, Context::Editor, Context::Ritual],
+    &[
+        Context::Tip,
+        Context::EditorVim,
+        Context::Editor,
+        Context::Recast,
+    ],
+    &[
+        Context::Tip,
+        Context::EditorVim,
+        Context::Editor,
+        Context::Proxy,
+    ],
+    &[
+        Context::Tip,
+        Context::EditorVim,
+        Context::Editor,
+        Context::Ritual,
+    ],
     &[Context::Tip, Context::Tutorial],
     &[
         Context::Tip,
@@ -751,6 +793,26 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
         Context::Proxy,
     ],
 ];
+
+/// The actions whose chords still work past a closed level (vim mode, spec
+/// decision F): the switch back, the ways to every HEXE verb (palette, Space
+/// menu, context menu, help), leaving the pane, and the Apprentice's kill
+/// switch, which nothing may take away.
+const DOORS: &[&str] = &[
+    "editor.mode_toggle",
+    "app.palette",
+    "leader.open",
+    "nav.context_menu",
+    "app.help",
+    "focus.next",
+    "focus.prev",
+    "apprentice.halt",
+];
+
+/// True for an action a closed level lets through ([`Context::is_closed`]).
+pub fn is_door(action: &Action) -> bool {
+    DOORS.contains(&action.id())
+}
 
 /// The levels of `chain` in lookup order: innermost first, `global` exactly
 /// once and last.
@@ -1152,10 +1214,15 @@ impl Keymap {
     /// Binding for `chord` under focus `chain` (innermost first, `global`
     /// implicit). See the module docs for the text-entry rule.
     pub fn lookup(&self, chain: &[Context], chord: &KeyChord) -> Option<&Action> {
+        let mut closed = false;
         for ctx in levels(chain) {
             if let Some(a) = self.index.get(&ctx).and_then(|m| m.get(chord)) {
+                if closed && !is_door(a) {
+                    return None;
+                }
                 return Some(a);
             }
+            closed |= ctx.is_closed();
             if ctx.is_text_entry() && chord.is_text_input() {
                 return None;
             }
@@ -1331,7 +1398,12 @@ impl Keymap {
                         if blocked {
                             break;
                         }
-                        if let Some(other) = self.bound(*outer, chord) {
+                        let closed = lv[i..j].iter().any(|c| c.is_closed());
+                        if let Some(other) = self
+                            .bound(*outer, chord)
+                            // A closed level keeps it out by design.
+                            .filter(|o| !closed || is_door(o))
+                        {
                             if other.id() != action.id() {
                                 issues.push(KeymapIssue::Shadow {
                                     context: *inner,
@@ -1626,7 +1698,8 @@ mod tests {
         // (QA-21), and so does Find (user decision 2026-12-21): no context
         // shadows Ctrl+F, and it no longer forwards anywhere.
         for chain in KNOWN_CHAINS {
-            if chain.contains(&Context::Palette) {
+            // Vim mode has the editor's keys to itself (`editor-vim.md` §4 F).
+            if chain.contains(&Context::Palette) || chain.contains(&Context::EditorVim) {
                 continue;
             }
             for (c, want) in [
@@ -2208,6 +2281,64 @@ mod tests {
         ));
     }
 
+    /// Vim mode's level is closed (`editor-vim.md` §6): the doors open, in
+    /// all three hosts, and no other chord gets past it, plain or not.
+    #[test]
+    fn vim_mode_is_a_closed_level() {
+        let km = defaults();
+        for host in [Context::Recast, Context::Proxy, Context::Ritual] {
+            let vim = [Context::EditorVim, Context::Editor, host];
+            assert!(KNOWN_CHAINS.contains(&&vim[..]), "{host:?}");
+            for (c, want) in [
+                ("f7", "editor.mode_toggle"),
+                ("esc", "editor.vim_normal"),
+                ("ctrl+shift+p", "app.palette"),
+                ("alt+;", "leader.open"),
+                ("alt+m", "nav.context_menu"),
+                ("f1", "app.help"),
+                ("tab", "focus.next"),
+                ("backtab", "focus.prev"),
+                ("shift+f9", "apprentice.halt"),
+            ] {
+                assert_eq!(
+                    km.lookup(&vim, &chord(c)).map(Action::id),
+                    Some(want),
+                    "{c}"
+                );
+            }
+            for (_, (_, chords)) in km.tables.values().flat_map(|t| t.iter()) {
+                for c in chords {
+                    if let Some(a) = km.lookup(&vim, c) {
+                        assert!(is_door(a) || *a == Action::VimNormal, "{c}: {a:?}");
+                    }
+                }
+            }
+            // The switch answers from HEXE mode too, where `Esc` is Cancel.
+            let hexe = [Context::Editor, host];
+            assert_eq!(
+                km.lookup(&hexe, &chord("f7")),
+                Some(&Action::EditorModeToggle)
+            );
+            assert_eq!(km.lookup(&hexe, &chord("esc")), Some(&Action::Cancel));
+        }
+        // `?` is vim's search key, not help.
+        let vim = [Context::EditorVim, Context::Editor, Context::Recast];
+        assert_eq!(km.lookup(&vim, &chord("?")), None);
+        assert_eq!(km.bound(Context::Global, &chord("f7")), None);
+        // No default chord for the rest (the user's call).
+        for a in [
+            Action::VimInsert,
+            Action::DeleteToEol,
+            Action::OpenLine { above: false },
+            Action::OpenLine { above: true },
+            Action::JoinLine,
+        ] {
+            for chain in KNOWN_CHAINS {
+                assert_eq!(km.bindings_for(&a, chain), vec![], "{a:?}");
+            }
+        }
+    }
+
     #[test]
     fn debug_ids_never_reach_the_palette_list() {
         assert!(Action::all().iter().all(|a| !a.id().starts_with("debug.")));
@@ -2259,11 +2390,13 @@ mod tests {
                 let mut levels: Vec<Context> =
                     chain.iter().copied().filter(|x| *x != Context::Global).collect();
                 levels.push(Context::Global);
+                let mut closed = false;
                 for ctx in levels {
                     if let Some(a) = km.bound(ctx, &c) {
-                        expected = Some(a);
+                        expected = Some(a).filter(|a| !closed || is_door(a));
                         break;
                     }
+                    closed |= ctx == Context::EditorVim;
                     if ctx.is_text_entry() && c.is_text_input() {
                         break;
                     }
@@ -2321,8 +2454,9 @@ mod tests {
                 | "proxy.discard_item"
                 | "proxy.restart"
                 | "recast.cast"
-                | "ritual.start"
-        ) || id.contains("delete")
+                | "ritual.start" // Delete line is one undo step (Ctrl+K, user decision 2026-12;
+                                 // the legacy twin is accepted, `keybindings.md` §3.11).
+        ) || (id.contains("delete") && id != "editor.delete_line")
             || id.contains("remove")
             || (id.contains("clear") && !id.contains("filter.clear"))
     }
@@ -2581,7 +2715,9 @@ mod tests {
             assert_eq!(km.bound(ctx, &csl), None, "{}", ctx.name());
         }
         for chain in KNOWN_CHAINS {
-            assert_eq!(km.lookup(chain, &csl), Some(&Action::Redraw), "{chain:?}");
+            // Vim mode is a closed level (`editor-vim.md` §6).
+            let want = (!chain.contains(&Context::EditorVim)).then_some(&Action::Redraw);
+            assert_eq!(km.lookup(chain, &csl), want, "{chain:?}");
         }
         assert_eq!(
             km.bindings_for(&Action::Redraw, &[]),

@@ -1076,9 +1076,9 @@ fn the_bench_has_one_scanner_row_and_the_tool_lists_the_rerun() {
     let mut app = lens_app_with(q5_tool(), 160, 40);
     app.settle();
     let screen = app.screen();
-    let rail: Vec<String> = screen
-        .lines()
-        .map(|l| l.chars().take(17).collect::<String>())
+    let rail: Vec<String> = app
+        .panel_rows()
+        .into_iter()
         .filter(|l| l.contains("Scanner"))
         .collect();
     assert_eq!(rail.len(), 1, "one Scanner row\n{screen}");

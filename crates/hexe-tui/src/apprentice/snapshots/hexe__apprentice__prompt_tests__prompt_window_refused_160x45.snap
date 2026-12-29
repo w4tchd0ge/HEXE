@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │                                                                        
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
-                        │                                                              │                                                                        
- Hosts                  │                                                              │                                                                        
-▸all                    │                                                              │                                                                        
-                        │                                                              │                                                                        
- Status                 │                                                              │                                                                        
- [ ] 2xx                │                                                              │                                                                        
- [ ] 3xx                │                                                              │                                                                        
- [ ] 4xx                │                                                              │                                                                        
- [ ] 5xx                │                                                              │                           No request selected                          
-                        │                                                              │                          Select one in Traffic                         
- Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
- [ ] ● marked           │                                                              │                                                                        
- [ ] with a note        │                                                              │                                                                        
-                        │                                                              │                                                                        
- Hide                   │                                                              │                                                                        
- [ ] static             │                                                              │                                                                        
- [ ] out of scope       │                        No traffic yet                        │                                                                        
-                        │                    [ Open HEXE's browser ]                   │                                                                        
-                        │              or point your own at 127.0.0.1:8080             │                                                                        
-                        │            certificate: http://127.0.0.1:8080/cert           │─ R┏ Apprentice ━ Tier 1 · remote · api.example.com:443 · not in use ━┓─
-                        │                   CA file: not created yet                   │   ┃ about  no selection attached                                     ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃ Not ready · qwen on api.example.com:443 · remote                 ┃ 
-                        │                                                              │   ┃ model endpoint refused · api.example.com:443 is not loopback ·   ┃ 
-                        │                                                              │   ┃ Settings › Apprentice › Allow remote                             ┃ 
-                        │                                                              │   ┃ Ask about what is on screen. It reads this project through       ┃ 
-                        │                                                              │   ┃ read-only tools.                                                 ┃ 
-                        │                                                              │   ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
-                        │                                                              │   ┃ target.                                                          ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃ > model endpoint refused · api.example.com:443 is not loopback · ┃ 
-  Apprentice          0 │                                                              │   ┃   Settings › Apprentice › Allow remote                           ┃ 
-  ● T1 · remote         │                                                              │   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                          │ / filter…                                                    │                                                            
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hosts                              │                                                              │                                                            
+▸all                                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Status                             │                                                              │                                                            
+ [ ] 2xx                            │                                                              │                                                            
+ [ ] 3xx                            │                                                              │                                                            
+ [ ] 4xx                            │                                                              │                     No request selected                    
+ [ ] 5xx                            │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                Ctrl+R Recast · Alt+I Ritual                
+ Marks                              │                                                              │                                                            
+ [ ] ● marked                       │                                                              │                                                            
+ [ ] with a note                    │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hide                               │                                                              │                                                            
+ [ ] static                         │                        No traffic yet                        │                                                            
+ [ ] out of scope                                        [ Open HEXE's browser ]                   │                                                            
+                                    ‹              or point your own at 127.0.0.1:8080             │                                                            
+                                                 certificate: http://127.0.0.1:8080/cert   ┏ Apprentice ━ Tier 1 · remote · api.example.com:443 · not in use ━┓─
+                                    │                   CA file: not created yet           ┃ about  no selection attached                                     ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃ Not ready · qwen on api.example.com:443 · remote                 ┃ 
+                                    │                                                      ┃ model endpoint refused · api.example.com:443 is not loopback ·   ┃ 
+                                    │                                                      ┃ Settings › Apprentice › Allow remote                             ┃ 
+                                    │                                                      ┃ Ask about what is on screen. It reads this project through       ┃ 
+                                    │                                                      ┃ read-only tools.                                                 ┃ 
+                                    │                                                      ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
+                                    │                                                      ┃ target.                                                          ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃ > model endpoint refused · api.example.com:443 is not loopback · ┃ 
+  Apprentice                      0 │                                                      ┃   Settings › Apprentice › Allow remote                           ┃ 
+  ● T1 · remote                     │                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                                                 z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

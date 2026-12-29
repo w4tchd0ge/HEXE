@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
-assertion_line: 332
 expression: "tab_alone(& app, id)"
 ---
- ◇ Row keys        [ Action 0 ] [ Action 1 ] [ Action 2 ] [ Action 3 ] [ ⋯ ] 18 
+ ◇ Row keys ▾      [ Action 0 ] [ Action 1 ] [ Action 2 ] [ Action 3 ] [ ⋯ ] 18 
 ━ ▸ Rows · 18 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ▸ a good row                                                                    
   no key                                                                        

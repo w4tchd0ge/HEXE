@@ -85,6 +85,7 @@ use crate::palette::{self, Palette};
 use crate::project::ProjectInfo;
 use crate::project_picker::{self, ProjectPicker};
 use crate::render_view::{self, graphics::Graphics};
+use crate::shell::panel_edge;
 use crate::terminal::clamp::ClampedBackend;
 use crate::terminal::probe::{GraphicsReplies, LateReplies, ProbeEvent, Queries};
 use crate::terminal::reader::InputReader;
@@ -960,6 +961,10 @@ pub struct AppState {
     pub(crate) intercept_length_write: Option<crate::engine::RequestId>,
     /// Playtest E3: the `[ui] recast_layout` write in flight.
     pub(crate) recast_layout_write: Option<crate::engine::RequestId>,
+    /// The `[editor] mode` write in flight (vim mode's switch).
+    pub(crate) editor_mode_write: Option<crate::engine::RequestId>,
+    /// `[editor] mode` as last read: true for vim.
+    pub(crate) editor_mode_set: Option<bool>,
     /// The `[transmutations] favourites` write in flight.
     pub(crate) favourites_write: Option<crate::engine::RequestId>,
     /// The config in effect (J5: a reload with the same texts is a no-op,
@@ -1260,6 +1265,16 @@ fn reads_message(action: &Action) -> bool {
     )
 }
 
+/// Whether `new` differs from `old` in its `[layout]` and nothing else.
+fn layout_only(old: &Config, new: &Config) -> bool {
+    let same_files = old.dir == new.dir
+        && old.sources.keymap == new.sources.keymap
+        && old.sources.theme == new.sources.theme;
+    let mut settings = old.settings.clone();
+    settings.layout = new.settings.layout.clone();
+    same_files && old.settings.layout != new.settings.layout && settings == new.settings
+}
+
 impl AppState {
     /// Fresh state using `keymap`, with the Proxy tool active.
     ///
@@ -1376,6 +1391,8 @@ impl AppState {
             traffic_layout_write: None,
             intercept_length_write: None,
             recast_layout_write: None,
+            editor_mode_write: None,
+            editor_mode_set: None,
             favourites_write: None,
             config: None,
             config_broken: Vec::new(),
@@ -1579,12 +1596,13 @@ impl AppState {
                 self.apply_tab_layout(id, layouts);
             }
         }
-        // The rail's hidden flag is the user's at startup only: a reload
-        // racing a toggle's own write must not flip it back.
+        // The rail's hidden flag and width are the user's at startup only: a
+        // reload racing a change's own write must not flip it back.
         if self.config.is_none() {
             if let Some(hidden) = layouts.rail_hidden() {
                 self.rail.hidden = hidden;
             }
+            self.rail.width = layouts.rail_width();
         }
     }
 
@@ -1669,10 +1687,13 @@ impl AppState {
         {
             return false;
         }
+        // The layout HEXE wrote itself (a dragged edge, a collapsed panel)
+        // is on screen already: no toast for it.
+        let own_layout = self.config.as_ref().is_some_and(|c| layout_only(c, config));
         let warned = self.apply_config_with(config, quiet);
         let kitty = self.keyboard_known
             && self.keyboard_negotiated(self.terminal.caps.enhanced, quiet || warned);
-        if !warned && !kitty && !quiet {
+        if !warned && !kitty && !quiet && !own_layout {
             self.toast("Config reloaded", ToastLevel::Success);
         }
         self.mouse_changed = true;
@@ -1699,6 +1720,7 @@ impl AppState {
         }
         self.key_labels = config.settings.ui.key_labels;
         self.editors = config.settings.editors.clone();
+        self.editor_mode_configure(config.settings.editor.vim());
         // Never un-seen by a reload while this session acknowledged it.
         self.walkthrough_seen |= config.settings.startup.walkthrough_seen;
         self.terminal_seen |= config.settings.startup.terminal_seen;
@@ -2436,6 +2458,7 @@ impl AppState {
         if !self.keys_reach_view() {
             return action;
         }
+        let action = self.vim_escape(action);
         match self.ui_view() {
             Some(view) => view.key(action),
             None => action,
@@ -3043,6 +3066,7 @@ impl AppState {
             .regions()
             .iter()
             .filter_map(|(r, t)| match t.gutter() {
+                Some((_, panel_edge::EDGE | panel_edge::BUTTON)) => None,
                 Some((tool, b)) if tool == active => Some((b, *r)),
                 _ => None,
             })
@@ -3250,6 +3274,7 @@ impl AppState {
                     // A split pane resize drag cannot continue once the button
                     // release is lost to another window.
                     self.gutter_drag = None;
+                    self.rail.drag = None;
                     self.scroll_bars.release();
                     // A secret shown in Settings hides (J5 §4.8).
                     let _ = self.run_in(ToolId::Settings, &Action::FocusChanged(false));
@@ -3267,6 +3292,7 @@ impl AppState {
                 // press cell is in the old geometry too: drop it.
                 self.pointer = None;
                 self.gutter_drag = None;
+                self.rail.drag = None;
                 self.scroll_bars.release();
                 // Before the next frame: an Enter queued behind the resize
                 // is judged against the new size (QA-154). The size is clamped
@@ -3350,6 +3376,11 @@ impl AppState {
             }
             Action::Waiting(cmd) => {
                 self.waiting_action(*cmd);
+                return;
+            }
+            // One switch for every message editor.
+            Action::EditorModeToggle => {
+                self.editor_mode_toggle();
                 return;
             }
             _ => {}
@@ -3494,6 +3525,7 @@ impl AppState {
             Handled::Instead(other) => self.apply_global(other),
         }
         self.after_mode_action(marked_before);
+        self.editor_ask();
     }
 
     /// Has the active tool write a value still being typed over its message
@@ -4400,15 +4432,17 @@ impl AppState {
     /// under the line's left edge.
     fn context_anchor(&self, slot: usize) -> ratatui::layout::Position {
         // A slot the line does not draw (Recast's switcher while its tab
-        // list is on the left bar) anchors at the chip: under the view's
-        // own line, never at the screen's left edge.
+        // list is on the left bar) anchors where the view's own line
+        // starts: beside the panel, never over it.
         let chip = crate::shell::context_line::CHIP_SLOT;
-        let r = self
-            .context_anchors
-            .get(slot)
-            .copied()
-            .flatten()
-            .or_else(|| self.context_anchors.get(chip).copied().flatten());
+        let own = |slot: usize| self.context_anchors.get(slot).copied().flatten();
+        let width = self.screen.map_or(0, |r| r.width);
+        let r = own(slot).or_else(|| {
+            own(chip).map(|r| ratatui::layout::Rect {
+                x: r.x.max(self.panel_cols(width)),
+                ..r
+            })
+        });
         let below = self.context_row().saturating_add(1);
         ratatui::layout::Position::new(
             r.map_or(0, |r| r.x),
@@ -4540,6 +4574,7 @@ impl AppState {
             now: crate::tools::wall_now(),
             scope_enforced: self.manual_enforcement,
             side_page: self.rail_shown() && self.side_page().is_some(),
+            rail: self.rail_shown(),
         }
     }
 
@@ -6690,6 +6725,10 @@ impl AppState {
             // text selection; a drag that began elsewhere falls through to
             // the tool (editor selection) as before.
             Action::Drag { from, to } => match from.target.as_ref().and_then(HitTarget::gutter) {
+                Some((_, panel_edge::EDGE | panel_edge::BUTTON)) => {
+                    self.drag_edge(from, to, false);
+                    Handled::Yes
+                }
                 Some((tool, boundary)) => {
                     self.drag_gutter(tool, boundary, from, to, false);
                     Handled::Yes
@@ -6698,6 +6737,10 @@ impl AppState {
             },
             Action::DragEnd { from, to } => {
                 match from.target.as_ref().and_then(HitTarget::gutter) {
+                    Some((_, panel_edge::EDGE | panel_edge::BUTTON)) => {
+                        self.drag_edge(from, to, true);
+                        Handled::Yes
+                    }
                     Some((tool, boundary)) => {
                         self.drag_gutter(tool, boundary, from, to, true);
                         Handled::Yes
@@ -6881,21 +6924,25 @@ impl AppState {
         edits
     }
 
-    /// `[layout.shell] rail_hidden` (PL2): saved when hidden, removed when
-    /// shown again.
+    /// `[layout.shell]` (PL2): `rail_hidden` while hidden, `rail_width` once
+    /// the user set one.
     pub(crate) fn save_rail_layout(&self) {
         let edit = self.rail_layout_edit();
         self.save_layout_edits(crate::config::settings::SHELL_LAYOUT, vec![edit]);
     }
 
-    /// The `[layout.shell]` edit for the rail's hidden flag.
+    /// The `[layout.shell]` edit for the rail's hidden flag and the width
+    /// the user gave it.
     pub(crate) fn rail_layout_edit(&self) -> crate::config::edit::LayoutEdit {
+        use crate::config::edit::EditValue;
         crate::config::edit::LayoutEdit::new(&["layout", crate::config::settings::SHELL_LAYOUT])
             .put(
                 "rail_hidden",
-                self.rail
-                    .hidden
-                    .then_some(crate::config::edit::EditValue::Bool(true)),
+                self.rail.hidden.then_some(EditValue::Bool(true)),
+            )
+            .put(
+                "rail_width",
+                self.rail.width.map(|w| EditValue::Int(i64::from(w))),
             )
     }
 
@@ -8831,6 +8878,7 @@ impl AppState {
                 self.traffic_layout_saved(*request, result);
                 self.intercept_length_saved(*request, result);
                 self.recast_layout_saved(*request, result);
+                self.editor_mode_saved(*request, result);
                 self.favourites_saved(*request, result);
             }
             // Split pane layout persistence (resizable panes): silent on
@@ -11147,6 +11195,9 @@ mod apprentice_window;
 /// user's enable or review, its keys and buttons, and the engine's answer.
 #[path = "tools/extensions/consent_app.rs"]
 pub(crate) mod consent_app;
+/// Vim mode of the message editors, app side.
+#[path = "app_editor_mode.rs"]
+mod editor_mode_app;
 /// The tag and note dialogs' app-side handling (EG5b).
 #[path = "app_entity_edit.rs"]
 pub(crate) mod entity_edit_app;
@@ -11566,7 +11617,8 @@ mod tests {
             h.state.tools[recast].panes().ratio().is_none(),
             "no override before a resize"
         );
-        let gutter = h.find(|t| matches!(t, HitTarget::PaneGutter { .. }));
+        let recast_tab = ToolId::Recast.tab();
+        let gutter = h.find(|t| t.gutter().is_some_and(|(t, _)| t == recast_tab));
         // Drag the vertical divider left: the request pane shrinks.
         let to = (gutter.0.saturating_sub(15), gutter.1);
         h.press(gutter);
@@ -11630,8 +11682,9 @@ mod tests {
             h.draw();
             // QA-2741: Traffic's splitter is the list's `│` (boundary 0).
             let Some(gutter) = h.find_opt(|t| match t {
-                HitTarget::PaneGutter { boundary, .. } => {
-                    !matches!(id, ToolId::Proxy | ToolId::Logger) || *boundary == 0
+                HitTarget::PaneGutter { tool, boundary } => {
+                    *tool == id.tab()
+                        && (!matches!(id, ToolId::Proxy | ToolId::Logger) || *boundary == 0)
                 }
                 _ => false,
             }) else {
@@ -12767,7 +12820,8 @@ mod tests {
         };
         let run = |queued: bool| {
             let (mut h, _) = recast_with_text();
-            let g = h.find(|t| matches!(t, HitTarget::PaneGutter { .. }));
+            let tab = ToolId::Recast.tab();
+            let g = h.find(|t| t.gutter().is_some_and(|(t, _)| t == tab));
             if queued {
                 h.queued(events(g));
             } else {
@@ -13788,9 +13842,9 @@ mod tests {
     #[test]
     fn mouse_moves_do_not_dirty_state() {
         let mut h = Harness::new();
-        h.mouse(MouseEventKind::Moved, (5, 5));
+        h.mouse(MouseEventKind::Moved, (60, 30));
         assert!(!h.state.dirty);
-        h.mouse(MouseEventKind::Moved, (5, 39));
+        h.mouse(MouseEventKind::Moved, (60, 31));
         assert!(!h.state.dirty);
     }
 
@@ -13953,6 +14007,30 @@ mod tests {
                 s.contains("or point your own at 10.1.2.3:4242"),
                 "{shell}: {s}"
             );
+        }
+    }
+
+    /// [LEFTBAR] Collapsing the panel writes `[layout.shell]`; its reload
+    /// says nothing, a reload that changes more still does.
+    #[test]
+    fn a_reload_of_only_the_layout_is_quiet() {
+        let mut h = Harness::new();
+        for (text, toast) in [
+            ("[mouse]\nscroll_lines = 1\n", true),
+            (
+                "[mouse]\nscroll_lines = 1\n[layout.shell]\nrail_width = 30\n",
+                false,
+            ),
+            (
+                "[mouse]\nscroll_lines = 2\n[layout.shell]\nrail_width = 31\n",
+                true,
+            ),
+        ] {
+            h.state.toast = None;
+            let config = config_from(text, "").unwrap_or_else(|e| panic!("{e}"));
+            h.state
+                .handle_config_event(ConfigEvent::Reloaded(std::sync::Arc::new(config)));
+            assert_eq!(h.state.toast.is_some(), toast, "{text}");
         }
     }
 

@@ -7,49 +7,75 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-104 text_muted@surface_raised | 104-106 text@surface_raised | 106-108 border@surface_raised | 108-110 text_muted@surface_raised | 110-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- Apprentice ▾ inbox  thread  activity  cage  memory   / filter…                                                   2 new
-    · 0-1 @surface r | 1-12 accent@surface br | 12-29 text_muted@surface | 29-39 text@surface bu | 39-54 text_muted@surface | 54-56 key@surface b | 56-114 text_disabled@surface | 114-120 warn@surface b
- tool results went to your MCP client
-    · 1-37 info
- temporary project · handoffs are not kept
-    · 1-42 text_muted
- Time      Tool or event     Detail                                                                     Result
-    · 1-110 text_muted
- 13:58:02  cook_recipe       3 steps in, 1 recipe out                                                   ok
-    · 1-9 text_muted | 11-22 text | 29-53 text_muted | 104-106 ok
- 13:44:02  query_history     14 rows                                                                    ok
-    · 1-9 text_muted | 11-24 text | 29-36 text_muted | 104-106 ok
- 13:40:02  connected         MCP client
-    · 1-9 text_muted | 11-20 text | 29-39 text_muted
- 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only
-    · 1-9 text_muted | 11-20 text | 29-62 text_muted
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory   / filter…                                 2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-30 text_muted@surface | 30-31 border | 31-32 @surface | 32-47 text_muted@surface | 47-57 text@surface bu | 57-72 text_muted@surface | 72-74 key@surface b | 74-114 text_disabled@surface | 114-120 warn@surface b
+ ◆ temporary                  │ tool results went to your MCP client
+    · 0-1 @surface | 1-30 text_muted@surface | 30-31 border | 32-68 info
+                              │ temporary project · handoffs are not kept
+    · 30-31 border | 32-73 text_muted
+  Traffic                   – │ Time      Tool or event     Detail                                      Result
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-110 text_muted
+  Held                      0 │ 13:58:02  cook_recipe       3 steps in, 1 recipe out                    ok
+    · 2-6 text | 28-29 text_disabled | 30-31 border | 32-40 text_muted | 42-53 text | 60-84 text_muted | 104-106 ok
+  Map                       0 │ 13:44:02  query_history     14 rows                                     ok
+    · 2-5 text | 28-29 text_disabled | 30-31 border | 32-40 text_muted | 42-55 text | 60-67 text_muted | 104-106 ok
+  Findings                  – │ 13:40:02  connected         MCP client
+    · 2-10 text | 28-29 text_disabled | 30-31 border | 32-40 text_muted | 42-51 text | 60-70 text_muted
+  Signals                   0 │ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-40 text_muted | 42-51 text | 60-93 text_muted
+  Jobs                      0 │
+    · 2-6 text | 28-29 text_disabled | 30-31 border
+                              │
+    · 30-31 border
+  Bench                       │
+    · 2-7 text_muted | 30-31 border
+  Recast                    0 │
+    · 2-8 text | 28-29 text_disabled | 30-31 border
+  Ritual                    0 │
+    · 2-8 text | 28-29 text_disabled | 30-31 border
+  Scanner                   0 │
+    · 2-9 text | 28-29 text_disabled | 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
 
+                              ‹
+    · 30-31 text
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Tier 1 read-only · local │ ! 1 · Intercept off              / filter · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-28 text_muted@surface | 28-32 warn@surface b | 32-61 text_muted@surface | 61-63 key@surface b | 63-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+▸ Apprentice                2 │
+    · 0-1 text_muted b | 2-29 text b | 30-31 border
+  ● T1 · local                │
+    · 2-3 info | 4-6 info b | 7-14 text_muted | 30-31 border
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off              / filter · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-41 text_muted@surface | 41-45 warn@surface b | 45-74 text_muted@surface | 74-76 key@surface b | 76-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

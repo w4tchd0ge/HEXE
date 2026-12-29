@@ -22,31 +22,31 @@ expression: app.styled_at(depth)
     · 3-4 accent bu | 4-20 text | 20-21 border
    Clipboard       █│   Match and replace ─────────────────────────────────────
     · 3-4 accent bu | 4-20 text | 20-21 border | 24-41 text b | 42-79 border
-   Render          █│   Rules rewrite requests the proxy forwards, before scope…
-    · 3-4 accent bu | 4-20 text | 20-21 border | 24-80 text_muted
-   Oracle          █│   [ Add rule ]
-    · 3-7 text | 7-8 accent bu | 8-20 text | 20-21 border | 24-36 accent
-   Apprentice      █│   [ Pause all ]
-    · 3-4 accent bu | 4-20 text | 20-21 border | 24-37 accent
-   Scanner         █│   0 rules · 0 on · 0 rewritten
+   Message editor  █│   Rules rewrite requests the proxy forwards, before scope…
+    · 3-20 text | 20-21 border | 24-80 text_muted
+   Render          █│   [ Add rule ]
+    · 3-4 accent bu | 4-20 text | 20-21 border | 24-36 accent
+   Oracle          █│   [ Pause all ]
+    · 3-7 text | 7-8 accent bu | 8-20 text | 20-21 border | 24-37 accent
+   Apprentice      █│   0 rules · 0 on · 0 rewritten
     · 3-4 accent bu | 4-20 text | 20-21 border | 24-52 text_muted
+   Scanner         █│
+    · 3-4 accent bu | 4-20 text | 20-21 border
    Jobs            █│
     · 3-4 text | 4-5 accent bu | 5-20 text | 20-21 border
    Findings        █│
     · 3-4 accent bu | 4-20 text | 20-21 border
    Target          █│
     · 3-4 accent bu | 4-20 text | 20-21 border
-   Wordlists       █│
-    · 3-4 accent bu | 4-20 text | 20-21 border
-   Startup         █│
-    · 3-8 text | 8-9 accent bu | 9-20 text | 20-21 border
-   h Tutorial       │
-    · 3-4 accent bu | 5-13 text | 20-21 border
-   Logging          │ [proxy] listen ───────────────────────────────────────────
-    · 3-8 text | 8-9 accent bu | 9-10 text | 20-21 border | 22-36 text_muted | 37-80 border
-   Keymap           │ Address the intercepting proxy listens on
-    · 3-5 text | 5-6 accent bu | 6-9 text | 20-21 border | 22-63 text
- ── read-only ──    │ Default 127.0.0.1:8080
-    · 1-21 border | 22-44 text_muted
+   Wordlists        │
+    · 3-4 accent bu | 4-12 text | 20-21 border
+   Startup          │
+    · 3-8 text | 8-9 accent bu | 9-10 text | 20-21 border
+   h Tutorial       │ [proxy] listen ───────────────────────────────────────────
+    · 3-4 accent bu | 5-13 text | 20-21 border | 22-36 text_muted | 37-80 border
+   Logging          │ Address the intercepting proxy listens on
+    · 3-8 text | 8-9 accent bu | 9-10 text | 20-21 border | 22-63 text
+   Keymap           │ Default 127.0.0.1:8080
+    · 3-5 text | 5-6 accent bu | 6-9 text | 20-21 border | 22-44 text_muted
  Settings │ Intercept off       Enter open · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-10 accent@surface b | 10-32 text_muted@surface | 32-38 key@surface b | 38-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

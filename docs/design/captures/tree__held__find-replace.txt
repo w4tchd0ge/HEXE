@@ -8,7 +8,7 @@ Lens(held) "Held" = "on" ctx=proxy #held
     Button "Let this kind pass" {proxy.let_pass "Let this kind pass, or stop it again" secondary} #let-pass
     Button "wider" {proxy.let_pass_wider "Let more than this kind pass" secondary} #wider
   Label "Held message" = «← 200 for GET http://example.com/a · from 127.0.0.1:50001 at 22:13:21» #info
-  ResponseView "Response · 200" = «HTTP/1.1 200 OK · 103» [focusable] ctx=editor #message
+  ResponseView "Response · 200" = «HTTP/1.1 200 OK · 103» [focusable] {editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #message
     TabList "View" #view
       Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
       Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty

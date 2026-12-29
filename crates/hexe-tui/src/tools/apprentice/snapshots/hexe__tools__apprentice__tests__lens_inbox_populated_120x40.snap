@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox ▾                              2 new │ Recipe "url2-base32"                           new · 1 m ago 
- tool results went to your MCP client                    │─ Asked ──────────────────────────────────────────────────────
- temporary project · handoffs are not kept               │  > cook a recipe for url encoding the payload twice and      
-    Kind    What                      State         Age  │    then base32 encoding it                                   
-▸ • Recipe  url2-base32 · 3 steps     new           1 m  │  about  #23 POST /api/v1/cart · selection qty                
-  • Note    qty accepts negative num… quarantined   4 m  │─ Did 1 ──────────────────────────────────────────────────────
-    Note    stack: nginx 1.24, Pytho… accepted     12 m  │  cook_recipe · ok   13:58:02 · 3 steps in, 1 recipe out      
-    Recipe  html-entity-all · 1 step  imported      1 h  │─ Handed over ────────────────────────────────────────────────
-                                                         │  Recipe  "url2-base32"                              3 steps  
-                                                         │    1  url-encode                                             
-                                                         │    2  url-encode                                             
-                                                         │    3  base32-encode                                          
-                                                         │    sample   <script>                                         
-                                                         │    becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                 
-                                                         │    hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAw… 126 chars  
-                                                         │                                                              
-                                                         │    [ Import ]   [ Copy ]   [ Open in Transmuter ]            
-                                                         │                                                              
-                                                         │  The Apprentice cannot import or apply a recipe. Import      
-                                                         │  writes recipes/url2-base32.toml into your recipe library.   
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
- Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · Sh-F9 halt · ^G go to · ^P palette · Space menu
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory        2 new │ Recipe "url2-base32" new · 1 m ago 
+ ◆ temporary                  │ tool results went to your MCP client               │─ Asked ────────────────────────────
+                              │ temporary project · handoffs are not kept          │  > cook a recipe for url encoding  
+  Traffic                   – │    Kind    What                      State         │    the payload twice and then      
+  Held                      0 │▸ • Recipe  url2-base32 · 3 steps     new           │    base32 encoding it              
+  Map                       0 │  • Note    qty accepts negative num… quarantined   │  about  #23 POST /api/v1/cart · …  
+  Findings                  – │    Note    stack: nginx 1.24, Pytho… accepted      │─ Did 1 ────────────────────────────
+  Signals                   0 │    Recipe  html-entity-all · 1 step  imported      │  cook_recipe · ok   13:58:02 · 3…  
+  Jobs                      0 │                                                    │─ Handed over ──────────────────────
+                              │                                                    │  Recipe  "url2-base32"    3 steps  
+  Bench                       │                                                    │    1  url-encode                   
+  Recast                    0 │                                                    │    2  url-encode                   
+  Ritual                    0 │                                                    │    3  base32-encode                
+  Scanner                   0 │                                                    │    sample   <script>               
+                              │                                                    │    becomes  EUZDKM2DONRXE2LQOQST…  
+                              │                                                    │    hexe:transmutation:… 126 chars  
+                                                                                   │                                    
+                              ‹                                                    │    [ Import ]   [ Copy ]           
+                                                                                   │    [ Open in Transmuter ]          
+                              │                                                    │                                    
+                              │                                                    │  The Apprentice cannot import or   
+                              │                                                    │  apply a recipe. Import writes     
+                              │                                                    │  recipes/url2-base32.toml into     
+                              │                                                    │  your recipe library.              
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+                              │                                                    │                                    
+▸ Apprentice                2 │                                                    │                                    
+  ● T1 · local                │                                                    │                                    
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · ^G go to · ^P palette · Space menu

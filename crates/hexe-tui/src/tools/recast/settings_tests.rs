@@ -776,7 +776,8 @@ fn from_182_cells_of_its_own_the_pane_is_a_third_column() {
     let mut app = lens_at(tab_of(SEARCH), 218, 60);
     app.keys("shift+f7");
     assert!(!third_column(&app, true), "{}", app.screen());
-    for (w, column) in [(182, true), (181, false)] {
+    // (Collapsed, the panel keeps its edge's one cell.)
+    for (w, column) in [(183, true), (182, false)] {
         let mut app = lens_at(tab_of(SEARCH), w, 60);
         app.act(Action::Shell(
             crate::shell::quick_menu::ShellCmd::RailToggle,
@@ -800,7 +801,9 @@ fn the_third_column_form_records_no_request_response_gutter() {
         .regions()
         .iter()
         .filter_map(|(_, t)| match t {
-            HitTarget::PaneGutter { boundary, .. } => Some(*boundary),
+            HitTarget::PaneGutter { tool, boundary } if *tool == ToolId::Recast.tab() => {
+                Some(*boundary)
+            }
             _ => None,
         })
         .collect();
@@ -863,7 +866,9 @@ fn third_column(app: &App, rail: bool) -> bool {
         .nth(app.below_bar(3))
         .unwrap_or_default()
         .to_owned();
-    rule.contains("─ Cast Settings ") && rule.matches('│').count() == 2 + usize::from(rail)
+    rule.contains("─ Cast Settings ")
+        && rule.matches('│').count() == 3
+        && app.state.rail_shown() == rail
 }
 
 // ---- follow redirect --------------------------------------------------------

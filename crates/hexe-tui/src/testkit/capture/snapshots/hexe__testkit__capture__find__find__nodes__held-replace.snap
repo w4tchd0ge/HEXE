@@ -10,7 +10,7 @@ expression: lens
       Button "Let this kind pass" {proxy.let_pass "Let this kind pass, or stop it again" secondary} #let-pass
       Button "wider" {proxy.let_pass_wider "Let more than this kind pass" secondary} #wider
     Label "Held message" = «← 200 for GET http://example.com/a · from 127.0.0.1:50001 at 22:13:21» #info
-    ResponseView "Response · 200" = «HTTP/1.1 200 OK · 103» [focusable] ctx=editor #message
+    ResponseView "Response · 200" = «HTTP/1.1 200 OK · 103» [focusable] {editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #message
       TabList "View" #view
         Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
         Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty
@@ -32,6 +32,7 @@ expression: lens
       Label "Traffic" = "0.0 Mb/s" #traffic
     BarSlot(end) "Right" #right
       Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Button "Held" — "The shown view" {shell.go_menu "Open navigation menu" primary agent=read} #view-title
   Bar(left) "Rail" ctx=proxy #rail
     BarSlot(start) "Top" #top
       Button "Places" {proxy.held_places "Held: show the places on the left bar" primary} #held-back
@@ -47,6 +48,8 @@ expression: lens
     BarSlot(end) "Bottom" #bottom
       Button "Forward all 1" {proxy.forward_all "Forward all intercepted messages" primary} #held-all
       Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  Button "Collapse the left panel" {shell.rail_toggle "Show / hide left panel" primary} #panel-button
+  Splitter "Left panel's edge" = "30 columns" {shell.rail_wider "Widen the left panel" secondary, shell.rail_narrower "Narrow the left panel" secondary, shell.rail_width_reset "Reset the left panel's width" secondary} #panel-edge
   TabList "Places" [hidden] #places
     Tab "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual

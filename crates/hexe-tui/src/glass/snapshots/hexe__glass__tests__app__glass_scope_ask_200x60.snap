@@ -5,60 +5,60 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                   findings 0 │ 14:00 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │                                                                                                                
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │                                                              │                                                                                                                
- Hosts                  │                                                              │                                                                                                                
-▸all                    │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
- Status                 │                                                              │                                                                                                                
- [ ] 2xx                │                                                              │                                                                                                                
- [ ] 3xx                │                                                              │                                                                                                                
- [ ] 4xx                │                                                              │                                                                                                                
- [ ] 5xx                │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
- Marks                  │                                                              │                                                                                                                
- [ ] ● marked           │                                                              │                                               No request selected                                              
- [ ] with a note        │                                                              │                                              Select one in Traffic                                             
-                        │                                                              │                                          Ctrl+R Recast · Alt+I Ritual                                          
- Hide                   │                                                              │                                                                                                                
- [ ] static             │                                                              │                                                                                                                
- [ ] out of scope       │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                              ┏ Add to scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
-                        │                                              ┃                                                        ┃                                                                       
-                        │                                              ┃               HEXE's browser asks to add               ┃                                                                       
-                        │                        No traffic yet        ┃             shop.example and its subdomains            ┃                                                                       
-                        │                    [ Open HEXE's browser ]   ┃    Intercept and the scope filters follow it at once   ┃                                                                       
-                        │              or point your own at 127.0.0.1:8┃            Tab, Enter adds it · Esc cancels            ┃───────────────────────────────────────────────────────────────────────
-                        │            certificate: http://127.0.0.1:8080┃                                                        ┃                                                                       
-                        │                   CA file: not created yet   ┃             [ Add to scope ]   [ Cancel ]              ┃                                                                       
-                        │                                              ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                       
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                              No response selected                                              
-                        │                                                              │                                              Select one in Traffic                                             
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-                        │                                                              │                                                                                                                
-  Apprentice          0 │                                                              │                                                                                                                
-  ○ off                 │                                                              │                                                                                                                
+ Traffic ▾                          │ / filter…                                                    │                                                                                                    
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+ Hosts                              │                                                              │                                                                                                    
+▸all                                │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+ Status                             │                                                              │                                                                                                    
+ [ ] 2xx                            │                                                              │                                                                                                    
+ [ ] 3xx                            │                                                              │                                                                                                    
+ [ ] 4xx                            │                                                              │                                                                                                    
+ [ ] 5xx                            │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+ Marks                              │                                                              │                                         No request selected                                        
+ [ ] ● marked                       │                                                              │                                        Select one in Traffic                                       
+ [ ] with a note                    │                                                              │                                    Ctrl+R Recast · Alt+I Ritual                                    
+                                    │                                                              │                                                                                                    
+ Hide                               │                                                              │                                                                                                    
+ [ ] static                         │                                                              │                                                                                                    
+ [ ] out of scope                   │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                  ┏ Add to scope? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                                       
+                                    │                                  ┃                                                        ┃                                                                       
+                                    │                                  ┃               HEXE's browser asks to add               ┃                                                                       
+                                                             No traffic┃             shop.example and its subdomains            ┃                                                                       
+                                    ‹                    [ Open HEXE's ┃    Intercept and the scope filters follow it at once   ┃                                                                       
+                                                   or point your own at┃            Tab, Enter adds it · Esc cancels            ┃───────────────────────────────────────────────────────────────────────
+                                    │            certificate: http://12┃                                                        ┃                                                                       
+                                    │                   CA file: not cr┃             [ Add to scope ]   [ Cancel ]              ┃                                                                       
+                                    │                                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                                       
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                        No response selected                                        
+                                    │                                                              │                                        Select one in Traffic                                       
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+                                    │                                                              │                                                                                                    
+  Apprentice                      0 │                                                              │                                                                                                    
+  ○ off                             │                                                              │                                                                                                    
  Traffic › Add to scope? │ Intercept off

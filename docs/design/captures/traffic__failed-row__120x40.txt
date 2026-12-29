@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                       → Recast → Ritual ● mark note…   20 of 21 flows
- all  proxy  sockets  │   #▼ Method│Path                                             Status│ Size│Type│ Took│UTC     │
-                      │▸  21 GET    /api/v1/slow                                        ERR             6 ms 13:42:27  ▀
- Hosts              1 │   20 GET    /search?q=shoes&sort=name&page=2                    200  2844 html 83 ms 13:42:20  ▀
-▸all                  │   19 GET    /account                                            200   441 html 70 ms 13:42:13  ▀
- 127.0.0.1         20 │   18 GET    /api/v1/orders                                      200  2299 json 57 ms 13:42:06  ▀
-                      │   17 GET    /favicon.ico                                        404   182 html 44 ms 13:41:59  ▀
- Status               │   16 DELETE /api/v1/users/42                                    200   266 json 31 ms 13:41:52  ▀
- [ ] 2xx           13 │   15 PUT    /api/v1/users/42                                    200   266 json 18 ms 13:41:45  ▀
- [ ] 3xx            1 │   14 GET    /search?q=%3Cscript%3E&sort=price                   200  2852 html  5 ms 13:41:38  ▀
- [ ] 4xx            4 │   13 GET    /admin                                              401   216 html 82 ms 13:41:31  ▀
- [ ] 5xx            1 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01              500   264 text 69 ms 13:41:24  ▀
-                      │ ● 11 POST   /api/v1/cart                                        201   193 json 56 ms 13:41:17  ▀
- Marks                │   10 GET    /api/v1/orders                                      200  2299 json 43 ms 13:41:10  ▀
- [ ] ● marked       2 │    9 GET    /api/v1/users/9001                                  404   196 json 30 ms 13:41:03  ▀
- [ ] with a note    1 │    8 GET    /api/v1/users/1                                     403   219 json 17 ms 13:40:56  ▀
-                      │    7 GET    /api/v1/users/42                                    200   266 json  4 ms 13:40:49  ▀
- Hide                 │    6 GET    /search?q=hexe&sort=name&page=1                     200  2844 html 81 ms 13:40:42  ▀
- [x] assets           │    5 GET    /account                                            200   441 html 68 ms 13:40:35  ▀
- [ ] static           │─ Request ──────────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────────
- [ ] out of scope     │  1 GET /api/v1/slow HTTP/1.1                   │
-                      │  2 Host: 127.0.0.1:9000                        │
-                      │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) │
-                      │    Firefox/131.0                               │
-                      │  4 Accept: */*                                 │
-                      │  5 Cookie: sid=c0ffee1234                      │
-                      │  6                                             │
-                      │  7                                             │    Request failed: upstream connect failed:
-                      │                                                │        Connection refused (os error 111)
-                      │                                                │          Only the request was recorded
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │ 147 B │ / find                                 │
+ Traffic ▾                    │ / filter…                               → Recast → Ritual ● mark note…   20 of 21 flows
+ ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
+ all  proxy  sockets          │▸  21 GET    /api/v1/slow                                         ERR             6 ms  ▀
+                              │   20 GET    /search?q=shoes&sort=name&page=2                     200  2844 html 83 ms  ▀
+ Hosts                      1 │   19 GET    /account                                             200   441 html 70 ms  ▀
+▸all                          │   18 GET    /api/v1/orders                                       200  2299 json 57 ms  ▀
+ 127.0.0.1                 20 │   17 GET    /favicon.ico                                         404   182 html 44 ms  ▀
+                              │   16 DELETE /api/v1/users/42                                     200   266 json 31 ms  ▀
+ Status                       │   15 PUT    /api/v1/users/42                                     200   266 json 18 ms  ▀
+ [ ] 2xx                   13 │   14 GET    /search?q=%3Cscript%3E&sort=price                    200  2852 html  5 ms  ▀
+ [ ] 3xx                    1 │   13 GET    /admin                                               401   216 html 82 ms  ▀
+ [ ] 4xx                    4 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01               500   264 text 69 ms  ▀
+ [ ] 5xx                    1 │ ● 11 POST   /api/v1/cart                                         201   193 json 56 ms  ▀
+                              │   10 GET    /api/v1/orders                                       200  2299 json 43 ms  ▀
+ Marks                        │    9 GET    /api/v1/users/9001                                   404   196 json 30 ms  ▀
+ [ ] ● marked               2 │    8 GET    /api/v1/users/1                                      403   219 json 17 ms  ▀
+ [ ] with a note            1      7 GET    /api/v1/users/42                                     200   266 json  4 ms  ▀
+                              ‹    6 GET    /search?q=hexe&sort=name&page=1                      200  2844 html 81 ms  ▀
+ Hide                              5 GET    /account                                             200   441 html 68 ms  ▀
+ [x] assets                   │─ Request ──────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────────
+ [ ] static                   │  1 GET /api/v1/slow HTTP/1.1               │
+ [ ] out of scope             │  2 Host: 127.0.0.1:9000                    │
+                              │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_│
+                              │    64) Firefox/131.0                       │
+                              │  4 Accept: */*                             │
+                              │  5 Cookie: sid=c0ffee1234                  │
+                              │  6                                         │
+                              │  7                                         │  Request failed: upstream connect failed:
+                              │                                            │      Connection refused (os error 111)
+                              │                                            │        Only the request was recorded
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │ 147 B │ / find                             │
  Traffic › 1/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu

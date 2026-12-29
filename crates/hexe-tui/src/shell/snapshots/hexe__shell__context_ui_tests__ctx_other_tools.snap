@@ -7,10 +7,10 @@ Ritual:
  Ritual ▾ + New tab                                                             
  Ritual │ Intercept off         ^N new tab · ^G go to · ^P palette · M-; menu   
 120x40:
- Ritual ▾ + New tab                                                                                                     
+ Ritual ▾                     │ + New tab                                                                               
  Ritual › Template │ Intercept off                  ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
- ◆               │ Ritual ▾ + New tab                                                                                                                                                                   
+ Ritual ▾                           │ + New tab                                                                                                                                                         
  Ritual › Template │ Intercept off                                                                                                  ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Ritual ▾ + New tab                                         
@@ -20,10 +20,10 @@ Transmuter:
  Transmuter ▾ │ panels  recipe                                                  
  Transmuter │ Intercept off  1:1   F8 mode · ^G go to · ^P palette · M-; menu   
 120x40:
- Transmuter ▾ │ panels  recipe                                                                                          
+ Transmuter ▾                 │ panels  recipe                                                                          
  Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0      F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
- ◆               │ Transmuter ▾ │ panels  recipe                                                                                                                                                        
+ Transmuter ▾                       │ panels  recipe                                                                                                                                                    
  Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0                                                                                      F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Transmuter ▾ │ panels  recipe                              
@@ -33,10 +33,10 @@ Scry:
  Scry ▾                                                                         
  Scry › Item 1 │ Intercept off     F8 mode · ^G go to · ^P palette · Space menu 
 120x40:
- Scry ▾                                                                                                                 
+ Scry ▾                       │                                                                                         
  Scry › Item 1 │ Intercept off                                   F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
- ◆               │ Scry ▾                                                                                                                                                                               
+ Scry ▾                             │                                                                                                                                                                   
  Scry › Item 1 │ Intercept off                                                                                                                   F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Scry ▾                                                     
@@ -46,10 +46,10 @@ Tools:
  Jobs ▾ tools  scans                                                     0 jobs 
  0/0 │ Intercept off     n run · M-V views · ^G go to · ^P palette · Space menu 
 120x40:
- ← Places      Jobs by host │ tools  scans                                                                       0 jobs 
+ Jobs ▾                       │ tools  scans                                                                     0 jobs 
  Jobs › 0/0 │ Intercept off                  n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
- ← Places      Jobs by host │ tools  scans                                                                                                                                                       0 jobs 
+ Jobs ▾                             │ tools  scans                                                                                                                                               0 jobs 
  Jobs › 0/0 │ Intercept off                                                                                                  n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Jobs ▾ tools  scans                                 0 jobs 
@@ -59,10 +59,10 @@ Signals:
  Signals ▾                                                   + payload + canary 
  List │ Intercept off          n canary · M-C payload · ^P palette · M-; menu   
 120x40:
- ← Places                           │                                                                + payload + canary 
+ Signals ▾                    │                                                                      + payload + canary 
  List │ Intercept off                   n canary · M-C payload · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
- ← Places                           │                                                                                                                                                + payload + canary 
+ Signals ▾                          │                                                                                                                                                + payload + canary 
  List │ Intercept off                                                                                                   n canary · M-C payload · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Signals ▾                               + payload + canary 
@@ -72,10 +72,10 @@ Extensions:
  Extensions ▾                                                                   
  Extensions │ Intercept off         l load · e enable · ^P palette · Space menu 
 120x40:
- Extensions ▾                                                                                                           
+ Extensions ▾                 │                                                                                         
  Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 200x60:
- ◆               │ Extensions ▾                                                                                                                                                                         
+ Extensions ▾                       │                                                                                                                                                                   
  Extensions │ Intercept off                                                                                       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Extensions ▾                                               
@@ -85,10 +85,10 @@ Settings:
  Settings ▾ / filter…                                                           
  Settings │ Intercept off       Enter open · ^G go to · ^P palette · M-; menu   
 120x40:
- Settings ▾ / filter…                                                                                                   
+ Settings ▾                   │ / filter…                                                                               
  Settings › Sections │ Intercept off                Enter open · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
- ◆               │ Settings ▾ / filter…                                                                                                                                                                 
+ Settings ▾                         │ / filter…                                                                                                                                                         
  Settings › Sections │ Intercept off                                                                                                Enter open · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Settings ▾ / filter…                                       

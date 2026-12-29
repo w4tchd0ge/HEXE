@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ Settings ▾ / filter…
-                 │─ Sections ───────────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Traffic      – │   Proxy                  │ ▸ Key labels            [physical]  produced                       1 of 2   How chords are labelled in the palette, help, menus
-  Held         0 │   Upstream proxy         │   Theme                 [auto]  dark  light  ansi                  1 of 4   Colour theme
-  Map          0 │   Scope                  │   Colour depth          [auto]  truecolor  256  16  none           1 of 5   How many colours hexe uses
-  Findings     – │   Browser                │   Accent                default                           name or #rrggbb   default, ember, plum, berry, indigo, teal, moss, #hex
-  Signals      0 │ ▸ Display                │   [ Choose your colours… ]
-  Jobs         0 │   Mouse                  │   Glyphs                [auto]  unicode  plain                     1 of 3   Lens shell bars and minimap, or plain ASCII
-                 │   Clipboard              │   Terminal              ‹ auto ›                                  1 of 14   Which key shows first; auto colour, glyphs, pictures
-  Bench          │   Render                 │   Inside                [auto]  none  tmux  zellij  screen         1 of 5   Keys a multiplexer takes are shown last
-  Recast       0 │   Oracle                 │   [ Choose your terminal… ]
-  Ritual       0 │   Apprentice             │   Brief folds           User-Agent, Acce…e, Server, Sec-*                   Headers the lens brief view folds into its +N line
-  Scanner      0 │   Scanner                │   Traffic layout        [auto]  side  bottom                       1 of 3   Where Traffic shows the exchange beside its list
-                 │   Jobs                   │   Recast layout         [auto]  side  stacked  single              1 of 4   How Recast's request and response share its area
-                 │   Findings               │   Window title          [x] on                                              Show the open project in the terminal's title
-                 │   Target                 │   Eye candy             [x] on                                              Short fades and sweeps on new rows, toasts, focus
-                 │   Wordlists              │   Reduced motion        [ ] off                                             Keeps eye candy off (so does NO_MOTION)
-                 │   Startup                │   Dim unfocused panes   [x] on                                              No effect in 16 colours or no colour
-                 │     Tutorial             │   Menu icons            [x] on                                              A small icon before common menu rows
-                 │   Logging                │   Tree watch (local)    [ ] off                                             hexe ui reads the screen's tree over a local socket
-                 │   Keymap                 │   Recipe favourites     url-decode, base64-decode, hex-d…                   Operations listed first: ids, commas; empty: none
-                 │ ── read-only ──          │
-                 │   Editors                │
-                 │     Tools                │
-                 │     Actions              │
-                 │     Project              │
-                 │   Files                  │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │
-                 │                          │ [ui] key_labels ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  Apprentice   0 │                          │ How chords are labelled in the palette, help, menus
-  ○ off          │                          │ Default physical · No config.toml yet · your first change creates it · applies now
+ Settings ▾                         │ / filter…
+ ◆                                  │─ Sections ───────────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                    │   Proxy                  │ ▸ Key labels            [physical]  produced                                                                                    1 of 2
+  Traffic                         – │   Upstream proxy         │   Theme                 [auto]  dark  light  ansi                                                                               1 of 4
+  Held                            0 │   Scope                  │   Colour depth          [auto]  truecolor  256  16  none                                                                        1 of 5
+  Map                             0 │   Browser                │   Accent                default                                                                                        name or #rrggbb
+  Findings                        – │ ▸ Display                │   [ Choose your colours… ]
+  Signals                         0 │   Mouse                  │   Glyphs                [auto]  unicode  plain                                                                                  1 of 3
+  Jobs                            0 │   Clipboard              │   Terminal              ‹ auto ›                                                                                               1 of 14
+                                    │   Message editor         │   Inside                [auto]  none  tmux  zellij  screen                                                                      1 of 5
+  Bench                             │   Render                 │   [ Choose your terminal… ]
+  Recast                          0 │   Oracle                 │   Brief folds           User-Agent, Accept*, Connection, Proxy-Connection, Content-Length, Date, Server, Sec-*         names, * prefix
+  Ritual                          0 │   Apprentice             │   Traffic layout        [auto]  side  bottom                                                                                    1 of 3
+  Scanner                         0 │   Scanner                │   Recast layout         [auto]  side  stacked  single                                                                           1 of 4
+                                    │   Jobs                   │   Window title          [x] on
+                                    │   Findings               │   Eye candy             [x] on
+                                    │   Target                 │   Reduced motion        [ ] off
+                                    │   Wordlists              │   Dim unfocused panes   [x] on
+                                    │   Startup                │   Menu icons            [x] on
+                                    │     Tutorial             │   Tree watch (local)    [ ] off
+                                    │   Logging                │   Recipe favourites     url-decode, base64-decode, hex-decode, html-decode, jwt-decode, json-beautify, gzip-decode, u…
+                                    │   Keymap                 │
+                                    │ ── read-only ──          │
+                                    │   Editors                │
+                                    │     Tools                │
+                                    │     Actions              │
+                                          Project              │
+                                    ‹   Files                  │
+                                                               │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │
+                                    │                          │ [ui] key_labels ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice                      0 │                          │ How chords are labelled in the palette, help, menus
+  ○ off                             │                          │ Default physical · No config.toml yet · your first change creates it · applies now
  Settings › Display │ Intercept off                                                                                                    ^E path · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

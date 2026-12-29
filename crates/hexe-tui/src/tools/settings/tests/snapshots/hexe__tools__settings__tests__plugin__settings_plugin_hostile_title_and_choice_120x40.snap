@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Settings ▾ / filter…                                                                                                   
-─ Sections ───────────────│━ ▸ ◇ Proxy ·· a very long ti… · [plugins.evil-one] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- !   Problems           1 │ ◇ evil.one · a plugin's settings, checked by HEXE                                           
-   Proxy                  │                                                                                             
-   Upstream proxy         │   Server URL      unset · https://…                                                  max 64 
-   Scope                  │   Token           unset                                                                     
-   Browser                │   Timeout         10 s                                                                1–120 
-   Display                │ ▸ Mode          ✗ "nope"                                                             1 of 2 
-   Mouse                  │                expected one of "fast", "sl\u{202e}ow"                                       
-   Clipboard              │   Allowed hosts   empty                                                               edit… 
-   Render                 │   Labels          empty                                                               edit… 
-   Oracle                 │   Verbose log     [ ] off                                                                   
-   Apprentice             │   Ratio           0.35                                                            0.00–1.00 
-   Scanner                │                                                                                             
-   Jobs                   │                                                                                             
-   Findings               │                                                                                             
-   Target                 │                                                                                             
-   Wordlists              │                                                                                             
-   Startup                │                                                                                             
-     Tutorial             │                                                                                             
-   Logging                │                                                                                             
-   Keymap                 │                                                                                             
- ── read-only ──          │                                                                                             
-   Editors                │                                                                                             
-     Tools                │                                                                                             
-     Actions              │                                                                                             
-     Project              │                                                                                             
-   Files                  │                                                                                             
- ── Plugins ──            │                                                                                             
- ▸ ◇ Proxy ·· a very … !1 │                                                                                             
-                          │                                                                                             
-                          │                                                                                             
-                          │                                                                                             
-                          │ [plugins.evil-one] mode ──────────────────────────────────────────────────────── ◇ evil.one 
-                          │ ◇ How hard to poll                                                                          
-                          │ Default fast · evil.one uses fast until fixed · Enter fixes it · Del removes the value      
+ Settings ▾                   │ / filter…                                                                               
+ ◆                            │─ Sections ───────────│━ ▸ ◇ Proxy ·· a very long ti… · [plugins.evil-one] ━━━━━━━━━━━━━━
+                              │ !   Problems       1 │ ◇ evil.one · a plugin's settings, checked by HEXE                
+  Traffic                   – │   Proxy              │                                                                  
+  Held                      0 │   Upstream proxy     │   Server URL      unset · https://…                       max 64 
+  Map                       0 │   Scope              │   Token           unset                                          
+  Findings                  – │   Browser            │   Timeout         10 s                                     1–120 
+  Signals                   0 │   Display            │ ▸ Mode          ✗ "nope"                                  1 of 2 
+  Jobs                      0 │   Mouse              │                expected one of "fast", "sl\u{202e}ow"            
+                              │   Clipboard          │   Allowed hosts   empty                                    edit… 
+  Bench                       │   Message editor     │   Labels          empty                                    edit… 
+  Recast                    0 │   Render             │   Verbose log     [ ] off                                        
+  Ritual                    0 │   Oracle             │   Ratio           0.35                                 0.00–1.00 
+  Scanner                   0 │   Apprentice         │                                                                  
+                              │   Scanner            │                                                                  
+                              │   Jobs               │                                                                  
+                                  Findings           │                                                                  
+                              ‹   Target             │                                                                  
+                                  Wordlists          │                                                                  
+                              │   Startup            │                                                                  
+                              │     Tutorial         │                                                                  
+                              │   Logging            │                                                                  
+                              │   Keymap             │                                                                  
+                              │ ── read-only ──      │                                                                  
+                              │   Editors            │                                                                  
+                              │     Tools            │                                                                  
+                              │     Actions          │                                                                  
+                              │     Project          │                                                                  
+                              │   Files              │                                                                  
+                              │ ── Plugins ──        │                                                                  
+                              │ ▸ ◇ Proxy ·· a v… !1 │                                                                  
+                              │                      │                                                                  
+                              │                      │                                                                  
+                              │                      │ [plugins.evil-one] mode ───────────────────────────── ◇ evil.one 
+  Apprentice                0 │                      │ ◇ How hard to poll                                               
+  ○ off                       │                      │ Default fast · evil.one uses fast until fixed · Enter fixes it   
  Settings │ Intercept off        Right next · Left prev · Enter values · Del reset · ^G go to · ^P palette · M-; menu

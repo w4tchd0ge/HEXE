@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…
- all  proxy  sockets  │
-                      │
- Hosts                │
-▸all                  │
-                  ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Status           ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
- [ ] 2xx          ┃                                                                                  ┃
- [ ] 3xx          ┃ hexe intercepts, changes and replays web traffic, and runs scanners and external ┃
- [ ] 4xx          ┃ tools against the targets you give it.                                           ┃
- [ ] 5xx          ┃                                                                                  ┃
-                  ┃ Use it only on systems you own or have written permission to test. Testing       ┃
- Marks            ┃ anything else may be illegal where you are. hexe keeps to scope and asks before  ┃
- [ ] ● marked     ┃ it runs a tool against a target, but you are responsible for what you point it   ┃
- [ ] with a note  ┃ at.                                                                              ┃
-                  ┃                                                                                  ┃
- Hide             ┃ The next steps show how to trust hexe's CA and use its proxy. hexe never changes ┃
- [ ] static       ┃ a trust store or your proxy settings: you run the commands yourself.             ┃
- [ ] out of scope ┃                                                                                  ┃
-                  ┃                                                                                  ┃──────────────────
-                  ┃                                                                                  ┃
-                  ┃                                                                                  ┃
+ Traffic ▾                    │ / filter…
+ ← Places                     │
+ all  proxy  sockets          │
+                              │
+ Hosts                        │
+▸all              ┏ First-run walkthrough · 1 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                  ┃ 1 Authorized use  ›  2 Trust the CA  ›  3 Proxy settings  ›  4 Check             ┃
+ Status           ┃                                                                                  ┃
+ [ ] 2xx          ┃ hexe intercepts, changes and replays web traffic, and runs scanners and external ┃
+ [ ] 3xx          ┃ tools against the targets you give it.                                           ┃
+ [ ] 4xx          ┃                                                                                  ┃
+ [ ] 5xx          ┃ Use it only on systems you own or have written permission to test. Testing       ┃
+                  ┃ anything else may be illegal where you are. hexe keeps to scope and asks before  ┃
+ Marks            ┃ it runs a tool against a target, but you are responsible for what you point it   ┃
+ [ ] ● marked     ┃ at.                                                                              ┃
+ [ ] with a note  ┃                                                                                  ┃
+                  ┃ The next steps show how to trust hexe's CA and use its proxy. hexe never changes ┃
+ Hide             ┃ a trust store or your proxy settings: you run the commands yourself.             ┃
+ [ ] static       ┃                                                                                  ┃
+ [ ] out of scope ┃                                                                                  ┃──────────────────
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
                   ┃                                                                                  ┃
-                  ┃                                                                                  ┃cted
-                  ┃                                                                                  ┃affic
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃
+                  ┃                                                                                  ┃lected
+                  ┃                                                                                  ┃Traffic
                   ┃                                                                 [ I understand ] ┃
                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter I understand · Esc: ask again next start ┛
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │                                                │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │                                            │
  Traffic › First-run walkthrough │ Intercept off

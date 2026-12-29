@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
-assertion_line: 1028
 expression: c16
 ---
  inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
@@ -27,8 +26,8 @@ expression: c16
     · 5-12 border_focus@surface | 12-39 text@surface | 39-45 key@surface | 45-46 text@surface
      ┃      Add as evidence to…              █
     · 5-12 border_focus@surface | 12-46 text@surface
-     ┃───────────────────────────────────────│       No response yet
-    · 5-6 border_focus@surface | 6-46 border@surface | 53-68 text b
+     ┃───────────────────────────────────────█       No response yet
+    · 5-6 border_focus@surface | 6-45 border@surface | 45-46 text@surface | 53-68 text b
      ┃  −   Cut                       Ctrl+X │ears after you send the request
     · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface | 46-77 text_muted
      ┃  □   Copy                      Ctrl+C │
@@ -39,15 +38,15 @@ expression: c16
     · 5-12 border_focus@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface
      ┃      Expand selection    Ctrl+Shift+↑ │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 5-12 border_focus@surface | 12-32 text@surface | 32-45 key@surface | 45-46 border@surface | 46-76 border_focus@surface
-     ┃  −   Delete line                      │┃▸ URL-decode                ┃
-    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-45 text@surface | 45-46 border@surface | 46-47 border_focus@surface | 47-75 text@surface br | 75-76 border_focus@surface
-     ┃▸     Convert selection              ▸ │┃  URL-encode key characters ┃
-    · 5-6 border_focus@surface | 6-45 text@surface br | 45-46 border@surface | 46-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
-     ┃      Insert Oracle payload          ▸ │┃  Base64-decode             ┃
+     ┃  −   Delete line               Ctrl+K │┃▸ URL-decode                ┃
+    · 5-8 border_focus@surface | 8-12 text_muted@surface | 12-38 text@surface | 38-45 key@surface | 45-46 border@surface | 46-47 border_focus@surface | 47-75 text@surface br | 75-76 border_focus@surface
+     ┃      Edit line                      ▸ │┃  URL-encode key characters ┃
     · 5-12 border_focus@surface | 12-43 text@surface | 43-45 key@surface | 45-46 border@surface | 46-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 15 more ┛┃  Base64-encode             ┃
-    · 5-35 border_focus@surface | 35-45 text_muted@surface | 45-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
- 54 B │ / find                          │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 1-5 text_muted | 6-7 border | 8-14 text_muted | 40-41 border | 46-76 border_focus@surface
+     ┃▸     Convert selection              ▸ │┃  Base64-decode             ┃
+    · 5-6 border_focus@surface | 6-45 text@surface br | 45-46 border@surface | 46-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
+     ┃      Insert Oracle payload          ▸ │┃  Base64-encode             ┃
+    · 5-12 border_focus@surface | 12-43 text@surface | 43-45 key@surface | 45-46 border@surface | 46-49 border_focus@surface | 49-75 text@surface | 75-76 border_focus@surface
+ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 16 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 1-5 text_muted | 5-35 border_focus@surface | 35-45 text_muted@surface | 45-76 border_focus@surface
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it
     · 0-1 @surface | 1-8 accent@surface b | 8-37 text_muted@surface | 37-80 ok@surface b

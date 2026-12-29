@@ -119,7 +119,7 @@ fn every_chrome_click_is_a_node_action() {
             .collect();
         let (w, h) = app.size();
         let rail = if app.state.rail_shown() {
-            crate::shell::levels::RAIL_COLS
+            app.state.rail_cols(app.size().0)
         } else {
             0
         };
@@ -283,7 +283,7 @@ fn an_open_quick_menu_is_expanded() {
 
 #[test]
 fn the_rail_hides_when_it_is_not_drawn() {
-    // The places page; a view's page shows the rail from 100 columns.
+    // Every page shows from 100 columns: a view's own, and the places.
     assert!(!node(&window(&traffic(120)), &["rail"])
         .state
         .contains(NodeState::HIDDEN));
@@ -293,9 +293,9 @@ fn the_rail_hides_when_it_is_not_drawn() {
             .settle();
         window(&app)
     };
-    let narrow = places(120);
+    let narrow = places(99);
     assert!(node(&narrow, &["rail"]).state.contains(NodeState::HIDDEN));
-    let wide = places(160);
+    let wide = places(100);
     assert!(!node(&wide, &["rail"]).state.contains(NodeState::HIDDEN));
     assert!(node(&wide, &["rail", "lenses", "traffic"])
         .state

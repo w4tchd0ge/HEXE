@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/recast/list_tests.rs
-assertion_line: 550
 expression: "crate::tree::snapshot(&t)"
 ---
 Window "HEXE" #root
@@ -30,7 +29,7 @@ Window "HEXE" #root
         Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
       Split "Request | Response" = "auto (by size)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by size)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, recast.layout_single "Recast layout: one at a time" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
-        RequestView(editable) "Request" = «DELETE /api/session HTTP/1.1 · 68 B» [focusable] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
+        RequestView(editable) "Request" = «DELETE /api/session HTTP/1.1 · 68 B» [focusable] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary, editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #request
           TabList "View" #view
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw

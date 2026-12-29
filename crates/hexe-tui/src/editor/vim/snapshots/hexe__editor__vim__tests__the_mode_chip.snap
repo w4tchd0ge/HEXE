@@ -1,0 +1,30 @@
+---
+source: crates/hexe-tui/src/editor/vim/tests.rs
+expression: out
+---
+100 VIM · NORMAL   Ln 1, Col 1 · offset 0                                            JSON · ascii · CRLF
+ 60 VIM · NORMAL   Ln 1, Col 1 · offset 0    JSON · ascii · CRLF
+ 30 VIM · NORMAL   1:1 · @0   JSON
+ 18 VIM · NORMAL   1:1
+  8 1:1 · @0
+100 VIM · NORMAL 2d   Ln 1, Col 1 · offset 0                                         JSON · ascii · CRLF
+ 60 VIM · NORMAL 2d   Ln 1, Col 1 · offset 0        JSON · ascii
+ 30 VIM · NORMAL 2d   1:1 · @0
+ 18 1:1 · @0
+  8 1:1 · @0
+100 VIM · INSERT   Ln 1, Col 1 · offset 0                                            JSON · ascii · CRLF
+ 60 VIM · INSERT   Ln 1, Col 1 · offset 0    JSON · ascii · CRLF
+ 30 VIM · INSERT   1:1 · @0   JSON
+ 18 VIM · INSERT   1:1
+  8 1:1 · @0
+100 VIM · VISUAL   Ln 1, Col 1 · offset 0 · 1 B selected                             JSON · ascii · CRLF
+ 60 VIM · VISUAL   1:1 · @0 · 1 B sel               JSON · ascii
+ 30 VIM · VISUAL   1:1 · 1 B sel
+ 18 VIM · VISUAL   1:1
+  8 1:1 · 1 B sel
+100 VIM · VISUAL LINE   Ln 1, Col 1 · offset 0 · 33 B selected                       JSON · ascii · CRLF
+ 60 VIM · VISUAL LINE   1:1 · @0 · 33 B sel         JSON · ascii
+ 30 VIM · VISUAL LINE   1:1
+ 18 1:1 · 33 B sel
+  8 1:1 · 33 B sel
+100 HEXE   Ln 2, Col 1 · offset 33 · 33 B selected                                   JSON · ascii · CRLF

@@ -432,8 +432,11 @@ impl View {
                 .as_ref()
                 .and_then(|c| Context::from_name(c.as_str()))
             {
-                if !chain.contains(&c) {
-                    chain.push(c);
+                let layers = crate::ui::roles::message::vim::expand(c);
+                for c in layers.iter().copied().chain([c]) {
+                    if !chain.contains(&c) {
+                        chain.push(c);
+                    }
                 }
             }
         }

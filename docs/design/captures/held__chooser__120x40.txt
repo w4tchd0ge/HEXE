@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                      Held │ proxy 127.0.0.1:8080
-                                    │ Intercept is off  Tick what should stop here                       ▶ Stop these
- Stopped                            │
-  intercept is off                  │ Stop  What the browser asked for                                             seen
-                                    │▸[x]   GET    /api/poll                      example.com                        31
-                                    │ [x]   GET    /api/cart                      example.com                         2
-                                    │
-                                    │ [x] anything new  [ ] every response  [ ] socket messages  [ ] static files
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
- Passes by itself            so far │
- [x] static files                   │
- [x] responses                      │
- [x] sockets                        │
- [ ] anything new                   │
-                                    │
- [ Forward all 0 ]                  │
-                                    │
-  Apprentice                      0 │
-  ○ off                             │
+ Held ▾                       │ proxy 127.0.0.1:8080
+ ← Places                     │ Intercept is off  Tick what should stop here                             ▶ Stop these
+                              │
+ Stopped                      │ Stop  What the browser asked for                                                   seen
+  intercept is off            │▸[x]   GET    /api/poll                         example.com                           31
+                              │ [x]   GET    /api/cart                         example.com                            2
+                              │
+                              │ [x] anything new  [ ] every response  [ ] socket messages  [ ] static files      Passes
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+
+                              ‹
+
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+ Passes by itself      so far │
+ [x] static files             │
+ [x] responses                │
+ [x] sockets                  │
+ [ ] anything new             │
+                              │
+ [ Forward all 0 ]            │
+                              │
+  Apprentice                0 │
+  ○ off                       │
  Held │ Intercept off                 ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

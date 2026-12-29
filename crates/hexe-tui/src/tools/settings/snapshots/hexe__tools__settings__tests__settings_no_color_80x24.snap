@@ -13,16 +13,16 @@ expression: app.screen()
  ▸ Display       •1█│   [ Choose your colours… ]                               █
    Mouse         •1█│   Glyphs                [auto]  unicode  plain     1 of 3█
    Clipboard       █│   Terminal              ‹ auto ›                  1 of 14█
-   Render          █│   Inside                ‹ auto ›                   1 of 5█
-   Oracle          █│   [ Choose your terminal… ]                              █
-   Apprentice      █│   Brief folds           User-Age…r, Sec-*                █
-   Scanner         █│   Traffic layout        [auto]  side  bottom       1 of 3█
-   Jobs            █│   Recast layout         ‹ auto ›                   1 of 4█
-   Findings        █│   Window title          [x] on                           █
-   Target          █│   Eye candy             [x] on                           │
-   Wordlists        │   Reduced motion        [ ] off                          │
-   Startup          │   Dim unfocused panes   [x] on                           │
-     Tutorial       │ [ui] key_labels ──────────────────────────────────────────
-   Logging          │ How chords are labelled in the palette, help, menus       
-   Keymap           │ Default physical · not in config.toml · applies now       
+   Message editor  █│   Inside                ‹ auto ›                   1 of 5█
+   Render          █│   [ Choose your terminal… ]                              █
+   Oracle          █│   Brief folds           User-Age…r, Sec-*                █
+   Apprentice      █│   Traffic layout        [auto]  side  bottom       1 of 3█
+   Scanner         █│   Recast layout         ‹ auto ›                   1 of 4█
+   Jobs            █│   Window title          [x] on                           █
+   Findings        █│   Eye candy             [x] on                           │
+   Target           │   Reduced motion        [ ] off                          │
+   Wordlists        │   Dim unfocused panes   [x] on                           │
+   Startup          │ [ui] key_labels ──────────────────────────────────────────
+     Tutorial       │ How chords are labelled in the palette, help, menus       
+   Logging          │ Default physical · not in config.toml · applies now       
  Settings ! Config: config.toml: [ui] the… · ^G go to · ^P palette · M-; menu

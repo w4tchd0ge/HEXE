@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept on │ held 0                       0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                      Held │ proxy 127.0.0.1:8080
-                                    │ Intercept is on                                                      [ Turn off ]
- Stopped                            │
-  nothing waits                     │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │                                  Intercept is on
-                                    │                      Waiting for requests to 127.0.0.1:8080
-                                    │                                Ctrl+T turns it off
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
-                                    │
- Passes by itself            so far │
- [ ] static files                   │
- [x] responses                      │
- [x] sockets                        │
- [ ] anything new                   │
-                                    │
- [ Forward all 0 ]                  │
-                                    │
-  Apprentice                      0 │
-  ○ off                             │ [x] anything new  [ ] every response  [ ] socket messages  [x] static files
+ Held ▾                       │ proxy 127.0.0.1:8080
+ ← Places                     │ Intercept is on                                                            [ Turn off ]
+                              │
+ Stopped                      │
+  nothing waits               │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+
+                              ‹                                     Intercept is on
+                                                        Waiting for requests to 127.0.0.1:8080
+                              │                                   Ctrl+T turns it off
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+ Passes by itself      so far │
+ [ ] static files             │
+ [x] responses                │
+ [x] sockets                  │
+ [ ] anything new             │
+                              │
+ [ Forward all 0 ]            │
+                              │
+  Apprentice                0 │
+  ○ off                       │ [x] anything new  [ ] every response  [ ] socket messages  [x] static files      Passes
  Held │ Intercept on                  ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

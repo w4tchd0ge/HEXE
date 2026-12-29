@@ -31,8 +31,6 @@ use crate::ui::roles::Part;
 const BACK: &str = "transmuter-back";
 /// The bar's Operations entry.
 const OPERATIONS: &str = "transmuter-operations";
-/// Cells the page asks of the left bar.
-const WIDTH: u16 = 30;
 
 /// The page's entries.
 const ENTRIES: [EntryDef; 2] = [
@@ -44,7 +42,6 @@ const ENTRIES: [EntryDef; 2] = [
 pub(crate) fn side_page(v: &RecipeView) -> Option<SidePage> {
     v.page_offered().then(|| SidePage {
         entries: ENTRIES.to_vec(),
-        width: Some(WIDTH),
     })
 }
 
@@ -145,7 +142,7 @@ fn draw(
     buf.set_stringn(
         rect.x,
         rect.y,
-        &title,
+        crate::ui::ellipsize(&title, rect.width),
         usize::from(rect.width),
         Style::default().fg(colour).add_modifier(Modifier::BOLD),
     );
@@ -209,6 +206,7 @@ fn way_out(v: &RecipeView, body: Rect, buf: &mut Buffer, cx: &RenderCx) {
         let blank = " ".repeat(usize::from(r.width));
         buf.set_style(r, theme.base());
         buf.set_stringn(r.x, r.y, &blank, usize::from(r.width), theme.base());
+        let text = crate::ui::ellipsize(text, r.width);
         buf.set_stringn(r.x, r.y, text, usize::from(r.width), style);
     };
     if held.gap.is_some() {

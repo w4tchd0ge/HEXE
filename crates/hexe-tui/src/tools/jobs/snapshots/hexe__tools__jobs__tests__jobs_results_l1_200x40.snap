@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places      Jobs by host │ tools  scans                                                                                                                                                        1 job 
-                            │─ 192.0.2.10 · 1 job ─────────────────────────────────────────────────────────────────────────│━ ▸ Results · nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Run a tool…               │ │ ✓ nmap                                                                      22:17 · 1m 03s │  Output   Results   #4 nmap · done · 0 lines · 192.0.2.10                  
-                            │ │    Show in Map →   Run again…   Copy command   asks first · for 192.0.2.10                 │ $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10                           
-▸ 192.0.2.10              1 │ │     198.51.100.5 scanme.example                                                            │ Imported into Map › surface as job #4 nmap · 2 new hosts · 5 services      
-                            │ │     22/tcp    ssh · OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13                                     │ [ Show in Map ]                                                            
-                            │ │     80/tcp    http · Apache httpd 2.4.7                                                    │ 7 results                                                                  
-                            │ │     9929/tcp  nping-echo · Nping echo                                                      │ host   198.51.100.5 scanme.example                                         
-                            │ │     192.0.2.10                                                                             │ port   198.51.100.5 22/tcp  ssh OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13         
-                            │ │     443/tcp   ssl/http · nginx                                                             │ port   198.51.100.5 80/tcp  http Apache httpd 2.4.7                        
-                            │ │     53/udp    domain                                                                       │ port   198.51.100.5 9929/tcp  nping-echo Nping echo                        
-                            │                                                                                              │ host   192.0.2.10                                                          
-                            │                                                                                              │ port   192.0.2.10 443/tcp  ssl/http nginx                                  
-                            │                                                                                              │ port   192.0.2.10 53/udp  domain                                           
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-                            │                                                                                              │                                                                            
-  Apprentice              0 │                                                                                              │                                                                            
-  ○ off                     │                                                                                              │                                                                            
+ Jobs ▾                             │ tools  scans                                                                                                                                                1 job 
+ ← Places                   By host │─ 192.0.2.10 · 1 job ─────────────────────────────────────────────────────────────────────│━ ▸ Results · nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                    │ │ ✓ nmap                                                                  22:17 · 1m 03s │  Output   Results   #4 nmap · done · 0 lines · 192.0.2.10              
+  Run a tool…                       │ │    Show in Map →   Run again…   Copy command   asks first · for 192.0.2.10             │ $ nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.10                       
+                                    │ │     198.51.100.5 scanme.example                                                        │ Imported into Map › surface as job #4 nmap · 2 new hosts · 5 services  
+▸ 192.0.2.10                      1 │ │     22/tcp    ssh · OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13                                 │ [ Show in Map ]                                                        
+                                    │ │     80/tcp    http · Apache httpd 2.4.7                                                │ 7 results                                                              
+                                    │ │     9929/tcp  nping-echo · Nping echo                                                  │ host   198.51.100.5 scanme.example                                     
+                                    │ │     192.0.2.10                                                                         │ port   198.51.100.5 22/tcp  ssh OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13     
+                                    │ │     443/tcp   ssl/http · nginx                                                         │ port   198.51.100.5 80/tcp  http Apache httpd 2.4.7                    
+                                    │ │     53/udp    domain                                                                   │ port   198.51.100.5 9929/tcp  nping-echo Nping echo                    
+                                    │                                                                                          │ host   192.0.2.10                                                      
+                                    │                                                                                          │ port   192.0.2.10 443/tcp  ssl/http nginx                              
+                                    │                                                                                          │ port   192.0.2.10 53/udp  domain                                       
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                                                                                                               │                                                                        
+                                    ‹                                                                                          │                                                                        
+                                                                                                                               │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+                                    │                                                                                          │                                                                        
+  Apprentice                      0 │                                                                                          │                                                                        
+  ○ off                             │                                                                                          │                                                                        
  Jobs › 1/1 │ Intercept off                                                                     s Map · Esc jobs · r again · n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

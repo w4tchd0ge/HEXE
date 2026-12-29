@@ -4,34 +4,34 @@ expression: "hovered(&mut app, at, &[sel.1, at.1], true)"
 ---
 before
 truecolor:
- 5|  Hosts                │▸  19 GET    /search?q=hexe                           200  1703 html 49 ms  ▀
-    · 1-6 text_muted b | 22-23 border | 23-26 accent@selection b | 26-29 selection_fg@selection | 29-36 selection_fg@selection b | 36-43 selection_fg@selection | 43-77 text_muted@selection | 77-82 ok@selection b | 82-97 selection_fg@selection | 99-100 text_muted@text_muted
- 8|  Status               │   16 GET    /login?next=/account                     302  1592 html 46 ms  ▀
-    · 1-7 text_muted b | 22-23 border | 26-28 text_muted | 29-32 text b | 36-42 text | 42-56 text_muted | 77-80 info b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
+ 5|                          │▸  19 GET    /search?q=hexe                        200  1703 html 49 ms  ▀
+    · 25-26 border | 26-29 accent@selection b | 29-32 selection_fg@selection | 32-39 selection_fg@selection b | 39-46 selection_fg@selection | 46-77 text_muted@selection | 77-82 ok@selection b | 82-97 selection_fg@selection | 99-100 text_muted@text_muted
+ 8|                          │   16 GET    /login?next=/account                  302  1592 html 46 ms  ▀
+    · 25-26 border | 29-31 text_muted | 32-35 text b | 39-45 text | 45-59 text_muted | 77-80 info b | 82-86 text | 87-97 text_muted | 99-100 text_muted@text_muted
 16 colours:
- 5|  Hosts                │▸  19 GET    /search?q=hexe                           200  1703 html 49 ms  ▀
-    · 1-6 text_muted b | 22-23 border | 23-26 text br | 26-29 text r | 29-36 text br | 36-77 text r | 77-82 text br | 82-97 text r | 99-100 text@text
- 8|  Status               │   16 GET    /login?next=/account                     302  1592 html 46 ms  ▀
-    · 1-7 text_muted b | 22-23 border | 26-28 text_muted | 29-32 text b | 36-42 text | 42-56 text_muted | 77-80 info b | 82-86 text | 87-97 text_muted | 99-100 text@text
+ 5|                          │▸  19 GET    /search?q=hexe                        200  1703 html 49 ms  ▀
+    · 25-26 border | 26-29 text br | 29-32 text r | 32-39 text br | 39-77 text r | 77-82 text br | 82-97 text r | 99-100 text@text
+ 8|                          │   16 GET    /login?next=/account                  302  1592 html 46 ms  ▀
+    · 25-26 border | 29-31 text_muted | 32-35 text b | 39-45 text | 45-59 text_muted | 77-80 info b | 82-86 text | 87-97 text_muted | 99-100 text@text
 no colour:
- 5|  Hosts                │▸  19 GET    /search?q=hexe                             200  1703 html 49 ms█
-    · 1-6 default b | 22-23 default | 23-26 default br | 26-29 default r | 29-36 default br | 36-79 default r | 79-84 default br | 84-99 default r | 99-100 default
- 8|  Status               │   16 GET    /login?next=/account                       302  1592 html 46 ms█
-    · 1-7 default b | 22-28 default | 29-32 default b | 36-56 default | 79-82 default b | 84-100 default
+ 5|                          │▸  19 GET    /search?q=hexe                          200  1703 html 49 ms█
+    · 25-26 default | 26-29 default br | 29-32 default r | 32-39 default br | 39-79 default r | 79-84 default br | 84-99 default r | 99-100 default
+ 8|                          │   16 GET    /login?next=/account                    302  1592 html 46 ms█
+    · 25-31 default | 32-35 default b | 39-59 default | 79-82 default b | 84-100 default
 
-hovered at (23, 8)
+hovered at (26, 8)
 truecolor:
- 5|  Hosts                │▸  19 GET    /search?q=hexe                           200  1703 html 49 ms  ▀
-    · 1-6 text_muted b | 22-23 border | 23-26 accent@selection b | 26-29 selection_fg@selection | 29-36 selection_fg@selection b | 36-43 selection_fg@selection | 43-77 text_muted@selection | 77-82 ok@selection b | 82-97 selection_fg@selection | 99-100 text_muted@text_muted
- 8|  Status               │   16 GET    /login?next=/account                     302  1592 html 46 ms  ▀
-    · 1-7 text_muted b | 22-23 border | 23-26 @hover | 26-29 text_muted@hover | 29-36 text@hover b | 36-42 text@hover | 42-77 text_muted@hover | 77-82 info@hover b | 82-87 text@hover | 87-99 text_muted@hover | 99-100 text_muted@text_muted
+ 5|                          │▸  19 GET    /search?q=hexe                        200  1703 html 49 ms  ▀
+    · 25-26 border | 26-29 accent@selection b | 29-32 selection_fg@selection | 32-39 selection_fg@selection b | 39-46 selection_fg@selection | 46-77 text_muted@selection | 77-82 ok@selection b | 82-97 selection_fg@selection | 99-100 text_muted@text_muted
+ 8|                          │   16 GET    /login?next=/account                  302  1592 html 46 ms  ▀
+    · 25-26 border | 26-29 @hover | 29-32 text_muted@hover | 32-39 text@hover b | 39-45 text@hover | 45-77 text_muted@hover | 77-82 info@hover b | 82-87 text@hover | 87-99 text_muted@hover | 99-100 text_muted@text_muted
 16 colours:
- 5|  Hosts                │▸  19 GET    /search?q=hexe                           200  1703 html 49 ms  ▀
-    · 1-6 text_muted b | 22-23 border | 23-26 text br | 26-29 text r | 29-36 text br | 36-77 text r | 77-82 text br | 82-97 text r | 99-100 text@text
- 8|  Status               │   16 GET    /login?next=/account                     302  1592 html 46 ms  ▀
-    · 1-7 text_muted b | 22-23 border | 26-28 text_muted u | 29-32 text bu | 36-42 text u | 42-56 text_muted u | 77-80 info bu | 82-86 text u | 87-97 text_muted u | 99-100 text@text u
+ 5|                          │▸  19 GET    /search?q=hexe                        200  1703 html 49 ms  ▀
+    · 25-26 border | 26-29 text br | 29-32 text r | 32-39 text br | 39-77 text r | 77-82 text br | 82-97 text r | 99-100 text@text
+ 8|                          │   16 GET    /login?next=/account                  302  1592 html 46 ms  ▀
+    · 25-26 border | 29-31 text_muted u | 32-35 text bu | 39-45 text u | 45-59 text_muted u | 77-80 info bu | 82-86 text u | 87-97 text_muted u | 99-100 text@text u
 no colour:
- 5|  Hosts                │▸  19 GET    /search?q=hexe                             200  1703 html 49 ms█
-    · 1-6 default b | 22-23 default | 23-26 default br | 26-29 default r | 29-36 default br | 36-79 default r | 79-84 default br | 84-99 default r | 99-100 default
- 8|  Status               │   16 GET    /login?next=/account                       302  1592 html 46 ms█
-    · 1-7 default b | 22-23 default | 26-28 default u | 29-32 default bu | 36-56 default u | 79-82 default bu | 84-100 default u
+ 5|                          │▸  19 GET    /search?q=hexe                          200  1703 html 49 ms█
+    · 25-26 default | 26-29 default br | 29-32 default r | 32-39 default br | 39-79 default r | 79-84 default br | 84-99 default r | 99-100 default
+ 8|                          │   16 GET    /login?next=/account                    302  1592 html 46 ms█
+    · 25-26 default | 29-31 default u | 32-35 default bu | 39-59 default u | 79-82 default bu | 84-100 default u

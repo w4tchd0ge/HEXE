@@ -5,45 +5,45 @@ expression: steady(app.screen())
                                                                                                                                                                 
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- ← Places       Traffic │ / filter…                                     19 of 20 flows │ #20 · 127.0.0.1:9000              → Recast   → Ritual   ● mark   note… 
- all  proxy  sockets    │   #▼ Method│Path                           Status│ Size│Type││─ Request · 4 derived ──────────────────────── brief  raw  pretty  hex ─
-                        │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 html │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1                       
- Hosts                1 │   19 GET    /account                          200   815 html │  2 Host: 127.0.0.1:9000                                                
-▸all                    │   18 GET    /api/v1/orders                    200   936 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0           
- 127.0.0.1           19 │   17 GET    /favicon.ico                      404   678 html │  4 Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=
-                        │   16 DELETE /api/v1/users/42                  200   363 json │    0.8                                                                 
- Status                 │   15 PUT    /api/v1/users/42                  200   418 json │  5 Proxy-Connection: Keep-Alive                                        
- [ ] 2xx             13 │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 html │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=               
- [ ] 3xx              1 │   13 GET    /admin                            401   743 html │  7                                                                     
- [ ] 4xx              4 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 text │  8                                                                     
- [ ] 5xx              1 │   11 POST   /api/v1┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓                                             
-                        │   10 GET    /api/v1┃ An error page, a cart that takes negative amounts, and a search    ┃                                             
- Marks                  │    9 GET    /api/v1┃ that echoes input. You wrote down 2 as findings.                   ┃                                             
- [ ] ● marked         0 │    8 GET    /api/v1┃                                                                    ┃                                             
- [ ] with a note      0 │    7 GET    /api/v1┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃                                             
-                        │    6 GET    /search┃  Space  every verb                  Ctrl+Space cast                ┃                                             
- Hide                   │    5 GET    /accoun┃  Ctrl+P any action by name          F9     insertion points        ┃                                             
- [x] assets           1 │    4 POST   /login ┃  ?      keys for this place         palette issue source           ┃                                             
- [ ] static             │    2 GET    /static┃  /      filter the list             palette pair: b against a      ┃                                             
- [ ] out of scope       │    1 GET    /      ┃  v      peek a request or a card    palette inside encoded values  ┃                                             
-                        │                    ┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃───────── raw  decoded  pretty  hex  render ─
-                        │                    ┃                                                                    ┃                                            █
-                        │                    ┃ Left for you: an account you should not be able to read.           ┃                                            █
-                        │                    ┃                                                                    ┃13:46:10 GMT                                █
-                        │                    ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃; charset=utf-8                             █
-                        │                    ┃                                                                    ┃                                            █
-                        │                    ┃  [ Keep exploring ]  [ Open a project ]                            ┃ nosniff                                    █
-                        │                    ┃                                                                    ┃: default-src 'none'; style-src 'self'; img-█
-                        │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛one'; form-action 'self'; frame-ancestors 'n█
-                        │                                                              │    one'                                                               █
-                        │                                                              │  8                                                                    │
-                        │                                                              │  9 <!doctype html>                                                    │
-                        │                                                              │ 10 <html lang="en">                                                   │
-                        │                                                              │ 11 <head>                                                             │
-                        │                                                              │ 12 <meta charset="utf-8">                                             │
-                        │                                                              │ 13 <title>Search · Acme demo shop</title>                             │
-                        │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">                    │
-                        │                                                              │ 15 </head>                                                            │
-  Apprentice          0 │                                                              │ 16 <body>                                                             │
-  ○ off                 │                                                              │ 891 B · 0 ms │ / find                                                  
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #20                   → Recast   → Ritual   ● mark   note… 
+ ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request · 4 derived ──────────── brief  raw  pretty  hex ─
+ all  proxy  sockets                │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 html │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1           
+                                    │   19 GET    /account                          200   815 html │  2 Host: 127.0.0.1:9000                                    
+ Hosts                            1 │   18 GET    /api/v1/orders                    200   936 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.
+▸all                                │   17 GET    /favicon.ico                      404   678 html │    0                                                       
+ 127.0.0.1                       19 │   16 DELETE /api/v1/users/42                  200   363 json │  4 Accept: text/html,application/xhtml+xml,application/xml;
+                                    │   15 PUT    /api/v1/users/42                  200   418 json │    q=0.9,*/*;q=0.8                                         
+ Status                             │   14 GET    /search?q=%3Cscript%3E&sort=price 200   788 html │  5 Proxy-Connection: Keep-Alive                            
+ [ ] 2xx                         13 │   13 GET    /admin                            401   743 html │  6 Cookie: sid=demo-0001; prefs=eyJ0aGVtZSI6ImxpZ2h0In0=   
+ [ ] 3xx                          1 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 text │  7                                                         
+ [ ] 4xx                          4 │   11 PO┏ Tutorial complete ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3 of 3 leads ━┓                                             
+ [ ] 5xx                          1 │   10 GE┃ An error page, a cart that takes negative amounts, and a search    ┃                                             
+                                    │    9 GE┃ that echoes input. You wrote down 2 as findings.                   ┃                                             
+ Marks                              │    8 GE┃                                                                    ┃                                             
+ [ ] ● marked                     0 │    7 GE┃  Ctrl+G go anywhere                 Ctrl+R recast a request        ┃                                             
+ [ ] with a note                  0 │    6 GE┃  Space  every verb                  Ctrl+Space cast                ┃                                             
+                                    │    5 GE┃  Ctrl+P any action by name          F9     insertion points        ┃                                             
+ Hide                               │    4 PO┃  ?      keys for this place         palette issue source           ┃                                             
+ [x] assets                       1      2 GE┃  /      filter the list             palette pair: b against a      ┃                                             
+ [ ] static                         ‹    1 GE┃  v      peek a request or a card    palette inside encoded values  ┃                                             
+ [ ] out of scope                            ┃  Enter  open, and Esc goes back     Alt+G  HEXE menu in the browser┃───────── raw  decoded  pretty  hex  render ─
+                                    │        ┃                                                                    ┃0 OK                                        █
+                                    │        ┃ Left for you: an account you should not be able to read.           ┃pd/2.4                                      █
+                                    │        ┃                                                                    ┃18 Nov 2026 13:46:10 GMT                    █
+                                    │        ┃  [ Open HEXE's browser ]  [ Set up my own browser ]                ┃e: text/html; charset=utf-8                 █
+                                    │        ┃                                                                    ┃gth: 582                                    █
+                                    │        ┃  [ Keep exploring ]  [ Open a project ]                            ┃ype-Options: nosniff                        █
+                                    │        ┃                                                                    ┃urity-Policy: default-src 'none'; style-src █
+                                    │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛-src 'self'; base-uri 'none'; form-action 's█
+                                    │                                                              │    elf'; frame-ancestors 'none'                           █
+                                    │                                                              │  8                                                        │
+                                    │                                                              │  9 <!doctype html>                                        │
+                                    │                                                              │ 10 <html lang="en">                                       │
+                                    │                                                              │ 11 <head>                                                 │
+                                    │                                                              │ 12 <meta charset="utf-8">                                 │
+                                    │                                                              │ 13 <title>Search · Acme demo shop</title>                 │
+                                    │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">        │
+                                    │                                                              │ 15 </head>                                                │
+  Apprentice                      0 │                                                              │ 16 <body>                                                 │
+  ○ off                             │                                                              │ 891 B · 0 ms │ / find                                      
  Tutorial │ Practice tasks · palette                                                                                Enter keep exploring · Tab next · Esc close

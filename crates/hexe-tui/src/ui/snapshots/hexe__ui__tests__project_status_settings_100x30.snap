@@ -4,31 +4,31 @@ expression: screen
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                findings 0 │ ◆ acme 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Settings ▾ / filter…                                                                               
-━ ▸ Sections ━━━━━━━━━━━│─ Proxy · [proxy] ─────────────────────────────────────────────────────────
- ▸ Proxy                │ ▸ Listen address             127.0.0.1:8080                       ip:port 
-   Upstream proxy       │   Intercept on start         [ ] off                                      
-   Scope                │   Verify upstream TLS      ! [ ] off                                 asks 
-   Browser              │   Update length on forward   [x] on                                       
-   Display              │   History hides              image, media, css, font, so…                 
-   Mouse                │                                                                           
-   Clipboard            │   Match and replace ────────────────────────────────────────              
-   Render               │   Rules rewrite requests the proxy forwards, before scope and intercept   
-   Oracle               │   [ Add rule ]                                                            
-   Apprentice           │   [ Pause all ]                                                           
-   Scanner              │   0 rules · 0 on · 0 rewritten                                            
-   Jobs                 │                                                                           
-   Findings             │                                                                           
-   Target               │                                                                           
-   Wordlists            │                                                                           
-   Startup              │                                                                           
-   h Tutorial           │                                                                           
-   Logging              │                                                                           
-   Keymap               │                                                                           
- ── read-only ──        │                                                                           
-   Editors              │                                                                           
-   v Tools              │                                                                           
-   x Actions            │ [proxy] listen ───────────────────────────────────────────────────────────
-   z Project            │ Address the intercepting proxy listens on                                 
-   Files                │ Default 127.0.0.1:8080                                                    
+ Settings ▾              │ / filter…                                                                
+ ◆ acme                  │━ ▸ Sections │ Settings · Proxy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 1 more ━
+                         │ ▸ Proxy                                                                 █
+  Traffic              – │   Upstream proxy                                                        █
+  Held                 0 │   Scope                                                                 █
+  Map                  0 │   Browser                                                               █
+  Findings             – │   Display                                                               █
+  Signals              0 │   Mouse                                                                 █
+  Jobs                 0 │   Clipboard                                                             █
+                         │   Message editor                                                        █
+  Bench                  │   Render                                                                █
+  Recast               0 │   Oracle                                                                █
+  Ritual               0     Apprentice                                                            █
+  Scanner              0 ‹   Scanner                                                               █
+                             Jobs                                                                  █
+                         │   Findings                                                              █
+                         │   Target                                                                █
+                         │   Wordlists                                                             █
+                         │   Startup                                                               █
+                         │   h Tutorial                                                            █
+                         │   Logging                                                               █
+                         │   Keymap                                                                █
+                         │ ── read-only ──                                                         █
+                         │   Editors                                                               █
+                         │   v Tools                                                               █
+  Apprentice           0 │   x Actions                                                             █
+  ○ off                  │   z Project                                                             │
  Settings │ Intercept off │ ◆ acme        Enter open · F8 mode · ^G go to · ^P palette · M-; menu

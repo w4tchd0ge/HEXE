@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Map hosts │ / filter…                                                       0 entries 
-                        │ ← services  fs01.corp.acme.test  › Finance$  › Archive                    
- 3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
-                        │ all  changed 4  interesting 3  not opened 2     as CORP\svc_backup · read 
- [x] http(s)          4 │     Name                                     Size  │ Archive              
- [x] smb              1 │                                                    │                      
- [x] ssh              1 │                                                    │                      
- [x] rdp/vnc          1 │                                                    │ \\192.0.2.20\        
- [x] other            1 │                                                    │ Finance$\Archive     
-                        │                                                    │                      
- ● shop.acme.test    23 │                                                    │                      
-▸● fs01.corp.acme.test  │                                                    │                      
- × cdn.acme.test     12 │                                                    │                      
-                        │                                                    │                      
-                        │                    Empty folder                    │                      
-                        │       The last listing reported nothing in it      │                      
-                        │                                                    │                      
-                        │                                                    │                      
-                        │                                                    │                      
-                        │                                                    │                      
-                        │                                                    │                      
-                        │                                                    │                      
-  Scope rules       3 › │                                                    │                      
-  Credentials         › │                                                    │                      
-                        │                                                    │                      
-  Apprentice          0 │                                                    │                      
-  ○ off                 │   listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no req… 
+ Map ▾                   │ / filter…                                                      0 entries 
+ ← Places          Hosts │ ← services  fs01.corp.acme.test  › Finance$  › Archive                   
+                         │                                   Re-list  Find ^F  Download…  Copy path 
+ 3 hosts · 2 in scope    │ all  changed 4  interesting 3  not opened 2    as CORP\svc_backup · read 
+                         │     Name                                    Size  │ Archive              
+ [x] http(s)           4 │                                                   │                      
+ [x] smb               1 │                                                   │                      
+ [x] ssh               1 │                                                   │ \\192.0.2.20\        
+ [x] rdp/vnc           1 │                                                   │ Finance$\Archive     
+ [x] other             1 │                                                   │                      
+                         │                                                   │                      
+ ● shop.acme.test     23 │                                                   │                      
+▸● fs01.corp.acme.test                                                       │                      
+ × cdn.acme.test      12 ‹                                                   │                      
+                                             Empty folder                    │                      
+                         │      The last listing reported nothing in it      │                      
+                         │                                                   │                      
+                         │                                                   │                      
+                         │                                                   │                      
+                         │                                                   │                      
+                         │                                                   │                      
+                         │                                                   │                      
+  Scope rules        3 › │                                                   │                      
+  Credentials          › │                                                   │                      
+                         │                                                   │                      
+  Apprentice           0 │                                                   │                      
+  ○ off                  │   listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no re… 
  Map › \\fs01.corp.acme.test\Finance$\Archive │ Intercept off  · ^G go to · ^P palette · Space menu

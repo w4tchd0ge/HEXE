@@ -152,8 +152,12 @@ fn every_section_has_a_live_unique_default_letter() {
         // SCOPE-MAN: no letter is free for Scope (keybindings.md §3.11);
         // the palette, the list and Enter reach it until the user settles
         // the provisional letters.
-        // Nor for Upstream proxy: a new default key is the user's call.
-        if matches!(s, SectionId::Scope | SectionId::UpstreamProxy) {
+        // Nor for Upstream proxy and Message editor: a new default key is the
+        // user's call.
+        if matches!(
+            s,
+            SectionId::Scope | SectionId::UpstreamProxy | SectionId::Editor
+        ) {
             assert!(chords.is_empty(), "{s:?}: {chords:?}");
             continue;
         }
@@ -180,7 +184,8 @@ fn every_section_has_a_live_unique_default_letter() {
 /// The column where the Sections row named `name` starts its name.
 fn name_column(app: &App, name: &str) -> usize {
     let buf = app.buffer();
-    let w = sections_width(buf.area.width);
+    let panel = app.state.panel_cols(buf.area.width);
+    let w = panel + sections_width(buf.area.width - panel);
     for y in 0..buf.area.height {
         let line: String = (0..w).map(|x| buf[(x, y)].symbol()).collect();
         if let Some(at) = line.find(&format!(" {name}")) {
@@ -196,6 +201,7 @@ fn no_section_name_moves_when_the_list_loses_focus_regression() {
     // unfocused; before, they shifted two cells left on focus change.
     let dir = dir_with(None);
     let (mut app, _f) = app_on(dir.path(), 100, 45);
+    app.no_panel();
     let names = ["Tutorial", "Tools", "Actions", "Project", "Mouse"];
     let focused: Vec<usize> = names.iter().map(|n| name_column(&app, n)).collect();
     app.keys("right");

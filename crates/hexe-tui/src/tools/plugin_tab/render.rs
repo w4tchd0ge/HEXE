@@ -493,33 +493,28 @@ fn context_row(
     let theme = cx.theme;
     let bar = Style::default().bg(theme.surface).fg(theme.text);
     frame.render_widget(Block::default().style(bar), row);
-    let chip = format!(
-        " {} {} ",
-        marker(theme),
-        ellipsize(&tab.tab_title, TITLE_CELLS)
-    );
-    let chip = ellipsize(&chip, row.width);
-    let chip_w = width(&chip);
+    // The view's title, unless the left panel carries it.
+    let title = format!("{} {}", marker(theme), tab.tab_title);
+    let title = Line::from(if cx.rail {
+        Vec::new()
+    } else {
+        crate::shell::context_line::title_spans(&title, row.width.min(TITLE_CELLS + 5), theme)
+    });
+    let chip_w = u16::try_from(title.width()).map_or(row.width, |w| w.min(row.width));
     let chip_rect = Rect {
-        width: chip_w.min(row.width),
+        width: chip_w,
         ..row
     };
-    frame.render_widget(
-        Paragraph::new(Span::styled(chip, theme.active_tab())),
-        chip_rect,
-    );
-    // The chip opens the lens menu, as every lens's does.
-    placed.at(
-        hits,
-        chip_rect,
-        placed.ids.chip(),
-        HitTarget::Button(Box::new(Action::LensMenu)),
-    );
-    hits.note(
-        crate::shell::context_line::CONTEXT_NOTE,
-        crate::shell::context_line::CHIP_SLOT,
-        LayoutNote::Area(chip_rect),
-    );
+    if !cx.rail {
+        frame.render_widget(Paragraph::new(title), chip_rect);
+        hits.push(chip_rect, crate::shell::context_line::title_press());
+        crate::shell::rail::place_title(chip_rect, hits);
+        hits.note(
+            crate::shell::context_line::CONTEXT_NOTE,
+            crate::shell::context_line::CHIP_SLOT,
+            LayoutNote::Area(chip_rect),
+        );
+    }
 
     let count = count_text(tab).filter(|_| tab.fault().is_none());
     let count_w = count.as_ref().map_or(0, |c| width(c) + 2);

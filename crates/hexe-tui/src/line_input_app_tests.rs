@@ -80,6 +80,9 @@ fn every_filter_field_has_the_word_keys_and_select_all() {
         ("findings filter", ToolId::Findings),
     ] {
         let mut app = opened(&[Action::SelectTab(tool.tab()), Action::Search]);
+        // A page's field is as wide as the left panel.
+        app.state.rail.width = Some(40);
+        app.settle();
         exercise(name, &mut app);
     }
 }

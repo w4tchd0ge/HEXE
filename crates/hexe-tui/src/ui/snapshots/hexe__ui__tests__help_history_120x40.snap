@@ -5,26 +5,26 @@ expression: screen
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
- all  prox┃› Type to filter keys and actions                                                                 ┃          
-          ┃ Here: global > proxy > history > list                                                            ┃          
- Hosts    ┃                                                                                                  ┃          
-▸all      ┃ Traffic · Traffic list                                                                           █          
-          ┃   Open Space menu ········································································ Space │          
- Status   ┃   Peek / close peek ·········································································· v │          
- [ ] 2xx  ┃   Sort history by next column ································································ s │          
- [ ] 3xx  ┃   Reverse history sort order ··························································· Shift+S │          
- [ ] 4xx  ┃   Highlight history item (next colour) ······················································· h │          
- [ ] 5xx  ┃   Highlight history item (previous colour) ············································· Shift+H │          
-          ┃   Comment on history item ···································································· c │          
- Marks    ┃   Delete history item ······································································ Del │          
- [ ] ● mar┃   Clear history filters ······································································ x │          
- [ ] with ┃                                                                                                  │          
-          ┃ Traffic                                                                                          │          
- Hide     ┃   Forward intercepted message ······················································· Ctrl+Space │          
- [ ] stati┃   Fix Content-Length now (intercept) ······························· Alt+K  Ctrl+Shift+K (kitty) │          
- [ ] out o┃                                                                                                  │          
-          ┃ Traffic · History                                                                                │──────────
+ Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+ ← Places ┃› Type to filter keys and actions                                                                 ┃          
+ all  prox┃ Here: global > proxy > history > list                                                            ┃          
+          ┃                                                                                                  ┃          
+ Hosts    ┃ Traffic · Traffic list                                                                           █          
+▸all      ┃   Open Space menu ········································································ Space │          
+          ┃   Peek / close peek ·········································································· v │          
+ Status   ┃   Sort history by next column ································································ s │          
+ [ ] 2xx  ┃   Reverse history sort order ··························································· Shift+S │          
+ [ ] 3xx  ┃   Highlight history item (next colour) ······················································· h │          
+ [ ] 4xx  ┃   Highlight history item (previous colour) ············································· Shift+H │          
+ [ ] 5xx  ┃   Comment on history item ···································································· c │          
+          ┃   Delete history item ······································································ Del │          
+ Marks    ┃   Clear history filters ······································································ x │          
+ [ ] ● mar┃                                                                                                  │          
+ [ ] with ┃ Traffic                                                                                          │          
+          ┃   Forward intercepted message ······················································· Ctrl+Space │          
+ Hide     ┃   Fix Content-Length now (intercept) ······························· Alt+K  Ctrl+Shift+K (kitty) │          
+ [ ] stati┃                                                                                                  │          
+ [ ] out o┃ Traffic · History                                                                                │──────────
           ┃   Move up ················································································· ↑  k │          
           ┃   Move down ··············································································· ↓  j │          
           ┃   Move to top ·········································································· Home  g │          
@@ -40,5 +40,5 @@ expression: screen
           ┃   Turn a filter chip on or off ······················································ Click chip │          
           ┃   Jump to the newest items ························································· Click N new │          
   Apprenti┃                                                                                                  │          
-  ○ off   ┗ ↓ 675 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
+  ○ off   ┗ ↓ 701 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
  Traffic › Keyboard shortcuts │ Intercept off                                                    Esc close · ^P palette

@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / api/v1                                                                  clear   9 of 20 flows
- all  proxy  sockets  │   #▼ Method│Path                                               Status│ Size│Type│ Took│UTC     │
-                      │   18 GET    /api/v1/orders                                        200  2299 json 57 ms 13:42:06
- Hosts              1 │   16 DELETE /api/v1/users/42                                      200   266 json 31 ms 13:41:52
-▸all                  │   15 PUT    /api/v1/users/42                                      200   266 json 18 ms 13:41:45
- 127.0.0.1          9 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01                500   264 text 69 ms 13:41:24
-                      │ ● 11 POST   /api/v1/cart                                          201   193 json 56 ms 13:41:17
- Status               │   10 GET    /api/v1/orders                                        200  2299 json 43 ms 13:41:10
- [ ] 2xx            6 │    9 GET    /api/v1/users/9001                                    404   196 json 30 ms 13:41:03
- [ ] 3xx            0 │    8 GET    /api/v1/users/1                                       403   219 json 17 ms 13:40:56
- [ ] 4xx            2 │    7 GET    /api/v1/users/42                                      200   266 json  4 ms 13:40:49
- [ ] 5xx            1 │
-                      │
- Marks                │
- [ ] ● marked       2 │
- [ ] with a note    1 │
-                      │
- Hide                 │
- [x] assets           │
- [ ] static           │─ Request ──────────────────────────────────────│─ Response ─────────────────────────────────────
- [ ] out of scope     │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │               No request selected              │
-                      │              Select one in Traffic             │              No response selected
-                      │          Ctrl+R Recast · Alt+I Ritual          │              Select one in Traffic
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │                                                │
+ Traffic ▾                    │ / api/v1                                                          clear   9 of 20 flows
+ ← Places                     │   #▼ Method│Path                                                Status│ Size│Type│ Took│
+ all  proxy  sockets          │   18 GET    /api/v1/orders                                         200  2299 json 57 ms
+                              │   16 DELETE /api/v1/users/42                                       200   266 json 31 ms
+ Hosts                      1 │   15 PUT    /api/v1/users/42                                       200   266 json 18 ms
+▸all                          │ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01                 500   264 text 69 ms
+ 127.0.0.1                  9 │ ● 11 POST   /api/v1/cart                                           201   193 json 56 ms
+                              │   10 GET    /api/v1/orders                                         200  2299 json 43 ms
+ Status                       │    9 GET    /api/v1/users/9001                                     404   196 json 30 ms
+ [ ] 2xx                    6 │    8 GET    /api/v1/users/1                                        403   219 json 17 ms
+ [ ] 3xx                    0 │    7 GET    /api/v1/users/42                                       200   266 json  4 ms
+ [ ] 4xx                    2 │
+ [ ] 5xx                    1 │
+                              │
+ Marks                        │
+ [ ] ● marked               2 │
+ [ ] with a note            1
+                              ‹
+ Hide
+ [x] assets                   │─ Request ──────────────────────────────────│─ Response ─────────────────────────────────
+ [ ] static                   │                                            │
+ [ ] out of scope             │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │             No request selected            │
+                              │            Select one in Traffic           │            No response selected
+                              │        Ctrl+R Recast · Alt+I Ritual        │            Select one in Traffic
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │                                            │
  Traffic › 0/9 │ Intercept off        Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu

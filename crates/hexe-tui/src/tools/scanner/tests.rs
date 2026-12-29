@@ -249,6 +249,7 @@ pub(super) fn render_cx<'a>(theme: &'a Theme, km: &'a Keymap) -> RenderCx<'a> {
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     }
 }
 

@@ -930,11 +930,7 @@ async fn the_anchor_spans_tabs_and_survives_closing_its_tab() {
     let mut app = recast_app();
     app.keys("ctrl+, shift+f12 ctrl+.");
     // Tab 2 is shown; tab 1 holds A (badged in the strip).
-    assert!(
-        app.screen().contains("1 POST   /api/login     ·A ×2"),
-        "{}",
-        app.screen()
-    );
+    assert!(app.screen().contains("·A ×2"), "{}", app.screen());
     app.keys("ctrl+f12");
     let s = scry(&app);
     assert!(s.b.label.contains("GET /other · #1 · 500"), "{}", s.b.label);

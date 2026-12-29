@@ -1535,10 +1535,11 @@ fn k3_delete_line_is_refused_on_read_only_buffers() {
 }
 
 /// K3: the action is in the editor's context menu (disabled with the
-/// reason on a read-only buffer) and in the palette, and has no default
-/// key.
+/// reason on a read-only buffer) and in the palette, and is bound to
+/// `ctrl+k` (the user's explicit decision, 2026-12; `keybindings.md`
+/// §3.11, `editor-vim.md`).
 #[test]
-fn k3_delete_line_is_in_the_menu_and_the_palette_and_unbound() {
+fn k3_delete_line_is_in_the_menu_and_the_palette_and_bound_to_ctrl_k() {
     let e = ed(GET);
     let entries = crate::menu::editor_entries(&e, None);
     let item = |entries: &[crate::menu::Entry]| {
@@ -1560,6 +1561,13 @@ fn k3_delete_line_is_in_the_menu_and_the_palette_and_unbound() {
     assert_eq!(Action::DeleteLine.title(), "Delete line");
     assert!(Action::all().contains(&Action::DeleteLine));
     let keymap = crate::keymap::Keymap::defaults().unwrap();
+    let ctrl_k = KeyChord::new(
+        Mods {
+            ctrl: true,
+            ..Mods::NONE
+        },
+        Key::Char('k'),
+    );
     for chain in [
         vec![crate::keymap::Context::Editor],
         vec![
@@ -1568,8 +1576,10 @@ fn k3_delete_line_is_in_the_menu_and_the_palette_and_unbound() {
         ],
     ] {
         assert!(
-            keymap.bindings_for(&Action::DeleteLine, &chain).is_empty(),
-            "no default chord (the user's keymap pass decides)"
+            keymap
+                .bindings_for(&Action::DeleteLine, &chain)
+                .contains(&ctrl_k),
+            "ctrl+k (user decision 2026-12)"
         );
     }
 }

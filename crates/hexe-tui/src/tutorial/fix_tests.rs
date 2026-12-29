@@ -458,7 +458,7 @@ async fn a_layout_change_in_the_tutorial_never_writes_the_users_config() {
     let before = sum(&file);
     let drag = |app: &mut App, by: i32| {
         let tool = app.state.active;
-        let (x, y) = app.find(|t| t.gutter().is_some_and(|(t, _)| t == tool));
+        let (x, y) = app.find(|t| t.gutter().is_some_and(|(t, b)| t == tool && b == 0));
         let to = u16::try_from(i32::from(x) + by).unwrap_or(x);
         app.drag((x, y), (to, y));
     };

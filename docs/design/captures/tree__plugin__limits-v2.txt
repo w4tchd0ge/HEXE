@@ -1,7 +1,6 @@
 Window "HEXE" #root
   Place(plugin) plugin(script.limits-v2)«Row keys» [focusable] {a0 plugin(script.limits-v2)«Action 0» secondary, a1 plugin(script.limits-v2)«Action 1» secondary, a2 plugin(script.limits-v2)«Action 2» secondary, a3 plugin(script.limits-v2)«Action 3» secondary, a4 plugin(script.limits-v2)«Action 4» secondary, a5 plugin(script.limits-v2)«Action 5» secondary, a6 plugin(script.limits-v2)«Action 6» secondary, a7 plugin(script.limits-v2)«Action 7» secondary, a8 plugin(script.limits-v2)«Action 8» secondary, a9 plugin(script.limits-v2)«Action 9» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-limits-v2-keys #plugin:script.limits-v2:keys
     Label "◇ plugin" = plugin(script.limits-v2)«script.limits-v2» #owner
-    Button "Lens menu" = plugin(script.limits-v2)«Row keys» {shell.lens_menu "Open lens menu" primary agent=read} #chip
     Toolbar "Actions" #actions
       Button plugin(script.limits-v2)«Action 0» {a0 plugin(script.limits-v2)«Action 0» primary} #plugin:script.limits-v2:a0
       Button plugin(script.limits-v2)«Action 1» {a1 plugin(script.limits-v2)«Action 1» primary} #plugin:script.limits-v2:a1

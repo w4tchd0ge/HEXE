@@ -4,6 +4,9 @@
 //! Ln 7, Col 12 · offset 52   Chunked body · framing shown as-is   JSON · utf-8 · CRLF
 //! ```
 //!
+//! In front of it, once vim mode was switched on, the mode the keys are in:
+//! `HEXE`, `VIM · NORMAL 3d` (docs/ux/editor-vim.md §7).
+//!
 //! [`EditorStatus::line`] fits the three segments to a width in the spec's
 //! narrowing order, so the editor's own status row and a host drawing the
 //! status into its pane border look the same.
@@ -17,6 +20,7 @@ use ratatui::text::{Line, Span as TextSpan};
 use hexe_core::http::display::is_hidden_char;
 
 use super::pretty::{Pretty, PrettyMiss};
+use super::vim::ModeChip;
 use super::Editor;
 use crate::theme::Theme;
 
@@ -31,6 +35,9 @@ const GAP: usize = 3;
 /// to bordered hosts that draw it in their pane border ([`Self::line`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditorStatus {
+    /// Which keys the editor reads (HEXE's or vim's), once that is worth
+    /// saying ([`Editor::mode_chip`]).
+    pub mode: Option<ModeChip>,
     /// One-based line of the caret.
     pub line: usize,
     /// One-based display column of the caret (byte in row for hex rows).
@@ -116,8 +123,14 @@ impl EditorStatus {
         let muted = Style::default().fg(theme.text_muted);
         let warn = Style::default().fg(theme.warn);
         let fitted = self.fit(width, true);
-        let mut spans = vec![TextSpan::styled(fitted.left.clone(), muted)];
+        let mut spans = Vec::with_capacity(8);
         let mut used = cells(&fitted.left);
+        if let Some(m) = &fitted.mode {
+            spans.push(TextSpan::styled(m.text.clone(), mode_style(m, theme)));
+            spans.push(TextSpan::raw(" ".repeat(GAP)));
+            used += cells(&m.text) + GAP;
+        }
+        spans.push(TextSpan::styled(fitted.left.clone(), muted));
         if let Some(c) = &fitted.caveat {
             spans.push(TextSpan::raw(" ".repeat(GAP)));
             spans.push(TextSpan::styled(c.clone(), warn));
@@ -144,6 +157,30 @@ impl EditorStatus {
     /// narrowest status a host shows (the lens shell's status line, L9).
     pub fn caret(&self) -> String {
         self.position_min()
+    }
+
+    /// The least the status says: [`caret`](Self::caret), or vim's mode chip
+    /// and the bare position (a selection shows in the text).
+    pub fn mode_and_caret(&self, theme: &Theme) -> Line<'static> {
+        let muted = Style::default().fg(theme.text_muted);
+        match &self.mode {
+            Some(m) if m.modal => Line::from(vec![
+                TextSpan::styled(m.text.clone(), mode_style(m, theme)),
+                TextSpan::raw(" ".repeat(GAP)),
+                TextSpan::styled(self.line_col(), muted),
+            ]),
+            _ => Line::styled(self.caret(), muted),
+        }
+    }
+
+    /// Vim's mode chip alone.
+    pub fn vim_chip(&self, theme: &Theme) -> Option<Line<'static>> {
+        let m = self.mode.as_ref().filter(|m| m.modal)?;
+        Some(Line::styled(m.text.clone(), mode_style(m, theme)))
+    }
+
+    fn line_col(&self) -> String {
+        format!("{}:{}", self.line, self.col)
     }
 
     /// Cells the whole status takes unshortened, segments three cells apart
@@ -174,6 +211,7 @@ impl EditorStatus {
             right.push((self.line_endings.to_owned(), self.line_endings_warn));
         }
         let mut f = Fitted {
+            mode: self.mode.clone(),
             left: self.position(),
             caveat: self.hint.clone(),
             right,
@@ -244,6 +282,18 @@ impl EditorStatus {
         if let Some(short) = self.position_sel() {
             f.left = short;
         }
+        // 6b. The mode is the last to go: the position gives up its byte
+        //     counts for it first, and for vim's the selection's size too.
+        if f.mode.is_some() && !fits(&f) {
+            let left = std::mem::replace(&mut f.left, self.position_min());
+            if !fits(&f) && f.mode.as_ref().is_some_and(|m| m.modal) {
+                f.left = self.line_col();
+            }
+            if !fits(&f) {
+                f.mode = None;
+                f.left = left;
+            }
+        }
         // 7. The position stays even if it alone overflows (cut by the
         //    buffer).
         f
@@ -253,6 +303,7 @@ impl EditorStatus {
 /// Segments chosen by [`EditorStatus::fit`].
 #[derive(Debug, Clone)]
 struct Fitted {
+    mode: Option<ModeChip>,
     left: String,
     caveat: Option<String>,
     right: Vec<(String, bool)>,
@@ -261,6 +312,9 @@ struct Fitted {
 impl Fitted {
     fn width(&self) -> usize {
         let mut w = cells(&self.left);
+        if let Some(m) = &self.mode {
+            w += cells(&m.text) + GAP;
+        }
         if let Some(c) = &self.caveat {
             w += GAP + cells(c);
         }
@@ -269,6 +323,16 @@ impl Fitted {
             w += GAP + r;
         }
         w
+    }
+}
+
+/// The mode chip's style: the accent is for Normal only, where a key is a
+/// command.
+pub fn mode_style(m: &ModeChip, theme: &Theme) -> Style {
+    if m.armed {
+        Style::default().fg(theme.accent)
+    } else {
+        Style::default().fg(theme.text_muted)
     }
 }
 
@@ -392,13 +456,16 @@ fn pretty_hint(ed: &Editor) -> Option<String> {
 pub(super) fn status(ed: &Editor) -> EditorStatus {
     let buf = ed.msg.as_bytes();
     let lay = ed.layout();
-    let line = lay.line_of(ed.cursor);
-    let col = lay.col_of(ed.cursor);
+    // Under a block the caret is the glyph it covers.
+    let at = ed.block_at().unwrap_or(ed.cursor);
+    let line = lay.line_of(at);
+    let col = lay.col_of(at);
     let d = &ed.detection;
     EditorStatus {
+        mode: ed.mode_chip(),
         line: line + 1,
         col: col + 1,
-        offset: ed.cursor,
+        offset: at,
         len: buf.len(),
         selection: ed.selection(),
         detection: d.joined(),
@@ -600,6 +667,7 @@ mod tests {
 
     fn st(read_only: bool, eol: &'static str, hint: Option<&str>) -> EditorStatus {
         EditorStatus {
+            mode: None,
             line: 7,
             col: 12,
             offset: 52,
@@ -653,6 +721,7 @@ mod tests {
     #[test]
     fn a_read_only_selection_drops_whole_parts_at_the_proxy_border() {
         let s = EditorStatus {
+            mode: None,
             line: 2,
             col: 13,
             offset: 29,
@@ -671,6 +740,7 @@ mod tests {
         assert_eq!(text(&s, 18), "2:13 · 20 B sel");
         // Without a selection the offset stays.
         let caret = EditorStatus {
+            mode: None,
             selection: None,
             ..s
         };
@@ -729,6 +799,7 @@ mod tests {
     #[test]
     fn a_long_byte_count_shortens_the_position_before_cutting_the_caveat_key() {
         let s = EditorStatus {
+            mode: None,
             line: 3,
             col: 14,
             offset: 1_048_576,

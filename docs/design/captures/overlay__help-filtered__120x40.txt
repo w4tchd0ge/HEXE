@@ -1,29 +1,29 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 20 flows
- all  prox┃› filter                                                                                          ┃TC     │
-          ┃ Here: global > proxy > history > list                                                            ┃3:42:06  ▀
- Hosts    ┃                                                                                                  ┃3:41:59  ▀
-▸all      ┃ Traffic · Traffic list                                                                           █3:41:52  ▀
- 127.0.0.1┃   Clear history filters ······································································ x █3:41:45  ▀
-          ┃                                                                                                  █3:41:38  ▀
- Status   ┃ Traffic · History                                                                                █3:41:31  ▀
- [ ] 2xx  ┃   Search or filter ··········································································· / █3:41:24  ▀
- [ ] 3xx  ┃                                                                                                  █3:41:17  ▀
- [ ] 4xx  ┃ History table (mouse)                                                                            █3:41:10  ▀
- [ ] 5xx  ┃   Turn a filter chip on or off ······················································ Click chip █3:41:03  ▀
-          ┃                                                                                                  █3:40:56  ▀
- Marks    ┃ ── Elsewhere · not active in this pane ──                                                        █3:40:49  ▀
- [ ] ● mar┃                                                                                                  █3:40:42  ▀
- [ ] with ┃ Interactions                                                                                     █3:40:35  ▀
-          ┃   Clear Oracle filters ······································································· x █3:40:28  ▀
- Hide     ┃                                                                                                  █3:40:14  ▀
- [x] asset┃ Ritual results                                                                                   █3:40:07  ▀
- [ ] stati┃   Clear results filters ······································································ x █  render ─
- [ ] out o┃                                                                                                  █
-          ┃ Site map                                                                                         █
-          ┃   Clear site map filters ····································································· x █T
+ Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 20 flows
+ ← Places ┃› filter                                                                                          ┃e│ Took│
+ all  prox┃ Here: global > proxy > history > list                                                            ┃n 57 ms  ▀
+          ┃                                                                                                  ┃l 44 ms  ▀
+ Hosts    ┃ Traffic · Traffic list                                                                           █n 31 ms  ▀
+▸all      ┃   Clear history filters ······································································ x █n 18 ms  ▀
+ 127.0.0.1┃                                                                                                  █l  5 ms  ▀
+          ┃ Traffic · History                                                                                █l 82 ms  ▀
+ Status   ┃   Search or filter ··········································································· / █t 69 ms  ▀
+ [ ] 2xx  ┃                                                                                                  █n 56 ms  ▀
+ [ ] 3xx  ┃ History table (mouse)                                                                            █n 43 ms  ▀
+ [ ] 4xx  ┃   Turn a filter chip on or off ······················································ Click chip █n 30 ms  ▀
+ [ ] 5xx  ┃                                                                                                  █n 17 ms  ▀
+          ┃ ── Elsewhere · not active in this pane ──                                                        █n  4 ms  ▀
+ Marks    ┃                                                                                                  █l 81 ms  ▀
+ [ ] ● mar┃ Interactions                                                                                     █l 68 ms  ▀
+ [ ] with ┃   Clear Oracle filters ······································································· x █  55 ms  ▀
+          ┃                                                                                                  █  29 ms  ▀
+ Hide     ┃ Ritual results                                                                                   █l 16 ms  ▀
+ [x] asset┃   Clear results filters ······································································ x █  render ─
+ [ ] stati┃                                                                                                  █
+ [ ] out o┃ Site map                                                                                         █
+          ┃   Clear site map filters ····································································· x █0 GMT
           ┃                                                                                                  █
           ┃ Services                                                                                         █
           ┃   Clear services filters ····································································· x █

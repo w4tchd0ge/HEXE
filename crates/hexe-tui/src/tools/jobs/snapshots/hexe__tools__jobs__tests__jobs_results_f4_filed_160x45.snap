@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places      Jobs by host │ tools  scans                                                                                                                1 job 
-                            │─ app.example · 1 job ──────────────────────────────────────────────────│━ ▸ Results · ffuf ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Run a tool…               │ │ ✓ ffuf  /FUZZ                                         22:19 · 1m 03s │  Output   Results   #6 ffuf · done · 0 lines             
-                            │ │    Show in Map →   Run again…   Copy command                         │ $ ffuf -sV -T4 --top-ports 1000 -oX - https://app.example
-▸ app.example             1 │ │   4 results ›                                                        │   /FUZZ                                                  
-                            │                                                                        │ In the Map · 3 URLs · 1 new host · 1 new service · 1 kept
-                            │                                                                        │ in this job only: evil.example:80 (1)                    
-                            │                                                                        │ [ Show in Map ]                                          
-                            │                                                                        │ No results                                               
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-                            │                                                                        │                                                          
-  Apprentice              0 │                                                                        │                                                          
-  ○ off                     │                                                                        │                                                          
+ Jobs ▾                             │ tools  scans                                                                                                        1 job 
+ ← Places                   By host │─ app.example · 1 job ──────────────────────────────────────────────│━ ▸ Results · ffuf ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                    │ │ ✓ ffuf  /FUZZ                                     22:19 · 1m 03s │  Output   Results   #6 ffuf · done · 0 lines         
+  Run a tool…                       │ │    Show in Map →   Run again…   Copy command                     │ $ ffuf -sV -T4 --top-ports 1000 -oX - https://app.exa
+                                    │ │   4 results ›                                                    │   mple/FUZZ                                          
+▸ app.example                     1 │                                                                    │ In the Map · 3 URLs · 1 new host · 1 new service · 1 
+                                    │                                                                    │ kept in this job only: evil.example:80 (1)           
+                                    │                                                                    │ [ Show in Map ]                                      
+                                    │                                                                    │ No results                                           
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                                                                                         │                                                      
+                                    ‹                                                                    │                                                      
+                                                                                                         │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+                                    │                                                                    │                                                      
+  Apprentice                      0 │                                                                    │                                                      
+  ○ off                             │                                                                    │                                                      
  Jobs › 1/1 │ Intercept off                             s Map · Esc jobs · r again · n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

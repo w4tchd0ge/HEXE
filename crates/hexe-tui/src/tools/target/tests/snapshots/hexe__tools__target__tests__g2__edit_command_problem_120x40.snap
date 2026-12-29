@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Map hosts │ / filter…   hide:404 hide:static   3 │ 443 https on www.example                       service 
-                        │ all  • visited 0  ◌ found 0          │ Traffic  Copy URL  ● Include  Run…                     
- 3 hosts                │     ssh 22  OpenSSH 9.7p1            │                                                        
-                        │▸    https 443  nginx 1.24.0 · not b… │                                                        
- [x] http(s)          1 │                                      │                                                        
- [x] ssh              1 │                                      │                                                        
- [x] mail             1 │                                      │                                                        
- [x] other            2 │                                      │                                                        
-                        │                                      │                                                        
- ▼ Open Ports Identi… 2 │ ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
-▸  www.example          │ ┃ ── ▾ Wordlist ─────────────────────────────────────────────────────────────────────────── ┃ 
-   192.0.2.20           │ ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]                   ┃ 
- ▼ No Open Ports Ide… 1 │ ┃ ── ▾ Filter ───────────────────────────────────────────────────────────────────────────── ┃ 
-   internal.example     │ ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]                         ┃ 
-                        │ ┃ ▎ Hide codes [9x9         ] ↺   Hide sizes [            ]     Hide words [          ]     ┃ 
-                        │ ┃ ── ▾ Speed ────────────────────────────────────────────────────────────────────────────── ┃ 
-                        │ ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]     Delay [e.g. 0.2]            ┃ 
-                        │ ┃ ── ▾ Crawl ────────────────────────────────────────────────────────────────────────────── ┃ 
-                        │ ┃   [ ] Recursion     Depth [   ]     [ ] Follow redirects                                  ┃ 
-                        │ ┃ ── Raw arguments (anything else) ──────────────────────────────────────────────────────── ┃ 
-                        │ ┃ [any other options, as you would type them                                              ] ┃ 
-                        │ ┃ ✗ Hide codes: "9x9" is not a status code (100-599, a range a-b, or all)                   ┃ 
-                        │ ┃ ── Command · fix the problem to update the command ────────────────────────────────────── ┃ 
-                        │ ┃ /usr/bin/ffuf -u https://www.example/FUZZ -w                                              ┃ 
-                        │ ┃ /usr/share/seclists/Discovery/Web-Content/common.txt -ac -t 40 -rate 100 -of json -o      ┃ 
-                        │ ┃ /tmp/hexe-job-XXXXXX/output -noninteractive                                               ┃ 
-                        │ ┃              [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]              1 problem ┃ 
-                        │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-                        │                                      │                                                        
-                        │                                      │                                                        
-                        │                                      │                                                        
-  Scope rules         › │                                      │                                                        
-  Credentials         › │                                      │                                                        
-                        │                                      │                                                        
-  Apprentice          0 │                                      │                                                        
-  ○ off                 │                                      │                                                        
+ Map ▾                        │ / filter…   hide:404 hide:static   3 │ 443 https on www.example                 service 
+ ← Places               Hosts │ all  • visited 0  ◌ found 0          │ Traffic  Copy URL  ● Include  Run…               
+                              │     ssh 22  OpenSSH 9.7p1            │                                                  
+ 3 hosts                      │▸    https 443  nginx 1.24.0 · not b… │                                                  
+                              │                                      │                                                  
+ [x] http(s)                1 │                                      │                                                  
+ [x] ssh                    1 │                                      │                                                  
+ [x] mail                   1 │                                      │                                                  
+ [x] other                  2 │ ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+                              │ ┃ ── ▾ Wordlist ───────────────────────────────────────────────────────────────────── ┃ 
+ ▼ Open Ports Identified    2 │ ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]             ┃ 
+▸  www.example                │ ┃ ── ▾ Filter ─────────────────────────────────────────────────────────────────────── ┃ 
+   192.0.2.20                 │ ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]                   ┃ 
+ ▼ No Open Ports Identified 1 │ ┃ ▎ Hide codes [9x9         ] ↺   Hide sizes [            ]                           ┃ 
+   internal.example           │ ┃   Hide words [          ]                                                           ┃ 
+                              │ ┃ ── ▾ Speed ──────────────────────────────────────────────────────────────────────── ┃ 
+                                ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]     Delay [e.g. 0.2]      ┃ 
+                              ‹ ┃ ── ▾ Crawl ──────────────────────────────────────────────────────────────────────── ┃ 
+                                ┃   [ ] Recursion     Depth [   ]     [ ] Follow redirects                            ┃ 
+                              │ ┃ ── Raw arguments (anything else) ────────────────────────────────────────────────── ┃ 
+                              │ ┃ [any other options, as you would type them                                        ] ┃ 
+                              │ ┃ ✗ Hide codes: "9x9" is not a status code (100-599, a range a-b, or all)             ┃ 
+                              │ ┃ ── Command · fix the problem to update the command ──────────────────────────────── ┃ 
+                              │ ┃ /usr/bin/ffuf -u https://www.example/FUZZ -w                                        ┃ 
+                              │ ┃ /usr/share/seclists/Discovery/Web-Content/common.txt -ac -t 40 -rate 100 -of json   ┃ 
+                              │ ┃ -o /tmp/hexe-job-XXXXXX/output -noninteractive                                      ┃ 
+                              │ ┃           [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]           1 problem ┃ 
+                              │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                              │                                      │                                                  
+                              │                                      │                                                  
+                              │                                      │                                                  
+  Scope rules               › │                                      │                                                  
+  Credentials               › │                                      │                                                  
+                              │                                      │                                                  
+  Apprentice                0 │                                      │                                                  
+  ○ off                       │                                      │                                                  
  Map › 443 https │ Intercept off

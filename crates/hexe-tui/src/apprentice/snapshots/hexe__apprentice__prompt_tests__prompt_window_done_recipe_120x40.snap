@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● marked         │                                                                                                 
- [ ] with a note      │                                                                                                 
-                      │                                                                                                 
- Hide                 │                            ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
- [ ] static           │                            ┃ about  #23                                                       ┃ 
- [ ] out of scope     │                            ┃                                                                  ┃ 
-                      │─ Request ──────────────────┃ > cook a recipe for url encoding the payload twice and then      ┃─
-                      │                            ┃   base32 encoding it                                             ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ cook_recipe · ok                                                 ┃ 
-                      │                            ┃ Recipe  "url2-base32"                                    3 steps ┃ 
-                      │                            ┃   1  url-encode                                                  ┃ 
-                      │                            ┃   2  url-encode                                                  ┃ 
-                      │               No request se┃   3  base32-encode                                               ┃ 
-                      │              Select one in ┃   sample   <script>                                              ┃ 
-                      │          Ctrl+R Recast · Al┃   becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                      ┃ 
-                      │                            ┃   hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAwA0L2n…  126 chars ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃   [ Import ]   [ Copy ]   [ Open in Transmuter ]                 ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ > ask the Apprentice · main…                                     ┃ 
-  Apprentice        1 │                            ┃                                                                  ┃ 
-  ● T1 · local        │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks                        │                                                                                         
+ [ ] ● marked                 │                                                                                         
+ [ ] with a note              │                                                                                         
+                                                   ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+ Hide                         ‹                    ┃ about  #23                                                       ┃ 
+ [ ] static                                        ┃                                                                  ┃ 
+ [ ] out of scope             │─ Request ──────────┃ > cook a recipe for url encoding the payload twice and then      ┃─
+                              │                    ┃   base32 encoding it                                             ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ cook_recipe · ok                                                 ┃ 
+                              │                    ┃ Recipe  "url2-base32"                                    3 steps ┃ 
+                              │                    ┃   1  url-encode                                                  ┃ 
+                              │                    ┃   2  url-encode                                                  ┃ 
+                              │             No requ┃   3  base32-encode                                               ┃ 
+                              │            Select o┃   sample   <script>                                              ┃ 
+                              │        Ctrl+R Recas┃   becomes  EUZDKM2DONRXE2LQOQSTENJTIU======                      ┃ 
+                              │                    ┃   hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAwA0L2n…  126 chars ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃   [ Import ]   [ Copy ]   [ Open in Transmuter ]                 ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > ask the Apprentice · main…                                     ┃ 
+  Apprentice                1 │                    ┃                                                                  ┃ 
+  ● T1 · local                │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off          Enter send · M-Z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

@@ -243,6 +243,14 @@ impl HitTarget {
         }
     }
 
+    /// The action of a press and release that did not move, on a target
+    /// that is also dragged (the left panel's button).
+    pub fn tap(&self) -> Option<Action> {
+        self.gutter()
+            .filter(|(_, b)| *b == crate::shell::panel_edge::BUTTON)
+            .map(|_| crate::shell::panel_edge::tap())
+    }
+
     /// True for controls the pointer highlights while over them (E5).
     /// Panes (text and editor surfaces), backdrops and overlay bodies are
     /// not controls and never light up.
@@ -1156,6 +1164,12 @@ impl<C: Clock> ClickTracker<C> {
             }
             MouseEventKind::Drag(MouseButton::Left) => {
                 let from = self.pressed.clone()?;
+                // A hand that slips a row along the panel's button still
+                // clicks it: only a sideways move resizes.
+                let slip = !self.dragging && from.column == at.column;
+                if slip && from.target.as_ref().is_some_and(|t| t.tap().is_some()) {
+                    return None;
+                }
                 self.dragging = true;
                 // A drag ends any multi-click sequence; where it began is
                 // still the first press of a gesture ([`Self::stray`]).
@@ -1167,6 +1181,11 @@ impl<C: Clock> ClickTracker<C> {
             MouseEventKind::Up(MouseButton::Left) => {
                 let from = self.pressed.take()?;
                 let was_dragging = std::mem::take(&mut self.dragging);
+                if let Some(tap) = from.target.as_ref().and_then(HitTarget::tap) {
+                    if !was_dragging {
+                        return Some(tap);
+                    }
+                }
                 // Release inside the target the press began on fires it,
                 // even after wandering off and back.
                 if let Some(target) = &from.target {

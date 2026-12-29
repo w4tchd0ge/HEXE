@@ -89,6 +89,21 @@ impl Painter<'_, '_> {
             .set_stringn(self.rect.x + sx16, y, text, width - sx, style);
     }
 
+    /// Inverts `w` cells at virtual x `x` (the block caret): what is drawn
+    /// there stays readable, a cell a theme draws inverted too.
+    fn invert(&mut self, y: u16, x: usize, w: usize) {
+        let from = x.saturating_sub(self.hcol);
+        let last = usize::from(self.rect.width).saturating_sub(1);
+        for i in from.min(last)..(from + w).min(last + 1).max(from.min(last) + 1) {
+            let Ok(dx) = u16::try_from(i) else {
+                return;
+            };
+            if let Some(cell) = self.buf.cell_mut(Position::new(self.rect.x + dx, y)) {
+                cell.modifier.toggle(Modifier::REVERSED);
+            }
+        }
+    }
+
     /// Puts a clip marker in the first (`left`) or last cell of row `y`,
     /// keeping the cell's background. A wide character the marker would
     /// split is blanked, so no half glyph is left behind.
@@ -184,7 +199,8 @@ fn decorate(
 
 impl Editor {
     /// Draws the editor into `area` of `buf` and returns its geometry and
-    /// caret position. Pure: no I/O, no state change (beyond the lazy
+    /// caret position; in vim's Normal and Visual the caret of a focused
+    /// editor is a block drawn here. Pure: no I/O, no state change (beyond the lazy
     /// layout cache, which only affects speed). `focused` only affects
     /// emphasis; the host places the terminal cursor at
     /// [`EditorView::cursor`] when the editor has focus.
@@ -194,7 +210,9 @@ impl Editor {
         let lay = self.layout_for(g.text.width);
         let hcol = if self.opts.wrap { 0 } else { self.hcol };
         let sel = self.selection();
-        let caret_row = lay.row_of(self.cursor);
+        let block = self.block_at();
+        let caret = block.unwrap_or(self.cursor);
+        let caret_row = lay.row_of(caret);
         let width = usize::from(g.text.width);
         let mut cursor = None;
         let mut a = lay.clamp(self.top);
@@ -257,11 +275,14 @@ impl Editor {
                 RowKind::Hex => self.draw_hex_row(&row, y, &mut painter, sel, theme),
             }
             if row.at == caret_row.at {
-                let x = lay.x_of(&row, self.cursor);
+                let x = lay.x_of(&row, caret);
                 if x >= hcol && x - hcol <= width && width > 0 {
                     let sx = (x - hcol).min(width - 1);
                     if let Ok(sx) = u16::try_from(sx) {
                         cursor = Some(Position::new(g.text.x + sx, y));
+                    }
+                    if focused && block.is_some() {
+                        painter.invert(y, x, self.block_cells(&lay, &row, caret, x));
                     }
                 }
             }
@@ -318,8 +339,21 @@ impl Editor {
             status: g.status,
             footer: g.footer,
             cursor,
+            block: block.is_some(),
             vbar,
         }
+    }
+
+    /// Cells the block caret covers at row x `x`: the whole glyph (an
+    /// escape is one), a tab's marker only, one cell where no glyph is.
+    fn block_cells(&self, lay: &Layout<'_>, row: &Row, caret: usize, x: usize) -> usize {
+        if row.kind == RowKind::Hex {
+            return 2;
+        }
+        lay.place(row, x, x.saturating_add(1))
+            .iter()
+            .find(|p| p.glyph.span.start == caret && p.glyph.kind != GlyphKind::Tab)
+            .map_or(1, |p| p.w)
     }
 
     fn draw_text_row(

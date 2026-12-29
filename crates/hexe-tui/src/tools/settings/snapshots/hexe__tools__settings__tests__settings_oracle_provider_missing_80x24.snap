@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│                                                           
    Mouse           █│ ▸ Backend        ! ‹ ◇ example.line-oast · unavailable ›  
    Clipboard       █│   Server URL       unset · no server            https://… 
-   Render          █│   Payload domain   unset · server URL's host              
- ▸ Oracle        •1█│   Token            unset · no token                v show 
-   Apprentice      █│   Poll interval    5 s                             1–3600 
-   Scanner         █│   Invalid certs    [ ] off                           asks 
+   Message editor  █│   Payload domain   unset · server URL's host              
+   Render          █│   Token            unset · no token                v show 
+ ▸ Oracle        •1█│   Poll interval    5 s                             1–3600 
+   Apprentice      █│   Invalid certs    [ ] off                           asks 
+   Scanner         █│                                                           
    Jobs            █│                                                           
    Findings        █│                                                           
    Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial       │                                                           
-   Logging          │ [oracle] backend ─────────────────────────────────────────
-   Keymap           │ Where out-of-band interactions are collected              
- ── read-only ──    │ Default none · set in config.toml:2 · [ Reset to none ]   
+   Wordlists        │                                                           
+   Startup          │                                                           
+     Tutorial       │ [oracle] backend ─────────────────────────────────────────
+   Logging          │ Where out-of-band interactions are collected              
+   Keymap           │ Default none · set in config.toml:2 · [ Reset to none ]   
  Settings │ Intercept off      Right next · Left prev · ^P palette · M-; menu

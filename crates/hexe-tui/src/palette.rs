@@ -101,6 +101,10 @@ fn keywords(action: &Action) -> &'static [&'static str] {
         Action::Save(c) if *c == crate::menu::SAVE_REQUEST => {
             &["export request", "sqlmap -r request file"]
         }
+        // LEFTBAR: what its button does, and what others call the panel.
+        Action::Shell(crate::shell::quick_menu::ShellCmd::RailToggle) => {
+            &["collapse left panel", "restore sidebar"]
+        }
         Action::Save(c) if c.response => &["export response"],
         Action::Save(_) => &["export request part"],
         _ => &[],
@@ -647,6 +651,15 @@ mod tests {
         assert!(row_label_in(&act, None).starts_with("Proxy:"));
         // A non-history action keeps its own category even over the Logger.
         assert!(row_label_in(&Action::CastRequest, Some(Category::Logger)).starts_with("Recast:"));
+    }
+
+    /// LEFTBAR: the word for what the panel's button does finds it.
+    #[test]
+    fn collapse_finds_the_left_panels_toggle() {
+        let mut p = Palette::new();
+        typed(&mut p, "collapse left");
+        let toggle = Action::Shell(crate::shell::quick_menu::ShellCmd::RailToggle);
+        assert_eq!(p.selected_action(), Some(toggle));
     }
 
     /// QA-2055: `practice` runs Practice tasks (Open example project, which

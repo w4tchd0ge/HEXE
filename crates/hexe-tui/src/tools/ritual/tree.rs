@@ -474,6 +474,14 @@ pub(super) fn build(r: &Ritual, w: &Windows, show_focus: bool) -> Built {
             ) {
                 editor = editor.child(c);
             }
+            // Rule 10: Ritual offers agents nothing that steers it.
+            editor = crate::ui::roles::message::vim::mode(
+                editor,
+                &t.template,
+                true,
+                Ids::template(),
+                &mut resolve,
+            );
             place =
                 place.child(region(TEMPLATE, "Template", template_title(t), false).child(editor));
             place = place.child(

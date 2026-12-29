@@ -9,8 +9,8 @@ expression: out
  Jobs ▾ tools  scans · 0 tasks                                                  
  Scan tasks │ Intercept off        x clear · ^G go to · ^P palette · Space menu 
 160x45 tools:
- ← Places      Jobs by host │ tools  scans                                                                                                               0 jobs 
+ Jobs ▾                             │ tools  scans                                                                                                       0 jobs 
  Jobs › 0/0 │ Intercept off                                                          n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 160x45 scans:
- ◆               │ tools  scans · 0 tasks                                                                                                                       
+ Jobs ▾                             │ tools  scans · 0 tasks                                                                                                    
  Scan tasks │ Intercept off                                                        x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

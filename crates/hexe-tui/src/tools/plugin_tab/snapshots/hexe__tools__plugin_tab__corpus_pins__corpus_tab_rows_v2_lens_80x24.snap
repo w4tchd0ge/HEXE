@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
-assertion_line: 316
 expression: "tab_alone(& app, id)"
 ---
- ◇ Hosts seen    script.rows-v2         [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3 
+ ◇ Hosts seen ▾   script.rows-v2        [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3 
 ━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Host                                                                    Marked
 ▸ a.example                                                                     

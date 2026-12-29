@@ -1,7 +1,7 @@
 # hexe default keymap.
 #
 # Format: one [context] table per context (global, proxy, recast, ritual,
-# editor, text_input, list, history, menu, palette, oracle, interactions,
+# editor, editor_vim, text_input, list, history, menu, palette, oracle, interactions,
 # payloads, results, target, sitemap, scope, transmuter, scry, logger,
 # findings, finding_list, finding_detail, jobs, settings, settings_sections,
 # settings_fields), mapping an action id to a chord
@@ -483,11 +483,20 @@
 "editor.shrink_selection" = ["ctrl+shift+down", "alt+down"]
 "editor.select_all" = "ctrl+a"
 # Delete line: the caret's whole line with its line end, or every line the
-# selection touches, one undo step. No default key yet (in the editor's menu
-# and the palette): ctrl+k was asked for, but it is kept for Transform
-# selection and ctrl+shift+k (Fix Content-Length, Ritual's cancel) arrives as
-# ctrl+k without the kitty protocol. Bind it here if you want one.
-"editor.delete_line" = []
+# selection touches, one undo step. ctrl+k by the user's explicit decision
+# (2026-12; keybindings.md section 3.11). Two caveats the user accepted when
+# choosing it: (1) ctrl+k is the chord docs/ux/cauldron.md reserves for
+# cauldron.selection (Phase N, NOT YET BUILT) — Cauldron must pick another
+# chord when it lands. (2) Without the kitty protocol ctrl+shift+k arrives as
+# ctrl+k, and that chord is editor.fix_content_length in Recast and Intercept
+# and ritual.cancel in Ritual; inside those editors a legacy terminal will read
+# the collapsed chord as Delete line, so use the alt+k fallbacks those actions
+# ship. One-line fields read ctrl+k as kill-to-end before the keymap, so they
+# are unaffected. Also in the editor's menu and the palette.
+"editor.delete_line" = "ctrl+k"
+# The mode switch: HEXE's keys or vim's in every editable message editor
+# (docs/ux/editor-vim.md, user decision 2026-12-24). config.toml [editor] mode seeds it.
+"editor.mode_toggle" = "f7"
 "editor.toggle_wrap" = ["ctrl+shift+n", "alt+z"]
 "editor.toggle_line_numbers" = "alt+l"
 # Insert an Oracle payload at the caret (or over the selection), one
@@ -495,6 +504,15 @@
 # the global Copy new Oracle payload). Palette: as an http:// URL.
 "oast.insert_payload" = ["ctrl+shift+y", "alt+c"]
 "oast.insert_payload_url" = []
+
+# The message editor in vim mode, in front of [editor]. It owns every key:
+# past this table only the switch, the palette, the Space menu, the context
+# menu, help, Tab and the Apprentice's halt still work; vim's own keys
+# (d, w, ctrl+r, ...) are built in and not rebindable here. A chord you add
+# to this table works in vim mode, in Insert too.
+[editor_vim]
+# With nothing pending in Normal, Esc is nav.cancel as everywhere.
+"editor.vim_normal" = "esc"
 
 [text_input]
 "editor.paste" = "ctrl+v"

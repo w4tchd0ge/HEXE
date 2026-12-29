@@ -4276,7 +4276,6 @@ impl ToolView for Ritual {
         // has none: the places stay.
         (!self.page.places && !self.tabs.is_empty()).then(|| crate::shell::bars::SidePage {
             entries: page::ENTRIES.to_vec(),
-            width: Some(page::WIDTH),
         })
     }
 
@@ -4357,7 +4356,12 @@ impl ToolView for Ritual {
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         let mut chain = Vec::with_capacity(3);
-        if let Some(spec) = self.panes().specs().get(pane) {
+        let template = self
+            .tab()
+            .filter(|t| t.view != RitualView::Results && pane == TEMPLATE);
+        if let Some(t) = template {
+            chain.extend(crate::ui::roles::message::vim::contexts(&t.template));
+        } else if let Some(spec) = self.panes().specs().get(pane) {
             chain.push(spec.context);
         }
         if self.view() == RitualView::Results && pane == TABLE && !self.tabs.is_empty() {

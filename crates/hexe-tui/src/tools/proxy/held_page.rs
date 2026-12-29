@@ -2,7 +2,7 @@
 //! slots, `docs/arch/semantic-tree.md` §8.2):
 //!
 //! ```text
-//!  ← Places             Held     back to the places
+//!  ← Places                      back to the places
 //!
 //!  Stopped            oldest     what is held, by kind
 //! ▸ GET  /api/poll 44  2m 06s
@@ -38,7 +38,6 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Widget as _;
 
 use super::actions::InterceptCmd;
-use super::columns;
 use super::held::rule_text;
 use super::intercept::{InterceptView, QUEUE, SLOT_PAGE};
 use super::intercept_render::{act, draw_kinds, kinds_list, Resolve};
@@ -58,10 +57,6 @@ const KINDS: &str = "held-kinds";
 /// `Forward all`, at the bar's bottom, away from the other verbs.
 const ALL: &str = "held-all";
 
-/// Cells the page asks of the left bar (the shell clamps it to a third of
-/// the terminal).
-const WIDTH: u16 = 36;
-
 /// The page's entries while Held is shown.
 pub(super) fn side_page(v: &InterceptView) -> Option<SidePage> {
     v.page_offered().then(|| {
@@ -73,7 +68,6 @@ pub(super) fn side_page(v: &InterceptView) -> Option<SidePage> {
                 def(KINDS, BarEdge::Left, SlotPos::Mid, 10),
                 def(ALL, BarEdge::Left, SlotPos::End, 5),
             ],
-            width: Some(WIDTH),
         }
     })
 }
@@ -232,17 +226,7 @@ pub(super) fn entry(
 
 /// `left` and `right` at the two ends of `width` cells; the left one is cut.
 fn two_ends(left: Vec<Span<'static>>, right: Span<'static>, width: u16) -> Line<'static> {
-    let rw = columns::cells(&right.content);
-    let mut room = usize::from(width).saturating_sub(rw + 1);
-    let mut spans = Vec::with_capacity(left.len() + 2);
-    for sp in left {
-        let text = columns::fit(&sp.content, u16::try_from(room).unwrap_or(u16::MAX));
-        room = room.saturating_sub(columns::cells(&text));
-        spans.push(Span::styled(text, sp.style));
-    }
-    spans.push(Span::raw(" ".repeat(room + 1)));
-    spans.push(right);
-    Line::from(spans)
+    crate::ui::two_ends(left, vec![right], width, Style::default())
 }
 
 /// How the left bar's entry `id` draws, from its `node` of the bar's tree.
@@ -256,19 +240,7 @@ pub(super) fn item<'a>(
     let form = match id {
         BACK => Form::draw(Size::Rows(1), 0, move |rect, buf, hits| {
             let theme = cx.theme;
-            two_ends(
-                vec![
-                    Span::styled(" ← ", theme.accented()),
-                    Span::styled("Places", Style::default().fg(theme.text)),
-                ],
-                Span::styled(
-                    "Held ",
-                    Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
-                ),
-                rect.width,
-            )
-            .render(rect, buf);
-            // The press is on `← Places`, not on the page's title.
+            crate::shell::rail::back_line(theme).render(rect, buf);
             let back = Rect {
                 width: rect.width.min(10),
                 ..rect

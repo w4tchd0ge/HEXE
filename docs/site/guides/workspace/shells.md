@@ -24,16 +24,15 @@ A shell is the screen chrome around the tools: the stats bar and the context lin
    | Terminal width | Layout |
    |---|---|
    | under 100 columns | one column: the list alone, an exchange opens full width |
-   | 100 to 149 columns | list `│` exchange |
-   | 150 columns and more | rail `│` list `│` exchange |
+   | 100 columns and more | left panel (rail) `│` list `│` exchange, or the view's own panes |
 
    ![Traffic in the lens shell at 80 columns: one column with the list of 20 requests, wider columns for Type and Time, and no exchange pane.](../../assets/shots/ui-width-80.svg)
 
    *At 80 columns the lens shell shows one column.*
 
-   Above the exchange column a header names what is shown: the request id, where it came from and the time of day (`#7 · proxy · 07:00:58 UTC`), with its comment at the right. Without a rail, the lens chip comes first on that row.
+   Above the exchange column a header names what is shown: the request id, where it came from and the time of day (`#7 · proxy · 07:00:58 UTC`), with its comment at the right. While the left panel is not shown, the view's name comes first on that row.
 
-   The widths are fixed; only the list width you set by dragging the `│` between list and exchange is remembered (see [Resize panes](/docs/guides/workspace/panes)). Below 60×16 HEXE shows a "terminal too small" notice until you make it larger.
+   HEXE remembers the widths you set by dragging a `│`: the left panel's edge and the one between list and exchange (see [Resize panes](/docs/guides/workspace/panes)). Below 60×16 HEXE shows a "terminal too small" notice until you make it larger.
 
 2. Choose the glyphs the lens shell uses for size bars, the minimap and dashed rules: Settings › Display › Glyphs, or `[ui] glyphs = "auto"`, `"unicode"` or `"plain"` (ASCII).
 

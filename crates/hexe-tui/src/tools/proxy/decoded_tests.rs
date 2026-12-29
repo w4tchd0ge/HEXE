@@ -44,6 +44,7 @@ fn app_with(response: Vec<u8>, w: u16, h: u16) -> App {
     // The whole width for the exchange (§19's page takes 22 cells).
     app.act(Action::History(HistoryAction::Places)).settle();
     app.keys("enter").settle();
+    app.no_panel();
     app
 }
 

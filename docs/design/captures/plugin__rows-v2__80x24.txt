@@ -1,5 +1,5 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
- ◇ Hosts seen    script.rows-v2         [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3
+ ◇ Hosts seen ▾   script.rows-v2        [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3
 ━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Host                                                                    Marked
 ▸ a.example

@@ -522,7 +522,7 @@ fn saved_tabs_load_and_replace_the_empty_state() {
     app.act(Action::RecastList(super::list_actions::ListCmd::Places));
     let screen = app.screen();
     assert!(
-        screen.lines().any(|l| l.starts_with("▸ Recast       2 ")),
+        app.panel_rows().iter().any(|l| l == "▸ Recast  2"),
         "{screen}"
     );
 }
@@ -1083,6 +1083,7 @@ fn draw_tool_in(r: &Recast, w: u16, h: u16, theme: crate::theme::Theme) -> Strin
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     };
     let mut term = match Terminal::new(TestBackend::new(w, h)) {
         Ok(t) => t,
@@ -2008,7 +2009,7 @@ fn hostile_tab_titles_render_escaped() {
         TabId(2),
         Some("x\u{1b}[31mred\u{9b}2J\u{202e}gnp\u{200b}".into()),
     );
-    let screen = draw(&app_with(r), 120, 40);
+    let screen = draw(&app_with(r), 160, 45);
     assert_clean(&screen);
     // The tab list's rows.
     assert!(screen.contains("1 GET    /·evil·"), "{screen}");
@@ -2074,7 +2075,7 @@ fn hostile_target_host_renders_escaped() {
     assert_clean(&screen);
     // F2: https on 443 is the host alone, on the context line and in the
     // tab list's count.
-    assert!(screen.contains("Recast ▾ a·b·c"), "{screen}");
+    assert!(screen.contains("│ a·b·c"), "{screen}");
     assert!(screen.contains("1 tab · a·b·c"), "{screen}");
 }
 
@@ -4127,3 +4128,6 @@ async fn a_draft_over_attempts_says_why_the_response_is_empty() {
         assert!(!screen.contains("No response yet"), "{screen}");
     }
 }
+
+#[path = "vim_tests.rs"]
+mod vim_tests;

@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ ‹ GET /search › q                                                    param 
-                               │ all  • visited 14  ◌ found 2                      │─ Values 3 ─────────────────────────────────────────────────────────────────
- 3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │▸ q  a                                                                      
-                               │     http 80  nginx · not browsed                  │  q  b                                                                      
- [x] http(s)                 4 │   ▼ https 443  nginx 1.24.0       23 2·3·4·5      │  q  c                                                                      
- [x] smb                     1 │     • /  GET                       1 2xx          │─ Same name elsewhere 2 ────────────────────────────────────────────────────
- [x] ssh                     1 │     • /account  GET                2 2xx          │  GET /api/v1/export  query  12 requests                                    
- [x] rdp/vnc                 1 │     • /admin  GET                  1 4xx          │  POST /login  form  1 request                                              
- [x] other                   1 │     ▼ /api/v1                     12 2·4·5        │                                                                            
-                               │       • cart  POST                 4 2·4     HIGH │                                                                            
-▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                  │                                                                            
- ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from    1 5xx     MED  │                                                                            
- × cdn.acme.test            12 │       • orders  GET                2 2xx          │                                                                            
-                               │       ▼ users                      5 2·4          │                                                                            
-                               │         • 1  GET                   1 4xx          │                                                                            
-                               │         ▶ 42  GET PUT DELETE       3 2xx          │                                                                            
-                               │         • 9001  GET                1 4xx          │                                                                            
-                               │     ◌ /backup  found by ffuf 200                  │                                                                            
-                               │     • /favicon.ico  GET            1 4xx          │                                                                            
-                               │     • /login  POST                 1 3xx          │                                                                            
-                               │▸    • /search  GET  ?page ?q ?s…   3 2xx          │                                                                            
-                               │     ▶ /static  2 files             2 2xx          │                                                                            
-                               │     http 8080  Jetty 11 · not browsed             │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
-  Scope rules              3 › │                                                   │                                                                            
-  Credentials                › │                                                   │                                                                            
-                               │                                                   │                                                                            
-  Apprentice                 0 │                                                   │                                                                            
-  ○ off                        │                                                   │                                                                            
+ Map ▾                              │ / filter…     in scope hide:404 hide:static   3 │ ‹ GET /search › q                                                 param 
+ ← Places                     Hosts │ all  • visited 14  ◌ found 2                    │─ Values 3 ──────────────────────────────────────────────────────────────
+                                    │     ssh 22  OpenSSH 9.7p1                       │▸ q  a                                                                   
+ 3 hosts · 2 in scope               │     http 80  nginx · not browsed                │  q  b                                                                   
+                                    │   ▼ https 443  nginx 1.24.0     23 2·3·4·5      │  q  c                                                                   
+ [x] http(s)                      4 │     • /  GET                     1 2xx          │─ Same name elsewhere 2 ─────────────────────────────────────────────────
+ [x] smb                          1 │     • /account  GET              2 2xx          │  GET /api/v1/export  query  12 requests                                 
+ [x] ssh                          1 │     • /admin  GET                1 4xx          │  POST /login  form  1 request                                           
+ [x] rdp/vnc                      1 │     ▼ /api/v1                   12 2·4·5        │                                                                         
+ [x] other                        1 │       • cart  POST               4 2·4     HIGH │                                                                         
+                                    │       ◌ debug  found by ffuf 403                │                                                                         
+▸● shop.acme.test                23 │       • export  GET  ?fmt ?fr…   1 5xx     MED  │                                                                         
+ ● fs01.corp.acme.test              │       • orders  GET              2 2xx          │                                                                         
+ × cdn.acme.test                 12 │       ▼ users                    5 2·4          │                                                                         
+                                    │         • 1  GET                 1 4xx          │                                                                         
+                                    │         ▶ 42  GET PUT DELETE     3 2xx          │                                                                         
+                                    │         • 9001  GET              1 4xx          │                                                                         
+                                    │     ◌ /backup  found by ffuf 200                │                                                                         
+                                    │     • /favicon.ico  GET          1 4xx          │                                                                         
+                                          • /login  POST               1 3xx          │                                                                         
+                                    ‹▸    • /search  GET  ?page ?q …   3 2xx          │                                                                         
+                                          ▶ /static  2 files           2 2xx          │                                                                         
+                                    │     http 8080  Jetty 11 · not browsed           │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Scope rules                   3 › │                                                 │                                                                         
+  Credentials                     › │                                                 │                                                                         
+                                    │                                                 │                                                                         
+  Apprentice                      0 │                                                 │                                                                         
+  ○ off                             │                                                 │                                                                         
  Map › shop.acme.test:443/search │ Intercept off         Enter open · Esc back · t traffic · . pivot · M-V views · F8 mode · ^G go to · ^P palette · Space menu

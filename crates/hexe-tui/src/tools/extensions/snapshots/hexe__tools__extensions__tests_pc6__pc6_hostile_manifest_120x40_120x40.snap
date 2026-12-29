@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Extensions ▾                                                                                                           
-━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
-▸ ○ UNLOADED qa.sec · Grant and en…              asks │qa.sec · Grant and enable                                        
-                                                      │id       qa.sec                                                  
-                                                      │version  1.0.0 x  api 1.6                                        
-                                                      │source   Rhai · directory plugins/acme-oast                      
-                                                      │state    UNLOADED · asks before it loads · 1 access request      
-                                                      │         [ Enable… ]                                             
-                                                      │surfaces oracle, settings declared                               
-                                                      │access   – secrets requested                                     
-                                                      │autoload off · [ Turn on ]                                       
-                                                      │                                                                 
-                                                      │granted Revoke                                                   
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
+ Extensions ▾                 │                                                                                         
+ ◆                            │━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━│─ Details ──────────────────────────────────────
+                              │▸ ○ UNLOADED qa.sec · Grant and en…     │qa.sec · Grant and enable                       
+  Traffic                   – │                                        │id       qa.sec                                 
+  Held                      0 │                                        │version  1.0.0 x  api 1.6                       
+  Map                       0 │                                        │source   Rhai · directory plugins/acme-oast     
+  Findings                  – │                                        │state    UNLOADED ·                             
+  Signals                   0 │                                        │         asks before it loads · 1 access request
+  Jobs                      0 │                                        │         [ Enable… ]                            
+                              │                                        │surfaces oracle, settings declared              
+  Bench                       │                                        │access   – secrets requested                    
+  Recast                    0 │                                        │autoload off · [ Turn on ]                      
+  Ritual                    0 │                                        │                                                
+  Scanner                   0 │                                        │granted Revoke                                  
+                              │                                        │                                                
+                              │                                        │                                                
+                                                                       │                                                
+                              ‹                                        │                                                
+                                                                       │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │                                                
  Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

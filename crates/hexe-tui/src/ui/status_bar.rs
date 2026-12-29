@@ -2287,10 +2287,14 @@ fn editor_segment(
     }
     let caret = seg.status.caret();
     let caret_w = width(&caret);
+    // The mode (vim mode, `editor-vim.md` §7) is as much part of it: which
+    // keys these are.
+    let with_mode = seg.status.mode_and_caret(&state.theme);
+    let least = u16::try_from(with_mode.width()).unwrap_or(u16::MAX);
     // What a caveat form needs beside the caret (capped so an editor's
     // long hint cannot take the line).
     let need = |c: &String, cap: u16| {
-        caret_w
+        least
             .saturating_add(3)
             .saturating_add(width(c).saturating_add(2).min(cap))
     };
@@ -2330,7 +2334,7 @@ fn editor_segment(
     let min = match (picked, shortest) {
         (Some((_, w)), _) => w,
         (None, Some(c)) => need(c, cap),
-        (None, None) => caret_w,
+        (None, None) => least,
     };
     // `M-M menu` is made room for only when it then fits beside the
     // segment's shortest form (else the cells would go unused).
@@ -2344,13 +2348,21 @@ fn editor_segment(
     // other place: it takes the tool hints' room, never the pinned hints'.
     let give = if seg.advice { hard } else { soft.max(min) };
     let w = whole.natural_width().min(give).min(hard);
-    if w < caret_w {
+    if w < least.min(caret_w) {
         return None;
+    }
+    // Vim's mode before the position: it says what the next key does.
+    let chip = seg.status.vim_chip(&state.theme).filter(|_| w < least);
+    if let Some(chip) = chip.filter(|c| c.width() <= usize::from(w)) {
+        return Some(chip);
     }
     let line = crate::tools::border::fit_status(&seg.status, &forms, w, &state.theme);
     if u16::try_from(line.width()).unwrap_or(u16::MAX) > w && whole.hint.is_none() {
         // The fitter keeps the byte counts without a caveat; the status line
         // goes down to the bare caret (L12).
+        if least <= w {
+            return Some(with_mode);
+        }
         return Some(Line::styled(
             caret,
             Style::default().fg(state.theme.text_muted),

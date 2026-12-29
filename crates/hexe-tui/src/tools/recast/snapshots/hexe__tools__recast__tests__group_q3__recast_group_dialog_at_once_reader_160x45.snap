@@ -1,20 +1,19 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 899
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
-                                    │        ▶ Cast         [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
- / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────────────────────────
- 4 tabs · http 127.0.0.1:9000       │  1 GET /account HTTP/1.1                                     │                                                            
-  1 GET    /login                   │  2 Host: 127.0.0.1:9000                                      │                                                            
-▸ 2 GET    /account                 │  3 X-Csrf: {{csrf}}                                          │                                                            
-  3 GET    /search?q=%3Cscript…     │  4                                                           │                                                            
-  4 GET    /api/v1/cart             │  5                                                           │                                                            
-                                    │                                                              │                                                            
+ Recast ▾                           │ http 127.0.0.1:9000                                                                                                       
+ ← Places                           │        ▶ Cast         [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
+                                    │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━│─ Response ─────────────────────────────────────────────────
+ / search tabs                      │  1 GET /account HTTP/1.1                                     │                                                            
+ 4 tabs · http 127.0.0.1:9000       │  2 Host: 127.0.0.1:9000                                      │                                                            
+  1 GET    /login                   │  3 X-Csrf: {{csrf}}                                          │                                                            
+▸ 2 GET    /account                 │  4                                                           │                                                            
+  3 GET    /search?q=%3Cscript…     │  5                                                           │                                                            
+  4 GET    /api/v1/cart             │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
@@ -25,9 +24,9 @@ expression: screen
                                     │                            ┃              last byte held, then sent together                ┃                             
                                     │                            ┃              HTTP/1.1, one connection each                     ┃                             
                                     │                            ┃  Items                         Captures                        ┃                             
-                                    │                            ┃  1 GET /login   in scope                                       ┃                             
-                                    │                            ┃› 2 GET /account ✗ in scope                                     ┃                             
-                                    │                            ┃  3 GET /search  in scope                                       ┃nse yet                      
+                                                                 ┃  1 GET /login   in scope                                       ┃                             
+                                    ‹                            ┃› 2 GET /account ✗ in scope                                     ┃                             
+                                                                 ┃  3 GET /search  in scope                                       ┃nse yet                      
                                     │                            ┃  Cookies for GET /account  on (no cookie jar at once)          ┃send the request             
                                     │                            ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃                             
                                     │                            ┃  ✗ GET /account uses {{csrf}}: not available at once           ┃                             

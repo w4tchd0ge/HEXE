@@ -7,59 +7,77 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-104 text_muted@surface_raised | 104-106 text@surface_raised | 106-108 border@surface_raised | 108-110 text_muted@surface_raised | 110-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new
-    · 0-1 @surface r | 1-12 accent@surface br | 12-39 text_muted@surface | 39-45 text@surface bu | 45-114 text_muted@surface | 114-120 warn@surface b
- tool results went to your MCP client
-    · 1-37 info
- temporary project · handoffs are not kept
-    · 1-42 text_muted
- Tier     Tier 1 read-only
-    · 1-5 text_muted | 10-26 text b
- Tools    query_history, get_entity, list_insertion_points, add_note, cook_recipe, propose_cast
-    · 1-6 text_muted | 10-95 text
- Reads this project only. Tier 1 never sends a packet to a target.
-    · 1-66 text_muted
-
- Scope
-    · 1-6 text b
- no include rules · the Apprentice can reach nothing
-    · 1-52 warn
-
- Dropped 1 · last 50
-    · 1-20 text b
- 13:57:02  POST https://other.example/  out of scope · send_request
-    · 1-9 text_muted | 11-38 text | 40-52 danger | 53-67 text_muted
-
- Handoffs not kept
-    · 1-18 text b
- refused  2 handoffs · the inbox was full of handoffs that need you
-    · 1-8 text_muted | 10-20 text | 21-67 danger
-          13:58:02  #42 Refused
-    · 10-18 text_muted | 20-31 text
-          13:56:02  #41 Recipe
-    · 10-18 text_muted | 20-30 text
- dropped  1 handoff · the oldest finished ones, to keep the cap
-    · 1-8 text_muted | 10-19 text | 20-63 text_muted
-          13:57:02  #2 Refused
-    · 10-18 text_muted | 20-30 text
- skipped  3 lines of handoffs.jsonl when the project opened · unreadable, oversized or invalid
-    · 1-8 text_muted | 10-17 text | 18-94 danger
-          13:29:02  line 7 · unreadable
-    · 10-18 text_muted | 20-39 text
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Tier 1 read-only · local │ ! 1 · Intercept off          M-Right view · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-28 text_muted@surface | 28-32 warn@surface b | 32-57 text_muted@surface | 57-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory                                             2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-30 text_muted@surface | 30-31 border | 31-32 @surface | 32-57 text_muted@surface | 57-63 text@surface bu | 63-114 text_muted@surface | 114-120 warn@surface b
+ ◆ temporary                  │ tool results went to your MCP client
+    · 0-1 @surface | 1-30 text_muted@surface | 30-31 border | 32-68 info
+                              │ temporary project · handoffs are not kept
+    · 30-31 border | 32-73 text_muted
+  Traffic                   – │ Tier     Tier 1 read-only
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-36 text_muted | 41-57 text b
+  Held                      0 │ Tools    query_history, get_entity, list_insertion_points, add_note, cook_recipe +1 more
+    · 2-6 text | 28-29 text_disabled | 30-31 border | 32-37 text_muted | 41-120 text
+  Map                       0 │ Reads this project only. Tier 1 never sends a packet to a target.
+    · 2-5 text | 28-29 text_disabled | 30-31 border | 32-97 text_muted
+  Findings                  – │
+    · 2-10 text | 28-29 text_disabled | 30-31 border
+  Signals                   0 │ Scope
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-37 text b
+  Jobs                      0 │ no include rules · the Apprentice can reach nothing
+    · 2-6 text | 28-29 text_disabled | 30-31 border | 32-83 warn
+                              │
+    · 30-31 border
+  Bench                       │ Dropped 1 · last 50
+    · 2-7 text_muted | 30-31 border | 32-51 text b
+  Recast                    0 │ 13:57:02  POST https://other.example/  out of scope · send_request
+    · 2-8 text | 28-29 text_disabled | 30-31 border | 32-40 text_muted | 42-69 text | 71-83 danger | 84-98 text_muted
+  Ritual                    0 │
+    · 2-8 text | 28-29 text_disabled | 30-31 border
+  Scanner                   0 │ Handoffs not kept
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-49 text b
+                              │ refused  2 handoffs · the inbox was full of handoffs that need you
+    · 30-31 border | 32-39 text_muted | 41-51 text | 52-98 danger
+                              │          13:58:02  #42 Refused
+    · 30-31 border | 41-49 text_muted | 51-62 text
+                                         13:56:02  #41 Recipe
+    · 41-49 text_muted | 51-61 text
+                              ‹ dropped  1 handoff · the oldest finished ones, to keep the cap
+    · 30-31 text | 32-39 text_muted | 41-50 text | 51-94 text_muted
+                                         13:57:02  #2 Refused
+    · 41-49 text_muted | 51-61 text
+                              │ skipped  3 lines of handoffs.jsonl when the project opened · unreadable, oversized or i…
+    · 30-31 border | 32-39 text_muted | 41-48 text | 49-120 danger
+                              │          13:29:02  line 7 · unreadable
+    · 30-31 border | 41-49 text_muted | 51-70 text
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+▸ Apprentice                2 │
+    · 0-1 text_muted b | 2-29 text b | 30-31 border
+  ● T1 · local                │
+    · 2-3 info | 4-6 info b | 7-14 text_muted | 30-31 border
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off          M-Right view · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-41 text_muted@surface | 41-45 warn@surface b | 45-70 text_muted@surface | 70-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

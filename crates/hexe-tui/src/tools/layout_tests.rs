@@ -184,7 +184,11 @@ async fn a_gated_toggle_never_writes_the_config() {
     for tool in [ToolId::Settings, ToolId::Transmuter, ToolId::Oast] {
         app.act(Action::SelectTab(tool.tab())).settle();
         app.act(Action::SplitToggle).settle();
-        app.act(Action::PaneGrow).settle();
+        // With the keys on the left panel the key is the panel's, which is
+        // a layout choice and written.
+        if !app.state.panel_has_keys() {
+            app.act(Action::PaneGrow).settle();
+        }
     }
     app.act(Action::SelectTab(ToolId::Target.tab())).settle();
     app.act(Action::Target(TargetCmd::ShowSiteMap)).settle();
@@ -320,7 +324,7 @@ fn oracle_layout_is_kept_while_it_starts_off() {
         panic!("{}", app.screen());
     };
     // 30 % of what the list on the left bar leaves.
-    let left = crate::tools::signals::page::WIDTH;
+    let left = crate::shell::levels::rail_width(app.size().0, None);
     let share = f32::from(x - left) / f32::from(120 - left);
     assert!((share - 0.3).abs() < 0.03, "{x}: {share}\n{}", app.screen());
 }

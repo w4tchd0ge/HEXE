@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │                                                                        
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
-                        │                                                              │                                                                        
- Hosts                  │                                                              │                                                                        
-▸all                    │                                                              │                                                                        
-                        │                                                              │                                                                        
- Status                 │                                                              │                                                                        
- [ ] 2xx                │                                                              │                                                                        
- [ ] 3xx                │                                                              │                                                                        
- [ ] 4xx                │                                                              │                                                                        
- [ ] 5xx                │                                                              │                           No request selected                          
-                        │                                                              │                          Select one in Traffic                         
- Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
- [ ] ● marked           │                                                              │                                                                        
- [ ] with a note        │                                                              │                                                                        
-                        │                                                              │                                                                        
- Hide                   │                                                              │                                                                        
- [ ] static             │                                                              │                                                                        
- [ ] out of scope       │                        No traffic yet                        │                                                                        
-                        │                    [ Open HEXE's browser ]                   │                                                                        
-                        │              or point your own at 127.0.0.1:8080             │                                                                        
-                        │            certificate: http://127.0.0.1:8080/cert           │─ R┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓─
-                        │                   CA file: not created yet                   │   ┃ about  no selection attached                                     ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃ Apprentice is off.                                               ┃ 
-                        │                                                              │   ┃ It lets an MCP client, or a local model, read this project and   ┃ 
-                        │                                                              │   ┃ hand work back to you.                                           ┃ 
-                        │                                                              │   ┃ Read-only and local by default. Nothing is sent to any target.   ┃ 
-                        │                                                              │   ┃ [ Start ]  starts it at Tier 1 · ^P › Start the Apprentice       ┃ 
-                        │                                                              │   ┃ Tier 2 (scope-caged send) is started from the palette only.      ┃ 
-                        │                                                              │   ┃ Tier 3 (autonomous run): palette › Tier 3 run panel.             ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
-  Apprentice          0 │                                                              │   ┃                                                                  ┃ 
-  ○ off                 │                                                              │   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                          │ / filter…                                                    │                                                            
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hosts                              │                                                              │                                                            
+▸all                                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Status                             │                                                              │                                                            
+ [ ] 2xx                            │                                                              │                                                            
+ [ ] 3xx                            │                                                              │                                                            
+ [ ] 4xx                            │                                                              │                     No request selected                    
+ [ ] 5xx                            │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                Ctrl+R Recast · Alt+I Ritual                
+ Marks                              │                                                              │                                                            
+ [ ] ● marked                       │                                                              │                                                            
+ [ ] with a note                    │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hide                               │                                                              │                                                            
+ [ ] static                         │                        No traffic yet                        │                                                            
+ [ ] out of scope                                        [ Open HEXE's browser ]                   │                                                            
+                                    ‹              or point your own at 127.0.0.1:8080             │                                                            
+                                                 certificate: http://127.0.0.1:8080/cert   ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓─
+                                    │                   CA file: not created yet           ┃ about  no selection attached                                     ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃ Apprentice is off.                                               ┃ 
+                                    │                                                      ┃ It lets an MCP client, or a local model, read this project and   ┃ 
+                                    │                                                      ┃ hand work back to you.                                           ┃ 
+                                    │                                                      ┃ Read-only and local by default. Nothing is sent to any target.   ┃ 
+                                    │                                                      ┃ [ Start ]  starts it at Tier 1 · ^P › Start the Apprentice       ┃ 
+                                    │                                                      ┃ Tier 2 (scope-caged send) is started from the palette only.      ┃ 
+                                    │                                                      ┃ Tier 3 (autonomous run): palette › Tier 3 run panel.             ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
+  Apprentice                      0 │                                                      ┃                                                                  ┃ 
+  ○ off                             │                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                                                Enter start · z open · Esc hide · ^G go to · ^P palette · M-; menu

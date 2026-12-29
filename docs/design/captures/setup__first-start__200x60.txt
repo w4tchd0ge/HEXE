@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────────────────
-                        │                                                              │
- Hosts                  │                                                              │
-▸all                    │                                                              │
-                        │                                                              │
- Status                 │                                                              │
- [ ] 2xx                │                                                              │
- [ ] 3xx                │                                                              │
- [ ] 4xx                │                                                              │
- [ ] 5xx                │                                                              │
-                        │                                                              │
- Marks                  │                                                              │
- [ ] ● marked           │                                                              │                                               No request selected
- [ ] with a note        │                                                              │                                              Select one in Traffic
-                        │                     ┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓tual
- Hide                   │                     ┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this card sends a ┃
- [ ] static             │                     ┃ request, and Settings changes all of it later.                                                           ┃
- [ ] out of scope       │                     ┃                                                                                                          ┃
-                        │                     ┃ Look                            │─ Terminal ──────────────────────────────────────────────────────────── ┃
-                        │                     ┃▸ Terminal   Other               │ HEXE detected Other. It only picks which keys and pictures HEXE shows  ┃
-                        │                     ┃  Colours    auto (dark)         │ first.                                                                 ┃
-                        │                     ┃  Eye candy  [ ] off             │ Space opens the list of terminals; it comes back here.                 ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃ Scanner                         │                                                                        ┃
-                        │                     ┃  Passive    [x] on           41 │                                                                        ┃
-                        │                     ┃  Active     [ ] off          51 │                                                                        ┃
-                        │                    [┃  Intrusive  [ ] off          17 │                                                                        ┃
-                        │              or poin┃                                 │                                                                        ┃──────────────────────────────────────────────
-                        │            certifica┃                                 │                                                                        ┃
-                        │                   CA┃                                 │                                                                        ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃                                 │                                                                        ┃
-                        │                     ┃                                                                                                          ┃
-                        │                     ┃ 41 passive checks on · 51 active off · 17 intrusive off. HEXE's scanner sends nothing.                   ┃
-                        │                     ┃ [ Use these ]  no config directory · this session only                                                   ┃
-                        │                     ┗ ↑↓ move · Space change · Tab buttons · Enter use these · Esc keep defaults ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                        │                                                              │                                              No response selected
-                        │                                                              │                                              Select one in Traffic
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-                        │                                                              │
-  Apprentice          0 │                                                              │
-  ○ off                 │                                                              │
+ Traffic ▾                          │ / filter…                                                    │
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │
+                                    │                                                              │
+ Hosts                              │                                                              │
+▸all                                │                                                              │
+                                    │                                                              │
+ Status                             │                                                              │
+ [ ] 2xx                            │                                                              │
+ [ ] 3xx                            │                                                              │
+ [ ] 4xx                            │                                                              │
+ [ ] 5xx                            │                                                              │
+                                    │                                                              │
+ Marks                              │                                                              │                                         No request selected
+ [ ] ● marked                       │                                                              │                                        Select one in Traffic
+ [ ] with a note                    │         ┏ Your setup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓t+I Ritual
+                                    │         ┃ HEXE works as it stands. Change what you like; Enter takes it all as shown. Nothing on this card sends a ┃
+ Hide                               │         ┃ request, and Settings changes all of it later.                                                           ┃
+ [ ] static                         │         ┃                                                                                                          ┃
+ [ ] out of scope                   │         ┃ Look                            │─ Terminal ──────────────────────────────────────────────────────────── ┃
+                                    │         ┃▸ Terminal   Other               │ HEXE detected Other. It only picks which keys and pictures HEXE shows  ┃
+                                    │         ┃  Colours    auto (dark)         │ first.                                                                 ┃
+                                    │         ┃  Eye candy  [ ] off             │ Space opens the list of terminals; it comes back here.                 ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃ Scanner                         │                                                                        ┃
+                                    │         ┃  Passive    [x] on           41 │                                                                        ┃
+                                              ┃  Active     [ ] off          51 │                                                                        ┃
+                                    ‹         ┃  Intrusive  [ ] off          17 │                                                                        ┃
+                                              ┃                                 │                                                                        ┃──────────────────────────────────────────────
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                 │                                                                        ┃
+                                    │         ┃                                                                                                          ┃
+                                    │         ┃ 41 passive checks on · 51 active off · 17 intrusive off. HEXE's scanner sends nothing.                   ┃
+                                    │         ┃ [ Use these ]  no config directory · this session only                                                   ┃
+                                    │         ┗ ↑↓ move · Space change · Tab buttons · Enter use these · Esc keep defaults ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                    │                                                              │                                        No response selected
+                                    │                                                              │                                        Select one in Traffic
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+                                    │                                                              │
+  Apprentice                      0 │                                                              │
+  ○ off                             │                                                              │
  Setup │ first start │ Intercept off                                                                                                                                Enter use these · Esc keep defaults

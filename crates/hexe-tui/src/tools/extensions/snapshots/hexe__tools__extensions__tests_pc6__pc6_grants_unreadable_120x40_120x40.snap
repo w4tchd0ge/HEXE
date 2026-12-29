@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Extensions ▾                                                                                                           
-━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
-grants.toml unreadable · nothing granted              │Acme OAST                                                        
-  ○ UNLOADED Acme OAST                                │id       b.asks                                                  
-▸ ○ UNLOADED Acme OAST                           asks │version  0.3.0  api 1.6                                          
-  ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast                      
-  ○ UNLOADED Acme OAST                                │state    UNLOADED · asks before it loads · 3 access requests     
-  ○ UNLOADED Acme OAST                        changed │         [ Enable… ]                                             
-  ● ENABLED  Acme OAST                                │surfaces oracle, settings declared                               
-  ● ENABLED  Acme OAST                        partial │access   – history.read          requested                       
-  ● ENABLED  Acme OAST                        changed │         – oracle.provider       requested                       
-  ✗ INVALID  bad-one                                  │         – net:oast.acme.example requested                       
-  ● ENABLED  Acme OAST                                │autoload off · [ Turn on ]                                       
-  ● ENABLED  mine                                     │                                                                 
-  ○ UNLOADED later                                    │Oracle provider for Acme's interaction server                    
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
+ Extensions ▾                 │                                                                                         
+ ◆                            │━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━│─ Details ──────────────────────────────────────
+                              │grants.toml unreadable · nothing granted│Acme OAST                                       
+  Traffic                   – │  ○ UNLOADED Acme OAST                  │id       b.asks                                 
+  Held                      0 │▸ ○ UNLOADED Acme OAST             asks │version  0.3.0  api 1.6                         
+  Map                       0 │  ○ UNLOADED Acme OAST                  │source   Rhai · directory plugins/acme-oast     
+  Findings                  – │  ○ UNLOADED Acme OAST                  │state    UNLOADED · asks before it loads · 3    
+  Signals                   0 │  ○ UNLOADED Acme OAST          changed │         access requests                        
+  Jobs                      0 │  ● ENABLED  Acme OAST                  │         [ Enable… ]                            
+                              │  ● ENABLED  Acme OAST          partial │surfaces oracle, settings declared              
+  Bench                       │  ● ENABLED  Acme OAST          changed │access   – history.read          requested      
+  Recast                    0 │  ✗ INVALID  bad-one                    │         – oracle.provider       requested      
+  Ritual                    0 │  ● ENABLED  Acme OAST                  │         – net:oast.acme.example requested      
+  Scanner                   0 │  ● ENABLED  mine                       │autoload off · [ Turn on ]                      
+                              │  ○ UNLOADED later                      │                                                
+                              │                                        │Oracle provider for Acme's interaction server   
+                                                                       │                                                
+                              ‹                                        │                                                
+                                                                       │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │                                                
  Extensions │ Intercept off       l load · e enable · x unload · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

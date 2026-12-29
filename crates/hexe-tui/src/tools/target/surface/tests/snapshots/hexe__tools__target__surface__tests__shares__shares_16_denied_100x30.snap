@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Map hosts │ / filter…                                                       0 entries 
-                        │ ← services  fs01.corp.acme.test  › Finance$  › Reports                    
- 3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
-                        │ all  changed 4  interesting 3  not opened 2     as CORP\svc_backup · read 
- [x] http(s)          4 │     Name                                     Size  │ Reports              
- [x] smb              1 │                                                    │                      
- [x] ssh              1 │                                                    │ denied ·             
- [x] rdp/vnc          1 │                                                    │ STATUS_ACCESS_DENIED 
- [x] other            1 │                                                    │ as CORP\svc_backup   
-                        │                                                    │                      
- ● shop.acme.test    23 │                                                    │ \\192.0.2.20\        
-▸● fs01.corp.acme.test  │                                                    │ Finance$\Reports     
- × cdn.acme.test     12 │                                                    │                      
-                        │                                                    │                      
-                        │                    Access denied                   │                      
-                        │                STATUS_ACCESS_DENIED                │                      
-                        │  As CORP\svc_backup · another account may read it: │                      
-                        │                 Re-list asks again                 │                      
-                        │                                                    │                      
-                        │                                                    │                      
-                        │                                                    │                      
-                        │                                                    │                      
-  Scope rules       3 › │                                                    │                      
-  Credentials         › │                                                    │                      
-                        │                                                    │                      
-  Apprentice          0 │                                                    │                      
-  ○ off                 │   listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no req… 
+ Map ▾                   │ / filter…                                                      0 entries 
+ ← Places          Hosts │ ← services  fs01.corp.acme.test  › Finance$  › Reports                   
+                         │                                   Re-list  Find ^F  Download…  Copy path 
+ 3 hosts · 2 in scope    │ all  changed 4  interesting 3  not opened 2    as CORP\svc_backup · read 
+                         │     Name                                    Size  │ Reports              
+ [x] http(s)           4 │                                                   │                      
+ [x] smb               1 │                                                   │ denied ·             
+ [x] ssh               1 │                                                   │ STATUS_ACCESS_DENIED 
+ [x] rdp/vnc           1 │                                                   │ as CORP\svc_backup   
+ [x] other             1 │                                                   │                      
+                         │                                                   │ \\192.0.2.20\        
+ ● shop.acme.test     23 │                                                   │ Finance$\Reports     
+▸● fs01.corp.acme.test                                                       │                      
+ × cdn.acme.test      12 ‹                                                   │                      
+                                             Access denied                   │                      
+                         │               STATUS_ACCESS_DENIED                │                      
+                         │ As CORP\svc_backup · another account may read it: │                      
+                         │                Re-list asks again                 │                      
+                         │                                                   │                      
+                         │                                                   │                      
+                         │                                                   │                      
+                         │                                                   │                      
+  Scope rules        3 › │                                                   │                      
+  Credentials          › │                                                   │                      
+                         │                                                   │                      
+  Apprentice           0 │                                                   │                      
+  ○ off                  │   listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no re… 
  Map › \\fs01.corp.acme.test\Finance$\Reports │ Intercept off  · ^G go to · ^P palette · Space menu

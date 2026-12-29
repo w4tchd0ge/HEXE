@@ -428,6 +428,7 @@ fn draw_buf(
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     };
     let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
     let mut hits = HitMap::new();
@@ -676,6 +677,7 @@ fn draw_body(p: &RenderPane, images: image::ImageCx<'_>, w: u16, h: u16) -> Stri
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     };
     let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
     let mut hits = HitMap::new();
@@ -1566,6 +1568,7 @@ fn drawing_a_pending_render_never_blocks_the_frame() {
         now: crate::tools::wall_now(),
         scope_enforced: true,
         side_page: false,
+        rail: false,
     };
     let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
 

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Apprentice ▾ inbox  thread  activity  cage  memory   / filter…                                                   2 new 
- tool results went to your MCP client                                                                                   
- temporary project · handoffs are not kept                                                                              
- Time      Tool or event     Detail                                                                     Result          
- 13:58:02  cook_recipe       3 steps in, 1 recipe out                                                   ok              
- 13:44:02  query_history     14 rows                                                                    ok              
- 13:40:02  connected         MCP client                                                                                 
- 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only                                                          
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory   / filter…                                 2 new 
+ ◆ temporary                  │ tool results went to your MCP client                                                    
+                              │ temporary project · handoffs are not kept                                               
+  Traffic                   – │ Time      Tool or event     Detail                                      Result          
+  Held                      0 │ 13:58:02  cook_recipe       3 steps in, 1 recipe out                    ok              
+  Map                       0 │ 13:44:02  query_history     14 rows                                     ok              
+  Findings                  – │ 13:40:02  connected         MCP client                                                  
+  Signals                   0 │ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only                           
+  Jobs                      0 │                                                                                         
+                              │                                                                                         
+  Bench                       │                                                                                         
+  Recast                    0 │                                                                                         
+  Ritual                    0 │                                                                                         
+  Scanner                   0 │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
                                                                                                                         
+                              ‹                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
- Tier 1 read-only · local │ ! 1 · Intercept off              / filter · Sh-F9 halt · ^G go to · ^P palette · Space menu
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+                              │                                                                                         
+▸ Apprentice                2 │                                                                                         
+  ● T1 · local                │                                                                                         
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off              / filter · ^G go to · ^P palette · Space menu

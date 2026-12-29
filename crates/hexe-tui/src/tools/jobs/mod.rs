@@ -2625,7 +2625,6 @@ impl ToolView for Jobs {
     fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
         (!self.by.places).then(|| crate::shell::bars::SidePage {
             entries: page::ENTRIES.to_vec(),
-            width: Some(page::WIDTH),
         })
     }
 

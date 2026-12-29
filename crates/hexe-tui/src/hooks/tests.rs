@@ -50,12 +50,12 @@ const TWO: &str = "\
 id = \"pentest\"
 on = \"pre-send\"
 host = \"127.0.0.1\"
-set_header = { name = \"X-Pentest\", value = \"elisa\" }
+set_header = { name = \"X-Pentest\", value = \"alice\" }
 
 [[hook]]
 id = \"echoed\"
 on = \"post-receive\"
-match = \"X-Pentest: elisa\"
+match = \"X-Pentest: alice\"
 finding = { title = \"Header echoed\", severity = \"low\" }
 ";
 
@@ -88,7 +88,7 @@ fn the_menu_lists_hooks_in_run_order_each_a_toggle() {
                 Some(true)
             ),
             (
-                "echoed · post-receive · /X-Pentest: elisa/".to_owned(),
+                "echoed · post-receive · /X-Pentest: alice/".to_owned(),
                 Some(true)
             ),
             ("Reload hooks".to_owned(), None),
@@ -494,7 +494,7 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
 
     // Cast: the origin gets the header; the flag names the row.
     let sent = cast(&mut app, &mut rig, &seen, 1).await;
-    assert!(sent.contains("\r\nX-Pentest: elisa\r\n"), "{sent}");
+    assert!(sent.contains("\r\nX-Pentest: alice\r\n"), "{sent}");
     for _ in 0..crate::testkit::engine::polls(25) {
         if !activity(&app).is_empty() {
             break;
@@ -522,7 +522,7 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
     assert!(recast.history()[0]
         .request
         .to_text_lossy()
-        .contains("X-Pentest: elisa"));
+        .contains("X-Pentest: alice"));
     // The pane shows the request as written and says a hook changed it.
     app.state.dirty = true;
     app.settle();

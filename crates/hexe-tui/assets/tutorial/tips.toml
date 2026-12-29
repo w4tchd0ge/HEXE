@@ -28,8 +28,8 @@ short = "HEXE asks before an out-of-scope send."
 [[tip]]
 id = "rail-hidden"
 moment = "rail-hidden"
-text = "The rail hides when it is narrow. {shell.go_menu} still goes anywhere."
-short = "The rail is hidden. {shell.go_menu} goes anywhere."
+text = "The left panel hides when it is narrow. {shell.go_menu} still goes anywhere."
+short = "The left panel is hidden. {shell.go_menu} goes anywhere."
 
 [[tip]]
 id = "wrap"
@@ -228,3 +228,12 @@ id = "message-kept"
 moment = "message-kept"
 text = "Errors and warnings are kept for this session: {messages.show}"
 short = "Errors are kept: {messages.show}"
+
+# Vim mode (`editor-vim.md` tutorial checklist): the first time the switch
+# goes to vim, once: HEXE's own chords stop there, so it says where they are.
+[[tip]]
+id = "vim-mode"
+moment = "vim-mode"
+text = "Vim: Esc normal, i insert · cast, find, send: palette · {editor.mode_toggle} back"
+short = "Vim: Esc normal, i insert · {editor.mode_toggle} back"
+max_showings = 1

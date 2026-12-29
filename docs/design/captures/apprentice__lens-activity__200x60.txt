@@ -1,60 +1,60 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ inbox  thread  activity  cage  memory   / filter…
-                 │ your pentest data never leaves this box
-  Traffic      – │
-  Held         0 │ No tool calls yet
-  Map          0 │
-  Findings     – │
-  Signals      0 │
-  Jobs         0 │
-                 │
-  Bench          │
-  Recast       0 │
-  Ritual       0 │
-  Scanner      0 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-                 │
-▸ Apprentice   0 │
-  ○ off          │
+ Apprentice ▾                       │ inbox  thread  activity  cage  memory   / filter…
+ ◆                                  │ your pentest data never leaves this box
+                                    │
+  Traffic                         – │ No tool calls yet
+  Held                            0 │
+  Map                             0 │
+  Findings                        – │
+  Signals                         0 │
+  Jobs                            0 │
+                                    │
+  Bench                             │
+  Recast                          0 │
+  Ritual                          0 │
+  Scanner                         0 │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+
+                                    ‹
+
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+                                    │
+▸ Apprentice                      0 │
+  ○ off                             │
  Apprentice › Apprentice off │ Intercept off                                                                           / filter · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

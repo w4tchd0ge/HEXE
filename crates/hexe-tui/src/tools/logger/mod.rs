@@ -2263,7 +2263,7 @@ impl ToolView for Logger {
     }
 
     fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
-        (!self.traffic.page.places).then(|| page::side_page(self.traffic.level, true))
+        (!self.traffic.page.places).then(|| page::side_page(true))
     }
 
     fn side_entry(

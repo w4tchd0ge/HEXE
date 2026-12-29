@@ -6,7 +6,7 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Settings ▾ / filter…
     · 0-1 @surface r | 1-10 accent@surface br | 10-12 text_muted@surface | 12-14 key@surface b | 14-80 text_disabled@surface
-─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━ ↓ 23 more ━
+─ Sections ─────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━ ↓ 24 more ━
     · 0-1 border | 2-10 text | 11-21 border | 21-22 border_focus | 23-33 accent b | 34-46 text_muted | 47-80 border_focus
    Proxy           █│ ▸ Help         • full  [tips]  off                 2 of 3█
     · 3-8 text | 19-20 text_muted | 20-21 border | 21-22 r | 22-24 accent br | 24-39 text r | 39-45 text_muted r | 45-53 text bur | 53-79 text_muted r | 79-80 text_muted
@@ -22,31 +22,31 @@ expression: app.styled_at(depth)
     · 3-8 text | 19-20 text_muted | 20-21 border | 24-63 text | 67-80 text_muted
    Clipboard       █│   [x] HEXE asks before an out-of-scope sen…  shown 0 of 3█
     · 3-12 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-80 text_muted
-   Render          █│   [x] The rail is hidden. Ctrl+G goes anyw…  shown 0 of 3│
-    · 3-9 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
-   Oracle          █│   [x] Alt+Z toggles wrapping.                shown 0 of 3│
+   Message editor  █│   [x] The left panel is hidden. Ctrl+G goe…  shown 0 of 3│
+    · 3-17 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Render          █│   [x] Alt+Z toggles wrapping.                shown 0 of 3│
     · 3-9 text | 19-20 text_muted | 20-21 border | 24-51 text | 67-79 text_muted | 79-80 border
-   Apprentice      █│   [x] Requests wait in Held until you forw…  shown 0 of 3│
-    · 3-13 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
-   Scanner         █│   [ ] Paste a curl command into Recast.            hidden│
-    · 3-10 text | 19-20 text_muted | 20-21 border | 24-61 text | 73-79 text_muted | 79-80 border
-   Jobs            █│   [x] F1 lists the keys here.                shown 0 of 3│
-    · 3-7 text | 19-20 text_muted | 20-21 border | 24-51 text | 67-79 text_muted | 79-80 border
-   Findings        █│   [x] Tasks: thread view · memory: memory …  shown 0 of 3│
-    · 3-11 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
-   Target          █│   [x] ! probes the target · HEXE asks firs…  shown 0 of 3│
+   Oracle          █│   [x] Requests wait in Held until you forw…  shown 0 of 3│
     · 3-9 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
-   Wordlists       █│   [x] Flags are leads · Extensions: palett…  shown 0 of 3│
-    · 3-12 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
-   Startup         █│   [x] Variables fill in-scope hosts only, …  shown 0 of 3│
-    · 3-10 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
- ▸   Tutorial    •1 │   [x] palette › Reload this plugin reloads…  shown 0 of 3│
-    · 1-2 accent b | 5-13 text | 17-19 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
-   Logging          │ [tutorial] mode ──────────────────────────────────────────
-    · 3-10 text | 20-21 border | 22-37 text_muted | 38-80 border
-   Keymap           │ How much help appears by itself
-    · 3-9 text | 20-21 border | 22-53 text
- ── read-only ──    │ Unset by default · set in config.toml:2 · [ Reset ]
-    · 1-21 border | 22-63 text_muted | 64-73 accent
+   Apprentice      █│   [ ] Paste a curl command into Recast.            hidden│
+    · 3-13 text | 19-20 text_muted | 20-21 border | 24-61 text | 73-79 text_muted | 79-80 border
+   Scanner         █│   [x] F1 lists the keys here.                shown 0 of 3│
+    · 3-10 text | 19-20 text_muted | 20-21 border | 24-51 text | 67-79 text_muted | 79-80 border
+   Jobs            █│   [x] Tasks: thread view · memory: memory …  shown 0 of 3│
+    · 3-7 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Findings        █│   [x] ! probes the target · HEXE asks firs…  shown 0 of 3│
+    · 3-11 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Target          █│   [x] Flags are leads · Extensions: palett…  shown 0 of 3│
+    · 3-9 text | 19-20 text_muted | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Wordlists        │   [x] Variables fill in-scope hosts only, …  shown 0 of 3│
+    · 3-12 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+   Startup          │   [x] palette › Reload this plugin reloads…  shown 0 of 3│
+    · 3-10 text | 20-21 border | 24-65 text | 67-79 text_muted | 79-80 border
+ ▸   Tutorial    •1 │ [tutorial] mode ──────────────────────────────────────────
+    · 1-2 accent b | 5-13 text | 17-19 text_muted | 20-21 border | 22-37 text_muted | 38-80 border
+   Logging          │ How much help appears by itself
+    · 3-10 text | 20-21 border | 22-53 text
+   Keymap           │ Unset by default · set in config.toml:2 · [ Reset ]
+    · 3-9 text | 20-21 border | 22-63 text_muted | 64-73 accent
  Settings │ Intercept off      Right next · Left prev · ^P palette · M-; menu
     · 0-1 @surface | 1-10 accent@surface b | 10-31 text_muted@surface | 31-37 key@surface b | 37-42 text@surface | 42-44 border@surface | 44-49 key@surface b | 49-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

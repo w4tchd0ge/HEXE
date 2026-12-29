@@ -163,7 +163,7 @@ async fn a_double_click_on_cast_casts_once_and_never_cancels() {
     });
     let mut r = Recast::default();
     send_to(&mut r, "/slow", port);
-    let mut app = lens_at(r, 120, 40);
+    let mut app = lens_at(r, 160, 45);
     app.attach(&rig);
     let (x, y) = app.find_text("▶ Cast");
     app.dbl(x + 2, y);
@@ -183,7 +183,8 @@ async fn a_double_click_on_cast_casts_once_and_never_cancels() {
     };
     assert!(!cancelling(&app), "the second press did not cancel");
     let (cx_, cy) = app.find_text("↻ Cancel");
-    assert_eq!((cx_, cy), (x, y), "the same spot");
+    // The same block; its word stays in the middle.
+    assert_eq!((cx_ + 1, cy), (x, y), "the same spot");
     app.click(cx_ + 2, cy);
     assert!(cancelling(&app), "a separate click cancels");
     rig.engine.shutdown(Duration::from_secs(3)).await;

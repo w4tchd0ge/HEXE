@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 764
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
 
@@ -8,77 +7,77 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 0-1 @surface_raised | 1-120 border@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- ← Places                           │ Recast ▾ http 127.0.0.1:9000
-    · 1-2 border b | 3-37 border | 37-38 @surface r | 38-45 border@surface br | 45-120 border@surface
-                                    │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual
-    · 36-37 border | 38-40 r | 40-48 border br | 50-116 border
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
-    · 1-59 border | 61-64 border bu | 66-120 border
- 4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │
-    · 1-40 border | 41-44 border b | 45-80 border
-  1 GET    /login                   │    HTTP/1.1                              │
-    · 2-3 border | 4-7 border b | 11-80 border
-  2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │
-    · 2-3 border | 4-7 border b | 11-80 border
-▸ 3 GET    /search?q=%3Cscript…     │  3                                       │
-    · 0-1 border | 2-7 border b | 11-80 border
-  4 GET    /api/v1/cart             │  4                                       │
-    · 2-3 border | 4-7 border b | 11-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                               ┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    · 31-33 border_focus@surface | 33-45 accent@surface b | 45-89 border_focus@surface
-                               ┃                                                        ┃
-    · 31-89 border_focus@surface
-                               ┃             3 of 3 items are out of scope:             ┃
-    · 31-45 border_focus@surface | 45-88 text@surface | 88-89 border_focus@surface
-                               ┃                http://127.0.0.1:9000/login             ┃
-    · 31-48 border_focus@surface | 48-88 text@surface | 88-89 border_focus@surface
+ Recast ▾                     │ http 127.0.0.1:9000
+    · 0-1 @surface r | 1-8 border@surface br | 8-30 border@surface | 30-31 border | 31-32 @surface | 32-120 border@surface
+ ← Places                     │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual
+    · 1-2 border b | 3-31 border | 32-34 r | 34-42 border br | 44-110 border
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+    · 30-56 border | 58-61 border bu | 63-120 border
+ / search tabs                │  1 GET /search?q=%3Cscript%3E&sort=price HTT│
+    · 1-34 border | 35-38 border b | 39-77 border
+ 4 tabs · http 127.0.0.1:9000 │    P/1.1                                    │
+    · 1-77 border
+  1 GET    /login             │  2 Host: 127.0.0.1:9000                     │
+    · 2-3 border | 4-7 border b | 11-77 border
+  2 GET    /account           │  3                                          │
+    · 2-3 border | 4-7 border b | 11-77 border
+▸ 3 GET    /search?q=%3C…     │  4                                          │
+    · 0-1 border | 2-7 border b | 11-77 border
+  4 GET    /api/v1/cart       │                                             │
+    · 2-3 border | 4-7 border b | 11-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 30-31 border | 31-33 border_focus@surface | 33-45 accent@surface b | 45-89 border_focus@surface
+                              │┃                                                        ┃
+    · 30-31 border | 31-89 border_focus@surface
+                              │┃             3 of 3 items are out of scope:             ┃
+    · 30-31 border | 31-45 border_focus@surface | 45-88 text@surface | 88-89 border_focus@surface
+                              │┃                http://127.0.0.1:9000/login             ┃
+    · 30-31 border | 31-48 border_focus@surface | 48-88 text@surface | 88-89 border_focus@surface
                                ┃               http://127.0.0.1:9000/account            ┃
     · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface
-                               ┃               http://127.0.0.1:9000/search             ┃
-    · 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface
-                               ┃   Nothing is sent unless you cast anyway; only these,  ┃    No response yet
-    · 31-35 border_focus@surface | 35-88 text@surface | 88-89 border_focus@surface | 93-108 border b
-                               ┃                        as shown.                       ┃s after you send the request
-    · 31-56 border_focus@surface | 56-88 text@surface | 88-89 border_focus@surface | 89-117 border
-                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃
-    · 31-39 border_focus@surface | 39-88 text_muted@surface | 88-89 border_focus@surface
-                               ┃                                                        ┃
-    · 31-89 border_focus@surface
-                               ┃              [ Cast anyway ]   [ Cancel ]              ┃
-    · 31-46 border_focus@surface | 46-64 danger@surface | 64-74 accent@surface br | 74-88 @surface | 88-89 border_focus@surface
-                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 31-89 border_focus@surface
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-                                    │                                          │
-    · 36-80 border
-  Apprentice                      0 │                                          │
-    · 2-80 border
-  ○ off                             │ 72 B │ / find                            │
-    · 2-80 border
+                              ‹┃               http://127.0.0.1:9000/search             ┃
+    · 30-31 border | 31-47 border_focus@surface | 47-88 text@surface | 88-89 border_focus@surface
+                               ┃   Nothing is sent unless you cast anyway; only these,  ┃  No response yet
+    · 31-35 border_focus@surface | 35-88 text@surface | 88-89 border_focus@surface | 91-106 border b
+                              │┃                        as shown.                       ┃after you send the request
+    · 30-31 border | 31-56 border_focus@surface | 56-88 text@surface | 88-89 border_focus@surface | 89-115 border
+                              │┃       Shift+F5 or Y casts it · Esc sends nothing       ┃
+    · 30-31 border | 31-39 border_focus@surface | 39-88 text_muted@surface | 88-89 border_focus@surface
+                              │┃                                                        ┃
+    · 30-31 border | 31-89 border_focus@surface
+                              │┃              [ Cast anyway ]   [ Cancel ]              ┃
+    · 30-31 border | 31-46 border_focus@surface | 46-64 danger@surface | 64-74 accent@surface br | 74-88 @surface | 88-89 border_focus@surface
+                              │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 30-31 border | 31-89 border_focus@surface
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+                              │                                             │
+    · 30-77 border
+  Apprentice                0 │                                             │
+    · 2-77 border
+  ○ off                       │ 72 B │ / find                               │
+    · 2-77 border
  Recast › Cast group? │ Intercept off
     · 0-1 @surface | 1-8 border@surface b | 8-120 border@surface

@@ -5,45 +5,45 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places       Traffic │ / filter…                                                    │                                                                        
- all  proxy  sockets    │                                                              │─ Request ──────────────────────────────────────────────────────────────
-                        │                                                              │                                                                        
- Hosts                  │                                                              │                                                                        
-▸all                    │                                                              │                                                                        
-                        │                                                              │                                                                        
- Status                 │                                                              │                                                                        
- [ ] 2xx                │                                                              │                                                                        
- [ ] 3xx                │                                                              │                                                                        
- [ ] 4xx                │                                                              │                                                                        
- [ ] 5xx                │                                                              │                           No request selected                          
-                        │                                                              │                          Select one in Traffic                         
- Marks                  │                                                              │                      Ctrl+R Recast · Alt+I Ritual                      
- [ ] ● marked           │                                                              │                                                                        
- [ ] with a note        │                                                              │                                                                        
-                        │                                                              │                                                                        
- Hide                   │                                                              │                                                                        
- [ ] static             │                                                              │                                                                        
- [ ] out of scope       │                        No traffic yet                        │                                                                        
-                        │                    [ Open HEXE's browser ]                   │                                                                        
-                        │              or point your own at 127.0.0.1:8080             │                                                                        
-                        │            certificate: http://127.0.0.1:8080/cert           │─ R┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓─
-                        │                   CA file: not created yet                   │   ┃ about  no selection attached                                     ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃ add_note · ok                                                    ┃ 
-                        │                                                              │   ┃ ▸ Note  qty accepts negative numbers                 quarantined ┃ 
-                        │                                                              │   ┃   about  param qty · host shop.example                           ┃ 
-                        │                                                              │   ┃   The cart endpoint takes qty=-3 and returns 201, so line totals ┃ 
-                        │                                                              │   ┃   can go negative. Seen on #11 and #23.                          ┃ 
-                        │                                                              │   ┃   [ Accept ]   [ Discard ]   [ Delete ]                          ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃                                                                  ┃ 
-                        │                                                              │   ┃ > prompts come from your MCP client · 1 connected                ┃ 
-  Apprentice          1 │                                                              │   ┃                                                                  ┃ 
-  ● T1 · local          │                                                              │   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                          │ / filter…                                                    │                                                            
+ ← Places                           │                                                              │─ Request ──────────────────────────────────────────────────
+ all  proxy  sockets                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hosts                              │                                                              │                                                            
+▸all                                │                                                              │                                                            
+                                    │                                                              │                                                            
+ Status                             │                                                              │                                                            
+ [ ] 2xx                            │                                                              │                                                            
+ [ ] 3xx                            │                                                              │                                                            
+ [ ] 4xx                            │                                                              │                     No request selected                    
+ [ ] 5xx                            │                                                              │                    Select one in Traffic                   
+                                    │                                                              │                Ctrl+R Recast · Alt+I Ritual                
+ Marks                              │                                                              │                                                            
+ [ ] ● marked                       │                                                              │                                                            
+ [ ] with a note                    │                                                              │                                                            
+                                    │                                                              │                                                            
+ Hide                               │                                                              │                                                            
+ [ ] static                         │                        No traffic yet                        │                                                            
+ [ ] out of scope                                        [ Open HEXE's browser ]                   │                                                            
+                                    ‹              or point your own at 127.0.0.1:8080             │                                                            
+                                                 certificate: http://127.0.0.1:8080/cert   ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓─
+                                    │                   CA file: not created yet           ┃ about  no selection attached                                     ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃ add_note · ok                                                    ┃ 
+                                    │                                                      ┃ ▸ Note  qty accepts negative numbers                 quarantined ┃ 
+                                    │                                                      ┃   about  param qty · host shop.example                           ┃ 
+                                    │                                                      ┃   The cart endpoint takes qty=-3 and returns 201, so line totals ┃ 
+                                    │                                                      ┃   can go negative. Seen on #11 and #23.                          ┃ 
+                                    │                                                      ┃   [ Accept ]   [ Discard ]   [ Delete ]                          ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃                                                                  ┃ 
+                                    │                                                      ┃ > prompts come from your MCP client · 1 connected                ┃ 
+  Apprentice                      1 │                                                      ┃                                                                  ┃ 
+  ● T1 · local                      │                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                           Enter accept · z open · d discard · x delete · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

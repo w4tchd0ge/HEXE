@@ -5,22 +5,22 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Extensions ▾                                                                                                           
-─ Extensions (12) ────────────────────────────────────│─ Details ───────────────────────────────────────────────────────
-  ○ UNLOADED Acme OAST                                │Acme OAST                                                        
-▸ ○ UNLOADED Acme OAST                           asks │id       b.asks                                                  
-  ○ UNLOADED Acme OAST                                │version  0.3.0  api 1.6                                          
-  ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast                      
-  ○ UNLOADED Acme OAST                        changed │state    UNLOADED · asks before it loads · 3 access requests     
-  ● ENABLED  Acme OAST                                │         [ Enable… ]                                             
-  ● ENABLED  Acme OAST                        partial │surfaces oracle, settings declared                               
-  ● ENABLED  Acme OAST  ┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓d                       
-  ✗ INVALID  bad-one    ┃                                                                      ┃d                       
-  ● ENABLED  Acme OAST  ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃d                       
-  ● ENABLED  mine       ┃  Oracle provider for Acme's interaction server                       ┃                        
-  ○ UNLOADED later      ┃                                                                      ┃                        
-                        ┃  It asks to:                                                         ┃rver                    
-                        ┃   • read past exchanges from your history, beyond what its           ┃                        
+ Extensions ▾                 │                                                                                         
+ ◆                            │─ Extensions (12) ──────────────────────│─ Details ──────────────────────────────────────
+                              │  ○ UNLOADED Acme OAST                  │Acme OAST                                       
+  Traffic                   – │▸ ○ UNLOADED Acme OAST             asks │id       b.asks                                 
+  Held                      0 │  ○ UNLOADED Acme OAST                  │version  0.3.0  api 1.6                         
+  Map                       0 │  ○ UNLOADED Acme OAST                  │source   Rhai · directory plugins/acme-oast     
+  Findings                  – │  ○ UNLOADED Acme OAST          changed │state    UNLOADED · asks before it loads · 3    
+  Signals                   0 │  ● ENABLED  Acme OAST                  │         access requests                        
+  Jobs                      0 │  ● ENABLED  Acme OAST          partial │         [ Enable… ]                            
+                        ┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s declared              
+  Bench                 ┃                                                                      ┃         requested      
+  Recast                ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃er       requested      
+  Ritual                ┃  Oracle provider for Acme's interaction server                       ┃.example requested      
+  Scanner               ┃                                                                      ┃ ]                      
+                        ┃  It asks to:                                                         ┃                        
+                        ┃   • read past exchanges from your history, beyond what its           ┃'s interaction server   
                         ┃     hooks saw                                                        ┃                        
                         ┃   • be your Oracle backend: it sees every payload and every          ┃                        
                         ┃     interaction                                                      ┃                        
@@ -32,13 +32,13 @@ expression: app.screen()
                         ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃                        
                         ┃                                                                      ┃                        
                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
-                                                      │                                                                 
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+                              │                                        │                                                
+  Apprentice                0 │                                        │                                                
+  ○ off                       │                                        │                                                
  Extensions › Enable b.asks? │ Intercept off

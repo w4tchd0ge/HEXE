@@ -7,77 +7,77 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-104 text_muted@surface_raised | 104-106 text@surface_raised | 106-108 border@surface_raised | 108-110 text_muted@surface_raised | 110-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- Apprentice ▾ inbox ▾                              2 new │ Recipe "url2-base32"                           new · 1 m ago
-    · 0-1 @surface r | 1-12 accent@surface br | 12-14 text_muted@surface | 14-20 text@surface bu | 20-51 text_muted@surface | 51-57 warn@surface b | 57-58 border | 58-59 @surface | 59-66 text@surface b | 66-106 text@surface | 106-120 text_muted@surface
- tool results went to your MCP client                    │─ Asked ──────────────────────────────────────────────────────
-    · 1-37 info | 57-59 border | 60-65 text_muted | 66-120 border
- temporary project · handoffs are not kept               │  > cook a recipe for url encoding the payload twice and
-    · 1-42 text_muted | 57-58 border | 60-61 accent | 62-114 text
-    Kind    What                      State         Age  │    then base32 encoding it
-    · 4-55 text_muted | 57-58 border | 62-85 text
-▸ • Recipe  url2-base32 · 3 steps     new           1 m  │  about  #23 POST /api/v1/cart · selection qty
-    · 0-2 text br | 2-4 text r | 4-12 text br | 12-57 text r | 57-58 border | 60-65 text_disabled | 67-104 text
-  • Note    qty accepts negative num… quarantined   4 m  │─ Did 1 ──────────────────────────────────────────────────────
-    · 2-3 warn | 4-8 text b | 12-49 text | 52-55 text_muted | 57-59 border | 60-65 text_muted | 66-120 border
-    Note    stack: nginx 1.24, Pytho… accepted     12 m  │  cook_recipe · ok   13:58:02 · 3 steps in, 1 recipe out
-    · 4-37 text | 38-55 text_muted | 57-58 border | 60-73 text_muted | 74-76 ok | 79-114 text_muted
-    Recipe  html-entity-all · 1 step  imported      1 h  │─ Handed over ────────────────────────────────────────────────
-    · 4-36 text | 38-55 text_muted | 57-59 border | 60-71 text_muted | 72-120 border
-                                                         │  Recipe  "url2-base32"                              3 steps
-    · 57-58 border | 60-66 text b | 68-81 json.string | 111-118 text_muted
-                                                         │    1  url-encode
-    · 57-58 border | 62-63 text_muted | 65-75 text
-                                                         │    2  url-encode
-    · 57-58 border | 62-63 text_muted | 65-75 text
-                                                         │    3  base32-encode
-    · 57-58 border | 62-63 text_muted | 65-78 text
-                                                         │    sample   <script>
-    · 57-58 border | 62-68 text_muted | 71-79 json.string
-                                                         │    becomes  EUZDKM2DONRXE2LQOQSTENJTIU======
-    · 57-58 border | 62-69 text_muted | 71-103 json.string
-                                                         │    hexe:transmutation:v1:H4sIAAAAAAAC/5XMOw4AEAw… 126 chars
-    · 57-58 border | 62-118 text_disabled
-                                                         │
-    · 57-58 border
-                                                         │    [ Import ]   [ Copy ]   [ Open in Transmuter ]
-    · 57-58 border | 62-72 accent br | 75-108 accent
-                                                         │
-    · 57-58 border
-                                                         │  The Apprentice cannot import or apply a recipe. Import
-    · 57-58 border | 60-114 text_muted
-                                                         │  writes recipes/url2-base32.toml into your recipe library.
-    · 57-58 border | 60-117 text_muted
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
-                                                         │
-    · 57-58 border
- Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-28 text_muted@surface | 28-32 warn@surface b | 32-59 text_muted@surface | 59-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory        2 new │ Recipe "url2-base32" new · 1 m ago
+    · 0-1 @surface r | 1-12 accent@surface br | 12-30 text_muted@surface | 30-31 border | 31-32 @surface | 32-39 text@surface bu | 39-77 text_muted@surface | 77-83 warn@surface b | 83-84 border | 84-85 @surface | 85-92 text@surface b | 92-106 text@surface | 106-120 text_muted@surface
+ ◆ temporary                  │ tool results went to your MCP client               │─ Asked ────────────────────────────
+    · 0-1 @surface | 1-30 text_muted@surface | 30-31 border | 32-68 info | 83-85 border | 86-91 text_muted | 92-120 border
+                              │ temporary project · handoffs are not kept          │  > cook a recipe for url encoding
+    · 30-31 border | 32-73 text_muted | 83-84 border | 86-87 accent | 88-118 text
+  Traffic                   – │    Kind    What                      State         │    the payload twice and then
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 35-74 text_muted | 83-84 border | 88-114 text
+  Held                      0 │▸ • Recipe  url2-base32 · 3 steps     new           │    base32 encoding it
+    · 2-6 text | 28-29 text_disabled | 30-31 border | 31-33 text br | 33-35 text r | 35-43 text br | 43-83 text r | 83-84 border | 88-106 text
+  Map                       0 │  • Note    qty accepts negative num… quarantined   │  about  #23 POST /api/v1/cart · …
+    · 2-5 text | 28-29 text_disabled | 30-31 border | 33-34 warn | 35-39 text b | 43-80 text | 83-84 border | 86-91 text_disabled | 93-118 text
+  Findings                  – │    Note    stack: nginx 1.24, Pytho… accepted      │─ Did 1 ────────────────────────────
+    · 2-10 text | 28-29 text_disabled | 30-31 border | 35-68 text | 69-77 text_muted | 83-85 border | 86-91 text_muted | 92-120 border
+  Signals                   0 │    Recipe  html-entity-all · 1 step  imported      │  cook_recipe · ok   13:58:02 · 3…
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 35-67 text | 69-77 text_muted | 83-84 border | 86-99 text_muted | 100-102 ok | 105-118 text_muted
+  Jobs                      0 │                                                    │─ Handed over ──────────────────────
+    · 2-6 text | 28-29 text_disabled | 30-85 border | 86-97 text_muted | 98-120 border
+                              │                                                    │  Recipe  "url2-base32"    3 steps
+    · 30-84 border | 86-92 text b | 94-107 json.string | 111-118 text_muted
+  Bench                       │                                                    │    1  url-encode
+    · 2-7 text_muted | 30-84 border | 88-89 text_muted | 91-101 text
+  Recast                    0 │                                                    │    2  url-encode
+    · 2-8 text | 28-29 text_disabled | 30-84 border | 88-89 text_muted | 91-101 text
+  Ritual                    0 │                                                    │    3  base32-encode
+    · 2-8 text | 28-29 text_disabled | 30-84 border | 88-89 text_muted | 91-104 text
+  Scanner                   0 │                                                    │    sample   <script>
+    · 2-9 text | 28-29 text_disabled | 30-84 border | 88-94 text_muted | 97-105 json.string
+                              │                                                    │    becomes  EUZDKM2DONRXE2LQOQST…
+    · 30-84 border | 88-95 text_muted | 97-118 json.string
+                              │                                                    │    hexe:transmutation:… 126 chars
+    · 30-84 border | 88-118 text_disabled
+                                                                                   │
+    · 83-84 border
+                              ‹                                                    │    [ Import ]   [ Copy ]
+    · 30-31 text | 83-84 border | 88-98 accent br | 101-109 accent
+                                                                                   │    [ Open in Transmuter ]
+    · 83-84 border | 88-110 accent
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │  The Apprentice cannot import or
+    · 30-84 border | 86-117 text_muted
+                              │                                                    │  apply a recipe. Import writes
+    · 30-84 border | 86-115 text_muted
+                              │                                                    │  recipes/url2-base32.toml into
+    · 30-84 border | 86-115 text_muted
+                              │                                                    │  your recipe library.
+    · 30-84 border | 86-106 text_muted
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+                              │                                                    │
+    · 30-84 border
+▸ Apprentice                2 │                                                    │
+    · 0-1 text_muted b | 2-29 text b | 30-84 border
+  ● T1 · local                │                                                    │
+    · 2-3 info | 4-6 info b | 7-14 text_muted | 30-84 border
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off            Enter open · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-41 text_muted@surface | 41-45 warn@surface b | 45-72 text_muted@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

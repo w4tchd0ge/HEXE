@@ -1,65 +1,63 @@
 ---
 source: crates/hexe-tui/src/tools/recast/bar_tests.rs
-assertion_line: 82
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-39 text@surface_raised | 39-98 text_muted@surface_raised | 98-100 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-100 border
- ← Places                        │ Recast ▾ shop.test
-    · 1-2 accent b | 3-9 text | 33-34 border | 34-35 @surface r | 35-42 accent@surface br | 42-44 text_muted@surface | 44-100 text@surface
-                                 │   ▶ Cast    ‹   1 201   2 400   3 201   ›  POST ▾  redirects off
-    · 33-34 border | 35-37 r | 37-45 accent br | 47-48 text | 51-52 text_muted | 53-56 http.status_2xx b | 59-60 text_muted | 61-64 http.status_4xx b | 66-67 r | 67-73 http.status_2xx br | 75-99 text
- / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
-    · 1-14 text_muted | 33-34 border | 34-35 border_focus | 36-45 accent b | 46-74 border_focus | 75-80 text_muted | 82-85 text bu | 87-98 text_muted | 99-100 border_focus
- 1 tab · shop.test               │  1 POST /api/login HTTP/1.1
-    · 1-18 text_muted | 33-34 border | 36-37 text | 38-42 http.method b | 43-44 plain | 44-47 http.path | 47-48 plain | 48-53 http.path | 54-62 http.version
-▸ 1 POST   /api/login     ×3 201 │  2 Host: shop.test
-    · 0-1 text_muted | 2-8 text b | 11-21 text | 26-28 text_muted | 29-32 http.status_2xx b | 33-34 border | 36-37 text_muted | 38-42 http.header_name | 42-43 http.header_separator | 44-53 http.header_value
-                                 │  3 Content-Type: application/json
-    · 33-34 border | 36-37 text_muted | 38-50 http.header_name | 50-51 http.header_separator | 52-68 http.header_value
-                                 │  4 Content-Length: 27
-    · 33-34 border | 36-37 text_muted | 38-52 http.header_name | 52-53 http.header_separator | 54-56 http.header_value
-                                 │  5 Cookie: sid=abc123
-    · 33-34 border | 36-37 text_muted | 38-44 http.header_name | 44-45 http.header_separator | 46-49 http.cookie_name | 49-50 http.header_value | 50-56 http.cookie_value
-                                 │  6
-    · 33-34 border | 36-37 text_muted
-                                 │  7 {"user":"alice","pass":"x"}
-    · 33-34 border | 36-37 text_muted | 38-39 json.punctuation | 39-45 json.key | 45-46 json.punctuation | 46-53 json.string | 53-54 json.punctuation | 54-60 json.key | 60-61 json.punctuation | 61-64 json.string | 64-65 json.punctuation
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-                                 │ 144 B │ / find
-    · 33-34 border | 35-40 text_muted | 41-42 border | 43-49 text_muted
-                                 │─ Response ──────────────────────── raw  decoded  pretty  render ─
-    · 33-35 border | 36-44 text | 45-69 border | 70-73 text bu | 75-98 text_muted | 99-100 border
-                                 │  1 HTTP/1.1 201 Created
-    · 33-34 border | 36-37 text_muted | 38-46 http.version | 47-50 http.status_2xx b | 51-58 http.reason
-                                 │  2 Content-Length: 2
-    · 33-34 border | 36-37 text_muted | 38-52 http.header_name | 52-53 http.header_separator | 54-55 http.header_value
-                                 │  3
-    · 33-34 border | 36-37 text_muted
-                                 │  4 ok
-    · 33-34 border | 36-37 text_muted | 38-40 plain
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-                                 │
-    · 33-34 border
-  Apprentice                   0 │
-    · 2-12 text | 31-32 text_disabled | 33-34 border
-  ○ off                          │ 45 B · 3 ms │ / find
-    · 2-7 text_muted | 33-34 border | 35-46 text_muted | 47-48 border | 49-55 text_muted
+ Recast ▾                │ shop.test
+    · 0-1 @surface r | 1-8 accent@surface br | 8-25 text_muted@surface | 25-26 border | 26-27 @surface | 27-100 text@surface
+ ← Places                │   ▶ Cast    ‹   1 201   2 400   3 201   ›  POST ▾  redirects off
+    · 1-2 accent b | 3-9 text | 25-26 border | 27-29 r | 29-37 accent br | 39-40 text | 43-44 text_muted | 45-48 http.status_2xx b | 51-52 text_muted | 53-56 http.status_4xx b | 58-59 r | 59-65 http.status_2xx br | 67-91 text
+                         │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
+    · 25-26 border | 26-27 border_focus | 28-37 accent b | 38-74 border_focus | 75-80 text_muted | 82-85 text bu | 87-98 text_muted | 99-100 border_focus
+ / search tabs           │  1 POST /api/login HTTP/1.1
+    · 1-14 text_muted | 25-26 border | 28-29 text | 30-34 http.method b | 35-36 plain | 36-39 http.path | 39-40 plain | 40-45 http.path | 46-54 http.version
+ 1 tab · shop.test       │  2 Host: shop.test
+    · 1-18 text_muted | 25-26 border | 28-29 text_muted | 30-34 http.header_name | 34-35 http.header_separator | 36-45 http.header_value
+▸ 1 POST   /api/… ×3 201 │  3 Content-Type: application/json
+    · 0-1 text_muted | 2-8 text b | 11-17 text | 18-20 text_muted | 21-24 http.status_2xx b | 25-26 border | 28-29 text_muted | 30-42 http.header_name | 42-43 http.header_separator | 44-60 http.header_value
+                         │  4 Content-Length: 27
+    · 25-26 border | 28-29 text_muted | 30-44 http.header_name | 44-45 http.header_separator | 46-48 http.header_value
+                         │  5 Cookie: sid=abc123
+    · 25-26 border | 28-29 text_muted | 30-36 http.header_name | 36-37 http.header_separator | 38-41 http.cookie_name | 41-42 http.header_value | 42-48 http.cookie_value
+                         │  6
+    · 25-26 border | 28-29 text_muted
+                         │  7 {"user":"alice","pass":"x"}
+    · 25-26 border | 28-29 text_muted | 30-31 json.punctuation | 31-37 json.key | 37-38 json.punctuation | 38-45 json.string | 45-46 json.punctuation | 46-52 json.key | 52-53 json.punctuation | 53-56 json.string | 56-57 json.punctuation
+                         │
+    · 25-26 border
+                         │
+    · 25-26 border
+
+                         ‹
+    · 25-26 text
+                           144 B │ / find
+    · 27-32 text_muted | 33-34 border | 35-41 text_muted
+                         │─ Response ──────────────────────────────── raw  decoded  pretty  render ─
+    · 25-27 border | 28-36 text | 37-69 border | 70-73 text bu | 75-98 text_muted | 99-100 border
+                         │  1 HTTP/1.1 201 Created
+    · 25-26 border | 28-29 text_muted | 30-38 http.version | 39-42 http.status_2xx b | 43-50 http.reason
+                         │  2 Content-Length: 2
+    · 25-26 border | 28-29 text_muted | 30-44 http.header_name | 44-45 http.header_separator | 46-47 http.header_value
+                         │  3
+    · 25-26 border | 28-29 text_muted
+                         │  4 ok
+    · 25-26 border | 28-29 text_muted | 30-32 plain
+                         │
+    · 25-26 border
+                         │
+    · 25-26 border
+                         │
+    · 25-26 border
+                         │
+    · 25-26 border
+                         │
+    · 25-26 border
+  Apprentice           0 │
+    · 2-12 text | 23-24 text_disabled | 25-26 border
+  ○ off                  │ 45 B · 3 ms │ / find
+    · 2-7 text_muted | 25-26 border | 27-38 text_muted | 39-40 border | 41-47 text_muted
  Recast │ Intercept off  1:1      ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-8 accent@surface b | 8-25 text_muted@surface | 25-34 text@surface | 34-41 key@surface b | 41-46 text@surface | 46-48 border@surface | 48-55 key@surface b | 55-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-74 text@surface | 74-76 border@surface | 76-79 key@surface b | 79-87 text@surface | 87-89 border@surface | 89-93 key@surface b | 93-100 text@surface

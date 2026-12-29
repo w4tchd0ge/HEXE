@@ -32,6 +32,7 @@ pub mod findings_menu;
 pub mod glyphs;
 pub mod lens;
 pub mod levels;
+pub mod panel_edge;
 pub mod quick_menu;
 pub mod rail;
 pub mod stats_bar;
@@ -163,12 +164,17 @@ pub fn draw_separator(buf: &mut Buffer, left: Rect, right: Rect, theme: &Theme) 
     if right.x == 0 || left.width == 0 || right.width == 0 {
         return;
     }
-    let x = right.x - 1;
     let top = left.y.max(right.y);
     let bottom = left.bottom().min(right.bottom());
+    let rows = bottom.saturating_sub(top);
+    draw_edge(buf, Rect::new(right.x - 1, top, 1, rows), theme);
+}
+
+/// Draws the `│` separator into the one-column `at`.
+pub fn draw_edge(buf: &mut Buffer, at: Rect, theme: &Theme) {
     let style = theme.base().patch(Style::default().fg(theme.border));
-    for y in top..bottom {
-        if let Some(cell) = buf.cell_mut(Position::new(x, y)) {
+    for y in at.top()..at.bottom() {
+        if let Some(cell) = buf.cell_mut(Position::new(at.x, y)) {
             cell.set_symbol(SEPARATOR);
             cell.set_style(style);
         }

@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
-assertion_line: 763
 expression: screen
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
-                                    │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual    
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
- 4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
-  1 GET    /login                   │    HTTP/1.1                              │                                        
-  2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │                                        
-▸ 3 GET    /search?q=%3Cscript…     │  3                                       │                                        
-  4 GET    /api/v1/cart             │  4                                       │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                               ┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
-                               ┃                                                        ┃                               
-                               ┃             3 of 3 items are out of scope:             ┃                               
-                               ┃                http://127.0.0.1:9000/login             ┃                               
+ Recast ▾                     │ http 127.0.0.1:9000                                                                     
+ ← Places                     │   ▶ Cast    [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual          
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /search?q=%3Cscript%3E&sort=price HTT│                                           
+ 4 tabs · http 127.0.0.1:9000 │    P/1.1                                    │                                           
+  1 GET    /login             │  2 Host: 127.0.0.1:9000                     │                                           
+  2 GET    /account           │  3                                          │                                           
+▸ 3 GET    /search?q=%3C…     │  4                                          │                                           
+  4 GET    /api/v1/cart       │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │┏ Cast group? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+                              │┃                                                        ┃                               
+                              │┃             3 of 3 items are out of scope:             ┃                               
+                              │┃                http://127.0.0.1:9000/login             ┃                               
                                ┃               http://127.0.0.1:9000/account            ┃                               
-                               ┃               http://127.0.0.1:9000/search             ┃                               
-                               ┃   Nothing is sent unless you cast anyway; only these,  ┃    No response yet            
-                               ┃                        as shown.                       ┃s after you send the request   
-                               ┃       Shift+F5 or Y casts it · Esc sends nothing       ┃                               
-                               ┃                                                        ┃                               
-                               ┃              [ Cast anyway ]   [ Cancel ]              ┃                               
-                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 72 B │ / find                            │                                        
+                              ‹┃               http://127.0.0.1:9000/search             ┃                               
+                               ┃   Nothing is sent unless you cast anyway; only these,  ┃  No response yet              
+                              │┃                        as shown.                       ┃after you send the request     
+                              │┃       Shift+F5 or Y casts it · Esc sends nothing       ┃                               
+                              │┃                                                        ┃                               
+                              │┃              [ Cast anyway ]   [ Cancel ]              ┃                               
+                              │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │                                             │                                           
+  ○ off                       │ 72 B │ / find                               │                                           
  Recast › Cast group? │ Intercept off

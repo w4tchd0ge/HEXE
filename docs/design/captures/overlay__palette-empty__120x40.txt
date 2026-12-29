@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                → Recast → Ritual ● mark coupon appl…   19 of 20 flows
- all  proxy  sockets  │   #▼ Method│Path                                             Status│ Size│Type│ Took│UTC     │
-                ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓7 ms 13:42:06  ▀
- Hosts          ┃› Type to filter actions                                                              ┃4 ms 13:41:59  ▀
-▸all            ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █1 ms 13:41:52  ▀
- 127.0.0.1      ┃  Traffic · Traffic list: Peek / close peek                                         v │8 ms 13:41:45  ▀
-                ┃  Traffic · Traffic list: Sort history by next column                               s │5 ms 13:41:38  ▀
- Status         ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │2 ms 13:41:31  ▀
- [ ] 2xx        ┃  Traffic · Traffic list: Highlight history item (next colour)                      h │9 ms 13:41:24  ▀
- [ ] 3xx        ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │6 ms 13:41:17  ▀
- [ ] 4xx        ┃  Traffic · Traffic list: Comment on history item                                   c │3 ms 13:41:10  ▀
- [ ] 5xx        ┃  Traffic · Traffic list: Delete history item                                     Del │0 ms 13:41:03  ▀
-                ┃  Traffic · Traffic list: Clear history filters                                     x │7 ms 13:40:56  ▀
- Marks          ┃  Traffic: Forward intercepted message                                     Ctrl+Space │4 ms 13:40:49  ▀
- [ ] ● marked   ┃  Traffic: Fix Content-Length now                         Alt+K  Ctrl+Shift+K (kitty) │1 ms 13:40:42  ▀
- [ ] with a note┃  Traffic · Traffic layout: Traffic layout: next                                      │8 ms 13:40:35  ▀
-                ┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │5 ms 13:40:28  ▀
- Hide           ┃  Traffic · Traffic layout: Traffic layout: side by side                              │9 ms 13:40:14  ▀
- [x] assets     ┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │6 ms 13:40:07  ▀
- [ ] static     ┃  Traffic · History: Pivot (next actions)                                           . │y  hex  render ─
- [ ] out of scop┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
-                      │  2 Host: 127.0.0.1:9000                        │  2 Server: shopd/2.4
-                      │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                      │    Firefox/131.0                               │  4 Content-Type: application/json
-                      │  4 Accept: */*                                 │  5 Content-Length: 24
-                      │  5 Cookie: sid=c0ffee1234                      │  6
-                      │  6 Content-Type: application/json              │  7 {"ok": true, "items": 3}
-                      │  7 Content-Length: 45                          │
-                      │  8                                             │
-                      │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"│
-                      │    }                                           │
-                      │                                                │
-                      │                                                │
-                      │                                                │
-  Apprentice        0 │                                                │
-  ○ off               │ 245 B │ / find                                 │ 156 B · 56 ms │ / find
+ Traffic ▾                    │ / filter…                        → Recast → Ritual ● mark coupon appl…   19 of 20 flows
+ ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
+ all  proxy  soc┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓99 json 57 ms  ▀
+                ┃› Type to filter actions                                                              ┃82 html 44 ms  ▀
+ Hosts          ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █66 json 31 ms  ▀
+▸all            ┃  Traffic · Traffic list: Peek / close peek                                         v │66 json 18 ms  ▀
+ 127.0.0.1      ┃  Traffic · Traffic list: Sort history by next column                               s │52 html  5 ms  ▀
+                ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │16 html 82 ms  ▀
+ Status         ┃  Traffic · Traffic list: Highlight history item (next colour)                      h │64 text 69 ms  ▀
+ [ ] 2xx        ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │93 json 56 ms  ▀
+ [ ] 3xx        ┃  Traffic · Traffic list: Comment on history item                                   c │99 json 43 ms  ▀
+ [ ] 4xx        ┃  Traffic · Traffic list: Delete history item                                     Del │96 json 30 ms  ▀
+ [ ] 5xx        ┃  Traffic · Traffic list: Clear history filters                                     x │19 json 17 ms  ▀
+                ┃  Traffic: Forward intercepted message                                     Ctrl+Space │66 json  4 ms  ▀
+ Marks          ┃  Traffic: Fix Content-Length now                         Alt+K  Ctrl+Shift+K (kitty) │44 html 81 ms  ▀
+ [ ] ● marked   ┃  Traffic · Traffic layout: Traffic layout: next                                      │41 html 68 ms  ▀
+ [ ] with a note┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │17 -    55 ms  ▀
+                ┃  Traffic · Traffic layout: Traffic layout: side by side                              │84 js   29 ms  ▀
+ Hide           ┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │81 html 16 ms  ▀
+ [x] assets     ┃  Traffic · History: Pivot (next actions)                                           . │d  hex  render ─
+ [ ] static     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
+ [ ] out of scope             │  2 Host: 127.0.0.1:9000                    │  2 Server: shopd/2.4
+                              │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                              │    64) Firefox/131.0                       │  4 Content-Type: application/json
+                              │  4 Accept: */*                             │  5 Content-Length: 24
+                              │  5 Cookie: sid=c0ffee1234                  │  6
+                              │  6 Content-Type: application/json          │  7 {"ok": true, "items": 3}
+                              │  7 Content-Length: 45                      │
+                              │  8                                         │
+                              │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOM│
+                              │    E10"}                                   │
+                              │                                            │
+                              │                                            │
+                              │                                            │
+  Apprentice                0 │                                            │
+  ○ off                       │ 245 B │ / find                             │ 156 B · 56 ms │ / find
  Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

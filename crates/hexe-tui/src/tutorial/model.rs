@@ -502,6 +502,8 @@ pub enum Moment {
     /// The first error or warning of the session was kept
     /// (`no-dashboard.md` tutorial checklist).
     MessageKept,
+    /// Vim mode was switched on (`editor-vim.md` tutorial checklist).
+    VimMode,
 }
 
 /// A live tip (`tour.md` §12).
@@ -1134,7 +1136,8 @@ mod tests {
                 | RuleRewrote
                 | BrowserExtensions
                 | WaitingLine
-                | MessageKept => true,
+                | MessageKept
+                | VimMode => true,
             }
         }
         let every_moment = {
@@ -1171,6 +1174,7 @@ mod tests {
                 BrowserExtensions,
                 WaitingLine,
                 MessageKept,
+                VimMode,
             ]
         };
         assert!(every_moment.iter().all(|m| listed(*m)));

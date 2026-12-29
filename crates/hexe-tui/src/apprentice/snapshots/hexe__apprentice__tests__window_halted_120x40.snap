@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● marked         │                                                                                                 
- [ ] with a note      │                                                                                                 
-                      │                                                                                                 
- Hide                 │                            ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓ 
- [ ] static           │                            ┃ about  no selection attached                                     ┃ 
- [ ] out of scope     │                            ┃                                                                  ┃ 
-                      │─ Request ──────────────────┃ ▸ Send  POST https://shop.example/api/v1/cart             denied ┃─
-                      │                            ┃   cage    in scope                                               ┃ 
-                      │                            ┃   source  none named                                             ┃ 
-                      │                            ┃   denied · halted                                                ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ Halted at 13:58:02 · 1 pending send denied.                      ┃ 
-                      │                            ┃ [ Start ]  Apprentice is off · starts it at Tier 1               ┃ 
-                      │               No request se┃                                                                  ┃ 
-                      │              Select one in ┃                                                                  ┃ 
-                      │          Ctrl+R Recast · Al┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃                                                                  ┃ 
-                      │                            ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
-  Apprentice        0 │                            ┃                                                                  ┃ 
-  ○ halted            │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks                        │                                                                                         
+ [ ] ● marked                 │                                                                                         
+ [ ] with a note              │                                                                                         
+                                                   ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓ 
+ Hide                         ‹                    ┃ about  no selection attached                                     ┃ 
+ [ ] static                                        ┃                                                                  ┃ 
+ [ ] out of scope             │─ Request ──────────┃ ▸ Send  POST https://shop.example/api/v1/cart             denied ┃─
+                              │                    ┃   cage    in scope                                               ┃ 
+                              │                    ┃   source  none named                                             ┃ 
+                              │                    ┃   denied · halted                                                ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ Halted at 13:58:02 · 1 pending send denied.                      ┃ 
+                              │                    ┃ [ Start ]  Apprentice is off · starts it at Tier 1               ┃ 
+                              │             No requ┃                                                                  ┃ 
+                              │            Select o┃                                                                  ┃ 
+                              │        Ctrl+R Recas┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃                                                                  ┃ 
+                              │                    ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
+  Apprentice                0 │                    ┃                                                                  ┃ 
+  ○ halted                    │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                      z open · Esc hide · ^G go to · ^P palette · M-; menu

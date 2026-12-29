@@ -5,24 +5,25 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmuter ▾ │ panels  recipe · Untitled •                payload-safe  open save share 
-                              │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ─────────────────────────────────
-  Operations · 146            │ ≡ 1 [x] ✓ Base64 decode         17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                       
- › search                     │           → {"theme":"light"}          │                                                
-                              │▸≡ 2 [x] ✓ Find & replace  "lig… 16 B ✕ │                                                
- Favourites                12 │           Find       light             │                                                
-▸ URL decode                ★ │           Replace    dark              │                                                
-  Base64 decode             ★ │           Regex      [ ]               │                                                
-  Hex decode                ★ │           Match ca…  [x]               │                                                
-  HTML decode               ★ │           Whole wo…  [ ]               │                                                
-  JWT decode                ★ │           Global     [x]               │                                                
-  JSON beautify             ★ │           Multiline  [ ]               │                                                
-  Gzip decompress           ★ │           Dot matc…  [ ]               │                                                
-  URL encode                ★ │           Extended   [ ]               │  24 B │ / find                                 
-  Base64 encode             ★ │           The text or regular expressi…│─ Output · 24 B ────────────── copy  text  hex ─
-  Hex encode                ★ │           → {"theme":"dark"}           │ eyJ0aGVtZSI6ImRhcmsifQ==                       
-  Find & replace            ★ │ ≡ 3 [x] ✓ Base64 encode         24 B   │                                                
-  SHA-256                   ★ │           → eyJ0aGVtZSI6ImRhcmsifQ==   │                                                
+ Transmuter ▾                 │ panels  recipe · Untitled •                               payload-safe  open save share 
+ ← Places                     │━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ─────────────────────────────────
+                              │ ≡ 1 [x] ✓ Base64 decode         17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                       
+  Operations · 146            │           → {"theme":"light"}          │                                                
+ › search                     │▸≡ 2 [x] ✓ Find & replace  "lig… 16 B ✕ │                                                
+                              │           Find       light             │                                                
+ Favourites                12 │           Replace    dark              │                                                
+▸ URL decode                ★ │           Regex      [ ]               │                                                
+  Base64 decode             ★ │           Match ca…  [x]               │                                                
+  Hex decode                ★ │           Whole wo…  [ ]               │                                                
+  HTML decode               ★ │           Global     [x]               │                                                
+  JWT decode                ★ │           Multiline  [ ]               │                                                
+  JSON beautify             ★ │           Dot matc…  [ ]               │                                                
+  Gzip decompress           ★ │           Extended   [ ]               │  24 B │ / find                                 
+  URL encode                ★ │           The text or regular expressi…│─ Output · 24 B ────────────── copy  text  hex ─
+  Base64 encode             ★ │           → {"theme":"dark"}           │ eyJ0aGVtZSI6ImRhcmsifQ==                       
+  Hex encode                ★   ≡ 3 [x] ✓ Base64 encode         24 B   │                                                
+  Find & replace            ★ ‹           → eyJ0aGVtZSI6ImRhcmsifQ==   │                                                
+  SHA-256                   ★                                          │                                                
  Text                      15 │                                        │                                                
   Find & replace            ★ │                                        │                                                
   Upper case                  │                                        │                                                
@@ -33,7 +34,6 @@ expression: app.screen()
   Reverse                     │                                        │                                                
   Head                        │                                        │                                                
   Tail                        │                                        │                                                
-  Split                       │                                        │                                                
  ──────────────────────────── │                                        │                                                
  URL decode                   │                                        │                                                
  Decode percent-encoding      │                                        │                                                

@@ -117,6 +117,7 @@ fn a_password_in_the_file_is_not_shown_and_editing_removes_it() {
         "[upstream_proxy]\nhttp = \"http://me:SENTINEL@127.0.0.1:3128\"\nrules = [\n  \"*.x.test http://me:SENTINEL@proxy:3128\",\n]\n",
     ));
     let (mut app, fake) = app_on(dir.path(), 120, 40);
+    app.no_panel();
     open(&mut app, SectionId::UpstreamProxy);
     let screen = app.screen();
     assert!(screen.contains("http://me:•••@127.0.0.1:3128"), "{screen}");
@@ -163,6 +164,7 @@ fn unchecked_certificates_behind_a_proxy_are_pointed_out() {
     ] {
         let dir = dir_with(Some(&text));
         let (mut app, _fake) = app_on(dir.path(), 120, 40);
+        app.no_panel();
         open(&mut app, SectionId::UpstreamProxy);
         assert_eq!(app.screen().contains(note), shown, "{}", app.screen());
     }

@@ -17,7 +17,7 @@ Window "HEXE" #root
       Button "wider" {proxy.let_pass_wider "Let more than this kind pass" secondary} #wider
       Button "Recast" {recast.send_to "Send to Recast" secondary} #recast
     Label "Held message" = «→ GET http://example.com/a · from 127.0.0.1:50001 at 22:13:21» #info
-    RequestView(editable) "Request" = «GET /a HTTP/1.1 · 61» [focusable, focused] ctx=editor #message
+    RequestView(editable) "Request" = «GET /a HTTP/1.1 · 61» [focusable, focused] {editor.mode_toggle "Toggle vim / HEXE editor mode" secondary} ctx=editor #message
       TabList "View" #view
         Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
         Tab "pretty" {view.pretty "View: pretty (JSON and XML indented)" primary agent=read} #pretty

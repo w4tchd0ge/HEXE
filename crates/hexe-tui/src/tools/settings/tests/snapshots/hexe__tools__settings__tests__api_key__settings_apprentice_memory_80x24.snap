@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   Allow remote        [ ] off                        asks█
    Mouse           █│   Allow plain http    [ ] off                        asks█
    Clipboard       █│   CA file             unset · none               path.pem█
-   Render          █│   Use API key       • [x] on                             █
-   Oracle          █│   API key           • set                        keychain█
- ▸ Apprentice    •3█│   Answer time         120 s                       10–1800█
-   Scanner         █│   Idle timeout        30 s                          5–600█
-   Jobs            █│   Rounds per answer   8                              1–32│
-   Findings        █│   Answer size         16384 B                 4096–262144│
-   Target          █│   Tool result size    8192 B                  2048–262144│
-   Wordlists       █│   Earlier exchanges   6                              0–64│
-   Startup         █│   Context size        32768 B                8192–2097152│
-     Tutorial       │ ▸ Project memory      [on]  review  off            1 of 3│
-   Logging          │ [apprentice] memory ──────────────────────────────────────
-   Keymap           │ MEMORY.md the main thread keeps; not scrubbed             
- ── read-only ──    │ Default on · not in config.toml · applies now             
+   Message editor  █│   Use API key       • [x] on                             █
+   Render          █│   API key           • set                        keychain█
+   Oracle          █│   Answer time         120 s                       10–1800█
+ ▸ Apprentice    •3█│   Idle timeout        30 s                          5–600█
+   Scanner         █│   Rounds per answer   8                              1–32│
+   Jobs            █│   Answer size         16384 B                 4096–262144│
+   Findings        █│   Tool result size    8192 B                  2048–262144│
+   Target          █│   Earlier exchanges   6                              0–64│
+   Wordlists        │   Context size        32768 B                8192–2097152│
+   Startup          │ ▸ Project memory      [on]  review  off            1 of 3│
+     Tutorial       │ [apprentice] memory ──────────────────────────────────────
+   Logging          │ MEMORY.md the main thread keeps; not scrubbed             
+   Keymap           │ Default on · not in config.toml · applies now             
  Settings │ Intercept off      Right next · Left prev · ^P palette · M-; menu

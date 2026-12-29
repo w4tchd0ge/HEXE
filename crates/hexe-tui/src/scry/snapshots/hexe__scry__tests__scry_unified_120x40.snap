@@ -5,26 +5,26 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-      ┏ Scry · A: Recast GET /a · #1 · 200  ↔  B: Recast GET /a · #2 · 403 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
- Hosts┃ Request  Response    Words  Bytes    Side by side  Unified    ◂ 1/3 ▸    → Scry tab                      ┃      
-▸all  ┃ 3 differences · 3 modified  ·  A 78 B · B 83 B                                                           ┃      
-      ┃─ Unified · Response · - A  + B ──────────────────────────────────────────────────────────────────────────┃      
- Statu┃1   - HTTP/1.1 200 OK                                                                                     ┃      
- [ ] 2┃  1 + HTTP/1.1 403 Forbidden                                                                              ┃      
- [ ] 3┃2 2   Content-Type: text/plain                                                                            ┃      
- [ ] 4┃3   - X-Id: 1                                                                                             ┃      
- [ ] 5┃  3 + X-Id: 2                                                                                             ┃      
-      ┃4 4                                                                                                       ┃      
- Marks┃5   - hello alice                                                                                         ┃      
- [ ] ●┃  5 + hello bob                                                                                           ┃      
- [ ] w┃6 6   second line                                                                                         ┃      
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  ┏ Scry · A: Recast GET /a · #1 · 200  ↔  B: Recast GET /a · #2 · 403 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+      ┃ Request  Response    Words  Bytes    Side by side  Unified    ◂ 1/3 ▸    → Scry tab                      ┃      
+ Hosts┃ 3 differences · 3 modified  ·  A 78 B · B 83 B                                                           ┃      
+▸all  ┃─ Unified · Response · - A  + B ──────────────────────────────────────────────────────────────────────────┃      
+      ┃1   - HTTP/1.1 200 OK                                                                                     ┃      
+ Statu┃  1 + HTTP/1.1 403 Forbidden                                                                              ┃      
+ [ ] 2┃2 2   Content-Type: text/plain                                                                            ┃      
+ [ ] 3┃3   - X-Id: 1                                                                                             ┃      
+ [ ] 4┃  3 + X-Id: 2                                                                                             ┃      
+ [ ] 5┃4 4                                                                                                       ┃      
+      ┃5   - hello alice                                                                                         ┃      
+ Marks┃  5 + hello bob                                                                                           ┃      
+ [ ] ●┃6 6   second line                                                                                         ┃      
+ [ ] w┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
  Hide ┃                                                                                                          ┃      
  [ ] s┃                                                                                                          ┃      
- [ ] o┃                                                                                                          ┃      
-      ┃                                                                                                          ┃──────
+ [ ] o┃                                                                                                          ┃──────
       ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
@@ -39,6 +39,6 @@ expression: app.screen()
       ┃                                                                                                          ┃      
       ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · c to Scry tab                 ┃      
       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  HTTP history │ Intercept off                                                                          First difference

@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/target/nodes_tests.rs
-assertion_line: 200
 expression: tree
 ---
 Window "HEXE" #root
@@ -13,7 +12,7 @@ Window "HEXE" #root
             ColumnHeader "Size" {target.urls.sort_by.size "Sort URLs by size" primary agent=read} #size
             ColumnHeader "Words" {target.urls.sort_by.words "Sort URLs by words" primary agent=read} #words
             ColumnHeader "Lines" {target.urls.sort_by.lines "Sort URLs by lines" primary agent=read} #lines
-            ColumnHeader "Type" {target.urls.sort_by.type "Sort URLs by type" primary agent=read} #type
+            ColumnHeader "Type" [hidden] {target.urls.sort_by.type "Sort URLs by type" primary agent=read} #type
             ColumnHeader "Path" [selected] {target.urls.sort_by.path "Sort URLs by path" primary agent=read} #path
           Row «https://www.example/.git/config» [focusable, focused, selected] #url-6
           Row «https://www.example/.htaccess» #url-7
@@ -40,7 +39,6 @@ Window "HEXE" #root
       Button "Sort URLs by size" {target.urls.sort_by.size "Sort URLs by size" primary agent=read} #target.urls.sort_by.size-4daf7072
       Button "Sort URLs by words" {target.urls.sort_by.words "Sort URLs by words" primary agent=read} #target.urls.sort_by.words-054ccf30
       Button "Sort URLs by lines" {target.urls.sort_by.lines "Sort URLs by lines" primary agent=read} #target.urls.sort_by.lines-40b6cb52
-      Button "Sort URLs by type" {target.urls.sort_by.type "Sort URLs by type" primary agent=read} #target.urls.sort_by.type-68b693df
       Button "Sort URLs by path" {target.urls.sort_by.path "Sort URLs by path" primary agent=read} #target.urls.sort_by.path-e972404c
       Button "Show URL in site map" {target.urls.show_in_site_map "Show URL in site map" primary} #target.urls.show_in_site_map-d0f3870e
       Button "Show site map" {target.show_site_map "Show site map" primary} #target.show_site_map-b4aaaddf

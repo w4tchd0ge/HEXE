@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
 expression: "tab_alone(& app, id)"
 ---
- ◇ Header tally                [ Mark this header ] [ Clear the tally ] [ ⋯ ] 7 
+ ◇ Header tally ▾              [ Mark this header ] [ Clear the tally ] [ ⋯ ] 7 
 ━ ▸ Headers · 7 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Header                   Responses  Mark                                      
 ▸ content-length                   3                                            

@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◇ Host notes    host-notes · waiting for host-notes…                       [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
-━ ▸ Hosts · 5 rows · stale ━━━━━━━━━━━━━━━━━━━━━│─ Notes · stale ───────────────────────────────────────────────────────
-  api.shop.test  3                              │ host    api.shop.test                                                 
-  www.shop.test  1                              │ scope   in scope                                                      
-▸ cdn.shop.test  0                              │ notes   3                                                             
-  admin.shop.test  2                            │ owner   –                                                             
-  mail.shop.test  0                             │ first   token in the URL of /v1/export, seen twice on Monday and once 
-                                                │         more later                                                    
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
-                                                │                                                                       
+ ◇ Host notes ▾               │   host-notes · waiting for host-notes…      [ Refresh ] [ Add note ] [ Export ] [ ⋯ ] 5 
+ ◆                            │━ ▸ Hosts · 5 rows · stale ━━━━━━━━━│─ Notes · stale ────────────────────────────────────
+                              │  api.shop.test  3                  │ host    api.shop.test                              
+  Traffic                   – │  www.shop.test  1                  │ scope   in scope                                   
+  Held                      0 │▸ cdn.shop.test  0                  │ notes   3                                          
+  Map                       0 │  admin.shop.test  2                │ owner   –                                          
+  Findings                  – │  mail.shop.test  0                 │ first   token in the URL of /v1/export, seen twice 
+  Signals                   0 │                                    │         on Monday and once more later              
+  Jobs                      0 │                                    │                                                    
+                              │                                    │                                                    
+  Bench                       │                                    │                                                    
+  Recast                    0 │                                    │                                                    
+  Ritual                    0                                      │                                                    
+  Scanner                   0 ‹                                    │                                                    
+                                                                   │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+                              │                                    │                                                    
+  Apprentice                0 │                                    │                                                    
+  ○ off                       │                                    │                                                    
  ◇ Host notes › Hosts │ Intercept off                            F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -423,7 +423,9 @@ async fn a_lens_drag_moves_the_separator_by_the_dragged_cells() {
         (ToolId::Recast, recast_state(), 0),
     ];
     for (id, s, boundary) in cases {
-        let mut app = app(lens(s), 120, 40);
+        // The collapsed left panel keeps its edge's cell.
+        let w = 120 + u16::from(matches!(id, ToolId::Recast | ToolId::Oast));
+        let mut app = app(lens(s), w, 40);
         app.act(Action::SelectTab(id.tab()));
         if matches!(id, ToolId::Recast | ToolId::Oast) {
             // The left bar hidden: the two panes have the 120 cells to
@@ -441,7 +443,7 @@ async fn a_lens_drag_moves_the_separator_by_the_dragged_cells() {
             app.keys("enter");
             app.settle();
         }
-        for n in [12i32, -6, 24] {
+        for n in [12i32, -6, 18] {
             let from = vgutter_x(&app, boundary);
             let to_x = u16::try_from(i32::from(from.0) + n).unwrap_or(0);
             app.press(from.0, from.1);

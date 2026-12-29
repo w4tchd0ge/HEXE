@@ -5,14 +5,15 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
- all  prox┃› plugin commands                                                                                 ┃          
-          ┃ Here: global > proxy > history > list                                                            ┃          
- Hosts    ┃                                                                                                  ┃          
-▸all      ┃ Plugin commands                                                                                  ┃          
-          ┃   ◇ acme.oast: Scan hosts · suggests F5 ················································· no key ┃          
- Status   ┃   ◇ acme.oast: Clear callbacks ·························································· no key ┃          
- [ ] 2xx  ┃   ◇ zeta.tools: Export notes ······························································· F11 ┃          
+ Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+ ← Places ┃› plugin commands                                                                                 ┃          
+ all  prox┃ Here: global > proxy > history > list                                                            ┃          
+          ┃                                                                                                  ┃          
+ Hosts    ┃ Plugin commands                                                                                  ┃          
+▸all      ┃   ◇ acme.oast: Scan hosts · suggests F5 ················································· no key ┃          
+          ┃   ◇ acme.oast: Clear callbacks ·························································· no key ┃          
+ Status   ┃   ◇ zeta.tools: Export notes ······························································· F11 ┃          
+ [ ] 2xx  ┃                                                                                                  ┃          
  [ ] 3xx  ┃                                                                                                  ┃          
  [ ] 4xx  ┃                                                                                                  ┃          
  [ ] 5xx  ┃                                                                                                  ┃          
@@ -23,8 +24,7 @@ expression: app.screen()
           ┃                                                                                                  ┃          
  Hide     ┃                                                                                                  ┃          
  [ ] stati┃                                                                                                  ┃          
- [ ] out o┃                                                                                                  ┃          
-          ┃                                                                                                  ┃──────────
+ [ ] out o┃                                                                                                  ┃──────────
           ┃                                                                                                  ┃          
           ┃                                                                                                  ┃          
           ┃                                                                                                  ┃          

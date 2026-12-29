@@ -418,7 +418,7 @@ tree went with it, ST0; an old `classic` tree in a file is ignored.)
 | Boundary | User-resizable | User-movable | Persisted | Notes |
 |---|---|---|---|---|
 | list ↔ exchange (≥100) | yes, as today (drag, keys, mode) | the two can **swap** (exchange left of list) | yes (`[layout.<tool>.<view>.lens]`) | minimums list 44, exchange 36 (L2); the ratio is a share of the space **beside the rail**, so one number serves 100 to 149 and 150+ |
-| rail ↔ list (≥150) | **yes**, rail width 12 to 30 cells (default 17, `RAIL`); drag the gutter, keys in the mode | the rail can dock on the **left or right** of the screen (swap with the panes area); its blocks (lens switcher, bench, Apprentice block) are **not** re-orderable here (the bench has its own order, `recast.md`) `[later]` | yes (`[layout.shell]`: `rail_width`, `rail_side`, `rail_hidden`) | the rail's hidden state is saved too (today session-only) |
+| rail ↔ list (≥100) | **yes**, built (LEFTBAR, 2026-12-28, `shell.md` L10): 22 to 60 cells, at most a third of the terminal, default a quarter up to 36; drag the edge, `shell.rail_wider` / `shell.rail_narrower` | the rail can dock on the **left or right** of the screen (swap with the panes area); its blocks (lens switcher, bench, Apprentice block) are **not** re-orderable here (the bench has its own order, `recast.md`) `[later]` | yes (`[layout.shell]`: `rail_width`, `rail_side`, `rail_hidden`) | the rail's hidden state is saved too (today session-only) |
 | request over response inside the exchange | yes, a gutter is drawn (today a hard-coded half) | swap, or turn to columns | yes | follows the turn like the opened exchange |
 | list ↔ peek (<100) | yes (a gutter is drawn; peek 3 to rows-5, list keeps 5, as today's limits) | swap (peek above list) | yes (`lens-narrow` form) | |
 | opened exchange request ↔ response | yes | swap, turn | yes | |
@@ -500,7 +500,7 @@ id = 5
 time = 12
 
 [layout.shell]
-rail_width = 17
+rail_width = 30
 rail_side = "left"      # or "right"
 rail_hidden = false
 
@@ -661,7 +661,7 @@ right-click menu, reset, and the mouse/keyboard parity of section 15.
 
 | Line | Spec |
 |---|---|
-| **Rail** | width 12 to 30, side left or right, hide/show saved; blocks not re-orderable (later); section 9 |
+| **Rail** | width 22 to 60 (built), side left or right, hide/show saved; blocks not re-orderable (later); section 9 |
 | **Lens width levels** | **fixed** thresholds 100/150; the list share inside is the user's |
 | **Context line, status line, tip strip** | **fixed** rows (section 1) |
 | **Apprentice window / sheet** | movable and resizable, remembered; sheet height only (section 12) |
@@ -752,7 +752,7 @@ built until the user confirms.
    travelling with a shared project, and the example project would need to
    suppress writes; the tree and grammar here do not change.
 4. **Smaller assumptions made on the way** (cheap to flip): rail width
-   resizable 12 to 30 and the rail dockable left or right; the 100/150
+   resizable (built as 22 to 60: narrower cuts every view's page) and the rail dockable left or right; the 100/150
    level thresholds fixed; moves refused while the terminal has folded or
    stacked the view; `forms` for lens/narrow stored separately.
 

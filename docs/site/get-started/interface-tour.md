@@ -16,8 +16,8 @@ A **lens** is a way of looking at your work: **Traffic** (recorded requests), **
 The lens shell adapts to the width of your terminal:
 
 - **Under 100 columns**: one column. The list fills the screen; <kbd>Enter</kbd> opens the selected exchange and <kbd>Esc</kbd> comes back.
-- **From 100 columns**: two columns, the list on the left and the selected exchange (request above, response below) on the right.
-- **From 150 columns**: three columns. The **rail** on the left adds the project (`◆ example`), every lens with a live count, the **bench** (work in progress, such as Recast tabs and scans), the Apprentice's state and the proxy's address and intercept state. Click a rail row to go there.
+- **From 100 columns**: the **left panel** (the rail) stands beside the view. Its first row is the view's name (`Traffic ▾`); click it to go anywhere. Under it is the view's own page (Traffic's filters, Recast's tabs) or, after `← Places`, the project (`◆ example`), every lens with a live count, the **bench** (work in progress, such as Recast tabs and scans), the Apprentice's state and the proxy's address and intercept state. Click a row to go there. Drag the panel's edge to resize it; the `‹` in its middle collapses it.
+- **From 150 columns**: the list, the selected exchange and the panel all have room side by side.
 
 ![HEXE at 120 columns: the Traffic list on the left, the request and response of row 7, GET /api/v1/users/42, on the right.](../assets/shots/start-tour-two.svg)
 
@@ -35,7 +35,7 @@ The lighter band at the very top is the stats bar (three rows on a terminal of 4
 
 ## The context line
 
-The row under the stats bar says where you are and what the list shows. From the left: the lens (`Traffic ▾`, click it for the lens menu), the view (`proxy ▾`: Traffic also has `all` and `sockets`), the filter (`/` starts one, `clear` removes it), quick filters (`2xx 3xx 4xx 5xx static scope`, and `● assets` while images, styles and fonts are hidden; click to toggle) and the row count (`5 of 20`). Over the exchange column, the same row names the exchange: `#16 · proxy · <time> UTC`.
+The row under the stats bar says what the list shows. From the left: the view's name (`Traffic ▾`, only while the left panel is not shown; click it for the navigation menu), the view (`proxy ▾`: Traffic also has `all` and `sockets`), the filter (`/` starts one, `clear` removes it), quick filters (`2xx 3xx 4xx 5xx static scope`, and `● assets` while images, styles and fonts are hidden; click to toggle) and the row count (`5 of 20`). Over the exchange column, the same row names the exchange: `#16 · proxy · <time> UTC`.
 
 ![The context line with the filter users applied: Traffic, proxy, / users, clear, 5 of 20; the list shows rows 7, 8, 9, 15 and 16, all under /api/v1/users.](../assets/shots/start-tour-context.svg)
 

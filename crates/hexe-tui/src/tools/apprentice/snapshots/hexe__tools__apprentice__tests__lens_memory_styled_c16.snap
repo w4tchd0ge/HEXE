@@ -7,49 +7,75 @@ expression: app.styled_at(depth)
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-104 text_muted@surface_raised | 104-106 text@surface_raised | 106-108 border@surface_raised | 108-110 text_muted@surface_raised | 110-120 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-120 border
- Apprentice ▾ inbox  thread  activity  cage  memory                                                               2 new
-    · 0-1 @surface r | 1-12 accent@surface br | 12-45 text_muted@surface | 45-114 text@surface bu | 114-120 warn@surface b
- tool results went to your MCP client
-    · 1-37 info
- temporary project · handoffs are not kept
-    · 1-42 text_muted
- memory off · the Apprentice neither reads nor writes it  · Settings ›
-    · 1-56 text b | 58-70 text_muted
- Files are not scrubbed: they hold what the agent wrote, target data and tokens included.
-    · 1-89 text_muted
- Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into one is on disk there.
-    · 1-108 text_muted
+ Apprentice ▾                 │ inbox  thread  activity  cage  memory                                             2 new
+    · 0-1 @surface r | 1-12 accent@surface br | 12-30 text_muted@surface | 30-31 border | 31-32 @surface | 32-63 text_muted@surface | 63-114 text@surface bu | 114-120 warn@surface b
+ ◆ temporary                  │ tool results went to your MCP client
+    · 0-1 @surface | 1-30 text_muted@surface | 30-31 border | 32-68 info
+                              │ temporary project · handoffs are not kept
+    · 30-31 border | 32-73 text_muted
+  Traffic                   – │ memory off · the Apprentice neither reads nor writes it  · Settings ›
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-87 text b | 89-101 text_muted
+  Held                      0 │ Files are not scrubbed: they hold what the agent wrote, target data and tokens
+    · 2-6 text | 28-29 text_disabled | 30-31 border | 32-110 text_muted
+  Map                       0 │ included.
+    · 2-5 text | 28-29 text_disabled | 30-31 border | 32-41 text_muted
+  Findings                  – │ Your prompts are kept as typed in threads/ and handoffs.jsonl: a token you paste into
+    · 2-10 text | 28-29 text_disabled | 30-31 border | 32-117 text_muted
+  Signals                   0 │ one is on disk there.
+    · 2-9 text | 28-29 text_disabled | 30-31 border | 32-53 text_muted
+  Jobs                      0 │
+    · 2-6 text | 28-29 text_disabled | 30-31 border
+                              │ No project is open
+    · 30-31 border | 32-50 text b
+  Bench                       │ Memory lives in the project folder (apprentice/memory/); open or create a project to
+    · 2-7 text_muted | 30-31 border | 32-116 text_muted
+  Recast                    0 │ keep it.
+    · 2-8 text | 28-29 text_disabled | 30-31 border | 32-40 text_muted
+  Ritual                    0 │
+    · 2-8 text | 28-29 text_disabled | 30-31 border
+  Scanner                   0 │
+    · 2-9 text | 28-29 text_disabled | 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
 
- No project is open
-    · 1-19 text b
- Memory lives in the project folder (apprentice/memory/); open or create a project to keep it.
-    · 1-94 text_muted
+                              ‹
+    · 30-31 text
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Tier 1 read-only · local │ ! 1 · Intercept off         Right version · Sh-F9 halt · ^G go to · ^P palette · Space menu
-    · 0-1 @surface | 1-26 text@surface | 26-28 text_muted@surface | 28-32 warn@surface b | 32-56 text_muted@surface | 56-62 key@surface b | 62-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+                              │
+    · 30-31 border
+▸ Apprentice                2 │
+    · 0-1 text_muted b | 2-29 text b | 30-31 border
+  ● T1 · local                │
+    · 2-3 info | 4-6 info b | 7-14 text_muted | 30-31 border
+ Apprentice › Tier 1 read-only · local │ ! 1 · Intercept off         Right version · ^G go to · ^P palette · Space menu
+    · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-41 text_muted@surface | 41-45 warn@surface b | 45-69 text_muted@surface | 69-75 key@surface b | 75-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

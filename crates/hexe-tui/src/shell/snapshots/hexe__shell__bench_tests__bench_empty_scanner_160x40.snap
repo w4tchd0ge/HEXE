@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◆               │ tools  scans · 0 tasks                                                                                                                       
-                 │                                                                                                                                              
-  Traffic      – │                                                                                                                                              
-  Held         0 │                                                                                                                                              
-  Map          0 │                                                                                                                                              
-  Findings     – │                                                                                                                                              
-  Signals      0 │                                                                                                                                              
-  Jobs         0 │                                                                                                                                              
-                 │                                                                                                                                              
-  Bench          │                                                                                                                                              
-  Recast       0 │                                                                                                                                              
-  Ritual       0 │                                                                                                                                              
-▸ Scanner      0 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                               Scanner is empty                                                               
-                 │                                                                                                                                              
-                 │                          Scans you start from a request (F9, then pick a check) and the issues passive checks find.                          
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Apprentice   0 │                                                                                                                                              
-  ○ off          │                                                                                                                                              
+ Jobs ▾                             │ tools  scans · 0 tasks                                                                                                    
+ ◆                                  │                                                                                                                           
+                                    │                                                                                                                           
+  Traffic                         – │                                                                                                                           
+  Held                            0 │                                                                                                                           
+  Map                             0 │                                                                                                                           
+  Findings                        – │                                                                                                                           
+  Signals                         0 │                                                                                                                           
+  Jobs                            0 │                                                                                                                           
+                                    │                                                                                                                           
+  Bench                             │                                                                                                                           
+  Recast                          0 │                                                                                                                           
+  Ritual                          0 │                                                                                                                           
+▸ Scanner                         0 │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                                                                                                                                                
+                                    ‹                                                     Scanner is empty                                                      
+                                                                                                                                                                
+                                    │                Scans you start from a request (F9, then pick a check) and the issues passive checks find.                 
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+                                    │                                                                                                                           
+  Apprentice                      0 │                                                                                                                           
+  ○ off                             │                                                                                                                           
  Scan tasks │ Intercept off                                                        x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

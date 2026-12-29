@@ -87,7 +87,7 @@ You will find every name the HEXE documentation and the HEXE screen use, defined
 
 **Quick Cast**: a menu that runs a saved Cast or a matching check at the selected bytes or insertion point of a request.
 
-**rail**: the left column of the lens shell on terminals at least 150 columns wide, with the project, the lenses and their counts, the bench, the Apprentice and the proxy.
+**rail**: the left panel of the lens shell on terminals at least 100 columns wide: the view's name, then the view's own page or the places, with the project, the lenses and their counts, the bench, the Apprentice and the proxy.
 
 **Recast**: the tool where you change a request by hand and send it again, as often as you like, with every attempt kept.
 

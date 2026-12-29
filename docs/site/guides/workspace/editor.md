@@ -9,7 +9,7 @@ You will edit a request in HEXE's built-in message editor: move and select, chan
 
 ![Recast with request 7 in the request editor: the line-numbered request GET /api/v1/users/42 with its headers, the Cookie value selected, and the status bar reading 6:54 · 45 B sel.](../../assets/shots/ui-editor-2.svg)
 
-The same editor is used everywhere a tool shows a request or a response: Recast, Ritual, Held, Traffic and the rest. It is not modal: you type, as in any text editor. It edits the raw bytes exactly: only the bytes you change change, and HEXE never fixes anything up behind your back.
+The same editor is used everywhere a tool shows a request or a response: Recast, Ritual, Held, Traffic and the rest. You type, as in any text editor; [vim mode](#use-vim-mode) is one key away. It edits the raw bytes exactly: only the bytes you change change, and HEXE never fixes anything up behind your back.
 
 ## Before you start
 
@@ -30,6 +30,16 @@ The same editor is used everywhere a tool shows a request or a response: Recast,
 6. To decode or encode the selection in place, right click it and open Convert selection: URL-decode, URL-encode, Base64-decode, Base64-encode. The same actions are in the palette (`URL-decode selection`, ...).
 7. After changing a body, run Fix Content-Length to set the `Content-Length` header to the body's real length. It is an explicit edit you can see and undo. Its key is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (or <kbd>Alt</kbd>+<kbd>K</kbd>) in Recast and in Held; it is also in the context menu and the palette.
 8. Change the view if a line is hard to read: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> (or <kbd>Alt</kbd>+<kbd>Z</kbd>) toggles soft line wrap, <kbd>Alt</kbd>+<kbd>L</kbd> toggles the line numbers.
+
+## Use vim mode
+
+1. Press <kbd>F7</kbd> in an editable message (or pick Vim mode in its menu). The status bar says `VIM · NORMAL`. Every editable message is now in vim mode, and HEXE starts in it the next time (`[editor] mode` in `config.toml`, Settings › Message editor).
+2. Edit with vim's keys: moves (`h j k l w b e 0 $ gg G f t`), `d` `c` `y` with a move or a text object (`daw`, `ci"`), `dd` `yy` `p`, `v` and `V`, counts, `u` and <kbd>Ctrl</kbd>+<kbd>R</kbd>, `.`. `i` inserts, <kbd>Esc</kbd> goes back to Normal. Help lists them all.
+3. Search with `/`: type, press <kbd>Enter</kbd>, then `n` and `N`.
+4. Cast, send to a tool or quit from the palette (<kbd>Ctrl</kbd>+<kbd>P</kbd>), the context menu or with the mouse: in vim mode the editor owns the other keys, so <kbd>Ctrl</kbd>+<kbd>R</kbd> is redo.
+5. Press <kbd>F7</kbd> again for HEXE's keys.
+
+Deleted text (`d`, `c`, `x`) can be put back with `p` or `P`, in any message editor: `ddp` swaps two lines. Only `y` writes to the clipboard. `p` pastes whatever HEXE stored last, the deleted text or its own newest copy. If you deleted something and then copied in another program, paste that with Paste in the context menu, or with your terminal's paste. There is no `:` command line, no macros and no named registers.
 
 ## Use an external editor
 

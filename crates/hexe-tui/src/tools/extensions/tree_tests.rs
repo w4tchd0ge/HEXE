@@ -82,10 +82,12 @@ fn checked(app: &App) -> String {
 fn all_nodes(name: &str, app: &App) {
     let hits = app.hits();
     let tab = ToolId::Extensions.tab();
-    let (_, h) = app.size();
+    let (w, h) = app.size();
     for (r, t) in hits.regions() {
-        // The shell's chrome: the stats bar, context line, status line.
-        if r.y + 1 >= h || r.y <= app.state.context_row() {
+        // The shell's chrome: the stats bar, context line, status line and
+        // the left panel.
+        let panel = r.right() <= app.state.panel_cols(w);
+        if panel || r.y + 1 >= h || r.y <= app.state.context_row() {
             continue;
         }
         let bare = match t {

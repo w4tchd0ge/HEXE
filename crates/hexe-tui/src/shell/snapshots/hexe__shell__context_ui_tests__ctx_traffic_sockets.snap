@@ -6,10 +6,10 @@ expression: at_every_size(&mut a)
  Traffic ▾ all  proxy  sockets   / filter…       both ways all types edited hex 
  Traffic │ Intercept off          / filter · ^G go to · ^P palette · Space menu 
 120x40:
- ← Places     Traffic │ / filter…                                                        both ways all types edited hex 
+ Traffic ▾                    │ / filter…                                                both ways all types edited hex 
  WebSockets history │ Intercept off                / filter · t direction · m type · ^G go to · ^P palette · Space menu 
 200x60:
- ← Places     Traffic │ / filter…                                                                                                                                        both ways all types edited hex 
+ Traffic ▾                          │ / filter…                                                                                                                          both ways all types edited hex 
  WebSockets history │ Intercept off                                                 / filter · t direction · m type · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Traffic ▾ sockets ▾   /     both ways all types edited hex 

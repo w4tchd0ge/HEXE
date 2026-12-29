@@ -13,7 +13,7 @@ expression: app.screen()
             ┃    unclosed group                                    ┃            
             ┃  project · runs in this order                        ┃            
             ┃▸ ✓ pentest · pre-send · 127.0.0.1 · set X-Pentest    ┃            
-            ┃    echoed · post-receive · /X-Pentest: elisa/    off ┃            
+            ┃    echoed · post-receive · /X-Pentest: alice/    off ┃            
             ┃──────────────────────────────────────────────────────┃            
             ┃    Reload hooks                                      ┃            
             ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            

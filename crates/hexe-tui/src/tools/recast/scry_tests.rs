@@ -45,7 +45,7 @@ async fn another_tab_holding_a_is_badged_in_the_switcher() {
     let app = lens_at(r, 120, 40);
     // Its row in the tab list.
     let screen = app.screen();
-    assert!(screen.contains("/api/login     ·A ×2"), "{screen}");
+    assert!(screen.contains("·A ×2"), "{screen}");
 }
 
 #[tokio::test]

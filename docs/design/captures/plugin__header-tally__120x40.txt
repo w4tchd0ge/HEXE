@@ -1,40 +1,40 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ◇ Header tally    script.header-tally · 7 header names                [ Mark this header ] [ Clear the tally ] [ ⋯ ] 7
-━ ▸ Headers · 7 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ About ───────────────────────────────────────
-  Header                   Responses  Mark                              │ header     content-length
-▸ content-length                   3                                    │ responses  3
-  content-security-policy          1                                    │ marked     no
-  content-type                     2                                    │
-  location                         1                                    │
-  server                           2                                    │
-  set-cookie                       1                                    │
-  x-request-id                     1                                    │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
-                                                                        │
+ ◇ Header tally ▾             │   script.header-tally · 7 header names [ Mark this header ] [ Clear the tally ] [ ⋯ ] 7
+ ◆                            │━ ▸ Headers · 7 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ About ───────────────────────────
+                              │  Header                   Responses  Mark           │ header     content-length
+  Traffic                   – │▸ content-length                   3                 │ responses  3
+  Held                      0 │  content-security-policy          1                 │ marked     no
+  Map                       0 │  content-type                     2                 │
+  Findings                  – │  location                         1                 │
+  Signals                   0 │  server                           2                 │
+  Jobs                      0 │  set-cookie                       1                 │
+                              │  x-request-id                     1                 │
+  Bench                       │                                                     │
+  Recast                    0 │                                                     │
+  Ritual                    0 │                                                     │
+  Scanner                   0 │                                                     │
+                              │                                                     │
+                              │                                                     │
+                                                                                    │
+                              ‹                                                     │
+                                                                                    │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+                              │                                                     │
+  Apprentice                0 │                                                     │
+  ○ off                       │                                                     │
  ◇ Header tally › Headers │ Intercept off                        F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

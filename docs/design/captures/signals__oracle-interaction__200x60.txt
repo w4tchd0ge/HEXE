@@ -1,13 +1,14 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary
-                                    │─ Planted · #212 · Recast · 22:21:07 UTC · only recorded request ─────────────────│━ ▸ Came back · 203.0.113.7 · +2m 25s ━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
- / filter                           │POST /api/import HTTP/1.1                                                         │ DNS +2m 24s  HTTP +2m 25s
- 1 hit · 2 waiting                  │Host: shop.test                                                                   │GET /x HTTP/1.1
-                                    │                                                                                  │Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
- Hits                           UTC │{"url":"http://ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun/x"}               │User-Agent: curl/8.5.0
-▸ HTTP DNS  203.0.113.7    22:23:32 │                                                                                  │Accept: */*
+ Signals ▾                          │ oast.fun ✓ 22:23:32 UTC [ Poll now ]                                                                                                           + payload + canary
+ ← Places                           │─ Planted · #212 · Recast · 22:21:07 UTC · only recorded request ─────────────────│━ ▸ Came back · 203.0.113.7 · +2m 25s ━━━━━━━━━━━━━━━━ brief  raw  pretty  hex ━
+                                    │POST /api/import HTTP/1.1                                                         │ DNS +2m 24s  HTTP +2m 25s
+ / filter                           │Host: shop.test                                                                   │GET /x HTTP/1.1
+ 1 hit · 2 waiting                  │                                                                                  │Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
+                                    │{"url":"http://ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun/x"}               │User-Agent: curl/8.5.0
+ Hits                           UTC │                                                                                  │Accept: */*
+▸ HTTP DNS  203.0.113.7    22:23:32 │                                                                                  │
     ssrf1 · POST /api/import        │                                                                                  │
                                     │                                                                                  │
  Waiting                            │                                                                                  │
@@ -26,10 +27,9 @@
                                     │                                                                                  │
                                     │                                                                                  │
                                     │                                                                                  │
-                                    │                                                                                  │
-                                    │                                                                                  │
-                                    │                                                                                  │
-                                    │                                                                                  │
+                                                                                                                       │
+                                    ‹                                                                                  │
+                                                                                                                       │
                                     │                                                                                  │
                                     │                                                                                  │
                                     │                                                                                  │

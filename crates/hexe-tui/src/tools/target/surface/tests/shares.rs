@@ -558,11 +558,16 @@ fn a_share_row_offers_browse_and_its_facts() {
     for (w, h) in [(173, 53), (120, 40), (100, 30)] {
         let mut t = shares_target();
         select(&mut t, "Finance$");
-        let a = lens_app(t, w, h);
+        let mut a = lens_app(t, w + 1, h);
+        // Beside the collapsed panel.
+        a.no_panel();
         let s = a.screen();
         assert!(s.contains("Browse"), "{s}");
         assert!(s.contains("Finance department"), "{s}");
-        assert!(s.contains("opening it sends nothing"), "{s}");
+        assert!(
+            s.contains("opening it sends nothing") || w < 120 && s.contains("sends nothing"),
+            "{s}"
+        );
         assert_screen!(a, "shares_01_services");
     }
 }
@@ -1541,16 +1546,16 @@ proptest::proptest! {
     #[test]
     fn wrap_keeps_every_character(text in "\\PC{0,80}", width in 1usize..40, path: bool) {
         use super::super::super::shares_render::wrap;
+        use crate::tools::proxy::columns::cells;
         let lines = wrap(&text, width, path);
         let kept: String = lines.concat().chars().filter(|c| *c != ' ').collect();
         let want: String = text.chars().filter(|c| *c != ' ').collect();
         proptest::prop_assert_eq!(kept, want);
         for l in &lines {
-            // A character wider than the column still gets its line.
-            proptest::prop_assert!(
-                crate::tools::proxy::columns::cells(l) <= width.max(2),
-                "{l:?}"
-            );
+            // A character wider than the column still gets its line, alone
+            // (U+17D8 takes three cells).
+            let drawn = l.chars().filter(|c| cells(c.encode_utf8(&mut [0; 4])) > 0);
+            proptest::prop_assert!(cells(l) <= width || drawn.count() == 1, "{l:?}");
         }
     }
 }

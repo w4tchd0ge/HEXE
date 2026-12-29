@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
-assertion_line: 1029
 expression: none
 ---
  inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
@@ -27,7 +26,7 @@ expression: none
     · 5-46 default
      ┃      Add as evidence to…              █
     · 5-46 default
-     ┃───────────────────────────────────────│       No response yet
+     ┃───────────────────────────────────────█       No response yet
     · 5-46 default | 53-68 default b
      ┃  −   Cut                       Ctrl+X │ears after you send the request
     · 5-77 default
@@ -39,15 +38,15 @@ expression: none
     · 5-46 default
      ┃      Expand selection    Ctrl+Shift+↑ │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 5-76 default
-     ┃  −   Delete line                      │┃▸ URL-decode                ┃
+     ┃  −   Delete line               Ctrl+K │┃▸ URL-decode                ┃
     · 5-47 default | 47-75 default br | 75-76 default
-     ┃▸     Convert selection              ▸ │┃  URL-encode key characters ┃
+     ┃      Edit line                      ▸ │┃  URL-encode key characters ┃
+    · 5-76 default
+     ┃▸     Convert selection              ▸ │┃  Base64-decode             ┃
     · 5-6 default | 6-45 default br | 45-76 default
-     ┃      Insert Oracle payload          ▸ │┃  Base64-decode             ┃
+     ┃      Insert Oracle payload          ▸ │┃  Base64-encode             ┃
     · 5-76 default
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 15 more ┛┃  Base64-encode             ┃
-    · 5-76 default
- 54 B │ / find                          │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 16 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 1-76 default
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it
     · 1-7 default b | 8-23 default | 37-79 default b

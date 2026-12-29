@@ -3,26 +3,26 @@ source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤                         findings 0 
- Extensions ▾                                                                                       
-─ Extensions (2) ────────────────────────────│─ Details ────────────────────────────────────────────
-  ● ENABLED  Dotted                          │Dashed                                                
-▸ ○ DISABLED Dashed                          │id       a-b                                          
-                                             │version  1.0  api      1.0                            
-                                             │source   native  state    DISABLED                    
-                     ┏ Delete user data of a-b? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
-                     ┃                                                        ┃n · user 3 keys      
-                     ┃  Removes the 3 keys (30 B) a-b stored for all your     ┃                     
-                     ┃  projects. It starts with an empty store. This cannot  ┃elete user… ]        
-                     ┃  be undone.                                            ┃                     
-                     ┃             Tab, Enter delete · Esc cancels            ┃                     
-                     ┃                                                        ┃                     
-                     ┃              [ Delete data ]   [ Cancel ]              ┃                     
+ Extensions ▾            │                                                                          
+ ◆                       │─ Extensions (2) ─────────────────────────────────────────────────────────
+                         │  ● ENABLED  Dotted                                                       
+  Traffic              – │▸ ○ DISABLED Dashed                                                       
+  Held                 0 │                                                                          
+  Map                  0 │                                                                          
+  Findings           ┏ Delete user data of a-b? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
+  Signals            ┃                                                        ┃                     
+  Jobs               ┃  Removes the 3 keys (30 B) a-b stored for all your     ┃                     
+                     ┃  projects. It starts with an empty store. This cannot  ┃                     
+  Bench              ┃  be undone.                                            ┃─────────────────────
+  Recast             ┃             Tab, Enter delete · Esc cancels            ┃                     
+  Ritual             ┃                                                        ┃                     
+  Scanner            ┃              [ Delete data ]   [ Cancel ]              ┃                     
                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
-                                             │                                                      
+                         │surfaces none                                                             
+                         │stored   project · no project open · user 3 keys · 30 B                   
+                         │         [ Delete project… ]  [ Delete user… ]                            
+                         │                                                                          
+                         │Dashed sample                                                             
+  Apprentice           0 │                                                                          
+  ○ off                  │                                                                          
  Extensions │ Intercept off                                                   ◇ a.b: nothing stored

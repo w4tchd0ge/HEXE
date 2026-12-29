@@ -5,11 +5,12 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-      ┏ Scry · A: big  ↔  B: small ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
- Hosts┃ Request  Response    Words  Bytes    Side by side  Unified    → Scry tab                                 ┃      
-▸all  ┃ too large to compare  ·  A 9.0 MiB · B 78 B                                                              ┃      
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  ┏ Scry · A: big  ↔  B: small ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+      ┃ Request  Response    Words  Bytes    Side by side  Unified    → Scry tab                                 ┃      
+ Hosts┃ too large to compare  ·  A 9.0 MiB · B 78 B                                                              ┃      
+▸all  ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
  Statu┃                                                                                                          ┃      
  [ ] 2┃                                                                                                          ┃      
@@ -21,10 +22,9 @@ expression: app.screen()
  [ ] ●┃                                                                                                          ┃      
  [ ] w┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
- Hide ┃                                                                                                          ┃      
- [ ] s┃                                      Too large to compare (9.0 MiB)                                      ┃      
- [ ] o┃                                     Item A is over the 8.0 MiB limit                                     ┃      
-      ┃                                                                                                          ┃──────
+ Hide ┃                                      Too large to compare (9.0 MiB)                                      ┃      
+ [ ] s┃                                     Item A is over the 8.0 MiB limit                                     ┃      
+ [ ] o┃                                                                                                          ┃──────
       ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
       ┃                                                                                                          ┃      
@@ -39,6 +39,6 @@ expression: app.screen()
       ┃                                                                                                          ┃      
       ┃ Esc close · n next · Sh-N prev · Tab req/resp · u layout · b words/bytes · c to Scry tab                 ┃      
       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
-  Apprentice        0 │                                                │                                                
-  ○ off               │                                                │                                                
+  Apprentice                0 │                                            │                                            
+  ○ off                       │                                            │                                            
  HTTP history │ Intercept off           ^T intercept · ^G go to · M-V views · F8 mode · ^Q quit · ^P palette · M-; menu

@@ -4,31 +4,31 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                     │ Transmute┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓safe  open save share 
-                              │─ Recipe ·┃    Edit arguments    no arguments ┃──────────────────────
-  Operations · 146            │▸≡ 1 [x] ✓┃    Turn off                       ┃               32 B ✕ 
- › search                     │          ┃    Preview output after this step ┃                      
-                              │          ┃    Move up          already first ┃                      
- Favourites                12 │          ┃    Move down         already last ┃                      
-▸ URL decode                ★ │          ┃    Duplicate                      ┃                      
-  Base64 decode             ★ │          ┃  − Delete                         ┃                      
-  Hex decode                ★ │          ┃───────────────────────────────────┃                      
-  HTML decode               ★ │          ┃    Add step after…                ┃                      
-  JWT decode                ★ │          ┃    Suggest steps after…           ┃                      
-  JSON beautify             ★ │          ┃───────────────────────────────────┃                      
-  Gzip decompress           ★ │          ┃    Undo                           ┃                      
-  URL encode                ★ │          ┃    Redo           nothing to redo ┃                      
-  Base64 encode             ★ │─ Input ──┃───────────────────────────────────┃──────────────────────
-  Hex encode                ★ │          ┃    Describe operation             ┃                      
-  Find & replace            ★ │          ┃    Add to favourites              ┃                      
-  SHA-256                   ★ │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ny message            
- Text                      15 │                                                                     
-  Find & replace            ★ │─ Output · 32 B ─────────────────────────────────── copy  text  hex ─
- ──────────────────────────── │ d41d8cd98f00b204e9800998ecf8427e                                    
- URL decode                   │                                                                     
- Decode percent-encoding      │                                                                     
-                              │                                                                     
-                              │                                                                     
-  Apprentice                0 │                                                                     
-  ○ off                       │  32 B │ / find                                                      
+ Transmuter ▾            │ panels  r┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓load-safe  open save share 
+ ← Places                │─ Recipe ·┃    Edit arguments    no arguments ┃───────────────────────────
+                         │▸≡ 1 [x] ✓┃    Turn off                       ┃                    32 B ✕ 
+  Operations · 146       │          ┃    Preview output after this step ┃                           
+ › search                │          ┃    Move up          already first ┃                           
+                         │          ┃    Move down         already last ┃                           
+ Favourites           12 │          ┃    Duplicate                      ┃                           
+▸ URL decode           ★ │          ┃  − Delete                         ┃                           
+  Base64 decode        ★ │          ┃───────────────────────────────────┃                           
+  Hex decode           ★ │          ┃    Add step after…                ┃                           
+  HTML decode          ★ │          ┃    Suggest steps after…           ┃                           
+  JWT decode           ★ │          ┃───────────────────────────────────┃                           
+  JSON beautify        ★            ┃    Undo                           ┃                           
+  Gzip decompress      ★ ‹          ┃    Redo           nothing to redo ┃                           
+  URL encode           ★  ─ Input ──┃───────────────────────────────────┃───────────────────────────
+  Base64 encode        ★ │          ┃    Describe operation             ┃                           
+  Hex encode           ★ │          ┃    Add to favourites              ┃                           
+  Find & replace       ★ │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛m any message              
+  SHA-256              ★ │                                                                          
+ Text                 15 │─ Output · 32 B ──────────────────────────────────────── copy  text  hex ─
+ ─────────────────────── │ d41d8cd98f00b204e9800998ecf8427e                                         
+ URL decode              │                                                                          
+ Decode percent-encoding │                                                                          
+                         │                                                                          
+                         │                                                                          
+  Apprentice           0 │                                                                          
+  ○ off                  │  32 B │ / find                                                           
  Transmuter › Menu │ Intercept off                               Enter run · Esc close · ^P palette

@@ -5,40 +5,40 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places     Traffic │ / filter…                                                                                       
- all  proxy  sockets  │                                                                                                 
-                      │                                                                                                 
- Hosts                │                                                                                                 
-▸all                  │                                                                                                 
-                      │                                                                                                 
- Status               │                                                                                                 
- [ ] 2xx              │                                         No traffic yet                                          
- [ ] 3xx              │                                     [ Open HEXE's browser ]                                     
- [ ] 4xx              │                               or point your own at 127.0.0.1:8080                               
- [ ] 5xx              │                             certificate: http://127.0.0.1:8080/cert                             
-                      │                                    CA file: not created yet                                     
- Marks                │                                                                                                 
- [ ] ● marked         │                                                                                                 
- [ ] with a note      │                                                                                                 
-                      │                                                                                                 
- Hide                 │                            ┏ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓ 
- [ ] static           │                            ┃ about  no selection attached                                     ┃ 
- [ ] out of scope     │                            ┃ cook_recipe · ok                                                 ┃ 
-                      │─ Request ──────────────────┃ send_request · waiting for you                                   ┃─
-                      │                            ┃ Send  POST https://shop.example/api/v1/cart            needs you ┃ 
-                      │                            ┃   cage    in scope                                               ┃ 
-                      │                            ┃   source  none named                                             ┃ 
-                      │                            ┃   request  78 B · exactly as it will be sent                     ┃ 
-                      │                            ┃   POST /api/v1/cart HTTP/1.1                                     ┃ 
-                      │                            ┃   Host: shop.example                                             ┃ 
-                      │               No request se┃   Content-Length: 9                                              ┃ 
-                      │              Select one in ┃   {"qty":2}                                                      ┃ 
-                      │          Ctrl+R Recast · Al┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃ 
-                      │                            ┃ ▸ Recipe  "url2-base32"                                  3 steps ┃ 
-                      │                            ┃   1 url-encode   2 url-encode   3 base32-encode                  ┃ 
-                      │                            ┃   sample  <script>  becomes  EUZDKM2DONRXE2LQOQSTENJTIU======    ┃ 
-                      │                            ┃   [ Import ]   [ Copy ]   [ Open in Transmuter ]                 ┃ 
-                      │                            ┃ > prompts come from your MCP client · 1 connected                ┃ 
-  Apprentice        2 │                            ┃                                                                  ┃ 
-  ● T2 · local        │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+ Traffic ▾                    │ / filter…                                                                               
+ ← Places                     │                                                                                         
+ all  proxy  sockets          │                                                                                         
+                              │                                                                                         
+ Hosts                        │                                                                                         
+▸all                          │                                                                                         
+                              │                                                                                         
+ Status                       │                                     No traffic yet                                      
+ [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
+ [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
+ [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
+ [ ] 5xx                      │                                CA file: not created yet                                 
+                              │                                                                                         
+ Marks                        │                                                                                         
+ [ ] ● marked                 │                                                                                         
+ [ ] with a note              │                                                                                         
+                                                   ┏ Apprentice ━[ Halt ]━━━━━━━━━━━ Tier 2 scope-caged send · local ━┓ 
+ Hide                         ‹                    ┃ about  no selection attached                                     ┃ 
+ [ ] static                                        ┃ cook_recipe · ok                                                 ┃ 
+ [ ] out of scope             │─ Request ──────────┃ send_request · waiting for you                                   ┃─
+                              │                    ┃ Send  POST https://shop.example/api/v1/cart            needs you ┃ 
+                              │                    ┃   cage    in scope                                               ┃ 
+                              │                    ┃   source  none named                                             ┃ 
+                              │                    ┃   request  78 B · exactly as it will be sent                     ┃ 
+                              │                    ┃   POST /api/v1/cart HTTP/1.1                                     ┃ 
+                              │                    ┃   Host: shop.example                                             ┃ 
+                              │             No requ┃   Content-Length: 9                                              ┃ 
+                              │            Select o┃   {"qty":2}                                                      ┃ 
+                              │        Ctrl+R Recas┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃ 
+                              │                    ┃ ▸ Recipe  "url2-base32"                                  3 steps ┃ 
+                              │                    ┃   1 url-encode   2 url-encode   3 base32-encode                  ┃ 
+                              │                    ┃   sample  <script>  becomes  EUZDKM2DONRXE2LQOQSTENJTIU======    ┃ 
+                              │                    ┃   [ Import ]   [ Copy ]   [ Open in Transmuter ]                 ┃ 
+                              │                    ┃ > prompts come from your MCP client · 1 connected                ┃ 
+  Apprentice                2 │                    ┃                                                                  ┃ 
+  ● T2 · local                │                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off          Enter import · z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

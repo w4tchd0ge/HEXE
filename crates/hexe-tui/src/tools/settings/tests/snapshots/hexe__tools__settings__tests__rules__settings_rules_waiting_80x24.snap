@@ -12,17 +12,17 @@ expression: app.screen()
    Display         █│   History hides              image, medi…                 
    Mouse           █│                                                           
    Clipboard       █│   Match and replace ───────────────────────────────────── 
-   Render          █│   Rules rewrite requests the proxy forwards, before scope…
-   Oracle          █│   ! 2 project rules wait for your consent on this machine…
-   Apprentice      █│   [x] swap-role  Swap role             project · waiting …
-   Scanner         █│   [x] trace      set X-Trace           project · waiting …
-   Jobs            █│   [ ] no-gzip    Remove Accept-Encoding           built-in
-   Findings        █│   [ Allow project rules… ]                                
-   Target          █│   [ Add rule ]                                            
-   Wordlists       █│   [ Pause all ]                                           
-   Startup         █│   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
-     Tutorial       │                                                           
-   Logging          │ [proxy] listen ───────────────────────────────────────────
-   Keymap           │ Address the intercepting proxy listens on                 
- ── read-only ──    │ Default 127.0.0.1:8080                                    
+   Message editor  █│   Rules rewrite requests the proxy forwards, before scope…
+   Render          █│   ! 2 project rules wait for your consent on this machine…
+   Oracle          █│   [x] swap-role  Swap role             project · waiting …
+   Apprentice      █│   [x] trace      set X-Trace           project · waiting …
+   Scanner         █│   [ ] no-gzip    Remove Accept-Encoding           built-in
+   Jobs            █│   [ Allow project rules… ]                                
+   Findings        █│   [ Add rule ]                                            
+   Target          █│   [ Pause all ]                                           
+   Wordlists        │   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
+   Startup          │                                                           
+     Tutorial       │ [proxy] listen ───────────────────────────────────────────
+   Logging          │ Address the intercepting proxy listens on                 
+   Keymap           │ Default 127.0.0.1:8080                                    
  Settings │ Intercept off      Enter edit · Del reset · ^P palette · M-; menu

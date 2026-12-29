@@ -1,21 +1,20 @@
 ---
 source: crates/hexe-tui/src/tools/quick_cast_qc2_tests.rs
-assertion_line: 219
 expression: app.screen()
 ---
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast    GET ▾  redirects off  → Ritual           Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────── brief  raw  pretty  hex ─│─ Response ─────────────────────────────
- 1 tab · a.test                     │  1 GET /?q=abc HTTP/1.1                  │                                        
-▸ 1 GET    /?q=abc                  │  2 Host: a.test                          │                                        
-                                    │  3                                       │                                        
-                                    │  4                                       │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
+ Recast ▾                     │ a.test                                                                                  
+ ← Places                     │        ▶ Cast         GET ▾  redirects off  → Ritual       Group…  Cast Settings  + New 
+                              │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
+ / search tabs                │  1 GET /?q=abc HTTP/1.1                     │                                           
+ 1 tab · a.test               │  2 Host: a.test                             │                                           
+▸ 1 GET    /?q=abc            │  3                                          │                                           
+                              │  4                                          │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
                       ┏ New Cast → a.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                      
                       ┃ Name        New Cast                                                     ┃                      
                       ┃ Payloads    ‹ bytes ›                                                    ┃                      
@@ -24,22 +23,22 @@ expression: app.screen()
                       ┃ Step        1                                                            ┃                      
                       ┃ Insert      ‹ replace ›                                                  ┃                      
                       ┃ Encoding    ‹ context ›                                                  ┃                      
-                      ┃ Encode      none  ‹ + url-encode-key › [−]                               ┃sponse yet            
-                      ┃ Save        ‹ don't save ›                                               ┃ou send the request   
+                      ┃ Encode      none  ‹ + url-encode-key › [−]                               ┃onse yet              
+                      ┃ Save        ‹ don't save ›                                               ┃ send the request     
                       ┃                                                                          ┃                      
                       ┃ 256 requests · first: %00 · last: %FF                                    ┃                      
                       ┃ Names the Ritual tab · Save below keeps it                               ┃                      
                       ┃ Enter next field · Shift+Tab back · Esc cancels                          ┃                      
                       ┃                           [ Run ]   [ Cancel ]                           ┃                      
                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                      
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │                                        
-  ○ off                             │ 38 B │ / find                            │                                        
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+                              │                                             │                                           
+  Apprentice                0 │                                             │                                           
+  ○ off                       │ 38 B │ / find                               │                                           
  Recast › New Cast │ Intercept off

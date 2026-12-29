@@ -1149,7 +1149,6 @@ impl ToolView for Signals {
     fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
         (!self.page.places).then(|| crate::shell::bars::SidePage {
             entries: page::ENTRIES.to_vec(),
-            width: Some(page::WIDTH),
         })
     }
 

@@ -123,9 +123,9 @@ pub struct Parts {
 }
 
 /// The narrowest Map area that puts the card beside the rows (MAP-E2,
-/// `map.md` §31.6: a 118-column terminal less the hosts page); under it
+/// `map.md` §31.6: a 118-column terminal less the left panel); under it
 /// the card stands below them.
-pub const SIDE_MIN: u16 = 93;
+pub const SIDE_MIN: u16 = 88;
 /// The rows' share of the body while the card stands under them
 /// (percent), and their fewest rows.
 const STACK_PCT: u32 = 45;
