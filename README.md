@@ -10,12 +10,19 @@
 
 ## Try it in two minutes
 
-1. Download the file for your system from the [latest release](https://github.com/w4tchd0ge/HEXE/releases/latest) and unpack it.
+1. Install HEXE with [Homebrew](https://brew.sh) on macOS or Linux:
+
+   ```sh
+   brew install w4tchd0ge/hexe/hexe
+   ```
+
+   Or download the file for your system from the [latest release](https://github.com/w4tchd0ge/HEXE/releases/latest), unpack it and use `./hexe` below.
+
 2. Start the example project. It runs a small demo shop on your own machine, so there is no setup and nothing leaves your computer:
 
-```sh
-./hexe --example
-```
+   ```sh
+   hexe --example
+   ```
 
 Press `?` for help, `Ctrl+Shift+P` for every command, or `Ctrl+G` to go to another view.
 

@@ -43,6 +43,16 @@ runs while the stack unwinds, so `abort` would leave the user's terminal
 wedged after any panic. Packagers wanting a few percent more may override with
 `lto = "fat"` at the cost of much longer build times.
 
+## Homebrew
+
+```sh
+brew install w4tchd0ge/hexe/hexe
+```
+
+The formula lives in [w4tchd0ge/homebrew-hexe](https://github.com/w4tchd0ge/homebrew-hexe)
+and installs the prebuilt binary and the man page. On a release, set its version and
+the four SHA-256 sums once the release page is public.
+
 ## `cargo install`
 
 ```sh
