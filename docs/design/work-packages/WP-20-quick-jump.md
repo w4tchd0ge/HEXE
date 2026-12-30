@@ -2,6 +2,9 @@
 
 **Size:** M · **Depends on:** TV6, WP-04, WP-05 · **Wave:** 5
 
+> **Tracked as CC6 in `PROJECT_CHECKLIST.md` (2026-12-30), first item after 0.5.2.** Where this file
+> says hit map, CC6 wins: targets come from the semantic tree (rule 10) plus the editor's spans.
+
 ## Goal
 A visible "jump to anything on screen" mode (user decision 2026-11-28): one key labels every
 actionable thing on screen with 1–2 letters; typing a label moves the cursor there; then the
