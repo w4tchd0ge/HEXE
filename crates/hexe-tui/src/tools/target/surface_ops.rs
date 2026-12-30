@@ -6,6 +6,7 @@
 
 use std::time::Instant;
 
+use hexe_core::graph::world::Method;
 use hexe_core::graph::HistoryFilter;
 use hexe_core::sitemap::Origin;
 
@@ -1068,17 +1069,26 @@ impl Target {
             .max()
     }
 
-    /// An unseen path's URL a tool found and the asset host it is on.
-    fn path_found_url(&self, row: &Row) -> Option<(String, hexe_core::assets::HostId)> {
+    /// An unseen path's URL a tool found, the asset host it is on and, when
+    /// an API description names it, the method to open it with (OPENAPI: a
+    /// method row's own, else the first).
+    fn path_found_url(
+        &self,
+        row: &Row,
+    ) -> Option<(String, hexe_core::assets::HostId, Option<Method>)> {
         let at = row.at.as_ref()?;
-        at.found_by.as_ref()?;
+        let (source, _) = at.found_by.as_ref()?;
         let RowKind::Path { host, .. } = row.kind else {
             return None;
         };
         let host_id = self.surface.tree().hosts.get(host)?.asset?;
         let origin = at.origins.first()?;
         let path = if at.path.is_empty() { "/" } else { &at.path };
-        Some((format!("{}{}", origin.label(), path), host_id))
+        let method = (source == hexe_core::assets::API_SOURCE)
+            .then(|| at.method.as_deref().or(at.methods.split(' ').next()))
+            .flatten()
+            .map(|m| Method::new(m.as_bytes()));
+        Some((format!("{}{}", origin.label(), path), host_id, method))
     }
 
     /// The finding source of a path row (UA2): the request the card
@@ -1110,7 +1120,8 @@ impl Target {
     }
 
     /// Send to Recast / Ritual on a path row (UA2): its newest request, or
-    /// the found URL of an unseen one (Recast only).
+    /// the found URL of an unseen one (in Ritual only what an API description
+    /// gives values for).
     fn path_send(&self, recast: bool, cx: &mut ToolCx) {
         use hexe_core::graph::PivotAction;
         let Some(row) = self.surface.selected_row() else {
@@ -1126,10 +1137,18 @@ impl Target {
             return;
         }
         match self.path_found_url(row) {
-            Some((url, host_id)) if recast => {
+            Some((url, host_id, method)) if recast => {
                 cx.request(AppRequest::Run(Box::new(Action::SendUrlToRecast {
                     url,
                     host_id,
+                    method,
+                })));
+            }
+            Some((url, host_id, Some(method))) => {
+                cx.request(AppRequest::Run(Box::new(Action::SendUrlToRitual {
+                    url,
+                    host_id,
+                    method,
                 })));
             }
             Some(_) => cx.toast(
@@ -1688,12 +1707,22 @@ impl Target {
             if row.req.is_some() {
                 entries.push(Item::new(Action::SendToRecast).into());
                 entries.push(Item::new(Action::SendToRitual).into());
-            } else if self.path_found_url(row).is_some() {
+            } else if let Some((_, _, method)) = self.path_found_url(row) {
                 entries.push(
                     Item::new(Action::SendToRecast)
-                        .label("Request it in Recast")
+                        .label(match method {
+                            Some(_) => "Open it in Recast",
+                            None => "Request it in Recast",
+                        })
                         .into(),
                 );
+                if method.is_some() {
+                    entries.push(
+                        Item::new(Action::SendToRitual)
+                            .label("Open it in Ritual")
+                            .into(),
+                    );
+                }
             }
         }
         entries.push(

@@ -521,6 +521,9 @@ pub enum AppRequest {
     /// browser): selected when the Map has it, else the Map stays where it
     /// is and the toast says `not mapped yet`. Never creates an entity.
     MapHost(String),
+    /// Read the API description in this history row's response and ask
+    /// where its operations go (OPENAPI; sends nothing).
+    ImportApi(hexe_core::history::HistoryId),
     /// Open Traffic's every-tool list (the Logger) with history row `id`
     /// selected and shown (UA2: a scan issue's, a finding's or a canary
     /// hit's exchange). `filter` narrows the list first (`scan:<id>`);

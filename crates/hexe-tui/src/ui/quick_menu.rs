@@ -17,6 +17,7 @@ use ratatui::Frame;
 
 use super::{ellipsize, width};
 use crate::app::AppState;
+use crate::eyecandy::motion::Thing;
 use crate::hit::{HitMap, HitTarget};
 use crate::shell::quick_menu::{key_char, letter_at, Menu, QuickKind, QuickMenu, Row, Trail};
 use crate::theme::Theme;
@@ -319,6 +320,7 @@ pub fn render(state: &AppState, q: &QuickMenu, area: Rect, frame: &mut Frame, hi
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     hits.push(rect, HitTarget::Overlay);
+    hits.opens(Thing::Menu(q.kind), rect);
     if q.kind == QuickKind::Go {
         hits.name(rect, crate::tutorial::anchor::Region::GoMenu);
     }
@@ -616,6 +618,7 @@ fn render_space(state: &AppState, q: &QuickMenu, area: Rect, frame: &mut Frame, 
         rect,
     );
     hits.push(rect, HitTarget::Overlay);
+    hits.opens(Thing::Menu(q.kind), rect);
     hits.name(rect, crate::tutorial::anchor::Region::SpaceMenu);
     top_edge(state, q.kind.title(), rect, frame);
     if rect.height < 2 || rect.width == 0 {

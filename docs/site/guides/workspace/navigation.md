@@ -44,16 +44,18 @@ You will move around HEXE by keyboard and mouse: open a lens or a tool from the 
    | Go | the lenses with the navigation menu's letters (<kbd>t</kbd> <kbd>h</kbd> <kbd>m</kbd> <kbd>f</kbd> <kbd>s</kbd> <kbd>j</kbd> <kbd>a</kbd>), and `views…` |
    | Act on the selection | `recast` <kbd>r</kbd>, `ritual` <kbd>i</kbd>, `pick scan points…` <kbd>c</kbd>, `cast a check…` <kbd>z</kbd>, `compare with…` <kbd>d</kbd>, `transmute…` <kbd>x</kbd>, `pipe to shell…` <kbd>v</kbd>, `copy as…` <kbd>y</kbd>, `make a finding` <kbd>k</kbd> |
    | Act on a Map row | `include in scope` <kbd>n</kbd>, `exclude from scope` <kbd>u</kbd>, `run action` <kbd>o</kbd>, `show in Traffic` <kbd>w</kbd> |
-   | Find | `filter` <kbd>/</kbd>, `search bodies` <kbd>;</kbd>, `pivot` <kbd>.</kbd>, `go to id…` <kbd>g</kbd>, `palette` <kbd>p</kbd> |
+   | Find | `filter` <kbd>/</kbd>, `search bodies` <kbd>;</kbd>, `pivot` <kbd>.</kbd>, `go to id…` <kbd>g</kbd>, `jump to…`, `palette` <kbd>p</kbd> |
    | App | `modes…`, `bench` <kbd>b</kbd>, `event log` <kbd>l</kbd>, `extensions` <kbd>e</kbd>, `settings` <kbd>,</kbd>, `variables…`, `hooks…`, `projects…`, `keys` <kbd>?</kbd>, `quit` <kbd>q</kbd> |
 
-   The Act column is titled after what is selected (`Act on #7`, `Act on 3 marked`, or `Act · nothing selected`). Each Act row is the same command as in the selection's context menu and is disabled with the same reason. Rows without a letter (`views…`, `modes…`, `variables…`, `hooks…`, `projects…`) run with the arrows and <kbd>Enter</kbd> or a click. `projects…` opens Open project…, New project…, Save project as… and Recent projects… ([projects](/docs/guides/workspace/projects)). Under the App column the shown tool can add rows of its own under its name. On a narrow terminal long names are shortened (`cast a check…` becomes `cast check`).
+   The Act column is titled after what is selected (`Act on #7`, `Act on 3 marked`, or `Act · nothing selected`). Each Act row is the same command as in the selection's context menu and is disabled with the same reason. Rows without a letter (`views…`, `jump to…`, `modes…`, `variables…`, `hooks…`, `projects…`) run with the arrows and <kbd>Enter</kbd> or a click. `projects…` opens Open project…, New project…, Save project as… and Recent projects… ([projects](/docs/guides/workspace/projects)). Under the App column the shown tool can add rows of its own under its name. On a narrow terminal long names are shortened (`cast a check…` becomes `cast check`).
 
 4. To jump to a request by number, press <kbd>Space</kbd> then <kbd>g</kbd> in Traffic, type the id (`11` or `#11`) and press <kbd>Enter</kbd>. `go to id…` and `search bodies` work in Traffic only; elsewhere they are disabled with the reason `in Traffic`.
 
    ![The Go to id prompt at the bottom of Traffic with 11 typed after the hash sign; the status line reads Enter go, Esc cancel.](../../assets/shots/ui-go-to-id.svg)
 
    *Space, g: type the request id and press Enter.*
+
+   To go anywhere on screen without the arrows, press <kbd>Alt</kbd>+<kbd>J</kbd>, or run `jump to…` from the Space menu. Every pane, tab, field, button and row gets a label of one or two letters. Type it to go there. A button is only marked: <kbd>Enter</kbd> presses it. <kbd>Esc</kbd> takes the labels away. On macOS the key needs "Use Option as Meta key" in the terminal; in vim mode use the Space menu.
 
 5. Press <kbd>F8</kbd> for the mode menu ` Mode `: Insertion points <kbd>i</kbd>, Mark rows <kbd>m</kbd>, Resize panes <kbd>r</kbd>, Intercept <kbd>t</kbd>. <kbd>Esc</kbd> leaves any mode. The Space menu's `modes…` row opens the same menu.
 

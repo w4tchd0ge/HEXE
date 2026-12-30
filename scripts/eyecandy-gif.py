@@ -105,8 +105,9 @@ def palette_of(images, colors):
 def write_gif(images, fps, hold_ms, colors, out):
     pal = palette_of(images, colors)
     frames = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in images]
-    frame_ms = int(round(1000 / fps))
-    durations = [frame_ms] * len(frames)
+    # A GIF counts in 10 ms: carry the rest, so 30 fps stays 30 fps.
+    at = [int(round(i * 100 / fps)) * 10 for i in range(len(frames) + 1)]
+    durations = [b - a for a, b in zip(at, at[1:])]
     durations[-1] += hold_ms
     frames[0].save(
         out,

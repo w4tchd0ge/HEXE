@@ -3532,6 +3532,7 @@ mod l7 {
         let a = Action::SendUrlToRecast {
             url: URL.into(),
             host_id: HostId(1),
+            method: None,
         };
         assert_eq!(r.handle(&a, &mut c), Handled::Yes);
         assert_eq!(
@@ -3546,6 +3547,55 @@ mod l7 {
             Action::from_id("recast.template_change"),
             Some(Action::RecastTemplateChange)
         );
+    }
+
+    /// OPENAPI: a described operation opens with its note; Send to Ritual
+    /// takes its values as positions while the request is still that one;
+    /// `Asked::Ritual` hands it to Ritual and opens no tab.
+    #[test]
+    fn a_described_operation_carries_its_points_to_ritual() {
+        const REQ: &str = "POST /orders/42?n=5 HTTP/1.1\r\nHost: app.example\r\n\r\n";
+        let source = || TemplateSource::Description {
+            points: vec![13..15, 18..19],
+            placeholder: true,
+        };
+        let mut r = Recast::default();
+        answer(&mut r, Asked::Open, Ok(reply(source(), REQ, Vec::new())));
+        let to_ritual = |r: &mut Recast, a: &Action| {
+            let mut c = cx();
+            r.handle(a, &mut c);
+            c.take_requests().into_iter().find_map(|r| match r {
+                AppRequest::SendToRitual {
+                    request, positions, ..
+                } => Some((request, positions)),
+                _ => None,
+            })
+        };
+        let (req, points) = to_ritual(&mut r, &Action::SendToRitual).unwrap();
+        assert_eq!(points, [13..15, 18..19]);
+        assert_eq!(&req.as_bytes()[13..15], b"42");
+        // No other template fits: the picker says so and opens nothing.
+        let mut c = cx();
+        r.handle(&Action::RecastTemplateChange, &mut c);
+        let reqs = c.take_requests();
+        assert_eq!(toasts(&reqs), ["Its values are examples · edit them here"]);
+
+        let mut r = Recast::default();
+        r.expect_template(77, Asked::Ritual);
+        let mut c = cx();
+        r.on_engine(
+            &EngineNotice::RecastTemplate {
+                request: 77,
+                result: Ok(Box::new(reply(source(), REQ, Vec::new()))),
+            },
+            &mut c,
+        );
+        let got = c.take_requests();
+        assert!(
+            matches!(&got[..], [AppRequest::SendToRitual { positions, .. }] if positions.len() == 2),
+            "{got:?}"
+        );
+        assert!(r.set.is_empty());
     }
 
     #[test]

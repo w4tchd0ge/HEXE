@@ -1242,6 +1242,10 @@ impl Recast {
         } else {
             Vec::new()
         };
+        let positions = match (&ui.template, positions) {
+            (Some(t), p) if p.is_empty() => t.positions(tab.request().as_bytes()),
+            (_, p) => p,
+        };
         cx.request(AppRequest::SendToRitual {
             request: tab.request().clone(),
             target,
@@ -3756,9 +3760,34 @@ impl Recast {
                 self.send_to_new_tab(cx);
                 Handled::Yes
             }
-            Action::SendUrlToRecast { url, host_id } => {
+            Action::SendUrlToRitual {
+                url,
+                host_id,
+                method,
+            } => {
                 let pick = hexe_core::recast::template::TemplatePick::Auto(self.url_template);
-                self.ask_template(url.clone(), *host_id, pick, template::Asked::Open, cx);
+                let ask = crate::engine::template::TemplateAsk {
+                    url: url.clone(),
+                    host_id: *host_id,
+                    pick,
+                    method: Some(*method),
+                };
+                self.ask_template(ask, template::Asked::Ritual, cx);
+                Handled::Yes
+            }
+            Action::SendUrlToRecast {
+                url,
+                host_id,
+                method,
+            } => {
+                let pick = hexe_core::recast::template::TemplatePick::Auto(self.url_template);
+                let ask = crate::engine::template::TemplateAsk {
+                    url: url.clone(),
+                    host_id: *host_id,
+                    pick,
+                    method: *method,
+                };
+                self.ask_template(ask, template::Asked::Open, cx);
                 Handled::Yes
             }
             Action::RecastTemplateChange => {

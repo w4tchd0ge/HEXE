@@ -2498,7 +2498,7 @@ fn control_chip(state: &AppState, width: u16) -> Option<&'static str> {
 /// The screen's last row without the cells of [`draw_control`]: whatever
 /// draws a status line of its own (the bar, a tutorial step, a card) draws it
 /// here. The whole row while no agent has control.
-pub(super) fn row(state: &AppState, screen: Rect) -> Rect {
+pub(crate) fn row(state: &AppState, screen: Rect) -> Rect {
     let taken = control_chip(state, screen.width).map_or(0, width);
     Rect::new(
         screen.x,

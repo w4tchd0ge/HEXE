@@ -45,6 +45,7 @@ use std::time::{Duration, Instant};
 
 use hexe_core::assets::{Host, HostId, Proto, Service, ServiceId};
 use hexe_core::findings::Severity;
+use hexe_core::graph::world::Method;
 use hexe_core::scope::{Scope, ScopeStatus, UrlParts};
 use hexe_core::sitemap::{NodeId, NodeStats, Origin, ScopeMark, ScopeView, SiteMap};
 use hexe_core::surface::{self, MethodRow, SevKey, SurfaceExtras, SurfaceTree};
@@ -250,6 +251,9 @@ pub struct PathAt {
     pub params: Vec<String>,
     /// The tool that found it and its status, when no request reached it.
     pub found_by: Option<(String, Option<u16>)>,
+    /// A request path that fills in its `{parameters}` (escaped, OPENAPI):
+    /// the described path itself is never what was requested.
+    pub seen_as: Option<String>,
     /// A method row's method (EG5, `entity-graph.md` P2; bucketed as the
     /// world buckets it): the rest of Target reads the path plus this
     /// method. `None` for a path row.
@@ -327,6 +331,32 @@ pub struct Source {
     pub extras: u64,
 }
 
+/// What found an endpoint nobody requested yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    /// The tool, or `API description`.
+    pub source: String,
+    /// The status the tool recorded.
+    pub status: Option<u16>,
+    /// The methods an API description names here (OPENAPI).
+    pub described: Vec<Method>,
+    /// Only an API description names it.
+    pub only_described: bool,
+}
+
+impl Found {
+    /// What found `method` here (escaped): the tool that found the path,
+    /// for its `GET`, else the API description that names the method.
+    fn by(&self, method: Option<&str>) -> (String, Option<u16>) {
+        let tool = !self.only_described && method.is_none_or(|m| m == surface::DISCOVERED_METHOD);
+        if tool {
+            (clean(&self.source), self.status)
+        } else {
+            (hexe_core::assets::API_SOURCE.to_owned(), None)
+        }
+    }
+}
+
 /// The join and what is cached with it, carried from build to build.
 #[derive(Debug, Clone, Default)]
 pub struct Join {
@@ -339,15 +369,27 @@ pub struct Join {
     marks_for: Option<(Source, u64)>,
     source: Option<Source>,
     known_roots: usize,
-    /// `(origin, path)` → (source, status) of the discovered endpoints.
-    sources: HashMap<(Origin, String), (String, Option<u16>)>,
+    /// `(origin, path)` → what found the discovered endpoints.
+    sources: HashMap<(Origin, String), Found>,
     sources_for: Option<u64>,
 }
 
 impl Join {
-    /// The source label and status of a discovered endpoint.
-    pub fn discovered(&self, origin: &Origin, path: &str) -> Option<&(String, Option<u16>)> {
+    /// What found a discovered endpoint.
+    pub fn discovered(&self, origin: &Origin, path: &str) -> Option<&Found> {
         self.sources.get(&(origin.clone(), path.to_owned()))
+    }
+
+    /// The nodes of `map` an API description names and nothing requested
+    /// themselves: each has rows of its own (OPENAPI), so each is found.
+    fn described_nodes(&self, map: &SiteMap) -> HashSet<usize> {
+        self.sources
+            .iter()
+            .filter(|(_, f)| !f.described.is_empty())
+            .filter_map(|((o, path), _)| map.locate(o, path))
+            .filter(|id| map.node(*id).is_some_and(|n| n.stats.own == 0))
+            .map(|id| id.0 as usize)
+            .collect()
     }
 }
 
@@ -564,7 +606,7 @@ impl SurfaceJob {
                 *n = n.saturating_add(1);
             }
         }
-        let seen = seen_counts(&join.tree, &map, cancel)?;
+        let seen = seen_counts(&join, &map, cancel)?;
         Some(Built {
             tops,
             kinds,
@@ -593,11 +635,13 @@ impl SurfaceJob {
 /// found, over the whole map (no filter). One pass over the map's nodes
 /// (parents precede their children), then one lookup per origin. A found
 /// path is counted as the rows draw it: a chain of folders nothing was
-/// requested in is one row, so only its end (or a fork) counts. A service
+/// requested in is one row, so only its end (or a fork, or a path an API
+/// description names) counts. A service
 /// whose port carries two origins (`http` and `https`) counts each
 /// origin's paths.
-fn seen_counts(tree: &SurfaceTree, map: &SiteMap, cancel: &BuildCancel) -> Option<Vec<SeenCount>> {
+fn seen_counts(join: &Join, map: &SiteMap, cancel: &BuildCancel) -> Option<Vec<SeenCount>> {
     let n = map.len();
+    let described = join.described_nodes(map);
     // Per node: the origin node it is under.
     let mut root: Vec<u32> = vec![0; n];
     let mut per_root: HashMap<u32, SeenCount> = HashMap::new();
@@ -619,13 +663,16 @@ fn seen_counts(tree: &SurfaceTree, map: &SiteMap, cancel: &BuildCancel) -> Optio
         if node.stats.own > 0 {
             let c = per_root.entry(r).or_default();
             c.visited = c.visited.saturating_add(1);
-        } else if node.stats.requests == 0 && !node.is_origin() && node.children().len() != 1 {
+        } else if !node.is_origin()
+            && (described.contains(&i) || node.stats.requests == 0 && node.children().len() != 1)
+        {
             let c = per_root.entry(r).or_default();
             c.found = c.found.saturating_add(1);
         }
     }
     Some(
-        tree.hosts
+        join.tree
+            .hosts
             .iter()
             .map(|h| {
                 let mut out = SeenCount::default();
@@ -698,7 +745,12 @@ fn ensure_join(
                     .map(|d| {
                         (
                             (d.origin.clone(), d.path.clone()),
-                            (d.source.clone(), d.status),
+                            Found {
+                                source: d.source.clone(),
+                                status: d.status,
+                                only_described: d.only_described(),
+                                described: d.described.clone(),
+                            },
                         )
                     })
                     .collect()
@@ -2266,11 +2318,12 @@ impl<'a> Builder<'a> {
         let mut found = Vec::new();
         if f.seen == Seen::Found {
             found = vec![false; n];
+            let described = self.j.described_nodes(m);
             for i in (0..n).rev() {
                 let Some(node) = u32::try_from(i).ok().and_then(|i| m.node(NodeId(i))) else {
                     continue;
                 };
-                let own = node.stats.requests == 0 && !node.is_origin();
+                let own = !node.is_origin() && (node.stats.requests == 0 || described.contains(&i));
                 let lit = own || found.get(i).copied().unwrap_or(false);
                 if let Some(slot) = found.get_mut(i) {
                     *slot = lit;
@@ -2941,7 +2994,8 @@ impl<'a> Builder<'a> {
     /// the path and no request used `GET` (looked up only then: most leaves
     /// are `GET`). The chips hide a method row as they hide a path: when
     /// every one of its rows is a `404` (`hide:404`) or a static asset
-    /// (`hide:static`); an unseen row never is. `None` when none is left.
+    /// (`hide:static`); an unseen row never is. A method an API description
+    /// names is an unseen row too (OPENAPI). `None` when none is left.
     fn methods_of(
         &self,
         ctx: &PathCtx<'_>,
@@ -2950,21 +3004,26 @@ impl<'a> Builder<'a> {
         stats: &NodeStats,
     ) -> Option<Vec<MethodRow>> {
         let by = &stats.by_method;
-        if by.is_empty() {
+        let mut described: Vec<Method> = Vec::new();
+        let mut found = false;
+        for (oi, _) in g {
+            let Some(o) = ctx.s.origins.get(*oi) else {
+                continue;
+            };
+            if let Some(f) = self.j.discovered(o, path) {
+                found |= !f.only_described;
+                described.extend(f.described.iter().copied());
+            }
+        }
+        // Without a request only a description tells methods apart.
+        if by.len() < 2 && described.is_empty() && (by.is_empty() || !found) {
             return None;
         }
-        let found = by.get(surface::DISCOVERED_METHOD).is_none()
-            && g.iter().any(|(oi, _)| {
-                ctx.s
-                    .origins
-                    .get(*oi)
-                    .is_some_and(|o| self.j.discovered(o, path).is_some())
-            });
-        if by.len() < 2 && !found {
-            return None;
-        }
-        let mut rows = surface::method_rows(by, found);
-        if rows.len() < 2 {
+        let mut rows = surface::method_rows(by, found, &described);
+        // One method is the path row's own to say, unless that row stands for
+        // what was requested below it.
+        let hidden = !described.is_empty() && stats.own == 0 && stats.requests > 0;
+        if rows.len() < 2 && !hidden {
             return None;
         }
         let f = self.inp.filter;
@@ -3053,15 +3112,21 @@ impl<'a> Builder<'a> {
         if rest > 0 {
             methods.push_str(&format!(" +{rest}"));
         }
-        let found_by = if unseen {
-            origins
-                .iter()
-                .find_map(|o| self.j.discovered(o, &path))
-                .map(|(src, st)| (clean(src), *st))
-        } else {
-            None
-        };
+        let found = unseen
+            .then(|| origins.iter().find_map(|o| self.j.discovered(o, &path)))
+            .flatten();
+        if let Some(f) = found.filter(|f| f.only_described) {
+            // Nobody used them yet: what the description names.
+            let mut m: Vec<&str> = f.described.iter().map(Method::as_str).collect();
+            m.sort_by(|a, b| surface::method_order(a, b));
+            methods = m.join(" ");
+        }
+        let seen_as = found
+            .and_then(|_| g.iter().find_map(|(_, id)| self.inp.map.seen_as(*id)))
+            .map(|id| clean(&self.inp.map.path(id)));
+        let found_by = found.map(|f| f.by(None));
         PathAt {
+            seen_as,
             params: stats.params.iter().take(8).map(|p| clean(p)).collect(),
             path,
             origins,
@@ -3131,6 +3196,16 @@ impl<'a> Builder<'a> {
             if self.owns_finding(ctx, &path) {
                 break;
             }
+            // An endpoint an API description names is no folder (OPENAPI).
+            let named = |o: &Origin| {
+                let found = self.j.discovered(o, &path);
+                found.is_some_and(|f| !f.described.is_empty())
+            };
+            if g.iter()
+                .any(|(oi, _)| ctx.s.origins.get(*oi).is_some_and(named))
+            {
+                break;
+            }
             // The chain is structural (one child), and the child must be
             // shown.
             let inherit = inherited || hit_here;
@@ -3186,6 +3261,10 @@ impl<'a> Builder<'a> {
         let detail = if unseen {
             match &at.found_by {
                 Some((src, Some(st))) => format!("found by {src} {st}"),
+                Some((src, None)) if !at.methods.is_empty() => {
+                    let seen = at.seen_as.as_ref().map(|s| format!(" · seen as {s}"));
+                    format!("{} · {src}{}", at.methods, seen.unwrap_or_default())
+                }
                 Some((src, None)) => format!("found by {src}"),
                 None => "not requested yet".to_owned(),
             }
@@ -3290,12 +3369,13 @@ impl<'a> Builder<'a> {
                 at.origins
                     .iter()
                     .find_map(|o| self.j.discovered(o, &at.path))
-                    .map(|(src, st)| (clean(src), *st))
+                    .map(|f| f.by(Some(&name)))
             } else {
                 None
             };
             let detail = match (&at.found_by, unseen) {
                 (Some((src, Some(st))), true) => format!("found by {src} {st}"),
+                (Some((src, None)), true) if src == hexe_core::assets::API_SOURCE => src.clone(),
                 (Some((src, None)), true) => format!("found by {src}"),
                 (None, true) => "not requested yet".to_owned(),
                 _ => String::new(),

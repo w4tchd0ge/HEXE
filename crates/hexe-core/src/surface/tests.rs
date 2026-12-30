@@ -502,7 +502,7 @@ fn methods_count_apart_in_the_map_order() {
     {
         m.count(method, Some(status), HistoryId(i as i64 + 1));
     }
-    let rows = method_rows(&m, false);
+    let rows = method_rows(&m, false, &[]);
     // The documented order: the standard seven, then the rest by bytes.
     assert_eq!(
         names(&rows),
@@ -549,7 +549,7 @@ fn a_hostile_method_is_bucketed_and_the_count_is_capped() {
     let mut full = m.clone();
     full.count("DELETE", Some(200), HistoryId(99));
     assert_eq!(full.get("DELETE").unwrap().requests, 1);
-    assert_eq!(method_rows(&full, false)[0].method.as_str(), "DELETE");
+    assert_eq!(method_rows(&full, false, &[])[0].method.as_str(), "DELETE");
     // Merging two full sets keeps the cap.
     let mut a = m.clone();
     let mut b = MethodStats::default();
@@ -579,16 +579,16 @@ fn method_rows_know_when_every_row_is_a_404_or_static() {
     let mut merged = m.clone();
     merged.merge(&b);
     assert_eq!(merged.get("GET").unwrap().not_found, 2);
-    let rows = method_rows(&m, true);
+    let rows = method_rows(&m, true, &[]);
     let by = |n: &str| rows.iter().find(|r| r.method.as_str() == n).unwrap();
     assert!(by("GET").all_not_found() && !by("GET").all_static());
     assert!(by("PUT").all_static() && !by("PUT").all_not_found());
     assert!(!by("DELETE").all_not_found() && !by("DELETE").all_static());
     // The merged GET has a 200: no longer all 404.
-    let rows = method_rows(&merged, false);
+    let rows = method_rows(&merged, false, &[]);
     assert!(!rows[0].all_not_found());
     // An unseen row has no rows for a chip to read.
-    let unseen = method_rows(&MethodStats::default(), true);
+    let unseen = method_rows(&MethodStats::default(), true, &[]);
     assert!(unseen[0].unseen() && !unseen[0].all_not_found() && !unseen[0].all_static());
 }
 
@@ -596,18 +596,18 @@ fn method_rows_know_when_every_row_is_a_404_or_static() {
 fn a_discovered_path_adds_an_unseen_get_only_when_no_request_used_it() {
     let mut m = MethodStats::default();
     m.count("POST", Some(201), HistoryId(1));
-    let rows = method_rows(&m, true);
+    let rows = method_rows(&m, true, &[]);
     assert_eq!(names(&rows), ["GET", "POST"]);
     assert!(rows[0].unseen() && !rows[1].unseen());
     // GET requested: the discovered entry is that row, not a second one.
     m.count("GET", Some(200), HistoryId(2));
-    let rows = method_rows(&m, true);
+    let rows = method_rows(&m, true, &[]);
     assert_eq!(names(&rows), ["GET", "POST"]);
     assert!(rows.iter().all(|r| !r.unseen()));
     // Nothing requested, found by a tool: one unseen row (not expandable).
-    let rows = method_rows(&MethodStats::default(), true);
+    let rows = method_rows(&MethodStats::default(), true, &[]);
     assert_eq!(names(&rows), ["GET"]);
-    assert!(method_rows(&MethodStats::default(), false).is_empty());
+    assert!(method_rows(&MethodStats::default(), false, &[]).is_empty());
 }
 
 #[test]
@@ -683,10 +683,35 @@ fn the_site_map_counts_own_rows_per_method() {
     map.insert(&row(4, "GET", "/login/reset", 200), &view);
     let o = origin(Scheme::Https, "a.test", 443);
     let login = map.node(map.locate(&o, "/login").unwrap()).unwrap();
-    let rows = method_rows(&login.stats.by_method, false);
+    let rows = method_rows(&login.stats.by_method, false, &[]);
     assert_eq!(names(&rows), ["GET", "POST"]);
     assert_eq!(rows[0].requests, Some(1), "the child's row is not its own");
     assert_eq!(rows[1].requests, Some(2));
     assert_eq!(rows[1].status_counts, [0, 0, 1, 1, 0, 0]);
     assert_eq!(rows[1].newest, Some(HistoryId(3)));
+}
+
+/// OPENAPI: a described method shows unseen until a request uses it; a
+/// path only a description names has no `GET` it does not name.
+#[test]
+fn described_methods_are_unseen_rows() {
+    let m = |s: &str| Method::new(s.as_bytes());
+    let names = |rows: &[MethodRow]| -> Vec<(String, bool)> {
+        rows.iter()
+            .map(|r| (r.method.as_str().to_owned(), r.unseen()))
+            .collect()
+    };
+    let rows = method_rows(&MethodStats::default(), false, &[m("PUT"), m("POST")]);
+    assert_eq!(names(&rows), [("POST".into(), true), ("PUT".into(), true)]);
+    let mut seen = MethodStats::default();
+    seen.count("POST", Some(200), HistoryId(1));
+    let rows = method_rows(&seen, true, &[m("PUT"), m("POST"), m("GET")]);
+    assert_eq!(
+        names(&rows),
+        [
+            ("GET".into(), true),
+            ("POST".into(), false),
+            ("PUT".into(), true)
+        ]
+    );
 }

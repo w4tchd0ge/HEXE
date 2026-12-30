@@ -35,7 +35,7 @@ Press `?` for help, `Ctrl+Shift+P` for every command, or `Ctrl+G` to go to anoth
 | macOS, Intel | `x86_64-apple-darwin.tar.gz` |
 | Windows x86_64 | `x86_64-pc-windows-msvc.zip` |
 
-The files are unsigned, so macOS and Windows will warn you. On macOS, run `xattr -d com.apple.quarantine hexe`. The macOS, Windows and Linux ARM64 versions are built automatically but have not been tried on real machines yet; reports are very welcome.
+The files are unsigned, so macOS and Windows will warn you. On macOS, install with Homebrew, or run `xattr -d com.apple.quarantine hexe` after a direct download. The macOS versions pass a [short automated test](https://github.com/w4tchd0ge/homebrew-hexe/actions/workflows/mac.yml) on Intel and Apple Silicon Macs. The Windows and Linux ARM64 versions have not been tried on real machines yet. Reports are very welcome, for macOS too.
 
 Or build it yourself with Rust 1.88 or newer and a C compiler:
 

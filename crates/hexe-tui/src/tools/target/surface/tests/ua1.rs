@@ -11,6 +11,7 @@ use super::*;
 /// `/backup` (200) found on `shop.acme.test:443` (service 3).
 fn backup() -> DiscoveredUrl {
     DiscoveredUrl {
+        described: Vec::new(),
         import_id: None,
         id: 1,
         service_id: ServiceId(3),

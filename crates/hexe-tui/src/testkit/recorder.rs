@@ -25,6 +25,8 @@ pub struct Recorder {
     crop: Rect,
     fg: Color,
     bg: Color,
+    /// Milliseconds between two frames.
+    step: u64,
     frames: Vec<Value>,
 }
 
@@ -35,6 +37,7 @@ impl Recorder {
             crop,
             fg: app.state.theme.text,
             bg: app.state.theme.bg,
+            step: FRAME_MS,
             frames: Vec::new(),
         }
     }
@@ -46,8 +49,16 @@ impl Recorder {
             crop,
             fg: theme.text,
             bg: theme.bg,
+            step: FRAME_MS,
             frames: Vec::new(),
         }
+    }
+
+    /// Records a frame every `ms` (20 for a motion: a GIF counts in 10 ms,
+    /// and 60 fps has no whole number of them).
+    pub fn every(mut self, ms: u64) -> Self {
+        self.step = ms.max(1);
+        self
     }
 
     /// Records `buf` as the next frame.
@@ -75,14 +86,14 @@ impl Recorder {
     /// Records `n` frames, stepping the app's clock one frame before each.
     pub fn run(&mut self, app: &mut App, n: usize) {
         for _ in 0..n {
-            app.tick(FRAME_MS);
+            app.tick(self.step);
             self.frame(app);
         }
     }
 
     /// Records for `ms` milliseconds (stepping the clock).
     pub fn run_ms(&mut self, app: &mut App, ms: u64) {
-        let n = usize::try_from(ms.div_ceil(FRAME_MS)).unwrap_or(0);
+        let n = usize::try_from(ms.div_ceil(self.step)).unwrap_or(0);
         self.run(app, n);
     }
 
@@ -92,7 +103,7 @@ impl Recorder {
         json!({
             "name": name,
             "config": config,
-            "fps": 1000 / FRAME_MS,
+            "fps": 1000 / self.step,
             "cols": self.crop.width,
             "rows": self.crop.height,
             "fg": hex(self.fg, "#c8ccd4"),

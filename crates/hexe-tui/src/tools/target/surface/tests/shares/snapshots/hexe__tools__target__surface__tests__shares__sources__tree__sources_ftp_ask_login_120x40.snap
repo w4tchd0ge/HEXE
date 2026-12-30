@@ -144,6 +144,7 @@ Window "HEXE" #root
     MenuItem "search bodies" [disabled] {find.search_bodies "Search bodies" primary} #find.search_bodies
     MenuItem "pivot" {graph.pivot_open "Pivot (next actions)" primary} #graph.pivot_open
     MenuItem "go to id…" [disabled] {find.go_to_id "Go to request id…" primary} #find.go_to_id
+    MenuItem "jump to…" {nav.jump "Jump to a label" primary} #nav.jump
     MenuItem "palette" {app.palette "Open command palette" primary agent=read} #app.palette
     MenuItem "last 5 minutes" [disabled] {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary agent=read} #history.filter.since
     MenuItem "newest 500" [disabled] {history.filter.last "Toggle history filter: newest 500 (last:500)" primary agent=read} #history.filter.last
@@ -159,4 +160,5 @@ Window "HEXE" #root
     MenuItem "quit" {app.quit "Quit hexe" primary} #app.quit
     MenuItem "scan with nmap…" {target.services.scan "Scan with nmap…" primary} #target.services.scan
     MenuItem "import scan…" {target.services.import "Import scan…" primary} #target.services.import
+    MenuItem "import API spec…" {target.import_api "Import API description…" primary} #target.import_api
   Status "Status line" #status

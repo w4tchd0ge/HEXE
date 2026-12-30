@@ -489,6 +489,42 @@ fn a_discovered_url_is_an_endpoint_under_the_scanned_host() {
     assert_eq!(host, host_by(&world, "192.0.2.10"));
 }
 
+/// OPENAPI: a described path is one endpoint per method it names, and no
+/// `GET` it does not name; what a tool found keeps the tool's word.
+#[test]
+fn described_methods_are_endpoints_of_their_own() {
+    let node = |source: &str, status, methods: &[&str]| {
+        let mut n =
+            DiscoveredNode::from_url("https://shop.example/users/{id}", status, source).unwrap();
+        n.described = methods.iter().map(|m| Method::new(m.as_bytes())).collect();
+        n
+    };
+    let found = |n: DiscoveredNode| {
+        let mut world = World::new();
+        let mut plan = assets(&world, &[], &[], &[n]);
+        world.apply(std::mem::take(&mut plan.commands));
+        let mut out: Vec<(String, String)> = world
+            .iter::<comp::Discovered>()
+            .map(|(id, d)| {
+                let e = world.get::<comp::Endpoint>(id).unwrap();
+                (e.method.as_str().to_owned(), d.source.clone())
+            })
+            .collect();
+        out.sort();
+        out
+    };
+    let api = crate::assets::API_SOURCE;
+    let row = |m: &str, s: &str| (m.to_owned(), s.to_owned());
+    assert_eq!(
+        found(node(api, None, &["PUT", "DELETE"])),
+        [row("DELETE", api), row("PUT", api)]
+    );
+    assert_eq!(
+        found(node("ffuf", Some(200), &["GET", "PUT"])),
+        [row("GET", "ffuf"), row("PUT", api)]
+    );
+}
+
 /// A plan cut into buffers gives the same world as the one-buffer plan,
 /// whatever the buffer size: on an empty world, on one traffic reached
 /// first (the merge) and on a second sync over rows the world already

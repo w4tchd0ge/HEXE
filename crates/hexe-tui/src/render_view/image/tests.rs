@@ -518,6 +518,12 @@ fn placement(store: &mut ImageStore, rect: Rect, mode: ImageMode) -> ImagePlacem
     }
 }
 
+/// A kitty picture ready to show in `rect` (tests of what draws around
+/// pictures).
+pub fn sample(rect: Rect) -> ImagePlacement {
+    placement(&mut ImageStore::default(), rect, mode(G::Kitty))
+}
+
 #[test]
 fn the_layer_writes_once_and_deletes_kitty_pictures() {
     let mut store = ImageStore::default();

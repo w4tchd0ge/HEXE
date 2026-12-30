@@ -610,16 +610,29 @@ fn discovered(c: &mut Commands, url: &DiscoveredNode) {
     };
     let host = c.host(key);
     let port = c.port(host, Proto::Tcp, number);
-    let method = Method::new(DISCOVERED_METHOD);
-    let endpoint = c.endpoint(port, method, path.clone());
-    c.set(endpoint, Endpoint { method, path });
-    c.set(
-        endpoint,
-        Discovered {
-            status: url.status,
-            source: url.source.clone(),
-        },
-    );
+    // A tool's hit is a `GET`; an API description says its methods.
+    let found = (!url.only_described()).then(|| Method::new(DISCOVERED_METHOD));
+    let more = url.described.iter().copied().filter(|m| Some(*m) != found);
+    for (method, by_tool) in found
+        .map(|m| (m, true))
+        .into_iter()
+        .chain(more.map(|m| (m, false)))
+    {
+        let endpoint = c.endpoint(port, method, path.clone());
+        c.set(
+            endpoint,
+            Endpoint {
+                method,
+                path: path.clone(),
+            },
+        );
+        let (status, source) = if by_tool {
+            (url.status, url.source.clone())
+        } else {
+            (None, crate::assets::API_SOURCE.to_owned())
+        };
+        c.set(endpoint, Discovered { status, source });
+    }
 }
 
 /// True when the world's asset mirror is exactly `hosts` and `services`:

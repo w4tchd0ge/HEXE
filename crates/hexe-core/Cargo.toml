@@ -39,6 +39,9 @@ sha2 = "0.11.1"
 # Jobs (S4): a private 0700 working directory per job. Already in the tree.
 tempfile = "3"
 # Tool adapters.
+# API descriptions (OPENAPI): YAML to events only; `apispec::yaml` bounds what
+# they build (vetted 2026-12-30, docs/design/decisions.md). Exact pin.
+saphyr-parser = "=0.4.1"
 quick-xml = { version = "0.37", features = ["serialize", "overlapped-lists"] }
 # Proxy + upstream client. rustls pinned to the `ring` provider (same as the
 # CA) with default features off so aws-lc-rs is never pulled in. HTTP/1 is

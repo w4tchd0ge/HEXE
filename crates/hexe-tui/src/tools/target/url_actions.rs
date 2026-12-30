@@ -41,6 +41,15 @@ pub(crate) fn plain_request(
     Ok((request, spot.target))
 }
 
+/// The method an API description opens `u` with, when nothing else found it
+/// (OPENAPI).
+fn described_method(
+    u: &hexe_core::assets::DiscoveredUrl,
+) -> Option<hexe_core::graph::world::Method> {
+    u.first_described()
+        .map(|m| hexe_core::graph::world::Method::new(m.as_bytes()))
+}
+
 impl Target {
     /// True while the URL table takes the keys: it is open and focused,
     /// or it has the tree's place (narrow), where every pane belongs to
@@ -351,6 +360,7 @@ impl Target {
                 cx.request(AppRequest::Run(Box::new(Action::SendUrlToRecast {
                     url: u.url.clone(),
                     host_id,
+                    method: described_method(u),
                 })))
             }
             _ => cx.toast("Select a URL first", ToastLevel::Info),
@@ -373,6 +383,14 @@ impl Target {
                     cx.toast("Select a URL first", ToastLevel::Info);
                     return true;
                 };
+                if let Some(method) = described_method(u) {
+                    cx.request(AppRequest::Run(Box::new(Action::SendUrlToRitual {
+                        url: u.url.clone(),
+                        host_id: host,
+                        method,
+                    })));
+                    return true;
+                }
                 match self.url_request(&u.url, host) {
                     Ok((request, target)) => cx.request(AppRequest::SendToRitual {
                         request,
@@ -391,7 +409,9 @@ impl Target {
     /// it as evidence, prefilled.
     pub(super) fn url_finding_source(&self) -> Result<FindingSource, &'static str> {
         let u = self.selected_url().ok_or(NO_URL)?;
-        let job = u.job_id.ok_or(if u.import_id.is_some() {
+        let job = u.job_id.ok_or(if u.only_described() {
+            "only an API description names it · no job to cite"
+        } else if u.import_id.is_some() {
             "an ffuf import found it · no job run to cite"
         } else {
             "no job recorded for this URL"

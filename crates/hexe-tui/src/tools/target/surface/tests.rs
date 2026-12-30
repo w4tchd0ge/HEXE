@@ -194,12 +194,14 @@ fn extras() -> SurfaceExtras {
     SurfaceExtras {
         discovered: vec![
             DiscoveredNode {
+                described: Vec::new(),
                 origin: shop.clone(),
                 path: "/api/v1/debug".to_owned(),
                 status: Some(403),
                 source: "ffuf".to_owned(),
             },
             DiscoveredNode {
+                described: Vec::new(),
                 origin: shop,
                 path: "/backup".to_owned(),
                 status: Some(200),
@@ -984,6 +986,7 @@ mod qa_perf {
         let x = SurfaceExtras {
             discovered: (0..100_000)
                 .map(|i| DiscoveredNode {
+                    described: Vec::new(),
                     origin: o.clone(),
                     path: format!("/found/d{}/f{i}", i % 100),
                     status: Some(200),
@@ -1159,6 +1162,7 @@ fn a_run_row_from_a_stale_menu_never_fires_at_another_service() {
     );
 }
 
+mod api_import;
 mod bx3;
 mod bx6;
 mod card;

@@ -1604,6 +1604,14 @@ mod tests {
             (b"\x1b[97:65;6u", "ctrl+shift+a", press, "alt key"),
             (b"\x1b[97;6u", "ctrl+shift+a", press, "no alt key"),
             (b"\x1b[97:65;70u", "ctrl+shift+a", press, "Caps Lock"),
+            // Jump mode's key and Go to Jobs stay two keys (JUMP).
+            (b"\x1b[106:74;67u", "alt+j", press, "alt+j with Caps Lock"),
+            (
+                b"\x1b[106:74;68u",
+                "alt+shift+j",
+                press,
+                "alt+shift+j with it",
+            ),
             (b"\x1b[113;133u", "ctrl+q", press, "Num Lock"),
             (b"\x1b[113;197u", "ctrl+q", press, "Caps + Num Lock"),
             (b"\x1b[113;256u", "ctrl+alt+shift+super+q", press, "all"),

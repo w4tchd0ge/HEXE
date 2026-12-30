@@ -518,7 +518,7 @@ impl Target {
 
     /// Reads the hosts, the extras and the site map again after the store
     /// changed under them.
-    fn reread_map(&mut self, api: Option<&dyn TargetApi>) {
+    pub(super) fn reread_map(&mut self, api: Option<&dyn TargetApi>) {
         if let Some(api) = api {
             self.services.request_load(api);
         }

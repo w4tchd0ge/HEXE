@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/jump/tests.rs
+expression: app.screen()
+---
+ dntercept off │ feld 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         gindings 0 
+hTraffic ▾jproxy ▾   a   k 2xxl 3xxe 4xxi 5xx r staticu scopew assets  19 of 20 
+s  #▼ Method│Path                                       Status│ Size│Type│ Took│
+o  20 GET    /search?q=shoes&sort=name&page=2              200  2844 html 83 ms 
+t  19 GET    /account                                      200   441 html 70 ms 
+y  18 GET    /api/v1/orders                                200  2299 json 57 ms 
+q  17 GET    /favicon.ico                                  404   182 html 44 ms 
+p  16 DELETE /api/v1/users/42                              200   266 json 31 ms 
+v  15 PUT    /api/v1/users/42                              200   266 json 18 ms 
+n  14 GET    /search?q=%3Cscript%3E&sort=price             200  2852 html  5 ms 
+c  13 GET    /admin                                        401   216 html 82 ms 
+m● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01        500   264 text 69 ms 
+b● 11 POST   /api/v1/cart                                  201   193 json 56 ms 
+x  10 GET    /api/v1/orders                                200  2299 json 43 ms 
+za  9 GET    /api/v1/users/9001                            404   196 json 30 ms 
+zs  8 GET    /api/v1/users/1                               403   219 json 17 ms 
+zd  7 GET    /api/v1/users/42                              200   266 json  4 ms 
+zf  6 GET    /search?q=hexe&sort=name&page=1               200  2844 html 81 ms 
+zg  5 GET    /account                                      200   441 html 68 ms 
+zh  4 POST   /login                                        302   217 -    55 ms 
+zj  2 GET    /static/app.js                                200  3784 js   29 ms 
+zk  1 GET    /                                             200   481 html 16 ms 
+                                                                                
+ Jump: type a label                                                  Esc cancel

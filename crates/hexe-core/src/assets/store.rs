@@ -116,6 +116,7 @@ use super::validate;
 use crate::project::fsutil::{read_bounded, ReadError};
 use crate::tools::{parse_nmap_xml_with, NmapLimits, NmapRun};
 
+mod api;
 mod ffuf;
 mod filed;
 mod fresh;
@@ -123,6 +124,7 @@ mod jobs;
 mod remove;
 mod results;
 mod rtree;
+pub use api::{api_server, ApiImport, ApiOperation, ApiOutcome, ApiSource, API_SOURCE};
 pub use jobs::{FinishedJob, StoredBlob};
 pub use remove::{
     Removal, RemoveTarget, StoredRemoval, MAX_LISTED_REMOVALS, MAX_REMOVED_RULES,
@@ -357,6 +359,16 @@ const MIGRATIONS: &[&str] = &[
     // v12 (MAP-SRC): the remote tree (shares, folders and files HEXE
     // learned about a service) and downloaded evidence. See `rtree::store`.
     crate::rtree::store::SCHEMA,
+    // v13 (OPENAPI): what an API description says about a discovered URL.
+    // See `store::api`.
+    "CREATE TABLE api_operations (
+        id      INTEGER PRIMARY KEY,
+        url     INTEGER NOT NULL REFERENCES discovered_urls(id) ON DELETE CASCADE,
+        method  TEXT    NOT NULL,
+        summary TEXT    NOT NULL,
+        sketch  TEXT    NOT NULL,
+        UNIQUE (url, method)
+    );",
 ];
 
 /// Why an asset operation failed.
@@ -1078,6 +1090,10 @@ fn import_with(
         ImportFormat::Gnmap => parse_gnmap_with(text, limits),
         ImportFormat::FfufJson => {
             return ffuf::import(inner, source, text, sha256, policy, again);
+        }
+        // Never sniffed as a scan; it has its own import (`store::api`).
+        ImportFormat::OpenApi => {
+            return Err(AssetsError::WrongFile(Sniffed::ApiDescription));
         }
     }
     .map_err(|e| AssetsError::Parse(parse_reason(&e)))?;

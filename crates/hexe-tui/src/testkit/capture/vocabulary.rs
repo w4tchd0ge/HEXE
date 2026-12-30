@@ -331,6 +331,15 @@ fn extra_states() -> Vec<(&'static str, Setup, Count, &'static str)> {
             "Field(Path)",
         ),
         (
+            "map/import-api",
+            |app| {
+                app.state
+                    .apply(Action::Target(crate::action::TargetCmd::ImportApi));
+            },
+            path_fields,
+            "Field(Path)",
+        ),
+        (
             // Drawn masked by hand: only `text_field` says it is a secret.
             "settings/upstream-password",
             |app| {

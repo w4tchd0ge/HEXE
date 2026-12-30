@@ -112,6 +112,9 @@ pub enum Sniffed {
     Scan(ImportFormat),
     /// nmap's normal output (`-oN`, `.nmap`, or the console's).
     NmapNormal,
+    /// An OpenAPI or Swagger description: a file for the other import
+    /// (OPENAPI, [`crate::apispec`]).
+    ApiDescription,
     /// Some other JSON document.
     Json,
     /// UTF-32 text.
@@ -132,6 +135,9 @@ impl Sniffed {
             Self::Scan(_) => return None,
             Self::NmapNormal => {
                 "this is nmap's normal output · import the .xml (-oX/-oA) or the .gnmap (-oG)"
+            }
+            Self::ApiDescription => {
+                "this is an API description · Import API description… in the Map reads it"
             }
             Self::Json => {
                 "this is a JSON file · hexe reads ffuf's JSON report (-of json), nmap XML (-oX) or grepable (-oG) output"
@@ -180,9 +186,18 @@ fn sniff_text(head: &[u8]) -> Sniffed {
     if rest.starts_with(b"{") || rest.starts_with(b"[") {
         return if has(b"\"commandline\"") && has(b"\"results\"") {
             Sniffed::Scan(ImportFormat::FfufJson)
+        } else if (has(b"\"openapi\"") || has(b"\"swagger\"")) && has(b"\"info\"") {
+            Sniffed::ApiDescription
         } else {
             Sniffed::Json
         };
+    }
+    let key = |k: &[u8]| {
+        rest.split(|b| *b == b'\n')
+            .any(|l| l.strip_prefix(k).is_some_and(|l| l.starts_with(b":")))
+    };
+    if key(b"openapi") || key(b"swagger") {
+        return Sniffed::ApiDescription;
     }
     // Normal output names each host on its own line; grepable output never
     // does (both start with the same `# Nmap … scan initiated` comment).
@@ -259,6 +274,14 @@ mod tests {
         let ffuf = br#"{"commandline":"ffuf -u http://x/FUZZ","time":"t","results":[]}"#;
         assert_eq!(sniff(ffuf), Sniffed::Scan(ImportFormat::FfufJson));
         assert_eq!(sniff(b"  {\"a\": 1}"), Sniffed::Json);
+        assert_eq!(
+            sniff(br#"{"openapi":"3.0.0","info":{}}"#),
+            Sniffed::ApiDescription
+        );
+        assert_eq!(
+            sniff(b"# comment\nswagger: '2.0'\n"),
+            Sniffed::ApiDescription
+        );
         assert_eq!(sniff(b""), Sniffed::Empty);
         assert_eq!(sniff(b" \n\t"), Sniffed::Empty);
         assert_eq!(sniff(b"hello world\n"), Sniffed::Unknown);

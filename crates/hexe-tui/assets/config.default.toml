@@ -63,7 +63,8 @@ color = "auto"
 # stack); terminals without one ignore it.
 set_title = true
 # Eye candy: short fades and sweeps over the frame (a new Traffic row, an
-# Oracle hit, a held request, a toast, a focus or lens change). Visual
+# Oracle hit, a held request, a toast, a focus or lens change), and the
+# left panel and the quick menus slide open and shut. Visual
 # only, at most 400 ms each, and none while traffic floods in or the
 # terminal is slow to draw. On by default; `false` turns them off and
 # keeps the start sign still as well.

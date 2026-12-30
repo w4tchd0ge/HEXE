@@ -685,6 +685,7 @@ fn every_row_is_a_palette_action_once_and_letters_are_unique() {
         if matches!(
             row.action,
             Action::VarsShow
+                | Action::Jump(_)
                 | Action::HooksShow
                 | Action::ViewMenu
                 | Action::Shell(crate::shell::quick_menu::ShellCmd::ModeMenu)

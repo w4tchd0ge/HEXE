@@ -3076,3 +3076,8 @@ names (the root, the host, a folder), so it is marked untrusted. Tree snapshots:
 - Last card/help: none new (no new action: the browser's `shares.*` actions act on every kind of root; the three new `Run ▸` entries are catalogue actions).
 - Data and test:  the example project needs nothing new; `tutorial/headless_tests.rs` green.
 
+## 34. Paths an API description names (OPENAPI; 2026-12-30)
+
+`Import API description…` puts every operation of an OpenAPI or Swagger file on the
+Map as an unseen path with its methods. Spec, form, tree schema and tutorial
+checklist: `openapi-import.md`.

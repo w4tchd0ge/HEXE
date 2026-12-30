@@ -372,6 +372,7 @@ impl TargetPolicy for LoopbackOnly {
 
 fn hit(url: String) -> DiscoveredUrl {
     DiscoveredUrl {
+        described: Vec::new(),
         import_id: None,
         id: 0,
         service_id: ServiceId(1),

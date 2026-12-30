@@ -7198,3 +7198,15 @@ The OAST/Oracle consent dialog's [Turn on] button accepts Enter/keys but a mouse
 ### QA-GIF050-4: Traffic flow-count transiently shows 0 before facets settle   [open]  severity: trivial (UX)
 Item: 0.5.0 GIF capture   Build: integration/views-2026-12-24   Env: as above
 On entering Traffic, the flow count flashes 0 for a frame before the facet aggregation completes, then jumps to the real number. Cosmetic. Expected: show the prior/known count or a settling state rather than a transient 0.
+
+### QA-3131: jump mode names a Map dialog's button "Confirm"   [open]  severity: trivial (UX)
+Item: JUMP   Build: 4f70596f4   Env: kitty, 160x45, Linux
+Steps: 1. Map, `Import API description…`. 2. `Alt+J`, type the label of `[ Import 5 ]`.
+Expected: the status line names the held button as it is drawn (`Import 5`).
+Actual: it says `Confirm`, the title of the action every Map dialog button runs.
+
+### QA-3132: jump mode labels places beside a view's own dialog   [open]  severity: minor (UX)
+Item: JUMP   Build: 4f70596f4   Env: kitty, 160x45, Linux
+Steps: 1. Map, `Import API description…`. 2. `Alt+J`.
+Expected: only the dialog's places have labels (`docs/ux/jump.md` §1).
+Actual: the left panel, the card and the context line have labels too: a view's dialog covers only the pane it is in, for the mouse as well. The dialog's own places work.

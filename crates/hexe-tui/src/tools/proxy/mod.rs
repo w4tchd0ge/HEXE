@@ -2483,6 +2483,34 @@ impl Proxy {
 
     // ---- context menus (E3) -------------------------------------------------
 
+    /// Whether the selected row's response looks like an OpenAPI or Swagger
+    /// description (OPENAPI): its first bytes name one, or its URL does
+    /// (a compressed body). Only a menu row hangs on it; the reader decides.
+    fn describes_api(&self) -> bool {
+        const HEAD: usize = 2048;
+        let Some(response) = self
+            .selected_record()
+            .and_then(|l| l.record.response.as_ref())
+        else {
+            return false;
+        };
+        let body = response.body();
+        let head = String::from_utf8_lossy(body.get(..HEAD).unwrap_or(body));
+        let named = |s: &str| s.contains("openapi") || s.contains("swagger");
+        let url = self.selected().map(|r| r.url.to_ascii_lowercase());
+        let url = url.as_deref().and_then(|u| u.split('?').next());
+        ["\"openapi\"", "\"swagger\"", "openapi:", "swagger:"]
+            .iter()
+            .any(|w| head.contains(w))
+            || url.is_some_and(|u| {
+                (named(u) || u.contains("api-docs"))
+                    && !u.ends_with(".js")
+                    && !u.ends_with(".html")
+                    && !u.ends_with(".css")
+                    && !u.ends_with('/')
+            })
+    }
+
     /// The history row menu: send, copy-as, highlight, comment, delete
     /// (proxy-history spec section 9, request 16).
     fn row_menu(&self) -> Menu {
@@ -2520,6 +2548,13 @@ impl Proxy {
                 .into(),
         );
         entries.extend(menu::scry_row_entries(request, response));
+        if self.describes_api() {
+            entries.push(
+                Item::new(Action::Target(crate::action::TargetCmd::ImportApiResponse))
+                    .label("Import API description…")
+                    .into(),
+            );
+        }
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
         menu::add_save_request(&mut entries, blocked);

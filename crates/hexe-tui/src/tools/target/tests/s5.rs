@@ -55,6 +55,7 @@ fn at(mins: u64) -> SystemTime {
 
 fn url(path: &str, status: u16, redirect: Option<&str>) -> DiscoveredUrl {
     DiscoveredUrl {
+        described: Vec::new(),
         import_id: None,
         id: 0,
         service_id: TLS_SVC,
@@ -169,7 +170,7 @@ fn example_request_opens_a_recast_tab_and_sends_nothing() {
         let [AppRequest::Run(run)] = reqs.as_slice() else {
             panic!("{reqs:?}");
         };
-        let Action::SendUrlToRecast { url, host_id } = run.as_ref() else {
+        let Action::SendUrlToRecast { url, host_id, .. } = run.as_ref() else {
             panic!("{run:?}");
         };
         assert_eq!(url, "https://www.example/");
@@ -561,6 +562,7 @@ fn replay_asks_first_then_the_engine_sends_and_it_toasts() {
     let mut t = on_tls();
     let mut r = results();
     r.urls.push(DiscoveredUrl {
+        described: Vec::new(),
         url: "http://198.51.100.7/x".into(),
         ..url("/x", 200, None)
     });
@@ -759,6 +761,7 @@ fn replay_with_session_and_stop() {
 fn many_hits(t: &mut Target, api: &Fake, n: usize) {
     let mut urls: Vec<_> = (0..n).map(|i| url(&format!("/p{i}"), 200, None)).collect();
     urls.push(DiscoveredUrl {
+        described: Vec::new(),
         url: "http://198.51.100.7/x".into(),
         ..url("/x", 200, None)
     });

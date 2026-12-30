@@ -28,6 +28,7 @@ fn at(mins: u64) -> SystemTime {
 /// A hit on `www.example:443` (job 7 finds it first unless `old`).
 fn hit(id: i64, path: &str, status: u16, len: u64, old: bool) -> DiscoveredUrl {
     DiscoveredUrl {
+        described: Vec::new(),
         import_id: None,
         id,
         service_id: SVC,
@@ -542,6 +543,7 @@ fn enter_and_ctrl_r_send_the_url_to_recast_through_send_url_to_recast() {
             Action::SendUrlToRecast {
                 url: "https://www.example/admin".to_owned(),
                 host_id: HostId(1),
+                method: None,
             }
         );
         // L7: Target leaves it to the app, which runs it in Recast (the

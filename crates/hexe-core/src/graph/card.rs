@@ -523,6 +523,8 @@ struct FoundUrl {
     host: crate::assets::HostId,
     status: Option<u16>,
     source: String,
+    /// The first method, when only an API description names it.
+    method: Option<crate::graph::world::Method>,
     first_seen: SystemTime,
     last_seen: SystemTime,
 }
@@ -1291,6 +1293,7 @@ impl Graph<'_> {
                 PivotAction::SendUrlToRecast {
                     url: f.url,
                     host: f.host,
+                    method: f.method,
                 },
             ));
         }
@@ -1334,10 +1337,14 @@ impl Graph<'_> {
                         .await?
                         .map(|r| cut_to(&r.summary.tool, 40))
                         .unwrap_or_else(|| "a tool".to_owned()),
-                    (None, Some(_)) => "ffuf import".to_owned(),
+                    (None, Some(i)) => a.import_label(i).await?.to_owned(),
                     (None, None) => "a tool".to_owned(),
                 };
+                let method = u
+                    .first_described()
+                    .map(|m| crate::graph::world::Method::new(m.as_bytes()));
                 return Ok(Some(FoundUrl {
+                    method,
                     url: u.url,
                     host: h.id,
                     status: u.status,

@@ -50,6 +50,7 @@ fn an_ffuf_import_shows_its_unseen_rows_at_once() {
     t.surface.extras_stale();
     let mut x = extras();
     x.discovered.push(DiscoveredNode {
+        described: Vec::new(),
         origin: shop(),
         path: "/hidden".to_owned(),
         status: Some(403),

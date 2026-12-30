@@ -1415,6 +1415,7 @@ fn aims_a_request(a: &Action) -> bool {
         | Action::SendToRitual
         | Action::QuickCast
         | Action::SendUrlToRecast { .. }
+        | Action::SendUrlToRitual { .. }
         | Action::Scanner(ScannerCmd::Rerun | ScannerCmd::RerunEdit) => true,
         Action::Pivot(p) => !matches!(
             **p,

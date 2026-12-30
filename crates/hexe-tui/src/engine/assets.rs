@@ -15,9 +15,9 @@ use std::path::Path;
 
 use hexe_core::actions::{plan_replay, replay, ReplayOptions, ReplayReport};
 use hexe_core::assets::{
-    AssetOptions, AssetStore, AssetsError, AssetsResult, BatchOutcome, Completion, DiscoveredUrl,
-    Host, HostId, ImportRecord, Observation, OriginPolicy, Service, ServiceId, SetOutcome,
-    SmbRecord, TlsRecord, UnmatchedOrigin, UrlTally,
+    ApiImport, ApiOutcome, ApiSource, AssetOptions, AssetStore, AssetsError, AssetsResult,
+    BatchOutcome, Completion, DiscoveredUrl, Host, HostId, ImportRecord, Observation, OriginPolicy,
+    Service, ServiceId, SetOutcome, SmbRecord, TlsRecord, UnmatchedOrigin, UrlTally,
 };
 
 use hexe_core::surface::entries::{EntryIndex, EntrySpec};
@@ -41,6 +41,11 @@ pub enum AssetsReply {
         /// The completion.
         completion: Completion,
     },
+    /// [`AssetsApi::read_api`], [`AssetsApi::read_api_response`]: what an
+    /// API description says (nothing is filed yet).
+    ApiRead(Box<ApiSource>),
+    /// [`AssetsApi::import_api`]: what was filed.
+    ApiImported(Box<ApiOutcome>),
     /// [`AssetsApi::hosts`].
     Hosts(Vec<Host>),
     /// [`AssetsApi::services`].
@@ -182,6 +187,58 @@ impl<'a> AssetsApi<'a> {
             ui.deliver(EngineNotice::Assets { request, result }).await;
         });
         request
+    }
+
+    /// Reads the API description in the file `path` (`~` expanded; OPENAPI):
+    /// read, hashed and parsed on the blocking pool. Files nothing.
+    /// Answers [`AssetsReply::ApiRead`].
+    pub fn read_api(&self, path: String) -> RequestId {
+        self.spawn(move |_| async move {
+            let path = scope_file::expand_home(&path);
+            let s = tokio::task::spawn_blocking(move || ApiSource::file(&path))
+                .await
+                .map_err(|e| AssetsError::Worker(e.to_string()))??;
+            Ok(AssetsReply::ApiRead(Box::new(s)))
+        })
+    }
+
+    /// The same from the response of history row `id`.
+    pub fn read_api_response(&self, id: hexe_core::history::HistoryId) -> RequestId {
+        let history = self.handle.inner.history.clone();
+        self.spawn(move |_| async move {
+            let bad = |why: &str| AssetsError::Parse(why.to_owned());
+            let record = match history {
+                Some(h) => h
+                    .get(id)
+                    .await
+                    .map_err(|e| AssetsError::Worker(e.to_string()))?,
+                None => None,
+            }
+            .ok_or_else(|| bad("the exchange is gone from the history"))?;
+            let response = record.response.ok_or_else(|| bad("there is no response"))?;
+            if record.summary.response_truncated {
+                return Err(bad("the response was cut when it was stored"));
+            }
+            let s = &record.summary;
+            let origin = hexe_core::sitemap::Origin::new(s.scheme, &s.host, s.port).label();
+            let url = if s.url.starts_with('/') {
+                format!("{origin}{}", s.url)
+            } else {
+                s.url.clone()
+            };
+            let read = tokio::task::spawn_blocking(move || ApiSource::response(url, &response))
+                .await
+                .map_err(|e| AssetsError::Worker(e.to_string()))??;
+            Ok(AssetsReply::ApiRead(Box::new(read)))
+        })
+    }
+
+    /// Files an API description's operations. Answers
+    /// [`AssetsReply::ApiImported`].
+    pub fn import_api(&self, ask: ApiImport) -> RequestId {
+        self.spawn(move |s| async move {
+            Ok(AssetsReply::ApiImported(Box::new(s.import_api(ask).await?)))
+        })
     }
 
     /// Every host.

@@ -61,6 +61,9 @@ pub enum ReplaySkip {
     Excluded,
     /// Over [`MAX_REPLAY`].
     OverLimit,
+    /// Only an API description names it, and it is not a `GET` that can be
+    /// sent as it stands (`{parameters}`, another method).
+    NotAsIs,
 }
 
 /// One request to send.
@@ -291,6 +294,13 @@ pub fn plan_replay(urls: &[DiscoveredUrl], policy: &dyn TargetPolicy) -> ReplayP
             plan.skipped.push((d.url.clone(), ReplaySkip::Invalid));
             continue;
         };
+        if d.only_described()
+            && (crate::apispec::request::is_templated(&u.target)
+                || !d.described.iter().any(|m| m == "GET"))
+        {
+            plan.skipped.push((d.url.clone(), ReplaySkip::NotAsIs));
+            continue;
+        }
         let why = match policy.check_url(&url_parts(&u)) {
             Decision::Allowed if plan.items.len() < MAX_REPLAY => None,
             Decision::Allowed => Some(ReplaySkip::OverLimit),
@@ -469,6 +479,7 @@ mod tests {
 
     fn url(u: &str) -> DiscoveredUrl {
         DiscoveredUrl {
+            described: Vec::new(),
             import_id: None,
             id: 0,
             service_id: ServiceId(1),
@@ -483,6 +494,31 @@ mod tests {
             first_seen: SystemTime::UNIX_EPOCH,
             last_seen: SystemTime::UNIX_EPOCH,
         }
+    }
+
+    /// OPENAPI: a replay sends `GET`s as they stand; what only a
+    /// description names is sent only when that is what it says.
+    #[test]
+    fn a_described_url_is_replayed_only_as_a_plain_get() {
+        let described = |u: &str, methods: &[&str]| DiscoveredUrl {
+            status: None,
+            described: methods.iter().map(|m| (*m).to_owned()).collect(),
+            ..url(u)
+        };
+        let urls = [
+            described("http://192.0.2.10/a", &["GET", "DELETE"]),
+            described("http://192.0.2.10/b", &["DELETE"]),
+            described("http://192.0.2.10/c/{id}", &["GET"]),
+            // ffuf found this one itself.
+            DiscoveredUrl {
+                status: Some(200),
+                ..described("http://192.0.2.10/d", &["DELETE"])
+            },
+        ];
+        let plan = plan_replay(&urls, &Only("192.0.2.10"));
+        let sent: Vec<&str> = plan.items.iter().map(|i| i.url.as_str()).collect();
+        assert_eq!(sent, ["http://192.0.2.10/a", "http://192.0.2.10/d"]);
+        assert_eq!(plan.skipped_for(ReplaySkip::NotAsIs), 2);
     }
 
     #[test]

@@ -231,6 +231,7 @@ async fn recast_template_uses_in_scope_history_only() -> R {
         url: "https://192.0.2.10/admin".into(),
         host_id,
         pick: TemplatePick::Auto(TemplateMode::Session),
+        method: None,
     };
 
     // No include rule: nothing is in scope, the history is never used.
@@ -272,6 +273,107 @@ async fn recast_template_uses_in_scope_history_only() -> R {
     assert!(answer(&mut rx, h.recast_template(bad)).await?.is_err());
     // No replay runs: Stop has nothing to stop.
     assert!(!h.stop_replay(hexe_core::assets::ServiceId(1)));
+    engine.shutdown(SHUTDOWN_BOUND).await;
+    Ok(())
+}
+
+/// OPENAPI: a response in history is read, filed, and one of its operations
+/// opens as a request with the file's values; no row is added to history
+/// (nothing was sent) and the scope is unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_api_description_in_traffic_becomes_requests_without_sending() -> R {
+    use hexe_core::assets::ApiImport;
+    use hexe_core::graph::world::Method;
+    use hexe_core::history::{NewEntry, ToolSource};
+    use hexe_core::http::HttpMessage;
+    use hexe_core::net::{Scheme, Target};
+    use hexe_core::recast::template::{TemplateMode, TemplatePick, TemplateSource};
+
+    use super::template::TemplateAsk;
+
+    let dir = tempfile::tempdir()?;
+    let (engine, mut rx) = start(dir.path()).await?;
+    let h = engine.handle();
+    // The described server itself: nobody may connect to it.
+    let server = std::net::TcpListener::bind("127.0.0.1:0")?;
+    server.set_nonblocking(true)?;
+    let port = server.local_addr()?.port();
+    let origin = format!("https://127.0.0.1:{port}");
+    let Some(history) = h.history() else {
+        return Err("no history".into());
+    };
+    let doc = r#"{"openapi":"3.1.0","servers":[{"url":"/v1"}],"paths":{"/orders/{id}":{"put":{
+        "parameters":[{"name":"id","in":"path","example":42}],
+        "requestBody":{"content":{"application/json":{"example":{"qty":2}}}}}}}}"#;
+    let row = |body: &str| {
+        NewEntry::new(
+            ToolSource::Proxy,
+            Target::new(Scheme::Https, "127.0.0.1", port),
+            HttpMessage::request(
+                b"GET /openapi.json HTTP/1.1\r\nHost: api.example\r\n\r\n".to_vec(),
+            ),
+            Some(HttpMessage::response(
+                format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                )
+                .into_bytes(),
+            )),
+        )
+    };
+    let rows = history.insert(vec![row(doc), row("<html>")]).await?;
+    let req = h.assets().read_api_response(rows[1].id);
+    assert!(reply(&mut rx, req).await?.is_err());
+    let req = h.assets().read_api_response(rows[0].id);
+    let Ok(AssetsReply::ApiRead(source)) = reply(&mut rx, req).await? else {
+        return Err("not read".into());
+    };
+    let address = source.servers().remove(0);
+    assert_eq!(address, format!("{origin}/v1"));
+    let ask = ApiImport {
+        source: *source,
+        server: address,
+    };
+    let req = h.assets().import_api(ask);
+    let Ok(AssetsReply::ApiImported(o)) = reply(&mut rx, req).await? else {
+        return Err("not imported".into());
+    };
+    assert_eq!(o.new, 1);
+    let req = h.assets().hosts();
+    let Ok(AssetsReply::Hosts(hosts)) = reply(&mut rx, req).await? else {
+        return Err("no hosts".into());
+    };
+    let request = h.recast_template(TemplateAsk {
+        url: format!("{origin}/v1/orders/{{id}}"),
+        host_id: hosts[0].id,
+        pick: TemplatePick::Auto(TemplateMode::Session),
+        method: Some(Method::new(b"PUT")),
+    });
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let built = loop {
+        match tokio::time::timeout_at(deadline, rx.recv()).await {
+            Ok(Some(EngineNotice::RecastTemplate { request: r, result })) if r == request => {
+                break result?.built;
+            }
+            Ok(Some(_)) => {}
+            _ => return Err("no answer".into()),
+        }
+    };
+    let text = String::from_utf8_lossy(built.request.as_bytes()).into_owned();
+    assert!(text.starts_with("PUT /v1/orders/42 HTTP/1.1\r\n"), "{text}");
+    assert!(
+        text.contains(&format!("Host: 127.0.0.1:{port}\r\n")),
+        "{text}"
+    );
+    let TemplateSource::Description { points, .. } = &built.source else {
+        return Err("not the described one".into());
+    };
+    assert_eq!(&text[points[0].clone()], "42");
+    // Nothing was sent, nothing came into scope.
+    assert_eq!(history.count(Default::default()).await?, 2);
+    assert!(h.scope_view().is_unconstrained());
+    let connected = server.accept().map(|_| ()).map_err(|e| e.kind());
+    assert_eq!(connected, Err(std::io::ErrorKind::WouldBlock));
     engine.shutdown(SHUTDOWN_BOUND).await;
     Ok(())
 }

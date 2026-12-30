@@ -51,6 +51,17 @@ More ways to use results from the same menus:
 - **Send example request to Recast** (service menu) opens a `GET /` for the service in Recast; nothing is sent.
 - **Create finding from TLS result** and **Create finding from SMB result** turn a weak TLS result (from sslscan) or a risky SMB result (from NetExec) into a finding. See [Findings](/docs/guides/analysis/findings).
 
+## Import an API description
+
+An OpenAPI (3.0, 3.1) or Swagger 2.0 file, in JSON or YAML, puts every operation it names on the Map. Importing sends nothing and adds nothing to the scope.
+
+1. Open the command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>), choose **Import API description…** and type the file's path. If the description is in Traffic already, open the menu of its row (or of the issue **API description exposed**) and choose **Import API description…** there.
+2. Check the server address. Descriptions often name a relative or wrong one: pick another with <kbd>↑</kbd> <kbd>↓</kbd>, or type it. The form also says what was left out, such as references to other files, which HEXE does not fetch.
+3. Press <kbd>Enter</kbd>. The operations are on the Map as unseen paths with their methods, for example `/orders  POST · API description`.
+4. Select one and press <kbd>Ctrl</kbd>+<kbd>R</kbd> for a ready request in Recast, or <kbd>Ctrl</kbd>+<kbd>I</kbd> for Ritual with its values as positions. The values are the file's examples, or made up from its types. A credential is a placeholder such as `TOKEN_HERE`: put your own in.
+
+Importing the same file again changes nothing; a newer version updates its operations.
+
 Scan files and tool output are untrusted: imports are size-capped and every text from them is shown escaped.
 
 ## Next

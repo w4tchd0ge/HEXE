@@ -813,6 +813,8 @@ pub fn space_find_rows() -> Vec<(Action, &'static str)> {
         (Action::Shell(ShellCmd::SearchBodies), "search bodies"),
         (Action::PivotOpen, "pivot"),
         (Action::Shell(ShellCmd::GoToId), "go to id…"),
+        // No letter: every one is taken (keybindings.md section 3.11).
+        (Action::Jump(crate::jump::JumpCmd::Start), "jump to…"),
         (Action::CommandPalette, "palette"),
         // Playtest E2: `since:5m` and `last:500` in one step (no letter
         // free in `[leader]`; keybindings.md section 3.11).

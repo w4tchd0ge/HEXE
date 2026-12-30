@@ -26,13 +26,13 @@ expression: a.styled()
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-23 text@surface | 23-24 accent@surface bu | 24-42 text@surface | 42-44 accent@surface bu | 44-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
   Findings            z cast…  on text    go to id…           extensions
     · 0-2 @surface | 2-3 accent@surface bu | 3-22 text_muted@surface | 22-24 text_disabled@surface u | 24-42 text_disabled@surface | 42-43 accent@surface bu | 43-62 text@surface | 62-63 accent@surface bu | 63-80 text@surface
-  Signals        0    d compare with…     palette             , settings
-    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-42 text@surface | 42-43 accent@surface bu | 43-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
-  Jobs           0    x transmute…        last 5 minutes      variables…
-    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-80 text@surface
-  Apprentice     0    v pipe…  on text    newest 500          hooks…
+  Signals        0    d compare with…     jump to…            , settings
+    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface
+  Jobs           0    x transmute…        palette             variables…
+    · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 accent@surface bu | 24-42 text@surface | 42-43 accent@surface bu | 43-80 text@surface
+  Apprentice     0    v pipe…  on text    last 5 minutes      hooks…
     · 0-2 @surface | 2-3 accent@surface bu | 3-17 text@surface | 17-22 text_disabled@surface | 22-24 text_disabled@surface u | 24-42 text_disabled@surface | 42-80 text@surface
-  views…              copy as…                                projects…
+  views…              copy as…            newest 500          projects…
     · 0-2 @surface | 2-25 text@surface | 25-27 accent@surface bu | 27-80 text@surface
                       make a finding                          ? keys
     · 0-22 @surface | 22-24 text@surface | 24-25 accent@surface bu | 25-62 text@surface | 62-64 accent@surface bu | 64-80 text@surface

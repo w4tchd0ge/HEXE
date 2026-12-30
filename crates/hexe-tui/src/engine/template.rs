@@ -9,9 +9,11 @@
 
 use hexe_core::assets::HostId;
 use hexe_core::recast::template::{
-    build, ffuf_request, load_rows, FfufRequest, PlainWhy, TemplateMode, TemplatePick,
+    build, described, ffuf_request, load_rows, FfufRequest, PlainWhy, TemplateMode, TemplatePick,
     TemplateSource, Templated, UrlSpot,
 };
+
+use hexe_core::graph::world::Method;
 
 use super::notice::{EngineNotice, RequestId};
 use super::EngineHandle;
@@ -25,6 +27,9 @@ pub struct TemplateAsk {
     pub host_id: HostId,
     /// Which template.
     pub pick: TemplatePick,
+    /// Open the operation an API description names here with this method,
+    /// if it does (OPENAPI).
+    pub method: Option<Method>,
 }
 
 /// What was built for a [`TemplateAsk`].
@@ -62,6 +67,23 @@ impl EngineHandle {
             Some(a) => a.host(ask.host_id).await.ok().flatten(),
             None => None,
         };
+        if let (Some(method), Some(a)) = (ask.method, &inner.assets) {
+            let ops = a
+                .api_operations(ask.url.clone())
+                .await
+                .map_err(|e| sentence(&e.to_string()))?;
+            if let Some(op) = ops.into_iter().find(|o| o.method == method.as_str()) {
+                let spot = UrlSpot::for_url(&op.url, host.as_ref()).map_err(|e| e.to_string())?;
+                return Ok(TemplateReply {
+                    built: described(&spot, &op.method, &op.sketch),
+                    url: op.url,
+                    host_id: ask.host_id,
+                });
+            }
+            if hexe_core::apispec::request::is_templated(&ask.url) {
+                return Err("The API description no longer names it".to_owned());
+            }
+        }
         let spot = UrlSpot::for_url(&ask.url, host.as_ref()).map_err(|e| e.to_string())?;
         let (rows, unavailable) = match &inner.history {
             Some(h) => match load_rows(h, &spot, ask.pick).await {

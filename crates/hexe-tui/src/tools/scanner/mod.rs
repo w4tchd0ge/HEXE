@@ -2642,6 +2642,16 @@ impl ToolView for Scanner {
                     Entry::Item(Item::new(Action::SendToRecast)),
                     Entry::Item(Item::new(Action::SendToRitual)),
                 ];
+                // OPENAPI: the finding's natural next step.
+                if self
+                    .selected_issue()
+                    .is_some_and(|r| r.view.check_id == "api-description-exposed")
+                {
+                    entries.push(Entry::Item(
+                        Item::new(Action::Target(crate::action::TargetCmd::ImportApiResponse))
+                            .label("Import API description…"),
+                    ));
+                }
                 // SC3 §8: an issue with an Oracle interaction opens it there.
                 if self
                     .selected_issue()

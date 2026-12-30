@@ -118,6 +118,7 @@ const UNDO_TABLES: &[&str] = &[
     "services",
     "observations",
     "discovered_urls",
+    "api_operations",
     "tls_results",
     "smb_results",
     "rt_roots",
@@ -465,6 +466,8 @@ fn remove_blocking(inner: &Inner, targets: &[RemoveTarget], cut: i64) -> AssetsR
             "host_addresses" | "host_names" => "host IN (SELECT id FROM temp.rm_hosts)",
             "services" => "id IN (SELECT id FROM temp.rm_services)",
             "discovered_urls" => "id IN (SELECT id FROM temp.rm_urls)",
+            // Gone with its URL (ON DELETE CASCADE), and back with it.
+            "api_operations" => "url IN (SELECT id FROM temp.rm_urls)",
             // MAP-SRC: the remote tree goes with its service's roots
             // (ON DELETE CASCADE) and comes back with them.
             "rt_access" | "rt_listings" | "rt_nodes" | "rt_downloads" => {
@@ -612,7 +615,8 @@ const UNDO_IDS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     ("observations", &[]),
-    ("discovered_urls", &[]),
+    ("discovered_urls", &[("api_operations", "url")]),
+    ("api_operations", &[]),
     ("tls_results", &[]),
     ("smb_results", &[]),
     (

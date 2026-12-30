@@ -74,7 +74,7 @@ You cannot start a sweep yourself. What works today: the sweep runs automaticall
 | Form without an anti-CSRF token | A POST form with no token-like hidden field (tentative, confidence 40). | info |
 | Reflection inventory | A request parameter value of six or more characters shows up in the response body (in the example project: `Input reflected: q`). | info |
 | GraphQL surface | A GraphQL introspection result or field suggestions in a response. | info |
-| API description exposed | An OpenAPI / Swagger or WSDL description is served. | info |
+| API description exposed | An OpenAPI / Swagger or WSDL description is served. Its menu can [import](/docs/guides/tools/tool-results#import-an-api-description) an OpenAPI or Swagger one. | info |
 | Unexpected methods allowed | The server says it accepts `PUT`, `DELETE` or `TRACE` on a resource that is not an API. | info |
 
 ## Result

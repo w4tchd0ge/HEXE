@@ -666,6 +666,7 @@ mod tests {
 
     fn url(id: i64, path: &str, status: u16, len: u64, job: i64, first: u64) -> DiscoveredUrl {
         DiscoveredUrl {
+            described: Vec::new(),
             import_id: None,
             id,
             service_id: ServiceId(1),

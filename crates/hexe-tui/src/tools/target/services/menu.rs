@@ -277,6 +277,7 @@ pub fn view_menu(any: bool, running: Option<&str>) -> Menu {
     Menu::new(vec![
         cmd(TargetCmd::ServicesScan, "Scan with nmap…").into(),
         cmd(TargetCmd::ServicesImport, "Import scan…").into(),
+        cmd(TargetCmd::ImportApi, "Import API description…").into(),
         cmd(TargetCmd::ServicesReload, "Reload services").into(),
         Entry::Separator,
         batch,

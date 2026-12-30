@@ -228,7 +228,7 @@ pub(super) fn import(
         let service = match map.get(&key) {
             Some(&id) => Some(id),
             None if add.contains(&key) => {
-                let id = add_service(&tx, &u, import, now_us, &mut counts)?;
+                let id = add_service(&tx, &u, import, now_us, FFUF_SOURCE, &mut counts)?;
                 if let Some(id) = id {
                     map.insert(key, id);
                 }
@@ -309,15 +309,16 @@ pub(super) fn import(
     Ok(Single::Done(Box::new(ImportOutcome::Imported(record))))
 }
 
-/// Adds `u`'s origin as a service ("Add as service"): on the host that
+/// Adds `u`'s origin as a service of `source` ("Add as service"): on the host that
 /// owns its address or validated name, else on a new host; `None` when
 /// its host is neither an address nor a valid name (never, for a URL that
 /// passed [`validate::http_url`]).
-fn add_service(
+pub(super) fn add_service(
     tx: &Transaction<'_>,
     u: &HttpUrl,
     import: i64,
     now_us: i64,
+    source: &str,
     counts: &mut ImportCounts,
 ) -> AssetsResult<Option<i64>> {
     let ip = validate::ip(&u.host).ok().map(|ip| ip.to_canonical());
@@ -397,7 +398,7 @@ fn add_service(
             now_us,
             now_us,
             last_import,
-            FFUF_SOURCE,
+            source,
         ])?;
     let id: i64 = tx
         .prepare_cached("SELECT id FROM services WHERE host = ? AND proto = 'tcp' AND port = ?")?

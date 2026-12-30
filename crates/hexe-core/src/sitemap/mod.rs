@@ -557,6 +557,21 @@ impl Node {
     }
 }
 
+/// Whether `label` is `template` with its `{parameter}` filled in.
+fn fills(template: &str, label: &str) -> bool {
+    match (template.find('{'), template.rfind('}')) {
+        (Some(a), Some(b)) if a < b => {
+            let head = template.get(..a).unwrap_or_default();
+            let tail = template.get(b + 1..).unwrap_or_default();
+            label
+                .strip_prefix(head)
+                .and_then(|l| l.strip_suffix(tail))
+                .is_some_and(|l| !l.is_empty() && !l.contains('{'))
+        }
+        _ => template == label,
+    }
+}
+
 /// Orders two node keys: bare paths (`*`) after rooted ones, then the
 /// labels in natural order so `/p2` sorts before `/p10` — the same order
 /// the URL table uses (QA-215). The children vector is kept sorted by this
@@ -779,6 +794,44 @@ impl SiteMap {
             cur = self.find_child(cur, (bare, seg)).ok()?;
         }
         Some(cur)
+    }
+
+    /// The requested path that `id`, a path with `{parameters}` from an API
+    /// description, already was in traffic: `/users/42` for `/users/{id}`
+    /// (the first in tree order). `None` for a path without parameters.
+    /// Looks at a bounded number of nodes.
+    pub fn seen_as(&self, id: NodeId) -> Option<NodeId> {
+        let mut segs: Vec<&str> = Vec::new();
+        let mut root = id;
+        while let Some(n) = self.node(root).filter(|n| !n.is_origin()) {
+            segs.push(n.label());
+            root = n.parent()?;
+        }
+        if !segs.iter().any(|s| s.contains('{')) {
+            return None;
+        }
+        let mut budget = 2_000usize;
+        // (node, how many of `segs` are left below it)
+        let mut todo = vec![(root, segs.len())];
+        while let Some((at, left)) = todo.pop() {
+            let n = self.node(at)?;
+            let Some(want) = left.checked_sub(1).and_then(|i| segs.get(i)) else {
+                if n.stats.own > 0 {
+                    return Some(at);
+                }
+                continue;
+            };
+            for c in n.children().iter().rev() {
+                budget = budget.checked_sub(1)?;
+                if self
+                    .node(*c)
+                    .is_some_and(|c| c.is_requested() && fills(want, c.label()))
+                {
+                    todo.push((*c, left - 1));
+                }
+            }
+        }
+        None
     }
 
     fn find_root(&self, origin: &Origin) -> Result<NodeId, usize> {

@@ -376,6 +376,11 @@ pub enum TargetCmd {
     /// Map lens (playtest J2): open "Remove…" (everything, the filter's
     /// entries, by status code, by text or regex over the path).
     MapRemoveMatching,
+    /// Read an API description from a file (OPENAPI): asks for the path,
+    /// then for the server address; sends nothing.
+    ImportApi,
+    /// The same from the selected Traffic row's, or issue's, response.
+    ImportApiResponse,
     /// Map lens (playtest J1/J2 follow-up): list the stored removals (they
     /// outlive the session) to restore one or all.
     MapRestoreRemoved,
@@ -595,6 +600,8 @@ impl TargetCmd {
             Self::MapFindSubdomains,
             Self::MapRemove,
             Self::MapRestore,
+            Self::ImportApi,
+            Self::ImportApiResponse,
             Self::MapRemoveMatching,
             Self::MapRestoreRemoved,
             Self::EditApply,
@@ -955,6 +962,11 @@ impl TargetCmd {
             Self::MapRemove => ("map.remove", "Remove from the Map…"),
             Self::MapRestore => ("map.restore", "Restore the last removal from the Map"),
             Self::MapRemoveMatching => ("map.remove_matching", "Remove entries from the Map…"),
+            Self::ImportApi => ("target.import_api", "Import API description…"),
+            Self::ImportApiResponse => (
+                "target.import_api_response",
+                "Import API description from this response",
+            ),
             Self::MapRestoreRemoved => ("map.restore_removed", "Restore removed entries…"),
             Self::MapLiftRemoval(_) => ("map.lift_removal", "Restore a removed entry"),
             Self::MapRevealAt(_) => {

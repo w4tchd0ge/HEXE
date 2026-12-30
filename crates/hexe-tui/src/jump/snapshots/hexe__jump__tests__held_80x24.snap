@@ -1,0 +1,51 @@
+---
+source: crates/hexe-tui/src/jump/tests.rs
+expression: app.styled()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-14 accent_fg@accent b | 14-15 @surface_raised | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
+ Traffic ▾ proxy ▾   /     2xx  3xx  4xx  5xx   static  scope● assets  19 of 20
+    · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-27 key@surface b | 27-61 text_muted@surface | 61-69 key@surface br | 69-71 @surface | 71-80 text@surface b
+   #▼ Method│Path                                       Status│ Size│Type│ Took│
+    · 3-5 text b | 6-12 text_muted b | 12-13 border b | 13-62 text_muted b | 62-63 border b | 64-68 text_muted b | 68-69 border b | 69-73 text_muted b | 73-74 border b | 75-79 text_muted b | 79-80 border b
+   20 GET    /search?q=shoes&sort=name&page=2              200  2844 html 83 ms
+    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-45 text_muted | 59-62 ok b | 64-68 text | 69-79 text_muted
+   19 GET    /account                                      200   441 html 70 ms
+    · 3-5 text_muted | 6-9 text b | 13-21 text | 59-62 ok b | 65-68 text | 69-79 text_muted
+   18 GET    /api/v1/orders                                200  2299 json 57 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 59-62 ok b | 64-68 text | 69-79 text_muted
+   17 GET    /favicon.ico                                  404   182 html 44 ms
+    · 3-5 text_muted | 6-9 text b | 13-25 text | 59-62 warn b | 65-68 text | 69-79 text_muted
+   16 DELETE /api/v1/users/42                              200   266 json 31 ms
+    · 3-5 text_muted | 6-12 text b | 13-29 text | 59-62 ok b | 65-68 text | 69-79 text_muted
+   15 PUT    /api/v1/users/42                              200   266 json 18 ms
+    · 3-5 text_muted | 6-9 text b | 13-29 text | 59-62 ok b | 65-68 text | 69-79 text_muted
+   14 GET    /search?q=%3Cscript%3E&sort=price             200  2852 html  5 ms
+    · 3-5 text_muted | 6-9 text b | 13-20 text | 20-46 text_muted | 59-62 ok b | 64-68 text | 69-79 text_muted
+   13 GET    /admin                                        401   216 html 82 ms
+    · 3-5 text_muted | 6-9 text b | 13-19 text | 59-62 warn b | 65-68 text | 69-79 text_muted
+ ● 12 GET    /api/v1/export?fmt=csv&from=2026-01-01        500   264 text 69 ms
+    · 1-2 highlight.red | 3-5 text_muted | 6-9 text b | 13-27 text | 27-51 text_muted | 59-62 danger b | 65-68 text | 69-79 text_muted
+▸● 11 POST   /api/v1/cart                                  201   193 json 56 ms
+    · 0-1 text_muted@selection | 1-3 highlight.yellow@selection | 3-6 selection_fg@selection | 6-13 selection_fg@selection b | 13-59 selection_fg@selection | 59-65 ok@selection b | 65-79 selection_fg@selection
+   10 GET    /api/v1/orders                                200  2299 json 43 ms
+    · 3-5 text_muted | 6-9 text b | 13-27 text | 59-62 ok b | 64-68 text | 69-79 text_muted
+    9 GET    /api/v1/users/9001                            404   196 json 30 ms
+    · 4-5 text_muted | 6-9 text b | 13-31 text | 59-62 warn b | 65-68 text | 69-79 text_muted
+    8 GET    /api/v1/users/1                               403   219 json 17 ms
+    · 4-5 text_muted | 6-9 text b | 13-28 text | 59-62 warn b | 65-68 text | 69-79 text_muted
+    7 GET    /api/v1/users/42                              200   266 json  4 ms
+    · 4-5 text_muted | 6-9 text b | 13-29 text | 59-62 ok b | 65-68 text | 69-79 text_muted
+    6 GET    /search?q=hexe&sort=name&page=1               200  2844 html 81 ms
+    · 4-5 text_muted | 6-9 text b | 13-20 text | 20-44 text_muted | 59-62 ok b | 64-68 text | 69-79 text_muted
+    5 GET    /account                                      200   441 html 68 ms
+    · 4-5 text_muted | 6-9 text b | 13-21 text | 59-62 ok b | 65-68 text | 69-79 text_muted
+    4 POST   /login                                        302   217 -    55 ms
+    · 4-5 text_muted | 6-10 text b | 13-19 text | 59-62 info b | 65-68 text | 69-79 text_muted
+    2 GET    /static/app.js                                200  3784 js   29 ms
+    · 4-5 text_muted | 6-9 text b | 13-27 text | 59-62 ok b | 64-68 text | 69-79 text_muted
+    1 GET    /                                             200   481 html 16 ms
+    · 4-5 text_muted | 6-9 text b | 13-14 text | 59-62 ok b | 65-68 text | 69-79 text_muted
+
+ intercept off                                          Enter press · Esc leave
+    · 0-1 @surface | 1-56 accent@surface b | 56-62 key@surface b | 62-68 text@surface | 68-70 border@surface | 70-74 key@surface b | 74-80 text@surface

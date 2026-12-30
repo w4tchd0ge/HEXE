@@ -43,6 +43,8 @@
 
 pub mod actions;
 mod api;
+pub(crate) mod api_form;
+mod api_import;
 pub mod args;
 pub mod batch;
 pub(crate) mod card;
@@ -731,6 +733,8 @@ enum Modal {
     Origins(Box<origins::OriginAsk>),
     /// "Remove…" on the Map (playtest J2).
     Remove(Box<remove_form::RemoveForm>),
+    /// Where an API description's operations go (OPENAPI).
+    Api(Box<api_form::ApiForm>),
 }
 
 /// What a confirmation dialog is about.
@@ -922,6 +926,8 @@ pub struct Target {
     /// A Map removal the engine is working on, and what it names
     /// (playtest J1).
     removing: Option<(RequestId, String)>,
+    /// OPENAPI: the response being read, and the import being filed.
+    api_import: api_import::Asked,
     /// A restore of the last removal in flight.
     restoring: Option<RequestId>,
     /// The stored removals asked for (their list opens on the answer).
@@ -1007,6 +1013,7 @@ impl Default for Target {
             run_menu_for: None,
             hosts_pending: None,
             removing: None,
+            api_import: Default::default(),
             restoring: None,
             listing_removals: None,
             lifting: None,
@@ -1377,7 +1384,7 @@ impl Target {
         cx: &mut ToolCx,
     ) {
         // Playtest J1: a Map removal or its restore.
-        if self.on_removed(request, result, api, cx) {
+        if self.on_removed(request, result, api, cx) || self.on_api(request, result, api, cx) {
             return;
         }
         // L8: a Tab completion of the import prompt.
@@ -2355,6 +2362,7 @@ impl Target {
             }
             // L3: checked off the UI thread (a file, absolute after `~`).
             PathKind::Wordlist => a.actions_check_wordlist(path),
+            PathKind::Api => a.assets_read_api(path),
         });
     }
 
@@ -2535,6 +2543,10 @@ impl Target {
             self.remove_form_action(action, api, cx);
             return;
         }
+        if matches!(self.modal, Some(Modal::Api(_))) {
+            self.api_form_action(action, api, cx);
+            return;
+        }
         // Mouse: a field click focuses it; buttons send Confirm / Cancel.
         if let Action::Target(TargetCmd::FormField(n)) = action {
             if let Some(Modal::Rule(f)) = self.modal.as_mut() {
@@ -2693,7 +2705,7 @@ impl Target {
                 }
             }
             // Handled above.
-            Modal::Remove(_) => {}
+            Modal::Remove(_) | Modal::Api(_) => {}
             Modal::Scan(form) => match form.handle(action) {
                 scan::FormOutcome::Open => {}
                 scan::FormOutcome::Cancel => {
@@ -2715,6 +2727,11 @@ impl Target {
         // UA2 review: the pivot's node was not found (its toast said so);
         // its Run ▸ never opens on another row.
         if cmd == TargetCmd::RunAction && std::mem::take(&mut self.pivot_missed) {
+            return;
+        }
+        if cmd == TargetCmd::ImportApi {
+            self.close_filter(true);
+            self.modal = Some(Modal::Path(Box::new(PathPrompt::api())));
             return;
         }
         if self.surface_on() && self.surface_command(cmd, api, cx) {
@@ -2862,6 +2879,9 @@ impl Target {
                 cx.toast("Rebuilding the site map", ToastLevel::Info);
             }
             TargetCmd::FormField(_) => {}
+            // The app turns it into a request with the row's id; the Map's
+            // own rows are no responses.
+            TargetCmd::ImportApi | TargetCmd::ImportApiResponse => {}
             // Handled by `services_command` above.
             TargetCmd::ShowServices
             | TargetCmd::ServicesImport
@@ -3510,6 +3530,7 @@ impl Target {
                 Ok(url) => cx.request(AppRequest::Run(Box::new(Action::SendUrlToRecast {
                     url,
                     host_id: h.id,
+                    method: None,
                 }))),
                 Err(hexe_core::actions::BlockReason::NotApplicable) => {
                     cx.toast("Not an HTTP service", ToastLevel::Info);
@@ -3607,12 +3628,15 @@ impl Target {
         let out = plan.skipped_for(ReplaySkip::OutOfScope);
         let excluded = plan.skipped_for(ReplaySkip::Excluded);
         let over = plan.skipped_for(ReplaySkip::OverLimit);
+        let as_is = plan.skipped_for(ReplaySkip::NotAsIs);
         let n = plan.items.len();
         if n == 0 {
-            cx.toast(
-                format!("Nothing to replay · {} not in scope", out + excluded),
-                ToastLevel::Info,
-            );
+            let why = if as_is > 0 && out + excluded == 0 {
+                "Nothing to replay · open them in Recast".to_owned()
+            } else {
+                format!("Nothing to replay · {} not in scope", out + excluded)
+            };
+            cx.toast(why, ToastLevel::Info);
             return;
         }
         let interval = hexe_core::actions::replay::DEFAULT_REPLAY_INTERVAL;
@@ -3626,6 +3650,11 @@ impl Target {
         ];
         if out + excluded > 0 {
             message.push(format!("Skipped: {out} not in scope, {excluded} excluded"));
+        }
+        if as_is > 0 {
+            message.push(format!(
+                "Skipped: {as_is} only an API description names (open them in Recast)"
+            ));
         }
         // Its own line: appended to the Skipped one it is cut at 80×24.
         if over > 0 {
@@ -4246,7 +4275,10 @@ impl Target {
         }
         // L7: the app runs it in Recast (the engine builds the session
         // template); Target never answers it itself.
-        if matches!(action, Action::SendUrlToRecast { .. }) {
+        if matches!(
+            action,
+            Action::SendUrlToRecast { .. } | Action::SendUrlToRitual { .. }
+        ) {
             return false;
         }
         if self.surface_on() {
@@ -4640,6 +4672,7 @@ impl ToolView for Target {
                     .then(|| TextField::new(&mut f.target, help::HOSTS)),
                 Modal::Origins(_) => None,
                 Modal::Remove(f) => f.text_field(),
+                Modal::Api(f) => Some(TextField::new(&mut f.address, help::LINE)),
             };
         }
         if self.surface_on() {
@@ -4677,6 +4710,7 @@ impl ToolView for Target {
             Some(Modal::Scan(_)) => return scan::TITLE,
             Some(Modal::Origins(_)) => return origins::TITLE,
             Some(Modal::Remove(_)) => return remove_form::TITLE,
+            Some(Modal::Api(_)) => return api_form::TITLE,
             _ => {}
         }
         if self.surface_on() {
@@ -5123,6 +5157,13 @@ impl ToolView for Target {
             let node = hexe_core::graph::NodeId::Host(host.clone());
             // One shell since ST0 (rule 11): the lens shows the node.
             self.show_node(node, api, cx);
+            return true;
+        }
+        // OPENAPI: the API description in a response.
+        if let AppRequest::ImportApi(id) = request {
+            let handle = api_of(cx);
+            let api = handle.as_ref().map(|h| h as &dyn TargetApi);
+            self.read_api_response(*id, api, cx);
             return true;
         }
         // M9c: an Orchestrate pivot fires a service action on the carried
@@ -5614,6 +5655,7 @@ impl crate::tools::LensData for Target {
         vec![
             (Action::Target(TargetCmd::ServicesScan), "scan with nmap…"),
             (Action::Target(TargetCmd::ServicesImport), "import scan…"),
+            (Action::Target(TargetCmd::ImportApi), "import API spec…"),
         ]
     }
 }

@@ -707,7 +707,7 @@ impl AppState {
     }
 
     /// Handles an action while a quick menu holds focus.
-    pub(super) fn quick_action(&mut self, action: Action) {
+    pub(crate) fn quick_action(&mut self, action: Action) {
         let Some(Overlay::Quick(q)) = &self.overlay else {
             return;
         };

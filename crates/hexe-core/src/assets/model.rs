@@ -255,6 +255,9 @@ pub enum ImportFormat {
     Gnmap,
     /// ffuf `-of json` (L8): hits filed under services by origin.
     FfufJson,
+    /// An OpenAPI or Swagger description (OPENAPI): its paths as
+    /// discovered URLs.
+    OpenApi,
 }
 
 impl ImportFormat {
@@ -264,6 +267,7 @@ impl ImportFormat {
             Self::NmapXml => "nmap-xml",
             Self::Gnmap => "gnmap",
             Self::FfufJson => "ffuf-json",
+            Self::OpenApi => "openapi",
         }
     }
 
@@ -273,6 +277,7 @@ impl ImportFormat {
             "nmap-xml" => Some(Self::NmapXml),
             "gnmap" => Some(Self::Gnmap),
             "ffuf-json" => Some(Self::FfufJson),
+            "openapi" => Some(Self::OpenApi),
             _ => None,
         }
     }
@@ -462,6 +467,9 @@ pub struct DiscoveredUrl {
     pub job_id: Option<crate::jobs::JobId>,
     /// The ffuf import that filed it last, when no job did (L8).
     pub import_id: Option<ImportId>,
+    /// The methods an API description names here (OPENAPI); empty for a
+    /// URL no description lists.
+    pub described: Vec<String>,
     /// First found.
     pub first_seen: SystemTime,
     /// Last found.

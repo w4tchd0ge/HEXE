@@ -1748,4 +1748,4 @@ pub(crate) fn encode_all(store: &mut ImageStore, hits: &crate::hit::HitMap) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

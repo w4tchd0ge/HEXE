@@ -483,6 +483,8 @@ pub enum PathKind {
     ScanImport,
     /// Choose a file for a `[wordlists]` entry (L3 `Choose file…`).
     Wordlist,
+    /// Read an API description (OPENAPI).
+    Api,
 }
 
 /// The import / export path prompt.
@@ -603,6 +605,14 @@ impl PathPrompt {
         self.complete.note(self.input.text())
     }
 
+    /// The API description prompt (OPENAPI), empty.
+    pub fn api() -> Self {
+        Self {
+            kind: PathKind::Api,
+            ..Self::new(true)
+        }
+    }
+
     /// The wordlist prompt (L3 `Choose file…`), empty.
     pub fn wordlist() -> Self {
         Self {
@@ -618,6 +628,7 @@ impl PathPrompt {
             PathKind::ScopeExport => "~/scope.toml, or .json for scope export",
             PathKind::ScanImport => "~/scan.xml, scan.gnmap, ffuf.json or ~/scans/*.xml",
             PathKind::Wordlist => "~/wordlists/common.txt",
+            PathKind::Api => "~/openapi.yaml or swagger.json",
         }
     }
 
@@ -628,12 +639,14 @@ impl PathPrompt {
             PathKind::ScopeExport => "A .json name writes scope JSON, else TOML",
             PathKind::ScanImport => "nmap -oX/-oG/-oA, ffuf -of json · globs ok · ~ is home",
             PathKind::Wordlist => "A text file, one word per line · ~ is your home",
+            PathKind::Api => "OpenAPI 3.x or Swagger 2.0, JSON or YAML · sends nothing",
         }
     }
 
     /// The keys line, always shown.
     pub fn keys(&self) -> &'static str {
         match self.kind {
+            PathKind::Api => "Enter reads it · Tab completes · Esc cancels",
             PathKind::Wordlist => "Enter saves to config.toml · Tab completes · Esc cancels",
             _ if self.import => "Enter imports · Tab completes · Esc cancels",
             _ => "Enter exports · Tab completes · Esc cancels",
@@ -647,6 +660,7 @@ impl PathPrompt {
             PathKind::ScopeExport => "Export scope rules",
             PathKind::ScanImport => "Import scan…",
             PathKind::Wordlist => "Choose a wordlist",
+            PathKind::Api => super::api_form::TITLE,
         }
     }
 
@@ -654,6 +668,7 @@ impl PathPrompt {
     pub fn verb(&self) -> &'static str {
         match self.kind {
             PathKind::Wordlist => "Save",
+            PathKind::Api => "Read",
             _ if self.import => "Import",
             _ => "Export",
         }

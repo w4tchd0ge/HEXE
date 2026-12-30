@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/api_import.rs
+expression: a.screen()
+---
+ antercept off │ seld 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         dindings 0 
+fMap ▾gsurface hscope 3 jcreds   k filter…    ln scope eide:404 iide:static   3 
+ all  • visited 26  ◌ found 2                             ● in scope · ○ partly 
+▸● ▼ shop.acme.test  192.0.2.10                               23 2·3·4·5       ▀
+ ┏ Import API description ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▀
+ ┃                                                                            ┃▀
+ ┃  Shop API 2.1 · OpenAPI 3.0.3 · 4 operations                               ┃▀
+ ┃  from openapi.json                                                         ┃▀
+ ┃  ! 2 references to other files not fetched                                 ┃▀
+ ┃                                                                            ┃▀
+ ┃  Server address                                                            ┃▀
+ ┃  r https://shop.acme.test/api                                              ┃▀
+ ┃  u https://out.example/v2                                                  ┃▀
+ ┃  w https:///v3                                                             ┃▀
+ ┃  Use › https://shop.acme.test/api                                          ┃▀
+ ┃  Adds them to the Map as not seen yet · sends nothing                      ┃▀
+ ┃                                                                            ┃▀
+ ┃  ↑↓ address · type to change it · Enter imports · Esc cancels              ┃▀
+ ┃                                                                            ┃▀
+ ┃                         o Import 4 ]   t Cancel ]                          ┃▀
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▀
+       • /login  POST                                          1 3xx           ▀
+       • /search  GET  ?page ?q ?sort                          3 2xx           ▀
+ Jump: type a label                                                  Esc cancel

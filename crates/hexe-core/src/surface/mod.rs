@@ -275,10 +275,12 @@ impl MethodRow {
     }
 }
 
-/// The method rows of a path: its requested methods and, when a tool found
-/// the path and no request used [`DISCOVERED_METHOD`], that one unseen, in
-/// [`method_order`]. The path is expandable when this holds two or more.
-pub fn method_rows(stats: &MethodStats, discovered: bool) -> Vec<MethodRow> {
+/// The method rows of a path: its requested methods, and unseen, in
+/// [`method_order`], [`DISCOVERED_METHOD`] when a tool found the path
+/// (`discovered`) and each method an API description names there
+/// (`described`), unless a request used them. The path is expandable when
+/// this holds two or more.
+pub fn method_rows(stats: &MethodStats, discovered: bool, described: &[Method]) -> Vec<MethodRow> {
     let mut out: Vec<MethodRow> = stats
         .iter()
         .map(|c| MethodRow {
@@ -290,22 +292,22 @@ pub fn method_rows(stats: &MethodStats, discovered: bool) -> Vec<MethodRow> {
             newest: c.newest,
         })
         .collect();
-    if discovered && stats.get(DISCOVERED_METHOD).is_none() {
-        let method = Method::new(DISCOVERED_METHOD.as_bytes());
-        let at = out
-            .binary_search_by(|r| method_order(r.method.as_str(), method.as_str()))
-            .unwrap_or_else(|e| e);
-        out.insert(
-            at,
-            MethodRow {
-                method,
-                requests: None,
-                status_counts: [0; 6],
-                not_found: 0,
-                static_rows: 0,
-                newest: None,
-            },
-        );
+    let found = discovered.then(|| Method::new(DISCOVERED_METHOD.as_bytes()));
+    for method in found.into_iter().chain(described.iter().copied()) {
+        let at = out.binary_search_by(|r| method_order(r.method.as_str(), method.as_str()));
+        if let Err(at) = at {
+            out.insert(
+                at,
+                MethodRow {
+                    method,
+                    requests: None,
+                    status_counts: [0; 6],
+                    not_found: 0,
+                    static_rows: 0,
+                    newest: None,
+                },
+            );
+        }
     }
     out
 }
@@ -342,7 +344,7 @@ fn take_work() -> u64 {
 }
 
 /// A URL a tool found and stored (`DiscoveredUrl`), with what found it
-/// (G5): `ffuf`, or `ffuf import` for a report import.
+/// (G5): `ffuf`, `ffuf import` for a report import, or `API description`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiscoveredNode {
     /// The origin it was found on.
@@ -353,6 +355,8 @@ pub struct DiscoveredNode {
     pub status: Option<u16>,
     /// The tool that stored it.
     pub source: String,
+    /// The methods an API description names here (OPENAPI).
+    pub described: Vec<Method>,
 }
 
 impl DiscoveredNode {
@@ -367,7 +371,14 @@ impl DiscoveredNode {
             path: path.to_owned(),
             status,
             source: source.chars().take(MAX_SOURCE_CHARS).collect(),
+            described: Vec::new(),
         })
+    }
+
+    /// True when only an API description names it: its methods are the
+    /// described ones, not the `GET` a tool's hit stands for.
+    pub fn only_described(&self) -> bool {
+        !self.described.is_empty() && self.source == crate::assets::API_SOURCE
     }
 }
 

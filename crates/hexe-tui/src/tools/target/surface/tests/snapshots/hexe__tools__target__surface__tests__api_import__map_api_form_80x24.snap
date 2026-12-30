@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/api_import.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
+ all  • visited 26  ◌ found 2                             ● in scope · ○ partly 
+▸● ▼ shop.acme.test  192.0.2.10                               23 2·3·4·5       ▀
+ ┏ Import API description ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▀
+ ┃                                                                            ┃▀
+ ┃  Shop API 2.1 · OpenAPI 3.0.3 · 4 operations                               ┃▀
+ ┃  from openapi.json                                                         ┃▀
+ ┃  ! 2 references to other files not fetched                                 ┃▀
+ ┃                                                                            ┃▀
+ ┃  Server address                                                            ┃▀
+ ┃  ▸ https://shop.acme.test/api                                              ┃▀
+ ┃    https://out.example/v2                                                  ┃▀
+ ┃    https:///v3                                                             ┃▀
+ ┃  Use › https://shop.acme.test/api                                          ┃▀
+ ┃  Adds them to the Map as not seen yet · sends nothing                      ┃▀
+ ┃                                                                            ┃▀
+ ┃  ↑↓ address · type to change it · Enter imports · Esc cancels              ┃▀
+ ┃                                                                            ┃▀
+ ┃                         [ Import 4 ]   [ Cancel ]                          ┃▀
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▀
+       • /login  POST                                          1 3xx           ▀
+       • /search  GET  ?page ?q ?sort                          3 2xx           ▀
+ shop.acme.test │ Intercept off

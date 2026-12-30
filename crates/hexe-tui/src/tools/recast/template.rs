@@ -49,6 +49,15 @@ pub struct TabTemplate {
 }
 
 impl TabTemplate {
+    /// The values Ritual takes as positions while the request is still what
+    /// an API description gave (OPENAPI).
+    pub fn positions(&self, bytes: &[u8]) -> Vec<std::ops::Range<usize>> {
+        match &self.source {
+            TemplateSource::Description { points, .. } if self.matches(bytes) => points.clone(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Whether `bytes` are still exactly what this template built (QA-218).
     pub fn matches(&self, bytes: &[u8]) -> bool {
         self.built == bytes
@@ -64,6 +73,8 @@ pub enum Asked {
     Rebuild(TabId),
     /// Refresh this tab's candidates and open the picker.
     Picker(TabId),
+    /// Open the operation in Ritual, its values as positions (OPENAPI).
+    Ritual,
 }
 
 /// `proxy 12:03` (UTC, as the history table's clock).
@@ -127,6 +138,14 @@ pub fn notice_fit(t: &TabTemplate, cells: u16) -> String {
             format!("Template: ffuf job {job} · "),
             vec![carried_short(carried)],
         ),
+        TemplateSource::Description { placeholder, .. } => {
+            let short = if *placeholder {
+                "API description · fill in the _HERE credential"
+            } else {
+                "API description · example values"
+            };
+            return display_text(short, cells);
+        }
         TemplateSource::Plain(_) => return display_text(&full, cells),
     };
     for tail in &tails {
@@ -174,6 +193,14 @@ pub fn notice_text(t: &TabTemplate) -> (String, bool) {
         ),
         TemplateSource::Ffuf { job, carried } => {
             format!("Template: ffuf job {job} · {}", carried_text(carried))
+        }
+        TemplateSource::Description { placeholder, .. } => {
+            let auth = if *placeholder {
+                " · the credential is a placeholder"
+            } else {
+                ""
+            };
+            format!("From the API description · example values{auth}")
         }
         TemplateSource::Plain(why) => match why {
             PlainWhy::NoHistory => {
@@ -256,20 +283,13 @@ pub struct TemplateTabView<'a> {
 }
 
 impl Recast {
-    /// Asks the engine for the request of `url` on `host_id` (L7).
-    pub(super) fn ask_template(
-        &mut self,
-        url: String,
-        host_id: HostId,
-        pick: TemplatePick,
-        asked: Asked,
-        cx: &mut ToolCx,
-    ) {
+    /// Asks the engine for the request `ask` names (L7).
+    pub(super) fn ask_template(&mut self, ask: TemplateAsk, asked: Asked, cx: &mut ToolCx) {
         let Some(engine) = cx.engine() else {
             cx.toast("The engine is still starting · try again", ToastLevel::Info);
             return;
         };
-        let request = engine.recast_template(TemplateAsk { url, host_id, pick });
+        let request = engine.recast_template(ask);
         self.templates_asked.insert(request, asked);
     }
 
@@ -293,13 +313,25 @@ impl Recast {
             );
             return;
         };
+        if matches!(t.source, TemplateSource::Description { .. }) {
+            // A session template is a `GET` of the bare URL; the operation
+            // has its own method, values and `{parameters}`.
+            cx.toast("Its values are examples · edit them here", ToastLevel::Info);
+            return;
+        }
         let (url, host) = (t.url.clone(), t.host_id);
         if cx.engine().is_none() {
             // Offline (tests, startup): the candidates as last answered.
             self.open_picker(id, cx);
             return;
         }
-        self.ask_template(url, host, TemplatePick::Plain, Asked::Picker(id), cx);
+        let ask = TemplateAsk {
+            url,
+            host_id: host,
+            pick: TemplatePick::Plain,
+            method: None,
+        };
+        self.ask_template(ask, Asked::Picker(id), cx);
     }
 
     /// Opens the picker of tab `id`.
@@ -335,7 +367,13 @@ impl Recast {
         };
         let (url, host) = (t.url.clone(), t.host_id);
         let pick = pick.map_or(TemplatePick::Plain, TemplatePick::History);
-        self.ask_template(url, host, pick, Asked::Rebuild(id), cx);
+        let ask = TemplateAsk {
+            url,
+            host_id: host,
+            pick,
+            method: None,
+        };
+        self.ask_template(ask, Asked::Rebuild(id), cx);
     }
 
     /// The engine's answer to a template request.
@@ -352,7 +390,7 @@ impl Recast {
             Ok(r) => r,
             Err(e) => {
                 let what = match asked {
-                    Asked::Open => "Not opened",
+                    Asked::Open | Asked::Ritual => "Not opened",
                     Asked::Rebuild(_) | Asked::Picker(_) => "Template not changed",
                 };
                 cx.toast(
@@ -371,6 +409,14 @@ impl Recast {
             built: built.request.as_bytes().to_vec(),
         };
         match asked {
+            Asked::Ritual => cx.request(AppRequest::SendToRitual {
+                request: built.request.clone(),
+                target: built.target.clone(),
+                positions: match &built.source {
+                    TemplateSource::Description { points, .. } => points.clone(),
+                    _ => Vec::new(),
+                },
+            }),
             Asked::Open => {
                 let tab = hexe_core::recast::RecastTab::from_message(
                     built.request.clone(),

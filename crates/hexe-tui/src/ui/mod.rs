@@ -216,6 +216,11 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             let rail = Rect::new(area.x, area.y, cols - 1, rows);
             if rail_on {
                 render_rail(state, rail, frame.buffer_mut(), &mut hits);
+                let with_edge = Rect {
+                    width: cols,
+                    ..rail
+                };
+                hits.opens(crate::eyecandy::motion::Thing::Panel, with_edge);
             }
             // A page's focused text field says where its caret is.
             let caret =
@@ -251,8 +256,9 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             // unfocused (shell spec section 3); so does a focused rail
             // (exactly one focus cue, L6).
             let rail_focus = rail_on && state.rail.focused;
-            let mut cx =
-                state.render_cx(state.overlay.is_none() && state.scry.is_none() && !rail_focus);
+            let held = matches!(state.jump, Some(crate::jump::Jump::Held(_)));
+            let mut cx = state
+                .render_cx(state.overlay.is_none() && state.scry.is_none() && !rail_focus && !held);
             cx.level = crate::shell::levels::Level::of(area.width);
             cx.side_page = rail_on && state.side_page().is_some();
             cx.rail = rail_on;
@@ -429,6 +435,10 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
     // A3: the editors' scroll bars become hit regions on their panes,
     // beneath every overlay drawn from here on.
     hits.place_editor_bars();
+    // A motion starts from the screen as it is under the overlays.
+    state
+        .eyecandy
+        .keep_base(&state.theme, &hits, frame.buffer_mut());
     // The Scry overlay sits over the tool; dialogs, the palette and help
     // open on top of it.
     if let (Some(scry), false) = (&state.scry, too_small) {
@@ -455,11 +465,17 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         live::draw_tour(state, frame, &mut hits);
     }
     paint_hover(state, &hits, frame.buffer_mut());
+    // Jump mode finds its places before anything moves in the frame, and
+    // draws its labels when everything has.
+    let places = crate::jump::places(state, &hits, frame);
     // Eye candy: the post-pass over the finished frame (visual only; a
     // no-op while it is off or nothing is alive).
     state
         .eyecandy
         .post_pass(&state.theme, &hits, frame.buffer_mut());
+    if let (Some(places), false) = (places, too_small) {
+        crate::jump::render(state, places, frame, &mut hits);
+    }
     status_bar::draw_control(state, frame.area(), frame.buffer_mut());
     hits
 }

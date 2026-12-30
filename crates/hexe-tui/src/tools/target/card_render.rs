@@ -69,7 +69,7 @@ fn title_method(t: &Target) -> Option<String> {
         return None;
     };
     let methods = at.methods.trim();
-    (at.method.is_none() && !row.unseen && !methods.is_empty() && !methods.contains(' '))
+    (at.method.is_none() && !methods.is_empty() && !methods.contains(' '))
         .then(|| columns::clean(methods))
 }
 

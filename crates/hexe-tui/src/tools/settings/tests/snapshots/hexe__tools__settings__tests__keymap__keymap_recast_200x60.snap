@@ -6,7 +6,7 @@ expression: app.screen()
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Settings ▾                         │ / filter…                                                                                                                                                         
- ◆                                  │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 35 more ━
+ ◆                                  │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 36 more ━
                                     │   Proxy                  │   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                            █
   Traffic                         – │   Upstream proxy         │   Search                           / an action's title, id or key                                                                     █
   Held                            0 │   Scope                  │   keymap.toml · 1 override · 0 warnings                                                                                               █
@@ -46,6 +46,7 @@ expression: app.screen()
                                     │                          │   Open command palette              Ctrl+Shift+P (kitty)  Ctrl+P · global  + add                                                      │
                                     │                          │   Show keyboard shortcuts           ?  F1 · global  + add                                                                             │
                                     │                          │   Redraw the screen                 Ctrl+Shift+L (kitty) · global  + add                                                              │
+                                    │                          │   Jump to a label                   Alt+J · global  + add                                                                             │
                                     │                          │   Focus next pane                   Tab · global  + add                                                                               │
                                     │                          │   Focus previous pane               Shift+Tab · global  + add                                                                         │
                                     │                          │   Grow focused pane                 Shift+F11 · global  + add                                                                         │
@@ -57,7 +58,6 @@ expression: app.screen()
                                     │                          │   Columns and sort…                 Shift+F6 · global  + add                                                                          │
                                     │                          │   Open navigation menu              Ctrl+G  Ctrl+Shift+G (kitty) · global  + add                                                      │
                                     │                          │   Open mode menu                    F8 · global  + add                                                                                │
-                                    │                          │   Open Space menu                   Alt+; · global  + add                                                                             │
                                     │                          │ [recast] "recast.history_prev" ────────────────────────────────────────────────────────────────────────────────────────────────────────
   Apprentice                      0 │                          │ Previous request in history · Enter changes Ctrl+Shift+, · Del removes it                                                              
   ○ off                             │                          │ Default Ctrl+Shift+,, Alt+Shift+,, Alt+← · not in keymap.toml                                                                          

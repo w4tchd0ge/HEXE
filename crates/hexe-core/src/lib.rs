@@ -9,6 +9,7 @@
 //! they end up (a log file, never the terminal).
 
 pub mod actions;
+pub mod apispec;
 pub mod apprentice;
 pub mod assets;
 pub mod bridge;

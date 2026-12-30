@@ -119,6 +119,8 @@ Known gaps:
 
 - The archives are **unsigned**: no macOS notarization, no Windows Authenticode, no
   detached signatures.
-- Only the Linux x86_64 builds have been started on a real machine.
+- Linux x86_64 is used daily. The macOS builds (Intel and Apple Silicon) pass the smoke
+  test in [w4tchd0ge/homebrew-hexe](https://github.com/w4tchd0ge/homebrew-hexe) on macOS 15.
+  Windows and Linux ARM64 have not been started on a real machine.
 - GitHub sometimes has no free macOS arm64 runner. The job is then cancelled and the
   draft is not created; run the workflow again.

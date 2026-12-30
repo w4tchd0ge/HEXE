@@ -678,3 +678,30 @@ fn method_sets_union() {
     assert_eq!(named, ["GET", "POST"]);
     assert_eq!(rest, 1);
 }
+
+/// OPENAPI: `/users/{id}` was in traffic when `/users/42` was.
+#[test]
+fn a_described_path_is_seen_as_the_request_that_fills_it_in() {
+    let o = Origin::new(Scheme::Https, "api.example", 443);
+    let mut m = map_of(&[
+        https(1, "api.example", "/users/42/orders"),
+        https(2, "api.example", "/users/7"),
+        https(3, "api.example", "/files/a.json"),
+        https(4, "api.example", "/v1"),
+    ]);
+    let mut seen = |p: &str| {
+        let id = m.discover(&o, p, &everything()).unwrap();
+        m.seen_as(id).map(|s| m.path(s))
+    };
+    assert_eq!(seen("/users/{id}").as_deref(), Some("/users/7"));
+    assert_eq!(
+        seen("/users/{id}/orders").as_deref(),
+        Some("/users/42/orders")
+    );
+    assert_eq!(seen("/files/{name}.json").as_deref(), Some("/files/a.json"));
+    assert_eq!(seen("/files/{name}.xml"), None);
+    assert_eq!(seen("/{version}").as_deref(), Some("/v1"));
+    // `/users/42` itself was never asked for, and a plain path is itself.
+    assert_eq!(seen("/users/{id}/orders/{n}"), None);
+    assert_eq!(seen("/v1"), None);
+}

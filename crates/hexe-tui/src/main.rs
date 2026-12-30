@@ -21,6 +21,7 @@ mod glass;
 mod help;
 mod hit;
 mod input;
+mod jump;
 mod keymap;
 mod keyscript;
 mod launch;

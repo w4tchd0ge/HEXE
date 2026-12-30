@@ -87,8 +87,9 @@ pub use smb::{
     SmbSummary,
 };
 pub use store::{
-    detect_format, natural_cmp, AssetOptions, AssetStore, AssetsError, AssetsEvent, AssetsResult,
-    FinishedJob, LegacyAbsorb, Removal, RemoveTarget, StoredBlob, StoredRemoval, UrlTally, DB_FILE,
+    api_server, detect_format, natural_cmp, ApiImport, ApiOperation, ApiOutcome, ApiSource,
+    AssetOptions, AssetStore, AssetsError, AssetsEvent, AssetsResult, FinishedJob, LegacyAbsorb,
+    Removal, RemoveTarget, StoredBlob, StoredRemoval, UrlTally, API_SOURCE, DB_FILE,
     MAX_IMPORT_BYTES, MAX_LISTED_REMOVALS, MAX_REMOVED_RULES, MAX_REMOVE_TARGETS, MAX_SMB_RESULTS,
     MAX_TLS_RESULTS, MAX_URLS_PER_SERVICE,
 };
@@ -100,6 +101,8 @@ pub use validate::{HttpUrl, ValueError};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_api;
 #[cfg(test)]
 mod tests_events;
 #[cfg(test)]

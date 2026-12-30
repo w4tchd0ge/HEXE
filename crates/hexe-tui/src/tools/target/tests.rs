@@ -168,6 +168,10 @@ pub(crate) enum Call {
     /// "Import again" (L8 UX review 4).
     AssetsImportAgain(String, Option<Vec<(String, u16)>>),
     AssetsHosts,
+    /// OPENAPI: a file, a response, an import (server, operations).
+    ReadApi(String),
+    ReadApiResponse(HistoryId),
+    ImportApi(String, usize),
     AssetsServices,
     AssetsImports,
     AssetsObservations(hexe_core::assets::ServiceId),
@@ -380,6 +384,18 @@ impl TargetApi for Fake {
     }
     fn assets_complete(&self, typed: String) -> RequestId {
         self.push(Call::AssetsComplete(typed))
+    }
+    fn assets_read_api(&self, path: String) -> RequestId {
+        self.push(Call::ReadApi(path))
+    }
+    fn assets_read_api_response(&self, id: HistoryId) -> RequestId {
+        self.push(Call::ReadApiResponse(id))
+    }
+    fn assets_import_api(&self, ask: hexe_core::assets::ApiImport) -> RequestId {
+        self.push(Call::ImportApi(
+            ask.server,
+            ask.source.description.operations.len(),
+        ))
     }
     fn assets_hosts(&self) -> RequestId {
         self.push(Call::AssetsHosts)

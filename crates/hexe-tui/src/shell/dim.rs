@@ -59,16 +59,18 @@ pub fn dim_unfocused(
     for (rect, target) in hits.lowered() {
         // A pane, or a row, point or scroll bar recorded in one.
         let pane = match target.pane() {
-            Some((t, pane)) if t == tool => pane,
+            Some((t, pane)) if t == tool => Some(pane),
+            // A form the tool drew over its panes belongs to none of them.
+            _ if matches!(target, crate::hit::HitTarget::Overlay) => None,
             _ => continue,
         };
-        seen_focus |= pane == focused;
+        seen_focus |= pane == Some(focused);
         let r = rect.intersection(area);
         for y in r.top()..r.bottom() {
             for x in r.left()..r.right() {
                 let i = usize::from(y - area.y) * w + usize::from(x - area.x);
                 if let Some(slot) = owner.get_mut(i) {
-                    *slot = Some(pane);
+                    *slot = pane;
                 }
             }
         }
@@ -107,6 +109,19 @@ mod tests {
 
     fn tool() -> TabId {
         crate::tools::ToolId::Proxy.tab()
+    }
+
+    /// A form over both panes keeps its full contrast (OPENAPI).
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn a_form_over_an_unfocused_pane_is_not_dimmed() {
+        let theme = Theme::dark().with_shell(Shell::Lens);
+        let (mut buf, mut hits) = frame(&theme);
+        hits.push(Rect::new(8, 0, 6, 1), HitTarget::Overlay);
+        dim_unfocused(&mut buf, &hits, tool(), 0, Rect::new(0, 0, 20, 3), &theme);
+        let fg = |x: u16, y: u16| buf.cell((x, y)).unwrap().fg;
+        assert_eq!(fg(10, 0), theme.text);
+        assert_eq!(fg(10, 2), theme.selection_dim, "the pane under it still is");
     }
 
     /// Two panes side by side, each with body text, a muted word, a status

@@ -7,9 +7,10 @@ use std::time::Instant;
 
 use hexe_core::tree::{NodeId, NodeKey};
 
+use super::motion::Thing;
 use super::{Kind, Target, Watch};
 use crate::action::{Action, InterceptCmd};
-use crate::app::AppState;
+use crate::app::{AppState, Overlay};
 use crate::shell::lens::Lens;
 
 impl AppState {
@@ -29,6 +30,11 @@ impl AppState {
             // The first look sets the baseline: nothing plays for it.
             return;
         };
+        if old.tip != watch.tip {
+            // The rows beside the panel change with it.
+            self.eyecandy.hold(Thing::Panel);
+        }
+        self.eyecandy_motion(&old.open, &watch.open, now);
         if old.lens != watch.lens {
             self.eyecandy
                 .start(Kind::LensSwitch, vec![Target::Body], now);
@@ -151,6 +157,50 @@ impl AppState {
             overlay: self.overlay.is_some(),
             lens: (self.active, self.lens_shown()),
             row: self.active_tool().and_then(|t| t.selected_row()),
+            tip: self.tip_up(),
+            open: Thing::ALL
+                .into_iter()
+                .filter(|t| self.eyecandy_open(*t))
+                .collect(),
+        }
+    }
+
+    /// `thing` is open.
+    fn eyecandy_open(&self, thing: Thing) -> bool {
+        match thing {
+            Thing::Panel => self.rail_shown(),
+            Thing::Menu(kind) => {
+                matches!(&self.overlay, Some(Overlay::Quick(q)) if q.kind == kind)
+            }
+        }
+    }
+
+    /// Starts the motions of what opened or closed since the last frame.
+    /// What gives way to something else over the screen goes at once, and so
+    /// does the panel under an overlay, a view's own dialog or the tutorial.
+    /// Under jump mode's labels everything stands still: a label is on the
+    /// thing it goes to.
+    fn eyecandy_motion(&mut self, was: &[Thing], open: &[Thing], now: Instant) {
+        let held = self.eyecandy.take_held();
+        let taught = self.tutorial_live() || self.tour_up();
+        let asks = self
+            .active_tool()
+            .and_then(|t| t.modal())
+            .is_some_and(|m| m.modal_open());
+        let covered = self.overlay.is_some() || self.scry.is_some() || asks || taught;
+        let labelled = self.jump.as_ref().is_some_and(|j| j.picking());
+        for thing in Thing::ALL {
+            let is = open.contains(&thing);
+            let at_once = if thing.floats() {
+                taught || (!is && covered)
+            } else {
+                covered
+            };
+            if at_once || labelled || held.contains(&thing) {
+                self.eyecandy.still(thing);
+            } else if was.contains(&thing) != is {
+                self.eyecandy.go(thing, is, &self.theme, now);
+            }
         }
     }
 

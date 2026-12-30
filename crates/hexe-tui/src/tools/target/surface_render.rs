@@ -1220,6 +1220,9 @@ pub fn card_of(t: &Target) -> Option<CardView> {
                     Some((src, None)) => facts.push(("Found by", src.clone(), false)),
                     None => {}
                 }
+                if let Some(s) = &at.seen_as {
+                    facts.push(("Seen as", s.clone(), false));
+                }
             }
             // QA-2208: the origins one path row stands for.
             if at.origins.len() > 1 {

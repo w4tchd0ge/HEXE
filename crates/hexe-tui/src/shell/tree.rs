@@ -29,6 +29,8 @@
 //! - `Region "Waiting"` (`#waiting`) while the waiting line shows, and
 //!   `Region "Messages"` (`#messages-panel`) while the panel is open;
 //! - `Status` (`#status`): the status line's hints;
+//! - `Status "Jump"` (`#jump`) while jump mode is on: its labels and where
+//!   each goes;
 //! - while the one-line prompt above the status line is open, `Dialog
 //!   "<title>"` (`#prompt`) with its field: the save path is a
 //!   `Field(Path)` carrying the role's completion (rule 12), the others a
@@ -219,6 +221,9 @@ pub fn build(state: &AppState) -> ShellNodes {
     }
     let status = status(state, &mut b);
     b.out.nodes.push(status);
+    b.out
+        .nodes
+        .extend(state.jump.as_ref().and_then(crate::jump::node));
     if let Some(Overlay::GoToId(p)) = &state.overlay {
         let prompt = prompt(p, &mut b);
         b.out.nodes.push(prompt);

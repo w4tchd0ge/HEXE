@@ -258,6 +258,7 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Command palette | `Ctrl+Shift+P`, `Ctrl+P` |
 | Help | `?`, `F1` |
 | Redraw the screen (clears the terminal and repaints everything) | `Ctrl+Shift+L` (kitty). Without the kitty keyboard protocol: the palette, `Redraw the screen` (the chord then arrives as `Ctrl+L`, which is Edit target in Recast and Ritual and nothing elsewhere) |
+| Jump to a label (`nav.jump`: a label on every place on screen; type it to go there, `Esc` ends it; a button waits for `Enter`; `docs/ux/jump.md`) | `Alt+J`. Also the palette (`Jump to a label`) and `jump to…` in the Space menu: use those in vim mode, and on macOS unless the terminal has "Use Option as Meta key" on. Without the kitty keyboard protocol, Caps Lock turns it into `Alt+Shift+J` (Go to Tools) |
 | First-run walkthrough (`app.walkthrough`: authorized use, trust the CA, proxy settings, check; `docs/ux/onboarding.md`) | no default key (palette, or the help's *Getting started* row) |
 | Held, by kind (`docs/ux/intercept.md`): throw away an edit the browser no longer waits for (`proxy.discard_edit`), forward the held messages of the shown kind (`proxy.forward_kind`), drop them (`proxy.drop_kind`), let the shown kind pass, or stop it again (`proxy.let_pass`), menu: its folder, host or method (`proxy.let_pass_wider`), menu: what passes by itself (`proxy.passes`), hold the response to the shown request (`proxy.stop_response`), put the shown message back as it came (`proxy.undo_edit`), show it as it came (`proxy.show_before`), stop kinds not chosen yet, or let them pass (`proxy.stop_new`), stop static files, or let them pass (`proxy.stop_static`), stop socket messages both ways (`proxy.intercept_ws`), the places on the left bar (`proxy.held_places`), the held kinds on the left bar (`proxy.held_kinds`) | no default key (buttons, the message menu, palette) |
 | Choose another proxy port… (`proxy.choose_port`, playtest C1: the "port in use" dialog again, while the proxy's port is held by other software; `docs/ux/proxy-port.md`) | no default key (palette; the dialog opens by itself when the proxy cannot bind) |
@@ -1109,7 +1110,11 @@ domain filled in, and runs nothing; the name's menu; no default key), Remove fro
 undo while the project is open; the row's menu; no default key), Remove entries from the Map…
 (playtest J2: `map.remove_matching`, a form that removes everything, the filter's
 entries, or entries by status code, text or regex over the path, showing the
-count first; the row's menu; no default key), Restore removed entries… (batch 3
+count first; the row's menu; no default key), Import API description… and Import API
+description from this response (OPENAPI: `target.import_api` asks for an OpenAPI or
+Swagger file, `target.import_api_response` reads the selected Traffic row's or issue's
+response; then the server address; the operations go on the Map, nothing is sent; no
+default key), Restore removed entries… (batch 3
 fix round: `map.restore_removed` lists the stored removals, which outlive the session,
 to lift one or all; the row's menu; no default key), Create finding from SMB result (S7; `Alt+F`
 on a service with nxc results, no confirm; also the SMB block's button),

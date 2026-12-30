@@ -148,6 +148,8 @@ impl AppState {
         let Some(screen) = self.screen.map(|r| r.width) else {
             return;
         };
+        // It follows the pointer: no motion of its own.
+        self.eyecandy.hold(crate::eyecandy::motion::Thing::Panel);
         let origin = (from.column, from.row);
         let base = match self.rail.drag {
             Some(d) if d.origin == origin => d.base,

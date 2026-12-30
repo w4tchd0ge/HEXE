@@ -10,9 +10,11 @@ use std::time::Duration;
 
 use ratatui::layout::Rect;
 
+use super::motion::Thing;
 use super::Kind;
 use crate::action::Action;
 use crate::shell::lens::Lens;
+use crate::shell::quick_menu::{QuickKind, ShellCmd};
 use crate::testkit::capture::fake::{self, History};
 use crate::testkit::capture::shell as cap;
 use crate::testkit::recorder::{Recorder, FRAME_MS};
@@ -28,6 +30,8 @@ pub struct Scene {
     pub about: &'static str,
     /// The effect it shows (`None`: several).
     pub kind: Option<Kind>,
+    /// The thing whose motion it shows.
+    pub thing: Option<Thing>,
     /// Terminal size.
     pub size: (u16, u16),
     /// The region the GIF shows (`None`: the whole screen).
@@ -180,6 +184,38 @@ fn sequence_trigger(app: &mut App, rec: &mut Recorder) {
     lens_trigger(app, rec);
 }
 
+/// `cmd`, then again 900 ms later: something opens and closes, or the
+/// other way round.
+fn twice(app: &mut App, rec: &mut Recorder, cmd: ShellCmd) {
+    let press = |app: &mut App| {
+        app.act(Action::Shell(cmd));
+        // The panel's toast has a scene of its own.
+        app.state.toast = None;
+        app.state.dirty = true;
+        app.settle();
+    };
+    press(app);
+    rec.frame(app);
+    rec.run_ms(app, 900);
+    press(app);
+}
+
+fn panel_trigger(app: &mut App, rec: &mut Recorder) {
+    twice(app, rec, ShellCmd::RailToggle);
+}
+
+fn go_menu_trigger(app: &mut App, rec: &mut Recorder) {
+    twice(app, rec, ShellCmd::GoMenu);
+}
+
+fn mode_menu_trigger(app: &mut App, rec: &mut Recorder) {
+    twice(app, rec, ShellCmd::ModeMenu);
+}
+
+fn space_menu_trigger(app: &mut App, rec: &mut Recorder) {
+    twice(app, rec, ShellCmd::SpaceMenu);
+}
+
 /// The bottom `rows` rows of a `w`×`h` screen.
 const fn bottom(w: u16, h: u16, rows: u16) -> Option<Rect> {
     Some(Rect::new(0, h - rows, w, rows))
@@ -191,11 +227,12 @@ const fn top(w: u16, rows: u16) -> Option<Rect> {
 }
 
 /// Every scene, in GIF order.
-pub const SCENES: [Scene; 8] = [
+pub const SCENES: [Scene; 12] = [
     Scene {
         name: "02-new-row",
         about: "New Traffic row: fades from the accent to its normal colours (400 ms), twice",
         kind: Some(Kind::NewRow),
+        thing: None,
         size: (120, 40),
         crop: Some(Rect::new(0, 0, 120, 16)),
         setup: traffic_but_newest,
@@ -206,6 +243,7 @@ pub const SCENES: [Scene; 8] = [
         name: "03-oracle-hit",
         about: "New Oracle hit: the row and the rail's Signals badge pulse (400 ms)",
         kind: Some(Kind::Signal),
+        thing: None,
         size: (160, 40),
         crop: Some(Rect::new(0, 0, 160, 14)),
         setup: oracle,
@@ -216,6 +254,7 @@ pub const SCENES: [Scene; 8] = [
         name: "04-toast",
         about: "Toast: sweeps in from the right (250 ms), fades out before it expires (300 ms)",
         kind: Some(Kind::ToastIn),
+        thing: None,
         size: (120, 40),
         crop: bottom(120, 40, 4),
         setup: traffic,
@@ -226,6 +265,7 @@ pub const SCENES: [Scene; 8] = [
         name: "05-focus",
         about: "Focus change: the newly focused pane's rule sweeps in (300 ms), there and back",
         kind: Some(Kind::Focus),
+        thing: None,
         size: (120, 40),
         crop: Some(Rect::new(0, 0, 120, 20)),
         setup: traffic,
@@ -237,6 +277,7 @@ pub const SCENES: [Scene; 8] = [
         about:
             "Lens switch: the new view sweeps in from the left (250 ms), Traffic to Map and back",
         kind: Some(Kind::LensSwitch),
+        thing: None,
         size: (120, 40),
         crop: None,
         setup: traffic,
@@ -247,6 +288,7 @@ pub const SCENES: [Scene; 8] = [
         name: "07-held",
         about: "Intercept held a request: the Held badges pulse (400 ms), twice",
         kind: Some(Kind::Held),
+        thing: None,
         size: (160, 40),
         crop: top(160, 12),
         setup: traffic,
@@ -257,6 +299,7 @@ pub const SCENES: [Scene; 8] = [
         name: "08-off-vs-on",
         about: "Off (left) and on (right): a new row, a toast, a focus change and a lens switch",
         kind: None,
+        thing: None,
         size: (120, 40),
         crop: None,
         setup: traffic_but_newest,
@@ -267,11 +310,56 @@ pub const SCENES: [Scene; 8] = [
         name: "09-glint",
         about: "New finding: a light runs along the top bar's lower edge to the count (400 ms)",
         kind: Some(Kind::Glint),
+        thing: None,
         size: (160, 40),
         crop: top(160, 8),
         setup: traffic,
         trigger: finding_trigger,
         after_ms: 1_200,
+    },
+    Scene {
+        name: "10-panel",
+        about: "The left panel collapses and comes back: it slides, the view beside it gives way (320 ms)",
+        kind: None,
+        thing: Some(Thing::Panel),
+        size: (150, 42),
+        crop: None,
+        setup: cap::traffic,
+        trigger: panel_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "11-go-menu",
+        about: "The go menu opens and closes: it rolls down from its top edge (220 ms)",
+        kind: None,
+        thing: Some(Thing::Menu(QuickKind::Go)),
+        size: (150, 42),
+        crop: None,
+        setup: cap::traffic,
+        trigger: go_menu_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "12-mode-menu",
+        about: "The mode menu opens and closes: it rolls down from its top edge (220 ms)",
+        kind: None,
+        thing: Some(Thing::Menu(QuickKind::Mode)),
+        size: (150, 42),
+        crop: None,
+        setup: cap::traffic,
+        trigger: mode_menu_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "13-space-menu",
+        about: "The Space menu opens and closes: it rolls up from the status line (220 ms)",
+        kind: None,
+        thing: Some(Thing::Menu(QuickKind::Space)),
+        size: (150, 42),
+        crop: None,
+        setup: cap::traffic,
+        trigger: space_menu_trigger,
+        after_ms: 900,
     },
 ];
 
@@ -281,7 +369,8 @@ pub fn play(scene: &Scene, on: bool) -> (App, Recorder) {
     let mut app = app(scene, on);
     let (w, h) = scene.size;
     let crop = scene.crop.unwrap_or(Rect::new(0, 0, w, h));
-    let mut rec = Recorder::new(&app, crop);
+    let step = if scene.thing.is_some() { 20 } else { FRAME_MS };
+    let mut rec = Recorder::new(&app, crop).every(step);
     rec.frame(&app);
     rec.run_ms(&mut app, 400);
     (scene.trigger)(&mut app, &mut rec);
@@ -301,6 +390,7 @@ fn scenes_end_on_the_plain_frame_and_fire_only_when_on() {
         let (on, rec_on) = play(scene, true);
         assert_eq!(rec_off.len(), rec_on.len(), "{}", scene.name);
         assert_eq!(on.state.eyecandy.live(), [], "{}: all over", scene.name);
+        assert!(on.state.eyecandy.moving().is_empty(), "{}", scene.name);
         assert_eq!(on.state.eyecandy.deadline(), None, "{}", scene.name);
         assert_eq!(off.buffer(), on.buffer(), "{}: the plain frame", scene.name);
     }
@@ -334,6 +424,34 @@ fn each_trigger_starts_its_effect() {
             } else {
                 assert!(seen.is_empty(), "{}", scene.name);
             }
+        }
+    }
+}
+
+/// Each scene of a motion moves its thing, both ways (eye candy on), and
+/// nothing with it off.
+#[test]
+fn each_motion_scene_moves_its_thing_both_ways() {
+    for thing in Thing::ALL {
+        let scene = SCENES.iter().find(|s| s.thing == Some(thing));
+        let Some(scene) = scene else {
+            panic!("no scene for {thing:?}");
+        };
+        for on in [false, true] {
+            let mut app = app(scene, on);
+            let mut rec = Recorder::new(&app, Rect::new(0, 0, 1, 1));
+            let moves = |app: &App| -> Vec<(Thing, bool)> {
+                let moving = app.state.eyecandy.moving();
+                moving.iter().map(|m| (m.thing, m.open)).collect()
+            };
+            let first_opens = thing != Thing::Panel;
+            // The first half, by hand; then the whole trigger.
+            (scene.trigger)(&mut app, &mut rec);
+            let want: Vec<_> = on.then_some((thing, !first_opens)).into_iter().collect();
+            assert_eq!(moves(&app), want, "{} (on: {on})", scene.name);
+            settle(&mut app);
+            assert!(moves(&app).is_empty(), "{}", scene.name);
+            assert_eq!(app.state.eyecandy.deadline(), None, "{}", scene.name);
         }
     }
 }

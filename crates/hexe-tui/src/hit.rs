@@ -442,6 +442,12 @@ pub struct HitMap {
     /// The one-line text fields an overlay drew (an overlay is not in the
     /// view's tree, so its fields say so here; a view's are nodes).
     text_fields: Vec<Rect>,
+    /// Where the things that open and close with a motion are drawn
+    /// ([`crate::eyecandy::motion`]).
+    opened: Vec<(Rect, crate::eyecandy::motion::Thing)>,
+    /// What jump mode drew over the frame (`crate::jump`); `Some(None)`
+    /// when the screen is no longer the one its labels were given for.
+    pub jump: Option<Option<crate::jump::Jump>>,
 }
 
 /// The focused editor's status and its host's caveat forms (longest first),
@@ -581,6 +587,18 @@ impl HitMap {
         if !rect.is_empty() {
             self.named.push((rect, region));
         }
+    }
+
+    /// `thing`, which opens and closes with a motion, is drawn in `rect`.
+    pub fn opens(&mut self, thing: crate::eyecandy::motion::Thing, rect: Rect) {
+        if !rect.is_empty() {
+            self.opened.push((rect, thing));
+        }
+    }
+
+    /// The things of this frame that open and close with a motion.
+    pub fn opened(&self) -> &[(Rect, crate::eyecandy::motion::Thing)] {
+        &self.opened
     }
 
     /// The named regions of this frame, in the order they were noted.
@@ -748,7 +766,7 @@ impl HitMap {
     }
 
     /// How many windows lie over the screen: each has its backdrop.
-    fn windows(&self) -> usize {
+    pub fn windows(&self) -> usize {
         let regions = self.regions.iter();
         regions.filter(|(_, t)| *t == HitTarget::Backdrop).count()
     }

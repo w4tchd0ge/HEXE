@@ -76,6 +76,10 @@
 # ctrl+l (Edit target in Recast and Ritual, nothing elsewhere), so there
 # redraw is run from the palette ("Redraw the screen").
 "app.redraw" = "ctrl+shift+l"
+# Jump mode (docs/ux/jump.md): a label on every place on screen, typing it
+# goes there. J for jump (user decision 2026-12-30). The palette and the Space
+# menu run it too: on macOS where Option is not Meta, and in vim mode.
+"nav.jump" = "alt+j"
 # Space menu (U6, docs/ux/shell.md L11): alt+; opens it from every context,
 # text entry included; bare space opens it in the list contexts that bind it
 # below (not in [scope], [service_urls], [settings_fields], [canary_list],

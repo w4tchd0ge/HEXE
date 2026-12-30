@@ -170,6 +170,8 @@ pub enum Action {
     /// Clear the terminal and paint the whole screen again (CQ-9): for a
     /// screen another program or a lost escape sequence wrote over.
     Redraw,
+    /// Jump mode (`docs/ux/jump.md`): a label on every place on screen.
+    Jump(crate::jump::JumpCmd),
     /// Turn eye candy (`[ui] eyecandy`) on or off for this session.
     EyecandyToggle,
     /// The first-run walkthrough (J3): open it, or one of its controls.
@@ -372,6 +374,19 @@ pub enum Action {
         url: String,
         /// The asset host it was found on.
         host_id: hexe_core::assets::HostId,
+        /// Open what an API description says of this method there, with
+        /// its example values (OPENAPI); `None`: the ordinary template.
+        method: Option<hexe_core::graph::world::Method>,
+    },
+    /// Open a Ritual tab with the operation an API description names at
+    /// `url`, its values as positions (OPENAPI; never starts).
+    SendUrlToRitual {
+        /// The described URL.
+        url: String,
+        /// The asset host it is on.
+        host_id: hexe_core::assets::HostId,
+        /// The method.
+        method: hexe_core::graph::world::Method,
     },
     /// Pick another template for the active Recast tab (L7: same-origin
     /// history requests or `Plain GET`).
@@ -1171,6 +1186,7 @@ impl Action {
             ExampleOpen,
             ExampleClose,
             Redraw,
+            Jump(crate::jump::JumpCmd::Start),
             EyecandyToggle,
             FocusNext,
             FocusPrev,
@@ -1400,7 +1416,8 @@ impl Action {
     /// Pure navigation primitives (`nav.up`, `nav.confirm`, …): listed in
     /// help but ranked last in the palette, which holds focus while open.
     pub fn is_navigation_primitive(&self) -> bool {
-        self.id().starts_with("nav.") && !matches!(self, Action::ContextMenu | Action::Search)
+        self.id().starts_with("nav.")
+            && !matches!(self, Action::ContextMenu | Action::Search | Action::Jump(_))
     }
 
     fn meta(&self) -> (&'static str, &'static str, Category) {
@@ -1411,6 +1428,7 @@ impl Action {
             CommandPalette => ("app.palette", "Open command palette", C::App),
             Help => ("app.help", "Show keyboard shortcuts", C::App),
             Redraw => ("app.redraw", "Redraw the screen", C::App),
+            Jump(c) => c.meta(),
             EyecandyToggle => ("ui.eyecandy.toggle", "Toggle eye candy", C::App),
             Walkthrough(c) => c.meta(),
             Terminal(c) => c.meta(),
@@ -1538,6 +1556,7 @@ impl Action {
             RecastCloseTabAt(_) => ("mouse.recast_tab_close", "Close Recast tab", C::Mouse),
             SendToRecast => ("recast.send_to", "Send to Recast", C::Message),
             SendUrlToRecast { .. } => ("recast.send_url_to", "Send URL to Recast", C::Message),
+            SendUrlToRitual { .. } => ("ritual.send_url_to", "Send URL to Ritual", C::Message),
             RecastTemplateChange => (
                 "recast.template_change",
                 "Change request template",

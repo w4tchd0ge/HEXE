@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/api_import.rs
+expression: a.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ sntercept off │ deld 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+gMap ▾                              │ h filter…     jn scope kide:404 lide:static   3 │ashop.acme.test                                          host · in scope 
+e← Places                     Hosts │ all  • visited 14  ◌ found 2                    │ Traffic  × Exclude  Run…                                                
+                                    │     ssh 22  OpenSSH 9.7p1                       │                                                                         
+ 3 hosts · 2 in scope               │     http 80  nginx · not browsed                │                                                                         
+                                    │   ▼ https 443  nginx 1.24.0     23 2·3·4·5      │                                                                         
+i[x] http(s)                      4 │     • /  GET                     1 2xx          │                                                                         
+r[x] smb                          1 │     • /account  GET              2 2xx          │                                                                         
+u[x] ssh                          1 │     • /admin  GET                1 4xx          │                                                                         
+w[x] rdp/vnc                      1 │     ▼ /api/v1                   12 2·4·5        │                                                                         
+o[x] other                        1 │       • cart  POST               4 2·4     HIGH │                                                                         
+                                    │       ◌ debug  found by ffuf 403                │                                                                         
+x● shop.acme.test                23 │       • export  GET  ?fmt ?fr…   1 5xx     MED  │                                                                         
+za fs01.corp.acme.test              │       • orders  GE┏ Import API description ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                    
+zs cdn.acme.test                 12 │       ▼ users     ┃                                                                                  ┃                    
+                                    │         • 1  GET  ┃  Shop API 2.1 · OpenAPI 3.0.3 · 4 operations                                     ┃                    
+                                    │         ▶ 42  GET ┃  from openapi.json                                                               ┃                    
+                                    │         • 9001  GE┃  ! 2 references to other files not fetched                                       ┃                    
+                                    │     ◌ /backup  fou┃                                                                                  ┃                    
+                                    │     • /favicon.ico┃  Server address                                                                  ┃                    
+                                          • /login  POST┃  t https://shop.acme.test/api                                                    ┃                    
+                                    ‹     • /search  GET┃  y https://out.example/v2                                                        ┃                    
+                                          ▶ /static  2 f┃  q https:///v3                                                                   ┃                    
+                                    │     http 8080  Jet┃  Use › https://shop.acme.test/api                                                ┃                    
+                                    │                   ┃  Adds them to the Map as not seen yet · sends nothing                            ┃                    
+                                    │                   ┃                                                                                  ┃                    
+                                    │                   ┃  ↑↓ address · type to change it · Enter imports · Esc cancels                    ┃                    
+                                    │                   ┃                                                                                  ┃                    
+                                    │                   ┃                            p Import 4 ]   v Cancel ]                             ┃                    
+                                    │                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                    
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+                                    │                                                 │                                                                         
+n Scope rules                   3 › │                                                 │                                                                         
+c Credentials                     › │                                                 │                                                                         
+                                    │                                                 │                                                                         
+m Apprentice                      0 │                                                 │                                                                         
+b ○ off                             │                                                 │                                                                         
+ Jump: type a label                                                                                                                                  Esc cancel

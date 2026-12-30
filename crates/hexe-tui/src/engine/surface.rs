@@ -28,6 +28,7 @@ fn browser_nodes(browser: &[(HttpUrl, Vec<EndpointObs>)], out: &mut SurfaceExtra
             }
             let path = if e.path == "/" { "" } else { e.path.as_str() };
             out.discovered.push(DiscoveredNode {
+                described: Vec::new(),
                 origin: Origin::new(url.scheme, &url.host, url.port),
                 path: path.to_owned(),
                 status: None,

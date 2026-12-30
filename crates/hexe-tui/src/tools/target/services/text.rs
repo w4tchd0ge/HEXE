@@ -444,7 +444,7 @@ pub fn ffuf_counts_text(c: &ImportCounts) -> String {
 /// ([`counts_text`]) or an ffuf report's ([`ffuf_counts_text`]).
 pub fn record_counts_text(r: &ImportRecord) -> String {
     match r.format {
-        ImportFormat::FfufJson => ffuf_counts_text(&r.counts),
+        ImportFormat::FfufJson | ImportFormat::OpenApi => ffuf_counts_text(&r.counts),
         _ => counts_text(&r.counts),
     }
 }
@@ -453,7 +453,7 @@ pub fn record_counts_text(r: &ImportRecord) -> String {
 /// scan's ([`skipped_lines`]) or an ffuf report's (L8: `2 URLs skipped (no
 /// service: https://app.test:443 ×2)`, invalid, over a cap).
 pub fn record_skipped_lines(r: &ImportRecord) -> Vec<String> {
-    if r.format != ImportFormat::FfufJson {
+    if !matches!(r.format, ImportFormat::FfufJson | ImportFormat::OpenApi) {
         return skipped_lines(&r.counts);
     }
     let c = &r.counts;
@@ -1324,6 +1324,7 @@ mod tests {
         use hexe_core::assets::sniff::Sniffed;
         for s in [
             Sniffed::NmapNormal,
+            Sniffed::ApiDescription,
             Sniffed::Json,
             Sniffed::Utf32,
             Sniffed::Empty,

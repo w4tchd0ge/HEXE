@@ -121,6 +121,12 @@ pub trait TargetApi: HistoryApi {
     fn assets_complete(&self, typed: String) -> RequestId;
     /// Every scanned host.
     fn assets_hosts(&self) -> RequestId;
+    /// Reads the API description in the file at `path` (OPENAPI).
+    fn assets_read_api(&self, path: String) -> RequestId;
+    /// Reads the API description in the response of history row `id`.
+    fn assets_read_api_response(&self, id: hexe_core::history::HistoryId) -> RequestId;
+    /// Files an API description's operations.
+    fn assets_import_api(&self, ask: hexe_core::assets::ApiImport) -> RequestId;
     /// Every service of every host.
     fn assets_services(&self) -> RequestId;
     /// The import history, oldest first.
@@ -313,6 +319,18 @@ impl TargetApi for EngineHandle {
 
     fn assets_complete(&self, typed: String) -> RequestId {
         self.assets().complete(typed)
+    }
+
+    fn assets_read_api(&self, path: String) -> RequestId {
+        self.assets().read_api(path)
+    }
+
+    fn assets_read_api_response(&self, id: hexe_core::history::HistoryId) -> RequestId {
+        self.assets().read_api_response(id)
+    }
+
+    fn assets_import_api(&self, ask: hexe_core::assets::ApiImport) -> RequestId {
+        self.assets().import_api(ask)
     }
 
     fn assets_hosts(&self) -> RequestId {

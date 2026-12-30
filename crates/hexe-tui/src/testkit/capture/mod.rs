@@ -20,10 +20,11 @@
 //! `scripts/capture-ui.sh [--check] [filter]` runs them.
 
 mod ansi;
-mod bench;
+pub(crate) mod bench;
 pub(crate) mod fake;
 #[cfg(test)]
 mod find;
+mod jump;
 mod lenses;
 mod overlays;
 mod plugins;

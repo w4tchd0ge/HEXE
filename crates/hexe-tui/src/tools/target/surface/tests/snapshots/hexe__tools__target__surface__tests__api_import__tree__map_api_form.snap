@@ -1,0 +1,13 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/api_import.rs
+expression: dialog
+---
+Dialog "Import API description" = "api" [focusable, focused, modal] ctx=text_input #modal
+      Paragraph «Shop API 2.1 · OpenAPI 3.0.3 · 4 operations» #description
+      Paragraph «openapi.json» #source
+      Status "2 references to other files not fetched" #left-out
+      ListBox "Server addresses" #servers
+        ListBoxOption «https://shop.acme.test/api» [selected] {mouse.target_field "Focus field" primary} #server-0
+        ListBoxOption «https://out.example/v2» {mouse.target_field "Focus field" primary} #server-1
+        ListBoxOption «https:///v3» {mouse.target_field "Focus field" primary} #server-2
+      Field(text) "Server address" = «https://shop.acme.test/api» — "Adds them to the Map as not seen yet · sends nothing" [focusable, focused] {field.expand "Open larger" secondary} #address

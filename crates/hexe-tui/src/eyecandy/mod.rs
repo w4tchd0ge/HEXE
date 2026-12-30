@@ -1,9 +1,10 @@
-//! Eye candy (`[ui] eyecandy`, off by default): short visual effects drawn
+//! Eye candy (`[ui] eyecandy`, on by default): short visual effects drawn
 //! as a post-pass over the frame [`crate::ui::render`] has just drawn.
 //!
 //! The effects come from `tachyonfx` (decision log, "Eye candy"). They are
-//! visual only: they change cell styles of the drawn buffer, never bytes,
-//! symbols, state, the hit map or the semantic tree. Each one is short (at
+//! visual only: they change the drawn buffer, never bytes, state, the hit
+//! map or the semantic tree. They change cell styles; only [`motion`]
+//! (things that open and close) moves symbols too. Each one is short (at
 //! most 400 ms) and ends with the buffer exactly as the plain render drew it:
 //! an effect whose time is up is not applied at all.
 //!
@@ -13,18 +14,20 @@
 //! for its whole elapsed time every frame, so a frame is a pure function of
 //! the state and that stamp (and tests can step it).
 //!
-//! The event loop wakes for frames only while an effect lives
+//! The event loop wakes for frames (30 a second; 60 during a [`motion`],
+//! unless the terminal is slow) only while an effect lives
 //! ([`EyeCandy::deadline`]); with eye candy off, or nothing alive, it runs
 //! exactly as without this module.
 //!
 //! Degrade: truecolor gets the full effects; 256 colours too, with every
 //! colour an effect wrote mapped to the nearest xterm-256 index; 16 colours
 //! and no colour get a single-step highlight (bold for the first half of
-//! the effect); `[ui] reduced_motion` or a reduced-motion variable
+//! the effect) and no [`motion`]; `[ui] reduced_motion` or a reduced-motion variable
 //! ([`REDUCED_MOTION_VARS`]) turns it all off; a screen under 60×16 gets
 //! none.
 
 pub(crate) mod app;
+pub mod motion;
 
 use std::time::{Duration, Instant};
 
@@ -46,6 +49,11 @@ pub const TOAST_SLOT: usize = 40;
 
 /// Time between two frames while an effect lives (30 fps).
 pub const FRAME: Duration = Duration::from_millis(33);
+
+/// A frame that takes longer than this to draw and write is too slow for the
+/// 60 frames a second of a [`motion`]: two in a row and motions run at
+/// [`FRAME`] for [`SLOW_REST`].
+pub const FAST_FRAME: Duration = Duration::from_millis(12);
 
 /// The smallest screen effects are drawn on (the full layout's minimum).
 pub const MIN_SIZE: (u16, u16) = (crate::ui::MIN_WIDTH, crate::ui::MIN_HEIGHT);
@@ -239,6 +247,10 @@ pub struct Watch {
     pub lens: (crate::tools::tab::TabId, Option<crate::shell::lens::Lens>),
     /// The selected row of the active view's tab list, when it has one.
     pub row: Option<NodeId>,
+    /// A tip stands above the status line.
+    pub tip: bool,
+    /// What is open of the things that open with a motion.
+    pub open: Vec<motion::Thing>,
 }
 
 /// The eye-candy state: the setting, the clock stamp and the live effects.
@@ -273,6 +285,17 @@ pub struct EyeCandy {
     /// Slow frames in a row, and until when the effects rest for them.
     slow: u8,
     rest_until: Option<Instant>,
+    /// Frames over [`FAST_FRAME`] in a row, and until when motions run at
+    /// 30 fps for them.
+    late: u8,
+    steady_until: Option<Instant>,
+    /// Things opening or closing, the panel first.
+    moving: Vec<motion::Moving>,
+    /// The last plain frame, which a motion starts from. Rendering keeps it
+    /// (it has the frame, and only a shared reference to the state).
+    shown: std::cell::RefCell<motion::Shown>,
+    /// Things whose next change is shown at once ([`Self::hold`]).
+    held: Vec<motion::Thing>,
 }
 
 impl EyeCandy {
@@ -346,6 +369,8 @@ impl EyeCandy {
         }
         if !self.effective() {
             self.live.clear();
+            self.moving.clear();
+            self.shown.take();
             self.watch = None;
         }
     }
@@ -396,6 +421,13 @@ impl EyeCandy {
     /// never holds input up on a slow terminal.
     pub fn drew(&mut self, cost: Duration, now: Instant) {
         let busy = self.outro.is_some() || self.running(now);
+        if !self.moving.is_empty() {
+            self.late = if cost < FAST_FRAME { 0 } else { self.late + 1 };
+            if self.late >= SLOW_FRAMES {
+                self.late = 0;
+                self.steady_until = Some(now + SLOW_REST);
+            }
+        }
         if !busy || cost < SLOW_FRAME {
             self.slow = 0;
             return;
@@ -404,6 +436,7 @@ impl EyeCandy {
         if self.slow >= SLOW_FRAMES {
             self.slow = 0;
             self.live.clear();
+            self.moving.clear();
             self.outro = None;
             self.rest_until = Some(now + SLOW_REST);
         }
@@ -432,14 +465,17 @@ impl EyeCandy {
     /// Drops the effects that are over at `now`; true when one was (its
     /// last frame must be drawn plain).
     pub fn prune(&mut self, now: Instant) -> bool {
-        let before = self.live.len();
+        let before = self.live.len() + self.moving.len();
         self.live.retain(|l| l.end() > now);
-        self.live.len() != before
+        self.moving.retain(|m| m.end() > now);
+        self.live.len() + self.moving.len() != before
     }
 
     /// True when an effect is running at `now`.
     pub fn running(&self, now: Instant) -> bool {
-        self.effective() && self.live.iter().any(|l| l.start <= now && now < l.end())
+        self.effective()
+            && (self.live.iter().any(|l| l.start <= now && now < l.end())
+                || self.moving.iter().any(|m| now < m.end()))
     }
 
     /// When the loop must wake for the next frame: a frame after the last
@@ -449,18 +485,21 @@ impl EyeCandy {
         if self.outro.is_some() {
             return self.now.map(|now| now + FRAME);
         }
-        if !self.effective() || self.live.is_empty() {
+        if !self.effective() || (self.live.is_empty() && self.moving.is_empty()) {
             return None;
         }
         let now = self.now?;
         if self.running(now) {
-            return Some(now + FRAME);
+            let steady = self.steady_until.is_some_and(|until| now < until);
+            let fast = !self.moving.is_empty() && !steady;
+            return Some(now + if fast { motion::FRAME } else { FRAME });
         }
         // Pending (a toast's fade-out), or one ended since the last frame:
         // its start, or at once to draw the plain frame.
         self.live
             .iter()
             .map(|l| if l.start > now { l.start } else { now })
+            .chain(self.moving.iter().map(|_| now))
             .min()
     }
 
@@ -484,11 +523,71 @@ impl EyeCandy {
             let pictures: Vec<Rect> = hits.images().iter().map(|p| p.rect).collect();
             o.draw(theme, now, &pictures, buf);
         }
-        if !self.effective() || self.live.is_empty() {
+        if !self.effective() {
             return;
         }
-        let pictures: Vec<Rect> = hits.images().iter().map(|p| p.rect).collect();
-        self.draw_keeping(theme, hits, &pictures, buf);
+        if motion_depth(theme) {
+            self.shown.borrow_mut().keep(theme, buf, hits);
+        }
+        if !self.live.is_empty() {
+            let pictures: Vec<Rect> = hits.images().iter().map(|p| p.rect).collect();
+            self.draw_keeping(theme, hits, &pictures, buf);
+        }
+        if let Some(now) = self.now {
+            for m in &self.moving {
+                m.draw(theme, now, hits, buf);
+            }
+        }
+    }
+
+    /// Keeps the screen in `buf` before its overlays are drawn: a motion
+    /// that starts with the next frame starts from it.
+    pub fn keep_base(&self, theme: &Theme, hits: &HitMap, buf: &Buffer) {
+        if self.effective() && motion_depth(theme) {
+            self.shown.borrow_mut().keep_base(theme, buf, hits);
+        }
+    }
+
+    /// Moves `thing` open or shut from `now` on, from where it is when it is
+    /// already on its way.
+    pub(crate) fn go(&mut self, thing: motion::Thing, open: bool, theme: &Theme, now: Instant) {
+        let turned = self
+            .moving
+            .iter()
+            .position(|m| m.thing == thing)
+            .map(|i| self.moving.remove(i));
+        let rests = !self.effective() || self.resting(now) || !motion_depth(theme);
+        let shown = self.shown.get_mut();
+        if rests || shown.small() {
+            return;
+        }
+        let new = motion::Moving::new(thing, open, shown, turned.as_ref(), now);
+        self.moving.push(new);
+        // The screen moves under what floats over it.
+        self.moving.sort_by_key(|m| m.thing.floats());
+    }
+
+    /// `thing` is where it is now, and its next change is shown at once (the
+    /// panel's edge follows the pointer).
+    pub fn hold(&mut self, thing: motion::Thing) {
+        self.still(thing);
+        self.held.push(thing);
+    }
+
+    /// Ends the motion of `thing`: the next frame shows it in place.
+    pub(crate) fn still(&mut self, thing: motion::Thing) {
+        self.moving.retain(|m| m.thing != thing);
+    }
+
+    /// The things [`Self::hold`] held since the last frame.
+    pub(crate) fn take_held(&mut self) -> Vec<motion::Thing> {
+        std::mem::take(&mut self.held)
+    }
+
+    /// Things on their way.
+    #[cfg(test)]
+    pub fn moving(&self) -> &[motion::Moving] {
+        &self.moving
     }
 
     /// [`Self::post_pass`], leaving the cells in `keep` (pictures: kitty
@@ -532,6 +631,12 @@ impl EyeCandy {
             }
         }
     }
+}
+
+/// True when `theme` has the colours a motion needs: with 16 or none a thing
+/// opens and closes at once.
+fn motion_depth(theme: &Theme) -> bool {
+    matches!(theme.depth(), Depth::TrueColor | Depth::C256)
 }
 
 /// The rects `target` covers in a frame of `area` with hit map `hits`.

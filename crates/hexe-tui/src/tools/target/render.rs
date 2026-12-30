@@ -844,7 +844,7 @@ fn buttons(
 /// [`buttons`] with the cancel button named `cancel` (`Skip all`) and the
 /// confirm button drawn disabled unless `enabled`.
 #[allow(clippy::too_many_arguments)] // a drawing helper: area, frame, hits, theme
-fn buttons_with(
+pub(super) fn buttons_with(
     confirm: &str,
     cancel: &str,
     enabled: bool,
@@ -1327,7 +1327,7 @@ pub(super) fn two_rows(text: &str, cells: u16) -> Vec<String> {
     out
 }
 
-fn input_line(
+pub(super) fn input_line(
     input: &crate::tools::recast::input::LineInput,
     rect: Rect,
     focused: bool,
@@ -1547,6 +1547,7 @@ fn render_modal(
         Modal::Scan(form) => render_scan_form(form, nmap, area, frame, hits, theme),
         Modal::Origins(ask) => render_origins(ask, area, frame, hits, theme),
         Modal::Remove(form) => render_remove_form(form, area, frame, hits, theme),
+        Modal::Api(form) => super::api_form::render(form, area, frame, hits, theme),
         Modal::Rule(form) => {
             // Blank, 5 fields, blank, help, keys, blank, buttons.
             let inner = modal_frame(&form.title(), area, 11, frame, hits, theme);

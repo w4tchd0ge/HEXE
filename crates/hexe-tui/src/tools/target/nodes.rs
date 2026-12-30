@@ -470,6 +470,7 @@ pub(super) fn build(t: &Target, w: &Windows, show_focus: bool, controls: &[Actio
             Modal::Scan(_) => "scan",
             Modal::Origins(_) => "origins",
             Modal::Remove(_) => "remove",
+            Modal::Api(_) => "api",
             Modal::Rule(_) => "rule",
             Modal::Cred(_) => "credential",
         };
@@ -503,6 +504,9 @@ pub(super) fn build(t: &Target, w: &Windows, show_focus: bool, controls: &[Actio
                 Ids::modal().child(&slot("path")),
                 &mut b.resolve,
             ));
+        }
+        if let Modal::Api(f) = m {
+            dialog = super::api_form::nodes(f, dialog, show_focus, &mut b.resolve);
         }
         spec = spec.child(dialog);
         b.presses.push((HitTarget::Overlay, Ids::modal()));

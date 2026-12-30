@@ -16,12 +16,14 @@ use std::collections::{HashMap, HashSet};
 
 use rusqlite::{params, OptionalExtension, Transaction};
 
+use super::api::source_label;
 use super::{corrupt_owned, from_json, from_micros, lock, run_blocking, to_json, AssetStore};
 use super::{AssetsResult, Inner};
 use crate::assets::model::{DiscoveredUrl, ImportId, OriginCount, ServiceId};
 use crate::assets::smb::SmbRecord;
 use crate::assets::tls::TlsRecord;
 use crate::assets::validate;
+use crate::graph::world::Method;
 use crate::jobs::JobId;
 use crate::surface::DiscoveredNode;
 use crate::tools::{Discovery, DropReason};
@@ -428,6 +430,10 @@ fn url_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<DiscoveredUrl> {
         redirect: r.get(8)?,
         job_id: r.get::<_, Option<i64>>(9)?.map(JobId),
         import_id: r.get::<_, Option<i64>>(12)?.map(ImportId),
+        described: r
+            .get::<_, Option<String>>(13)?
+            .map(|m| m.split(',').map(str::to_owned).collect())
+            .unwrap_or_default(),
         first_seen: from_micros(r.get(10)?),
         last_seen: from_micros(r.get(11)?),
     })
@@ -437,7 +443,8 @@ fn load_urls(inner: &Inner, service: ServiceId) -> AssetsResult<Vec<DiscoveredUr
     let conn = lock(&inner.conn);
     let mut stmt = conn.prepare(
         "SELECT id, service, url, status, length, words, lines, content_type, redirect, job,
-             first_seen_us, last_seen_us, import
+             first_seen_us, last_seen_us, import,
+             (SELECT group_concat(method) FROM api_operations o WHERE o.url = discovered_urls.id)
          FROM discovered_urls WHERE service = ? ORDER BY url LIMIT ?",
     )?;
     let limit = i64::try_from(MAX_URLS_PER_SERVICE).unwrap_or(i64::MAX);
@@ -585,6 +592,22 @@ fn load_smb(inner: &Inner, service: ServiceId) -> AssetsResult<Vec<SmbRecord>> {
 const TITLE_PATH_CHARS: usize = 80;
 
 impl DiscoveredUrl {
+    /// The method to open it with when only an API description names it:
+    /// `GET` if it is one of them, else the first in the Map's order.
+    pub fn first_described(&self) -> Option<&str> {
+        self.described
+            .iter()
+            .filter(|_| self.only_described())
+            .map(String::as_str)
+            .min_by(|a, b| crate::surface::method_order(a, b))
+    }
+
+    /// True when only an API description names it: no tool ever asked for
+    /// it, and it may hold `{parameters}`.
+    pub fn only_described(&self) -> bool {
+        !self.described.is_empty() && self.status.is_none() && self.job_id.is_none()
+    }
+
     /// A finding draft for this URL (L6 "Create finding from this"):
     /// title `Discovered /admin (403)`, severity Info, the URL as asset
     /// (with the service as `service_ref`), a Markdown-inert description
@@ -641,14 +664,17 @@ impl DiscoveredUrl {
 }
 
 /// Every stored discovered URL with its source label (U8, `map.md` G5):
-/// the tool of the job that found it last, `ffuf import` for one an import
-/// filed; at most `cap` rows, oldest first, and whether more exist. No
-/// schema change: the label is derived from `jobs.tool` / `import`.
+/// the tool of the job that found it last, `ffuf import` or `API
+/// description` for one an import filed; at most `cap` rows, oldest first, and whether more exist. No
+/// schema change: the label is derived from `jobs.tool` and the
+/// import's format.
 fn load_discovered(inner: &Inner, cap: usize) -> AssetsResult<(Vec<DiscoveredNode>, bool)> {
     let conn = lock(&inner.conn);
     let mut stmt = conn.prepare(
-        "SELECT d.url, d.status, j.tool, d.import FROM discovered_urls d
-         LEFT JOIN jobs j ON j.id = d.job ORDER BY d.id LIMIT ?",
+        "SELECT d.url, d.status, j.tool, d.import, i.format,
+             (SELECT group_concat(method) FROM api_operations o WHERE o.url = d.id)
+         FROM discovered_urls d LEFT JOIN jobs j ON j.id = d.job
+         LEFT JOIN imports i ON i.id = d.import ORDER BY d.id LIMIT ?",
     )?;
     let limit = i64::try_from(cap.saturating_add(1)).unwrap_or(i64::MAX);
     let rows = stmt.query_map(params![limit], |r| {
@@ -657,23 +683,30 @@ fn load_discovered(inner: &Inner, cap: usize) -> AssetsResult<(Vec<DiscoveredNod
             r.get::<_, Option<i64>>(1)?,
             r.get::<_, Option<String>>(2)?,
             r.get::<_, Option<i64>>(3)?,
+            r.get::<_, Option<String>>(4)?,
+            r.get::<_, Option<String>>(5)?,
         ))
     })?;
     let mut out = Vec::new();
     let mut more = false;
     for row in rows {
-        let (url, status, tool, import) = row?;
+        let (url, status, tool, import, format, methods) = row?;
         if out.len() >= cap {
             more = true;
             break;
         }
         let source = match (tool.filter(|t| !t.trim().is_empty()), import) {
             (Some(t), _) => t,
-            (None, Some(_)) => "ffuf import".to_owned(),
+            (None, Some(_)) => source_label(format.as_deref()).to_owned(),
             (None, None) => "tool".to_owned(),
         };
         let status = status.and_then(|s| u16::try_from(s).ok());
-        if let Some(n) = DiscoveredNode::from_url(&url, status, &source) {
+        if let Some(mut n) = DiscoveredNode::from_url(&url, status, &source) {
+            n.described = methods
+                .iter()
+                .flat_map(|m| m.split(','))
+                .map(|m| Method::new(m.as_bytes()))
+                .collect();
             out.push(n);
         }
     }
@@ -730,6 +763,7 @@ mod tests {
     fn url(u: &str) -> DiscoveredUrl {
         DiscoveredUrl {
             import_id: None,
+            described: Vec::new(),
             id: 1,
             service_id: ServiceId(12),
             url: u.to_owned(),

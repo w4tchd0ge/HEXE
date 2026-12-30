@@ -830,8 +830,9 @@ turns it off. A few short effects play over the finished frame. They are the one
 (`hexe-tui-design` §6), so they follow the restraint principle hard:
 
 - **Visual only.** A post-pass after the pure render (rule 4) changes
-  cell styles of the drawn buffer; never bytes, symbols, state, the hit
-  map or the semantic tree. Every effect ends on exactly the plain frame.
+  the drawn buffer; never bytes, state, the hit map or the semantic tree.
+  The effects change cell styles; only things that open and close (§11.3)
+  move symbols too. Every effect ends on exactly the plain frame.
 - **Short and rare.** At most 400 ms. One effect per change per frame; new Traffic rows fade at most
   one per 120 ms (the newest), at most 8 effects alive.
 - **One colour.** Effects use `accent` (fades and pulses start from it,
@@ -847,7 +848,7 @@ turns it off. A few short effects play over the finished frame. They are the one
   origin through the proxy as fast as curl sends, about 145 requests a
   second for 15 s): 1.18 ms of CPU per request with eye candy on and
   with it off; idle 0.1 % of a core either way.
-- **Cheap.** The loop wakes at 30 fps only while an effect runs; off, or
+- **Cheap.** The loop wakes at 30 fps (60 for §11.3) only while an effect runs; off, or
   with nothing alive, it is exactly as without eye candy. The post-pass
   is budgeted at < 1 ms at 200×60 (measured by a test).
 - **Degrade.** Truecolor: full. 256 colours: full, the in-between colours
@@ -865,6 +866,7 @@ turns it off. A few short effects play over the finished frame. They are the one
 | Toast | a new toast | the toast | sweeps in from the right (250 ms); fades into `surface` in its last 300 ms |
 | Focus | focus moves to another pane | its rule (header) row | sweeps in left to right (300 ms) |
 | Lens switch | another lens or tool | the body | sweeps in left to right (250 ms) |
+| Open and close | the left panel or a quick menu opens or closes | the panel and the view beside it; the menu | it slides or rolls (320 ms, 220 ms), §11.3 |
 | Tab shift | the selection of a view's tab list moved (Recast's tab list, `recast.md` §H.6) | the newly selected row | fades from the accent (240 ms); never on arriving in the view |
 
 **The glint [TOPBAR, F15].** Decided by the user: "the panel with the glint for new
@@ -903,3 +905,53 @@ terminal like them.
 
 Tutorial checklist: none (a look; no step, tour, tip or practice task
 teaches it).
+
+### 11.3 Things that open and close [PANEL-MOTION]
+
+Asked for by the user (2026-12-30: "smooth animations … when for example
+opening the side panel"). One motion (`eyecandy/motion.rs`) for every
+surface that opens and closes; a surface joins by being a `Thing`, saying
+where it is drawn (`HitMap::opens`) and when it is open.
+
+| Thing | Way | Time |
+|---|---|---|
+| Left panel | slides in from the left edge; the view beside it gives way | 320 ms |
+| Go menu, Mode menu | rolls down from its top edge | 220 ms |
+| Space menu | rolls up from the status line | 220 ms |
+
+- **It moves characters.** Until it is over a cell may show another cell's
+  symbol. The state, the tree and the hit map are the new ones from the
+  first frame: keys and clicks act on the new layout and never wait.
+- **The panel.** Its cells travel with its edge, and so does the view, in
+  both layouts at once: text both have (the list's left columns) stays
+  readable all the way; other text sinks into its ground before the new
+  text rises, so two texts never mix. What is alike at the right end stands
+  still. The edge turns part of the way to `accent` while it moves.
+- **A menu.** Its rows stand still and its far edge moves over them; the
+  screen under it is dimmed at once, as without the motion.
+- **The curve** (user, 2026-12-30: "make the sliding smoother by not being
+  linear"): `cubic-bezier(0.3, 0, 0.1, 1)`: a short soft start, a quick
+  middle, a long landing; no overshoot.
+- **60 frames a second** while a thing moves (the other effects stay at 30):
+  at 30 a panel crosses 5 to 9 columns a frame and no curve shows. Two frames
+  in a row that take over 12 ms: 30 for the next 20 s.
+- **Whole cells.** The edge steps from cell to cell; text near it comes up
+  from its ground. Steps of a third of a cell (`▏│▕`, `▔━▁`) were tried and
+  left out: they are thinner than the lines, so the edge flickered in kitty.
+- **Turning round.** A frame depends only on how far the thing is open and
+  the two plain frames. Toggled half way, it goes back from where it is,
+  without the soft start (that would look like a stop), and in less time.
+- **At once, without a motion:** 16 colours and `none`; eye candy off;
+  reduced motion; under 60×16; a slow terminal (as above); a drag of the
+  panel's edge; a panel toggled as a tip goes; the panel under an overlay,
+  a view's own dialog, Scry or the tutorial; a menu that gives way to one of
+  those; every menu in the tutorial; everything while jump mode's labels are
+  up; a resize.
+  Dialogs and everything else that asks a question never move.
+- **Pictures** stand in their new place from the first frame. Their cells are
+  neither moved nor drawn over, so no protocol leaves pieces behind.
+- **Cost.** 0.6 ms a frame at 200×60, copy of the last frame included
+  (release build, 2026-12-30); the limit is 1 ms, and the test
+  `a_frame_of_a_motion_is_cheap` holds it there.
+
+Tutorial checklist: none.

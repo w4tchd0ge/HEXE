@@ -115,6 +115,7 @@ Window "HEXE" #root
     MenuItem "search bodies" {find.search_bodies "Search bodies" primary} #find.search_bodies
     MenuItem "pivot" [disabled] {graph.pivot_open "Pivot (next actions)" primary} #graph.pivot_open
     MenuItem "go to id…" {find.go_to_id "Go to request id…" primary} #find.go_to_id
+    MenuItem "jump to…" {nav.jump "Jump to a label" primary} #nav.jump
     MenuItem "palette" {app.palette "Open command palette" primary agent=read} #app.palette
     MenuItem "last 5 minutes" {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary agent=read} #history.filter.since
     MenuItem "newest 500" {history.filter.last "Toggle history filter: newest 500 (last:500)" primary agent=read} #history.filter.last

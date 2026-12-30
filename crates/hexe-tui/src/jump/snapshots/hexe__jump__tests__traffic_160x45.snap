@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/jump/tests.rs
+expression: app.screen()
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ yntercept off │ qeld 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       pindings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+vTraffic ▾                          │ n filter…                                     19 of 20 flows │ #11   c Recast   m Ritual   b mark   xaupon applied twice? 
+xs Places                           │a  #▼ Method│Path                           Status│ Size│Type││s Request ────────────────────────dbrief fraw gpretty hhex ─
+jall kproxy lsockets                │xo 20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 POST /api/v1/cart HTTP/1.1                              
+                                    │xt 19 GET    /account                          200   441 html │  2 Host: 127.0.0.1:9000                                    
+ Hosts                            1 │xy 18 GET    /api/v1/orders                    200  2299 json │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.
+xqll                                │xp 17 GET    /favicon.ico                      404   182 html │    0                                                       
+xv27.0.0.1                       19 │xn 16 DELETE /api/v1/users/42                  200   266 json │  4 Accept: */*                                             
+                                    │xc 15 PUT    /api/v1/users/42                  200   266 json │  5 Cookie: sid=c0ffee1234                                  
+ Status                             │xm 14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 html │  6 Content-Type: application/json                          
+xd ] 2xx                         13 │xb 13 GET    /admin                            401   216 html │  7 Content-Length: 45                                      
+xf ] 3xx                          1 │xx 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 text │  8                                                         
+xg ] 4xx                          4 │xz 11 POST   /api/v1/cart                      201   193 json │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}           
+xh ] 5xx                          1 │za 10 GET    /api/v1/orders                    200  2299 json │                                                            
+                                    │zs  9 GET    /api/v1/users/9001                404   196 json │                                                            
+ Marks                              │zd  8 GET    /api/v1/users/1                   403   219 json │                                                            
+xj ] ● marked                     2 │zf  7 GET    /api/v1/users/42                  200   266 json │                                                            
+xk ] with a note                  1 │zg  6 GET    /search?q=hexe&sort=name&page=1   200  2844 html │                                                            
+                                    │zh  5 GET    /account                          200   441 html │                                                            
+ Hide                               │zj  4 POST   /login                            302   217 -    │                                                            
+xlx] assets                          zk  2 GET    /static/app.js                    200  3784 js   │                                                            
+xe ] static                         ‹zl  1 GET    /                                 200   481 html │ 245 B │ e find                                             
+xi ] out of scope                                                                                  │i Response ─────────────rraw udecoded wpretty ohex xrender ─
+                                    │                                                              │  1 HTTP/1.1 201 Created                                    
+                                    │                                                              │  2 Server: shopd/2.4                                       
+                                    │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                     
+                                    │                                                              │  4 Content-Type: application/json                          
+                                    │                                                              │  5 Content-Length: 24                                      
+                                    │                                                              │  6                                                         
+                                    │                                                              │  7 {"ok": true, "items": 3}                                
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+xuApprentice                      0 │                                                              │                                                            
+xw○ off                             │                                                              │ 156 B · 56 ms │ t find                                     
+ Jump: type a label                                                                                                                                  Esc cancel

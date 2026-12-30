@@ -151,6 +151,9 @@ pub enum PivotAction {
         url: String,
         /// The asset host it was found on.
         host: crate::assets::HostId,
+        /// The method to open it with when only an API description names
+        /// it (OPENAPI).
+        method: Option<crate::graph::world::Method>,
     },
     /// Focus a host/service in Target (and, where live, its Run ▸ actions).
     FocusService {

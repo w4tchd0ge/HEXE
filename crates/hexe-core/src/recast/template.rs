@@ -150,6 +150,14 @@ pub enum TemplateSource {
     },
     /// A bare `GET`.
     Plain(PlainWhy),
+    /// The operation an API description names (OPENAPI): its example
+    /// values. It never carries a session.
+    Description {
+        /// Its path, query and body values, for Ritual.
+        points: Vec<std::ops::Range<usize>>,
+        /// A credential in it is a placeholder.
+        placeholder: bool,
+    },
 }
 
 impl TemplateSource {
@@ -157,7 +165,7 @@ impl TemplateSource {
     pub fn carried(&self) -> &[String] {
         match self {
             Self::History { carried, .. } | Self::Ffuf { carried, .. } => carried,
-            Self::Plain(_) => &[],
+            Self::Plain(_) | Self::Description { .. } => &[],
         }
     }
 }
@@ -336,7 +344,7 @@ pub fn plain_get_for(path: &str, authority: &str) -> HttpMessage {
 }
 
 /// Whether `b` is an RFC 9110 `tchar`.
-fn is_tchar(b: u8) -> bool {
+pub(crate) fn is_tchar(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)
 }
 
@@ -790,6 +798,22 @@ fn plain(spot: &UrlSpot, why: PlainWhy, candidates: Vec<TemplateCandidate>) -> T
         target: spot.target.clone(),
         source: TemplateSource::Plain(why),
         candidates,
+    }
+}
+
+/// The request of `method` for `spot` with the values of `sketch`, from an
+/// API description (OPENAPI, [`crate::apispec`]).
+pub fn described(spot: &UrlSpot, method: &str, sketch: &crate::apispec::Sketch) -> Templated {
+    let built = crate::apispec::build(method, spot, sketch);
+    let placeholder = crate::apispec::has_placeholder(built.request.as_bytes());
+    Templated {
+        request: built.request,
+        target: spot.target.clone(),
+        source: TemplateSource::Description {
+            points: built.points,
+            placeholder,
+        },
+        candidates: Vec::new(),
     }
 }
 

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/api_import.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
+ all  • visited 26  ◌ found 4                             ● in scope · ○ partly 
+         ◌ debug  found by ffuf 403                                            ▀
+         • export  GET  ?fmt ?from                             1 5xx     MED   ▀
+         • orders  GET                                         2 2xx           ▀
+         ▼ users                                               5 2·4           ▀
+           • 1  GET                                            1 4xx           ▀
+           ▶ 42  GET PUT DELETE                                3 2xx           ▀
+           • 9001  GET                                         1 4xx           ▀
+           ▶ {id}  GET DELETE · API description · seen as /api/v1/users/1      ▀
+       ◌ /backup  found by ffuf 200                                            ▀
+       • /favicon.ico  GET                                     1 4xx           ▀
+       ▶ /login  POST                                          1 3xx           ▀
+▸      ◌ /refunds  POST · API description                                      ▀
+       • /search  GET  ?page ?q ?sort                          3 2xx           ▀
+       ▶ /static  2 files                                      2 2xx           ▀
+       http 8080  Jetty 11 · not browsed                                       ▀
+ ● ▼ fs01.corp.acme.test  192.0.2.20                                           ▀
+       smb 445  Windows Server 2016                                      HIGH  ▀
+       rdp 3389                                                                ▀
+       winrm 5985                                                              ▀
+ × ▶ cdn.acme.test  443 https                                 12 2xx           ▀
+ Map │ Intercept off  Enter open · v peek · a include · ^P palette · Space menu

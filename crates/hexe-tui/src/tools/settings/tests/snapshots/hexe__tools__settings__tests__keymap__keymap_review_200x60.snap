@@ -6,7 +6,7 @@ expression: app.screen()
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Settings ▾                         │ / filter…                                                                                                                                                         
- ◆                                  │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 39 more ━
+ ◆                                  │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 40 more ━
                                     │   Proxy                  │   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                            █
   Traffic                         – │   Upstream proxy         │   Search                           / an action's title, id or key                                                                     █
   Held                            0 │   Scope                  │   keymap.toml · 1 override · 0 warnings                                                                                               █
@@ -32,7 +32,7 @@ expression: app.screen()
                                     │     Tools                │   Change request template           Alt+T  + add                                                                                      █
                                     │     Actions              │   Follow redirect                   unbound here  + add                                                                               █
                                           Project              │   Cast group                        Shift+F5  F17  + add                                                                              █
-                                    ‹   Files                  │   Group…                            Ctrl+F5  + add                                                                                    █
+                                    ‹   Files                  │   Group…                            Ctrl+F5  + add                                                                                    │
                                                                │   Group send mode…                  unbound here  + add                                                                               │
                                     │                          │   Rename group…                     unbound here  + add                                                                               │
                                     │                          │   Delete group…                     unbound here  + add                                                                               │
@@ -46,6 +46,7 @@ expression: app.screen()
                                     │                          │   Open command palette              Ctrl+Shift+P (kitty)  Ctrl+P · global  + add                                                      │
                                     │                          │   Show keyboard shortcuts           ?  F1 · global  + add                                                                             │
                                     │                          │   Redraw the screen                 Ctrl+Shift+L (kitty) · global  + add                                                              │
+                                    │                          │   Jump to a label                   Alt+J · global  + add                                                                             │
                                     │                          │   Focus next pane                   Tab · global  + add                                                                               │
                                     │                          │   Focus previous pane               Shift+Tab · global  + add                                                                         │
                                     │                          │   Grow focused pane                 Shift+F11 · global  + add                                                                         │
@@ -53,7 +54,6 @@ expression: app.screen()
                                     │                          │   Toggle split orientation          Ctrl+Shift+F11 · global  + add                                                                    │
                                     │                          │   Next tool                         Ctrl+. (kitty)  Alt+.  Ctrl+PgDn · global  + add                                                  │
                                     │                          │   Previous tool                     Ctrl+, (kitty)  Alt+,  Ctrl+PgUp · global  + add                                                  │
-                                    │                          │   Open view menu                    Alt+V · global  + add                                                                             │
                                     │                          │ Previous request in history · [recast] · change Ctrl+Shift+, ──────────────────────────────────────────────────────────────────────────
                                     │                          │ Got Ctrl+T · the terminal sent 't' + Ctrl                                                                                              
                                     │                          │ ! It hides [global] Toggle intercept wherever [recast] has focus                                                                       

@@ -176,6 +176,7 @@ fn an_endpoint_the_page_named_is_a_never_requested_row() {
     let mut x = extras();
     let shop = Origin::new(Scheme::Https, "shop.acme.test", 443);
     x.discovered.push(DiscoveredNode {
+        described: Vec::new(),
         origin: shop.clone(),
         path: "/api/v1/refunds".to_owned(),
         status: None,

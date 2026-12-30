@@ -113,6 +113,7 @@ fn a_discovered_get_beside_a_requested_post_is_an_unseen_method_row() {
     let mut t = mock_target();
     let mut x = extras();
     x.discovered.push(DiscoveredNode {
+        described: Vec::new(),
         origin: Origin::new(Scheme::Https, "shop.acme.test", 443),
         path: "/login".to_owned(),
         status: Some(405),
@@ -513,6 +514,7 @@ fn a_chip_keeps_an_unseen_method_row() {
     let mut t = mock_target();
     let mut x = extras();
     x.discovered.push(DiscoveredNode {
+        described: Vec::new(),
         origin: Origin::new(Scheme::Https, "shop.acme.test", 443),
         path: "/login".to_owned(),
         status: Some(404),

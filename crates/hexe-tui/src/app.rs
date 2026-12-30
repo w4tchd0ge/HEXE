@@ -1121,6 +1121,8 @@ pub struct AppState {
     gutter_drag: Option<GutterDrag>,
     /// The last frame's scroll bars and the one being dragged (A3).
     pub(crate) scroll_bars: scroll_bar::ScrollBars,
+    /// Jump mode, while its labels are up or a button is held.
+    pub jump: Option<crate::jump::Jump>,
     /// The Mark rows or Resize panes mode, while one is on (Q1).
     pub mode: Option<crate::shell::quick_menu::ShellMode>,
     /// The active tool's split gutters from the last frame (boundary, cell
@@ -1447,6 +1449,7 @@ impl AppState {
             plugin_actions_anchor: None,
             gutter_drag: None,
             scroll_bars: scroll_bar::ScrollBars::default(),
+            jump: None,
             mode: None,
             a11y: crate::a11y::Export::default(),
             watch: crate::watch::Watch::default(),
@@ -3015,6 +3018,7 @@ impl AppState {
                 .collect();
             m.note_pages(&pages);
         }
+        self.jump_drawn(hits);
         self.note_status_keys(hits);
         self.scroll_bars_drawn(hits);
         self.request_images(hits);
@@ -3299,6 +3303,7 @@ impl AppState {
                 // (QA-8) so an absurd terminal report never sizes a layout.
                 let (width, height) = terminal::clamp::clamp_dim(*width, *height);
                 self.screen = Some(ratatui::layout::Rect::new(0, 0, width, height));
+                self.jump_lost();
                 self.dirty = true;
                 // The font may have changed with the size: the event loop
                 // measures the cell again (audit D2).
@@ -3316,6 +3321,12 @@ impl AppState {
             _ => {}
         }
         self.dirty = true;
+        // Jump mode works over whatever is open; anything else done ends it.
+        if let Action::Jump(cmd) = action {
+            self.jump_command(cmd);
+            return;
+        }
+        self.jump = None;
         // A3: a press on a scroll bar, and the drag that follows it, belong
         // to the bar whatever lies on top or under the pointer.
         if self.scroll_bar_mouse(&action) {
@@ -6159,11 +6170,12 @@ impl AppState {
             }
             // QA-2263: an unseen path's card asks for its URL in Recast, the
             // discovered-URL table's own path (preloaded, never sent).
-            P::SendUrlToRecast { url, host } => {
+            P::SendUrlToRecast { url, host, method } => {
                 self.run_requests(
                     vec![AppRequest::Run(Box::new(Action::SendUrlToRecast {
                         url,
                         host_id: host,
+                        method,
                     }))],
                     0,
                 );
@@ -7325,7 +7337,7 @@ impl AppState {
             }
             // L7: a discovered URL opens in Recast (asked of the engine,
             // never sent); the active tool stays (as Send to Recast).
-            Action::SendUrlToRecast { .. } => {
+            Action::SendUrlToRecast { .. } | Action::SendUrlToRitual { .. } => {
                 self.run_in(ToolId::Recast, &action);
             }
             // P0.1: the selection verbs (Send to Transmuter, Quick Cast, …)
@@ -7432,6 +7444,16 @@ impl AppState {
                 self.apply(action);
             }
             // Target actions likewise run in Target (G1).
+            Action::Target(crate::action::TargetCmd::ImportApiResponse) => {
+                use hexe_core::graph::{view::EntityRef, NodeId};
+                let entity = self.active_tool().and_then(crate::tools::graph_node_of);
+                match entity {
+                    Some(EntityRef::Node(NodeId::Request(id))) => {
+                        self.run_requests(vec![AppRequest::ImportApi(id)], 0);
+                    }
+                    _ => self.toast("Select a response first · in Traffic", ToastLevel::Info),
+                }
+            }
             Action::Target(_) if self.active != ToolId::Target.tab() => {
                 self.select_tool(ToolId::Target.tab());
                 self.apply(action);
@@ -9401,6 +9423,14 @@ impl AppState {
                         self.toast("Graph: not available", ToastLevel::Info);
                     }
                 }
+                AppRequest::ImportApi(_) => {
+                    self.select_tool(ToolId::Target.tab());
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    if let Some(t) = self.tools.get_mut(ToolId::Target.index()) {
+                        t.receive(&request, &mut cx);
+                    }
+                    self.run_requests(cx.take_requests(), depth + 1);
+                }
                 // F3: `Run again from here…` goes through the same runner.
                 AppRequest::RunFromHere(_) => {
                     self.select_tool(ToolId::Target.tab());
@@ -9750,9 +9780,20 @@ pub fn process_event<C: Clock>(
         return Ok(());
     }
     let wheel = is_wheel(&event) || motion;
-    if matches!(event, Event::Mouse(_)) && state.dirty && !(wheel && state.wheel_only_dirty) {
+    // A key of jump mode is about the labels on screen, as a press is.
+    let aimed = matches!(event, Event::Mouse(_)) || state.jump.is_some();
+    if aimed && state.dirty && !(wheel && state.wheel_only_dirty) {
         *hits = draw(state)?;
         state.drawn(hits);
+    }
+    match state.jump_event(&event) {
+        crate::jump::Taken::No => {}
+        crate::jump::Taken::Drop => return Ok(()),
+        crate::jump::Taken::Act(action) => {
+            clicks.forget_press();
+            state.apply(action);
+            return Ok(());
+        }
     }
     // UX-03-01: a press on a status-line button that just changed under
     // the pointer does nothing (the user aimed at what was there before).
@@ -9816,7 +9857,14 @@ pub fn process_event<C: Clock>(
         };
         let behind_notice =
             key && hidden && state.screen_too_small() && !matches!(action, Action::Quit);
-        if !behind_notice {
+        // The Space menu's row `jump to…` closes the menu and labels what is
+        // beneath; the action's key labels the menu itself.
+        let row = field.is_some()
+            && action == Action::Jump(crate::jump::JumpCmd::Start)
+            && matches!(state.overlay, Some(Overlay::Quick(_)));
+        if row {
+            state.quick_action(action);
+        } else if !behind_notice {
             state.apply(action);
         }
     }
