@@ -134,7 +134,7 @@ against the kitty protocol's byte sequences in tests, not yet in a real
 kitty, Ghostty or WezTerm window.
 The flags are popped on every exit (quit, error, crash, signal) and around
 the external editor. Your terminal's own shortcuts still come first:
-`hexe launch` (see the README) opens HEXE in kitty, Ghostty, WezTerm or
+`hexe launch` (see [LAUNCH.md](LAUNCH.md)) opens HEXE in kitty, Ghostty, WezTerm or
 Konsole with those shortcuts cleared.
 
 **Konsole before 26.08** has no kitty keyboard protocol. HEXE's Konsole

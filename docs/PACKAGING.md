@@ -1,21 +1,21 @@
 # Packaging and releasing HEXE
 
 How to install `hexe` from source, build a shipping binary, install the man
-page, and (eventually) ship prebuilt binaries. See [`CONTRIBUTING.md`](../CONTRIBUTING.md)
+page, and ship prebuilt binaries. See [`CONTRIBUTING.md`](../CONTRIBUTING.md)
 for the development build and the test gate.
 
 ## Release feature set
 
-A shipped `hexe` is built with **default features only** (`native-clipboard`).
-Everything else stays opt-in and is deliberately excluded from release builds,
-`cargo install` defaults, and the prebuilt-binary workflow:
+The standard downloads are built with **default features only**
+(`native-clipboard`), and so is `cargo install`. One extra Linux x86_64 download,
+`-full`, adds the three optional renderers:
 
-| Feature | In release? | Why |
+| Feature | In the standard downloads? | Why |
 |---|---|---|
 | `native-clipboard` | **yes** (default) | Pure-Rust clipboard; no system libs. |
-| `render-chromium` | no | Heavy, pulls a system Chromium; opt-in only. |
-| `render-pdf-hayro` | no | Opt-in PDF rasteriser. |
-| `render-ratatui-image` | no | Needs Rust ≥ 1.90, above our MSRV 1.88. |
+| `render-chromium` | no, in `-full` | Heavy, uses a system Chromium. |
+| `render-pdf-hayro` | no, in `-full` | Optional PDF rasteriser. |
+| `render-ratatui-image` | no, in `-full` | Needs Rust ≥ 1.90, above our MSRV 1.88. |
 | `render-pdf-mupdf` (future, R8) | **never** | AGPL-3.0 — must never ship in a binary or `cargo install` default. |
 
 The AGPL `render-pdf-mupdf` engine is not implemented yet; when it lands it
@@ -25,7 +25,7 @@ distributed binary or `cargo install` enables. See
 
 ## Install from source
 
-HEXE is a two-crate Cargo workspace; the MSRV is **1.88**. You need a C
+HEXE is a Cargo workspace (engine, terminal app and the Oracle server); the MSRV is **1.88**. You need a C
 compiler and `pkg-config` (the bundled SQLite is compiled by `cc`).
 
 ```sh
@@ -81,7 +81,7 @@ Keep the `.TH` version line in step with the crate version on a release.
 ## Desktop entry
 
 `crates/hexe-tui/assets/hexe.desktop` runs `hexe launch` (HEXE in its own
-kitty, Ghostty, WezTerm or Konsole window, see the README) with `StartupWMClass=hexe`.
+kitty, Ghostty, WezTerm or Konsole window, see [LAUNCH.md](LAUNCH.md)) with `StartupWMClass=hexe`.
 Ghostty's window has the app id `io.hexe.Hexe` (GTK refuses a bare `hexe`)
 and the X11 instance name `hexe`.
 
@@ -89,28 +89,26 @@ and the X11 instance name `hexe`.
 install -Dm644 crates/hexe-tui/assets/hexe.desktop "$PREFIX/share/applications/hexe.desktop"
 ```
 
-## Prebuilt binaries (scaffold — not yet shipped)
+## Prebuilt binaries
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) is a
-**scaffold**. On a `v*` tag it builds the default-feature `hexe` for
+They are on the [releases page](https://github.com/w4tchd0ge/HEXE/releases), each
+with a SHA-256 file. On a `v*` tag,
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) builds the
+default-feature `hexe` for
 
-- `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` (cross-compiled),
+- `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` (glibc 2.35 or newer),
 - `x86_64-apple-darwin`, `aarch64-apple-darwin`,
 - `x86_64-pc-windows-msvc`,
 
-packages each with the README, LICENSE and man page plus a SHA-256, and
-attaches them to a **draft** GitHub Release.
+packages each with the README, the licence, the third-party notices and (except on
+Windows) the man page, and attaches them to a **draft** GitHub Release. The
+`x86_64-unknown-linux-gnu-full` archive (glibc 2.39 or newer) is built by hand and
+added before the draft is published.
 
-It has **not** been run against a real tagged release, and the produced
-archives are **unsigned**. Before advertising official downloads:
+Known gaps:
 
-- **TODO (signing):** macOS `codesign`/notarytool (Developer ID secret),
-  Windows Authenticode `signtool` (certificate secret), and/or detached
-  `cosign`/`minisign` signatures over the archives. None are configured.
-- **TODO:** validate the `aarch64-unknown-linux-gnu` cross build on real
-  hardware.
-- Consider `cargo-dist` to generate and maintain this matrix instead of the
-  hand-written workflow once the release process is settled.
-
-Until that work is done, build from source or `cargo install` is the supported
-path; do not claim prebuilt binaries exist.
+- The archives are **unsigned**: no macOS notarization, no Windows Authenticode, no
+  detached signatures.
+- Only the Linux x86_64 builds have been started on a real machine.
+- GitHub sometimes has no free macOS arm64 runner. The job is then cancelled and the
+  draft is not created; run the workflow again.
