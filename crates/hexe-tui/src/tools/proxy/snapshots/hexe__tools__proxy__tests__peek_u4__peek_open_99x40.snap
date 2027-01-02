@@ -29,7 +29,7 @@ expression: screen
    20 GET    /search?q=shoes&sort=name&page=2                        200  2844 html  0 ms 22:13:40 
                                                                                                    
                                                                                                    
-─ #11 · 127.0.0.1:9000 ────────── → Recast   → Ritual   ● mark   note…  193 B · 0 ms   brief  raw ─
+─ #11 · 127.0.0.1:9000 ─── → Recast   → Ritual   ● mark   note…   tag…  193 B · 0 ms   brief  raw ─
  POST /api/v1/cart HTTP/1.1                                                                        
  Host: 127.0.0.1:9000                                                                              
  Cookie: sid=c0ffee1234                                                                            

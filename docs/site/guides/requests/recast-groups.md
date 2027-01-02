@@ -41,7 +41,7 @@ You will put a login request and a cart request into one Recast group, cast both
 
 ### Variables
 
-Variables work in any Recast request, grouped or not. Write `{{name}}` in the request; the value is filled in when the request is sent. Values come from two files, `variables.toml` in your config folder (global) and in the project folder:
+Variables work in any Recast request, grouped or not. Only a `{{name}}` you typed or pasted is one: a name that came with a recorded request is sent as text, and a click on the note that says so makes it a variable. Write `{{name}}` in the request; the value is filled in when the request is sent. Values come from two files, `variables.toml` in your config folder (global) and in the project folder:
 
 ```toml
 [vars]

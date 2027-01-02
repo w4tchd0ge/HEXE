@@ -23,21 +23,50 @@ fn decode<E: serde::de::Error>(s: &str) -> Result<Vec<u8>, E> {
         .map_err(|e| E::custom(format!("invalid base64 message bytes: {e}")))
 }
 
-/// A request [`HttpMessage`] as a base64 string.
+/// A request as a file keeps it: base64 bytes, with where its variables are
+/// when the user wrote any. Without them (every older file) a `{{name}}` is
+/// text: HEXE cannot know who wrote it.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum Stored {
+    Bytes(String),
+    WithVars {
+        bytes: String,
+        vars: Vec<[usize; 2]>,
+    },
+}
+
+fn store(msg: &HttpMessage) -> Stored {
+    let bytes = encode(msg);
+    match msg.variable_spans() {
+        vars if vars.is_empty() => Stored::Bytes(bytes),
+        vars => Stored::WithVars { bytes, vars },
+    }
+}
+
+fn restore<E: serde::de::Error>(stored: Stored) -> Result<HttpMessage, E> {
+    Ok(match stored {
+        Stored::Bytes(s) => HttpMessage::request(decode::<E>(&s)?),
+        Stored::WithVars { bytes, vars } => {
+            HttpMessage::request(decode::<E>(&bytes)?).with_variable_spans(&vars)
+        }
+    })
+}
+
+/// A request [`HttpMessage`] as a base64 string, or [`Stored::WithVars`].
 pub(crate) mod request {
     use super::*;
 
     pub(crate) fn serialize<S: Serializer>(msg: &HttpMessage, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&encode(msg))
+        store(msg).serialize(s)
     }
 
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<HttpMessage, D::Error> {
-        let s = String::deserialize(d)?;
-        Ok(HttpMessage::request(decode::<D::Error>(&s)?))
+        restore(Stored::deserialize(d)?)
     }
 }
 
-/// An optional request [`HttpMessage`] as a base64 string or `null`.
+/// An optional request [`HttpMessage`], as [`request`] keeps it, or `null`.
 pub(crate) mod request_opt {
     use super::*;
 
@@ -46,7 +75,7 @@ pub(crate) mod request_opt {
         s: S,
     ) -> Result<S::Ok, S::Error> {
         match msg {
-            Some(m) => s.serialize_some(&encode(m)),
+            Some(m) => s.serialize_some(&store(m)),
             None => s.serialize_none(),
         }
     }
@@ -54,9 +83,7 @@ pub(crate) mod request_opt {
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
         d: D,
     ) -> Result<Option<HttpMessage>, D::Error> {
-        Option::<String>::deserialize(d)?
-            .map(|s| decode::<D::Error>(&s).map(HttpMessage::request))
-            .transpose()
+        Option::<Stored>::deserialize(d)?.map(restore).transpose()
     }
 }
 

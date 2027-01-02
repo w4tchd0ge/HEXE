@@ -1,7 +1,7 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC   → Recast ^R   → Ritual M-I   ● mark h   coupon applied tw… c
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC    → Recast   → Ritual   ● mark   coupon applied twice?   tag…
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 POST /api/v1/cart HTTP/1.1
                                     │   19 GET    /account                          200   441 html │  2 Host: 127.0.0.1:9000
@@ -15,21 +15,21 @@
  [ ] 4xx                          4 │▸● 11 POST   /api/v1/cart                      201   193 json │
  [ ] 5xx                          1 │   10 GET    /api/v1/orders                    200  2299 json │
                                     │    9 GET    /api/v1/users/9001                404   196 json │
- Marks                              │    8 GET    /api/v1/users/1                   403   219 json │
- [ ] ● marked                     2 │    7 GET    /api/v1/users/42      ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- [ ] with a note                  1 │    6 GET    /search?q=hexe&sort=na┃  Lenses                     Tools and pages         ┃
-                                    │    5 GET    /account              ┃▸ Traffic             20     Recast                  ┃
- Hide                               │    4 POST   /login                ┃  Held                 0     Ritual                  ┃
- [x] assets                         │    2 GET    /static/app.js        ┃  Map                  0     Transmuter              ┃
- [ ] static                         │    1 GET    /                     ┃  Findings             –     Scry                    ┃
- [ ] out of scope                   │                                   ┃  Signals              0     v HEXE's browser        ┃
-                                    │                                   ┃  Jobs                 0     d Messages              ┃
-                                    │                                   ┃  Apprentice           0     Settings                ┃
-                                    │                                   ┃                             Extensions              ┃
-                                    │                                   ┃  Learn                                              ┃
-                                                                        ┃  k Start the tutorial       Bench                   ┃
-                                    ‹                                   ┃  b Practice tasks           1 Recast               0┃
-                                                                        ┃  w Open example project     2 Ritual               0┃───────────────────────────────────── raw  decoded  pretty  hex  render ─
+ Marks                              │    8 GET    /api/v1/users/1       ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ [ ] ● marked                     2 │    7 GET    /api/v1/users/42      ┃  Lenses                     Tools and pages         ┃
+ [ ] with a note                  1 │    6 GET    /search?q=hexe&sort=na┃▸ Traffic             20     Recast                  ┃
+                                    │    5 GET    /account              ┃  Held                 0     Ritual                  ┃
+ Hide                               │    4 POST   /login                ┃  Map                  0     Transmuter              ┃
+ [x] assets                         │    2 GET    /static/app.js        ┃  Findings             –     Scry                    ┃
+ [ ] static                         │    1 GET    /                     ┃  Signals              0     Replay as               ┃
+ [ ] out of scope                   │                                   ┃  Jobs                 0     v HEXE's browser        ┃
+                                    │                                   ┃  Apprentice           0     d Messages              ┃
+                                    │                                   ┃                             Settings                ┃
+                                    │                                   ┃  Learn                      Extensions              ┃
+                                    │                                   ┃  k Start the tutorial                               ┃
+                                                                        ┃  b Practice tasks           Bench                   ┃
+                                    ‹                                   ┃  w Open example project     1 Recast               0┃
+                                                                        ┃                             2 Ritual               0┃───────────────────────────────────── raw  decoded  pretty  hex  render ─
                                     │                                   ┃                             3 Scanner              0┃
                                     │                                   ┃                                                     ┃
                                     │                                   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛13:46:10 GMT

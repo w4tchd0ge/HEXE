@@ -367,6 +367,55 @@ pub fn plan_edit(
     Ok((c, state))
 }
 
+/// Every tag set on the Map, sorted, for the project's list of names.
+pub fn tag_names(world: &World) -> Vec<String> {
+    let all: std::collections::BTreeSet<&String> =
+        world.iter::<Tags>().flat_map(|(_, t)| &t.tags).collect();
+    all.into_iter().cloned().collect()
+}
+
+/// How many entities carry `tag` (as stored).
+pub fn tagged_entities(world: &World, tag: &str) -> usize {
+    world
+        .iter::<Tags>()
+        .filter(|(_, t)| t.tags.contains(tag))
+        .count()
+}
+
+/// Plans renaming `from` (as stored) to `to` (as typed), or with `None`
+/// deleting it, on every entity that carries it: the commands and how many
+/// entities they change. An entity whose saved tags this build keeps
+/// untouched is left alone, as a single edit of it is refused.
+pub fn plan_retag(
+    world: &World,
+    overlay: &super::super::OverlayCover,
+    from: &str,
+    to: Option<&str>,
+) -> Result<(Commands, usize), TagError> {
+    let to = to.map(Tags::normalise_tag).transpose()?;
+    let mut c = Commands::new();
+    let mut changed = 0;
+    if to.as_deref() == Some(from) {
+        return Ok((c, changed));
+    }
+    for (id, tags) in world.iter::<Tags>() {
+        if refuse_kept(world, overlay, id, EditPart::Tags).is_err() {
+            continue;
+        }
+        let Some(mut next) = tags.without(from) else {
+            continue;
+        };
+        next.tags.extend(to.clone());
+        changed += 1;
+        if next.tags.is_empty() {
+            c.remove::<Tags>(id);
+        } else {
+            c.set(id, next);
+        }
+    }
+    Ok((c, changed))
+}
+
 #[cfg(test)]
 #[path = "edit_tests.rs"]
 mod tests;

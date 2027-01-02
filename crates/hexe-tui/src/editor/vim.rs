@@ -49,6 +49,8 @@ struct Deleted {
     lines: bool,
     /// Taken from the head, whose line ends are the protocol's.
     head: bool,
+    /// It held a recorded `{{name}}`: put back, it is still not the user's.
+    recorded: bool,
 }
 
 /// HEXE put something on the clipboard: that is the newer text now, so `p`

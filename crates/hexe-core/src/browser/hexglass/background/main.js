@@ -15,12 +15,15 @@
 // message); only then are the content scripts registered (watch.js), and the one
 // message a content script may send, `canary.sighting`, is matched here against the
 // watchlist only this worker holds.
+// BX9 (§11): Save login as… (the popup's `login` message, after the user typed a name)
+// reads the page through the same `runCapture`; Replay as… and Tag… name this page's
+// history row. All three only for a page in scope; nothing of an identity comes back.
 
 import { api } from "../browser.js";
 import { BRIDGE_FILE, Bridge } from "./bridge.js";
-import { Gate, POPUP_VERBS } from "./origin.js";
-import { badgeOf, captureModeOf, contextItems, hostOf, interceptFlip, pageKind, rowOfCommand, sanitizeTheme } from "../ui/menu_model.js";
-import { CAPS, MODES, readPage, runCapture, verbOf } from "./capture.js";
+import { Gate, PINNED_VERBS, POPUP_VERBS } from "./origin.js";
+import { badgeOf, captureModeOf, contextItems, fieldRowOf, hostOf, interceptFlip, pageKind, rowOfCommand, sanitizeTheme } from "../ui/menu_model.js";
+import { CAPS, MODES, inCrossSiteFrame, pageCookies, pinOf, readPage, refused, runCapture, runPinned, verbOf } from "./capture.js";
 import { Watch, originOf } from "./watch.js";
 import { PageLog, findBody, findState, formBody, linkBody, pageRecord, readForm, rowBody, sendSource } from "./send.js";
 
@@ -140,14 +143,34 @@ api.runtime.onConnect.addListener((port) => {
     // BX5: the menu asks for its page's history row (a read).
     if (m && m.type === "find") {
       if (!gate.admit("history.find", port.sender)) return;
-      const tab = Number.isSafeInteger(m.tabId) ? await api.tabs.get(m.tabId).catch(() => null) : null;
-      port.postMessage({ type: "glass.find", id: m.id, reply: await findPage(m.tabId, 0, tab && tab.url) });
+      // For the URL the menu shows, not what the tab shows by now.
+      port.postMessage({ type: "glass.find", id: m.id, reply: await findPage(m.tabId, 0, m.url) });
+      return;
+    }
+    // BX9: the document the menu is about, before any row acts on it.
+    if (m && m.type === "pin") {
+      const pin = await pinPage(m.tabId, 0, String(m.url ?? ""));
+      port.postMessage({ type: "glass.reply", id: m.id, ...(pin ? { ok: true, body: pin } : { ok: false, code: "navigated" }) });
+      return;
+    }
+    // BX9: Replay as… and Tag… on that document's row.
+    if (m && m.type === "row") {
+      if (!PINNED_VERBS.includes(m.verb) || !gate.admit(m.verb, port.sender)) return;
+      port.postMessage({ type: "glass.reply", id: m.id, ...(await runPinned({ frames, call }, m.verb, m.pin, m.body ?? {})) });
       return;
     }
     // BX6: the user picked a capture choice in the popup.
     if (m && m.type === "capture") {
       if (!MODES.includes(m.mode) || !gate.admit(verbOf(m.mode), port.sender)) return;
       port.postMessage({ type: "glass.reply", id: m.id, ...(await capture(m.tabId, 0, m.mode)) });
+      return;
+    }
+    // BX9: the user named the login to save, for the document the field opened on.
+    if (m && m.type === "login") {
+      if (!gate.admit(verbOf("login"), port.sender)) return;
+      const pin = m.pin && typeof m.pin === "object" ? m.pin : {};
+      const r = await capture(pin.tabId, pin.frameId, "login", { name: String(m.name ?? ""), pin, asked: m.asked ?? null });
+      port.postMessage({ type: "glass.reply", id: m.id, ...r });
       return;
     }
     // BX7: the user's Watch switch for the tab's site.
@@ -164,12 +187,12 @@ api.runtime.onConnect.addListener((port) => {
       if (m.verb === "intercept.set") noteIntercept(reply);
       port.postMessage({ type: "glass.reply", id, ok: true, kind: reply.type, body: reply.body ?? {} });
     } catch (e) {
-      port.postMessage({ type: "glass.reply", id, ok: false, code: (e && e.code) || "error" });
+      port.postMessage({ type: "glass.reply", id, ...refused(e) });
     }
   });
   port.postMessage({ type: "glass.state", state: withDrops(bridge.state) });
   if (focusAsk && Date.now() - focusAsk.at < FOCUS_ASK_MS) {
-    port.postMessage({ type: "glass.focus", row: focusAsk.row, choose: focusAsk.choose === true, error: focusAsk.error ?? "" });
+    port.postMessage({ type: "glass.focus", row: focusAsk.row, choose: focusAsk.choose === true, field: focusAsk.field ?? null, error: focusAsk.error ?? "" });
   }
   focusAsk = null;
 });
@@ -305,6 +328,9 @@ const PAGE_CONTEXTS = ["page", "frame", "link"];
 const CONTEXTS = Object.freeze({
   "show-traffic": PAGE_CONTEXTS,
   "add-scope": PAGE_CONTEXTS,
+  "replay-as": ["page", "frame"],
+  "save-login": ["page", "frame"],
+  "add-tag": ["page", "frame"],
   "capture-state": ["page", "frame"],
   "capture-values": ["page", "frame"],
   "save-credential": ["page", "frame"],
@@ -361,6 +387,8 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
     badge(!r.ok ? "!" : mode === "credential" ? "?" : "✓");
     return undefined;
   }
+  if (fieldRowOf(id)) return fieldFromMenu(fieldRowOf(id), info, tab);
+  if (id === "replay-as") return replayFromMenu(info, tab);
   if (id === "send-recast" || id === "send-ritual") return sendFromMenu(id === "send-recast" ? "recast.open" : "ritual.open", info, tab);
   if (id !== "show-traffic" && id !== "add-scope") return undefined;
   // onClicked fires only for this extension's own menu items, after the
@@ -390,10 +418,11 @@ let captureScope = { key: "", scope: null };
 async function captureState(url) {
   const status = bridge.state.status || {};
   const cap = bridge.state.connected && (status.capabilities || []).includes("capture.state");
-  if (!cap || pageKind(url) !== "web") return { cap, scope: null };
+  const caps = bridge.state.connected ? status.capabilities || [] : [];
+  if (!cap || pageKind(url) !== "web") return { cap, caps, scope: null };
   const key = `${url}\n${status.scope_generation ?? ""}`;
   if (captureScope.key !== key) captureScope = { key, scope: await scopeOf(url) };
-  return { cap, scope: captureScope.scope };
+  return { cap, caps, scope: captureScope.scope };
 }
 
 /** `scope.check`'s answer for one URL: `{status, why}`, or null when HEXE did not say. */
@@ -411,9 +440,9 @@ async function scopeOf(url) {
  * flow is `runCapture` (capture.js, tested in node) with this browser's pieces. Only
  * the checked document is read (`documentIds` where the browser has them), and what
  * was read must be on the checked origin (BX6 review: no TOCTOU). */
-async function capture(tabId, frameId, mode) {
+async function capture(tabId, frameId, mode, login = null) {
   return runCapture({
-    frames: (id) => api.webNavigation.getAllFrames({ tabId: id }),
+    frames,
     tab: (id) => api.tabs.get(id),
     scopeOf,
     read: async (target) => {
@@ -421,8 +450,17 @@ async function capture(tabId, frameId, mode) {
       return res && res.result;
     },
     cookies: (url) => api.cookies.getAll({ url }),
-    call: (verb, body) => bridge.call(verb, body),
-  }, tabId, frameId, mode);
+    pageCookies: (at) => pageCookies(api.cookies, at),
+    call,
+  }, tabId, frameId, mode, login);
+}
+
+const frames = (tabId) => api.webNavigation.getAllFrames({ tabId });
+const call = (verb, body) => bridge.call(verb, body);
+
+/** The document in a tab's frame when it is the one at `url`, else null. */
+async function pinPage(tabId, frameId, url) {
+  return pinOf(await Promise.resolve().then(() => frames(tabId)).catch(() => null), tabId, frameId, url);
 }
 
 /** The URL of the document a context-menu click was in. */
@@ -456,6 +494,36 @@ async function sendFromMenu(verb, info, tab) {
   } catch {
     badge("!");
   }
+}
+
+/** Replay as… from the context menu (BX9): the clicked page's (frame's) own request in
+ * HEXE's Replay-as view. Never sent; HEXE checks the scope. */
+async function replayFromMenu(info, tab) {
+  const url = frameUrl(info, tab) || "";
+  const pin = await pinPage(tab && tab.id, info.frameId ?? 0, url);
+  const found = pin ? findState(await findPage(pin.tabId, pin.frameId, url)) : null;
+  if (!found || found.state !== "found") { badge("!"); return; }
+  const r = await runPinned({ frames, call }, "replay.open", pin, rowBody(found.id, info.pageUrl || (tab && tab.url) || ""));
+  badge(r.ok ? "✓" : "!");
+}
+
+/** Save login as… and Tag… from the context menu (BX9): the menu opens on the field
+ * for the clicked frame's document, or with why it cannot. */
+async function fieldFromMenu(row, info, tab) {
+  const frameId = info.frameId ?? 0;
+  const url = frameUrl(info, tab) || "";
+  const pin = await pinPage(tab && tab.id, frameId, url);
+  const scope = await scopeOf(url);
+  let extra = { field: { pin, id: null } };
+  if (!pin) extra = { error: hostOf(url) ? "navigated" : "not_web" };
+  else if (!scope || scope.status !== "in") extra = { error: "out_of_scope" };
+  else if (row === "tag") {
+    const found = findState(await findPage(tab && tab.id, frameId, url));
+    if (found.state === "found") extra.field.id = found.id;
+    else extra = { error: found.state === "none" ? "not_found" : found.code ?? "not_recorded" };
+  }
+  if (extra.field && row === "login") extra.field.cross = await inCrossSiteFrame(api.cookies, pin);
+  if (!(await openMenuOn(row, extra))) badge("!");
 }
 
 // A worker restarted without onInstalled/onStartup (MV3 wakes it on demand) still

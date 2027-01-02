@@ -454,6 +454,81 @@ fn stale_counts_are_not_shown_as_numbers() {
     assert!(host.value.is_none(), "{host:?}");
 }
 
+/// Three rows tagged, one with two tags and a path as wide as its column.
+fn tagged_rows() -> Vec<HistorySummary> {
+    let mut all = rows();
+    for r in &mut all {
+        match r.id.0 {
+            18 => r.tags = vec!["pdf generator".into()],
+            16 => r.tags = vec!["idor".into(), "pdf generator".into()],
+            12 => {
+                r.tags = vec!["query".into()];
+                r.url = format!("/export?a={}", "long".repeat(30));
+            }
+            14 => {
+                r.tags = vec!["login".into()];
+                r.url = format!("/{}", "long/".repeat(30));
+            }
+            _ => {}
+        }
+    }
+    all
+}
+
+/// TAGS: the group is there once something is tagged; a row picks its tag
+/// alone, again clears it, and the last opens every tag.
+#[test]
+fn tags_are_a_group_of_picks() {
+    let (_, p) = proxy_over(&rows(), 3, true);
+    let labels = |p: &Proxy| -> Vec<String> {
+        let tree = entry_tree(p, "traffic-filters");
+        tree.nodes().iter().map(|n| n.label.text.clone()).collect()
+    };
+    assert!(!labels(&p).iter().any(|l| l == "Tags"));
+    let (fake, mut p) = proxy_over(&tagged_rows(), 3, true);
+    let tree = entry_tree(&p, "traffic-filters");
+    assert_eq!(tree.problems(), []);
+    let tag = tree
+        .nodes()
+        .iter()
+        .find(|n| n.label.text == "pdf generator");
+    let tag = tag.expect("the tag's row");
+    assert_eq!(tag.role, Role::ListItem);
+    assert_eq!(tag.value.as_ref().map(|v| v.text.as_str()), Some("2"));
+    assert!(labels(&p).iter().any(|l| l == "edit tags…"));
+    let pick = |t: &str| Action::Tag(crate::tags::TagCmd::Pick(t.into()));
+    p.table.filter.text = "report".into();
+    act(&mut p, &fake, pick("pdf generator"));
+    assert_eq!(p.table.filter.text, "report tag:\"pdf generator\"");
+    act(&mut p, &fake, pick("idor"));
+    assert_eq!(p.table.filter.text, "report tag:idor");
+    assert_eq!(p.table.filter.one_tag().as_deref(), Some("idor"));
+    act(&mut p, &fake, pick("idor"));
+    assert_eq!(p.table.filter.text, "report");
+}
+
+/// TAGS: a row's tags stand in the path's spare cells and never take one
+/// of the path's; with no room the mark alone says there is one.
+#[test]
+fn tagged_row_snapshots() {
+    for (w, h) in [(80, 24), (100, 60), (160, 45)] {
+        let (_, p) = proxy_over(&tagged_rows(), 4, true);
+        let mut app = App::with_state(state_with(p), w, h);
+        app.lens();
+        let s = app.screen();
+        let row = |id: &str| {
+            let own = |l: &&str| l.contains(&format!(" {id} GET "));
+            s.lines().find(own).unwrap_or_default().to_owned()
+        };
+        assert!(row("18").contains("#pdf"), "{w}\n{s}");
+        assert!(!row("14").contains("#login"), "{w}\n{s}");
+        // A query gives way to the tag, its path does not.
+        assert!(row("12").contains("/export?a="), "{w}\n{s}");
+        assert!(row("12").contains("#query"), "{w}\n{s}");
+        insta::assert_snapshot!(format!("traffic_tags_{w}x{h}"), s);
+    }
+}
+
 #[test]
 fn page_snapshots() {
     for (w, h) in [(80, 24), (100, 30), (120, 40), (160, 45), (200, 60)] {

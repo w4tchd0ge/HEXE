@@ -5,7 +5,7 @@ expression: a.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…                                           20 flows │ #19                   → Recast   → Ritual   ● mark   note… 
+ Traffic ▾                          │ / filter…                                           20 flows │ #19            → Recast   → Ritual   ● mark   note…   tag… 
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   20 GET    /                                 200  1740 html │  1 GET /search?q=hexe HTTP/1.1                             
                                     │▸  19 GET    /search?q=hexe                    200  1703 html │  2 Host: www.example.com                                   
@@ -28,12 +28,11 @@ expression: a.screen()
                                     ‹    2 GET    /api/v1/users/42                  404  1074 html │ 101 B │ / find                                             
                                          1 POST   /login?next=/account              302  1037 html │─ Response ───────────── raw  decoded  pretty  hex  render ─
                                     │                                                              │  1 HTTP/1.1 200 OK                                         
-                                    │                                                              │  2 Content-Type: text/html                                 
-━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  3 Content-Length: 38                                      
-  Go                       Act on #19               Find                     App                      4                                                         
-  Traffic            20  ▸ recast                   / filter                 modes…                   5 <html><title>Hello</title>hi</html>                     
-  Held                0    ritual                   ; search bodies          bench               0    6                                                         
-  Map                 0    pick scan points…        . pivot                  l messages                                                                         
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  2 Content-Type: text/html                                 
+  Go                       Act on #19               Find                     App                      3 Content-Length: 38                                      
+  Traffic            20  ▸ recast                   / filter                 modes…                   4                                                         
+  Held                0    ritual                   ; search bodies          bench               0    5 <html><title>Hello</title>hi</html>                     
+  Map                 0    pick scan points…        . pivot                  l messages               6                                                         
   Findings                 z cast check  on text    go to id…                extensions                                                                         
   Signals             0    d compare with…          jump to…                 , settings                                                                         
   Jobs                0    x transmute…             palette                  variables…                                                                         
@@ -44,6 +43,7 @@ expression: a.screen()
                                                                                                                                                                 
                                                                              Traffic                                                                            
                                                                              peek                                                                               
+                                                                             tag…                                                                               
                                                                              mark response as A                                                                 
                                                                              compare with A          101 B · 49 ms │ / find                                     
  Traffic › Space │ Intercept off                                                                                                         letter run · Esc close

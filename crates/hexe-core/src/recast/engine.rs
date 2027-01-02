@@ -462,21 +462,19 @@ impl RecastEngine {
         let send = SendId(self.next_send.fetch_add(1, Ordering::Relaxed));
         let spec = t.begin_send(send)?;
         let mut spec = self.prepare(t, spec)?;
-        if let (Some(shared), CastGate::Enforced(accepted)) = (&self.scope, gate) {
-            let scope = shared.get();
-            if scope.excluding_rule(&spec.target, &spec.request).is_some() {
-                t.finish_send(send, None);
-                return Err(RecastError::CastExcluded(spec.target.host.clone()));
+        if let (Some(shared), CastGate::Enforced(_)) = (&self.scope, gate) {
+            match check_cast_scope(&shared.get(), &spec.target, &spec.request, gate) {
+                Ok(in_scope) => {
+                    spec.hops = Some(HopScope {
+                        scope: shared.clone(),
+                        confirmed: !in_scope,
+                    });
+                }
+                Err(e) => {
+                    t.finish_send(send, None);
+                    return Err(e);
+                }
             }
-            let in_scope = scope.request_in_scope_or_everything(&spec.target, &spec.request);
-            if !in_scope && !accepted.is_some_and(|a| same_target(a, &spec.target)) {
-                t.finish_send(send, None);
-                return Err(RecastError::CastOutOfScope(spec.target.host.clone()));
-            }
-            spec.hops = Some(HopScope {
-                scope: shared.clone(),
-                confirmed: !in_scope,
-            });
         }
         Ok(self.launch(rt, spec))
     }
@@ -659,7 +657,7 @@ impl RecastEngine {
         }
         // UX-01-04 (F-KC-09): a `{{name}}` nothing defines is sent as typed,
         // and the attempt says so (as for a defined one left out).
-        let undefined = crate::vars::undefined_in(built.request.as_bytes(), &built.withheld);
+        let undefined = crate::vars::undefined_in_request(&built.request, &built.withheld);
         if !undefined.is_empty() {
             if built.withheld.is_empty() {
                 built.withheld_why = Some(crate::vars::WithheldWhy::Undefined);
@@ -1075,6 +1073,28 @@ pub enum CastGate<'a> {
     /// On: excluded never sends; out of scope sends only to the accepted
     /// target (`None`: nothing accepted).
     Enforced(Option<&'a Target>),
+}
+
+/// The operator's scope gate on one request as it goes out (SCOPE-MAN):
+/// whether it is in scope, or why it is not sent. A single cast and every
+/// request of a replay ([`crate::replay`]) pass this one check.
+pub(crate) fn check_cast_scope(
+    scope: &crate::scope::Scope,
+    target: &Target,
+    request: &HttpMessage,
+    gate: CastGate<'_>,
+) -> Result<bool, RecastError> {
+    let CastGate::Enforced(accepted) = gate else {
+        return Ok(scope.request_in_scope_or_everything(target, request));
+    };
+    if scope.excluding_rule(target, request).is_some() {
+        return Err(RecastError::CastExcluded(target.host.clone()));
+    }
+    let in_scope = scope.request_in_scope_or_everything(target, request);
+    if !in_scope && !accepted.is_some_and(|a| same_target(a, target)) {
+        return Err(RecastError::CastOutOfScope(target.host.clone()));
+    }
+    Ok(in_scope)
 }
 
 /// How [`HistoryItem::redirect_held`] ends for a hop an exclude rule

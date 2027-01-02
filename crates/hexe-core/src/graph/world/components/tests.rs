@@ -180,19 +180,20 @@ fn the_builtin_registry_is_whole() {
             "tech",
             "browser_cookie",
             "client_storage",
+            "reach",
         ]
     );
     // No two components share a name, and a world takes them all.
     let unique: std::collections::BTreeSet<&str> = names.iter().copied().collect();
     assert_eq!(unique.len(), names.len());
-    // Only the user's data is saved.
+    // Only the user's data is saved, and who a replay reached an endpoint as.
     let saved: Vec<&str> = r
         .components()
         .iter()
         .filter(|c| c.is_persistent())
         .map(|c| c.name())
         .collect();
-    assert_eq!(saved, ["tags", "note"]);
+    assert_eq!(saved, ["tags", "note", "reach"]);
     for name in &names {
         assert_eq!(r.persist().get(name).is_some(), saved.contains(name));
     }
@@ -200,6 +201,7 @@ fn the_builtin_registry_is_whole() {
     // The same table the overlay reads rows with.
     let builtin = crate::graph::world::PersistRegistry::builtin();
     assert!(builtin.persists("tags") && builtin.persists("note"));
+    assert!(builtin.persists("reach"));
     assert!(builtin.persists("plugin.acme.rating") && !builtin.persists("tech"));
     // The mirror components and a finding's targets never name an entity.
     for name in ["asset_host", "asset_service", "finding_targets"] {

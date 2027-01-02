@@ -310,7 +310,7 @@ fn post_receive(ex) {
     let hooks = shared(load(&path).unwrap());
     let reports = collect(&hooks);
     let vars = VarFile::from_toml(
-        "[vars]\ntoken = \"t0k3n\"\nuser = \"elisa\"\n[target.\"http://app.test:8080\"]\ntoken = \"narrow\"\n",
+        "[vars]\ntoken = \"t0k3n\"\nuser = \"alice\"\n[target.\"http://app.test:8080\"]\ntoken = \"narrow\"\n",
     )
     .unwrap();
     let vars = SharedVars::new(VarStore {

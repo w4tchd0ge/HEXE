@@ -3,7 +3,6 @@
    #▼ Method│Path                                       Status│ Size│Type│ Took│
    20 GET    /search?q=shoes&sort=name&page=2              200  2844 html 83 ms
    19 GET    /account                                      200   441 html 70 ms
-   18 GET    /api/v1/orders                                200  2299 json 57 ms
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on #11          Find                App
   Traffic       20  ▸ recast              / filter            modes…
@@ -19,6 +18,7 @@
 
                                                               Traffic
                                                               peek
+                                                              tag…
                                                               mark response a…
                                                               compare with A
  Traffic › Space │ Intercept off                         letter run · Esc close

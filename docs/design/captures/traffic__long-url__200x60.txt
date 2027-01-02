@@ -1,7 +1,7 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…                                     19 of 20 flows │ #6 · 127.0.0.1:9000 · 13:40:42 UTC                 → Recast ^R   → Ritual M-I   ● mark h   note… c
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #6 · 127.0.0.1:9000 · 13:40:42 UTC        → Recast ^R   → Ritual M-I   ● mark h   note… c   tag… #
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
                                     │   19 GET    /account                          200   441 html │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -57,4 +57,4 @@
                                     │                                                              │
   Apprentice                      0 │                                                              │
   ○ off                             │                                                              │ 262 B · 81 ms │ / find
- Traffic › 15/19 │ Intercept off            Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ Traffic › 15/19 │ Intercept off    Enter open · ^R recast · M-I ritual · h mark · c note · # tag · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

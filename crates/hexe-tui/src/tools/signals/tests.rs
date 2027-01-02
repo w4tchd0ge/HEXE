@@ -270,6 +270,7 @@ fn record(entry: HistoryId, canary: bool) -> HistoryRecord {
             listener_port: None,
             rewritten_by: None,
             wire: Default::default(),
+            tags: Vec::new(),
         },
         request: HttpMessage::request(request.into_bytes()),
         response: Some(HttpMessage::response(response.into_bytes())),

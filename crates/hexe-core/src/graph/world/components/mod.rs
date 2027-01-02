@@ -27,7 +27,7 @@ macro_rules! builtin_components {
 builtin_components! {
     host, port, endpoint, param, credential, finding, os, service, discovered, seen,
     provenance, scope, tags, note, truncated, store, canary_hit, tech, browser_cookie,
-    client_storage
+    client_storage, reach
 }
 
 pub use browser_cookie::BrowserCookie;
@@ -42,11 +42,12 @@ pub use os::Os;
 pub use param::Param;
 pub use port::Port;
 pub use provenance::{Provenance, SourceSpan, MAX_PROVENANCE};
+pub use reach::{Reach, Reached, MAX_REACH};
 pub use scope::{Excluded, InScope};
 pub use seen::Seen;
 pub use service::Service;
 pub use store::{AssetHost, AssetService};
-pub use tags::{TagError, Tags, MAX_NEW_TAG_LEN, MAX_TAGS, MAX_TAG_LEN};
+pub use tags::{TagError, Tags, MAX_TAGS, MAX_TAG_LEN};
 pub use truncated::Truncated;
 
 /// The registry of the built-in components, systems and pivot providers.

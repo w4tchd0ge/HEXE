@@ -21,11 +21,15 @@ export const CAPS = Object.freeze({
   offer: 2048,
 });
 
+/** Caps of a login (BX9, §11.2), the same as HEXE's (bridge/login.rs). */
+export const LOGIN_CAPS = Object.freeze({ tokens: 16, token: 4096, minToken: 16 });
+
 /** The three choices of the `p` row and the context menu (§9.2). */
 export const MODES = Object.freeze(["digests", "values", "credential"]);
 
 /** The verb each choice sends. */
 export function verbOf(mode) {
+  if (mode === "login") return "identity.save";
   return mode === "credential" ? "credential.offer" : "capture.state";
 }
 
@@ -327,6 +331,168 @@ export function offerBody(pageUrl, token) {
   return { origin, page_url, from: token.from, name: token.name, value: token.value };
 }
 
+/** The strings in a storage value that may be a token: the value itself, the string it
+ * encodes as JSON, or the strings inside a JSON object, each with the name it has. */
+function leaves(name, value) {
+  const out = [];
+  const walk = (n, v, depth) => {
+    if (out.length >= CAPS.keys) return;
+    if (typeof v === "string") out.push({ name: n, value: v.replace(/^bearer\s+/i, "") });
+    else if (v && typeof v === "object" && depth < 4) for (const [k, x] of Object.entries(v)) walk(Array.isArray(v) ? n : k, x, depth + 1);
+  };
+  let parsed;
+  try { parsed = JSON.parse(value); } catch { parsed = value; }
+  walk(name, parsed !== null && ["string", "object"].includes(typeof parsed) ? parsed : value, 0);
+  return out;
+}
+
+/** A cookie path HEXE keeps: what Chrome matched a URL against. */
+const COOKIE_PATH = /^\/[\x21-\x3a\x3c-\x7e]{0,1023}$/;
+
+/**
+ * The document a field or a row is about (BX9, §11.4): `{ tabId, frameId, documentId,
+ * origin, host }`, or null when that frame shows no web page, or not `url` (fragments
+ * aside) when it is given. `frames` is webNavigation.getAllFrames' answer. Taken when
+ * the menu learns its page or when a context item is clicked, and checked again
+ * ([`samePin`]) before anything is kept.
+ */
+export function pinOf(frames, tabId, frameId, url = null) {
+  const f = Array.isArray(frames) ? frames.find((x) => x && x.frameId === frameId) : null;
+  const origin = originOf(f && f.url);
+  if (!origin || !Number.isSafeInteger(tabId)) return null;
+  const bare = (u) => String(u).split("#", 1)[0];
+  if (url !== null && bare(f.url) !== bare(url)) return null;
+  return { tabId, frameId, documentId: typeof f.documentId === "string" ? f.documentId : "", origin, host: new URL(origin).host };
+}
+
+/** Whether both name one document: tab, frame, document, origin and Host. */
+export function samePin(a, b) {
+  return !!a && !!b && ["tabId", "frameId", "documentId", "origin", "host"].every((k) => a[k] === b[k]);
+}
+
+/**
+ * `replay.open` / `tag.add` for the row of the pinned document (BX9): refused with
+ * `navigated` when its frame shows another one now. HEXE checks `origin` against the
+ * row. `deps` has `frames(tabId)` and `call(verb, body)`.
+ */
+export async function runPinned(deps, verb, pin, body) {
+  try {
+    const p = pin && typeof pin === "object" ? pin : {};
+    const frames = await deps.frames(p.tabId);
+    if (!samePin(pinOf(frames, p.tabId, p.frameId), p)) return { ok: false, code: "navigated" };
+    const reply = await deps.call(verb, { ...body, origin: p.origin });
+    return { ok: true, kind: reply && reply.type, body: (reply && reply.body) ?? {} };
+  } catch (e) {
+    return refused(e);
+  }
+}
+
+/** The cookie partition of a pin's document; throws where the browser does not tell. */
+async function partitionOf(api, pin) {
+  const at = pin.documentId ? { documentId: pin.documentId } : { tabId: pin.tabId, frameId: pin.frameId };
+  return (await api.getPartitionKey(at)).partitionKey;
+}
+
+/** Whether a pin's document stands in a page of another site, so that a cookie saved
+ * from it may be one the browser would not send there (§11.2). False where the browser
+ * does not tell. */
+export async function inCrossSiteFrame(api, pin) {
+  if (!pin || pin.frameId === 0) return false;
+  return partitionOf(api, pin).then((k) => k.hasCrossSiteAncestor === true).catch(() => false);
+}
+
+/**
+ * The cookies the document of a pin itself sends to `url`, longest path first, and how
+ * many others belong to it that cannot be told or are not sent: `{ cookies, unsaved }`.
+ * `cookies.getAll({url})` leaves out partitioned ones (CHIPS), so they are asked for
+ * with the document's own partition; other partitions are other pages' and not
+ * counted. In a cross-site frame only `SameSite=None` cookies go out. `api` is
+ * chrome.cookies, `topUrl` the tab's page.
+ */
+export async function pageCookies(api, { pin, url, topUrl }) {
+  const plain = await api.getAll({ url });
+  if (!Array.isArray(plain)) throw new Error("no cookies");
+  let own = [];
+  let unsaved = 0;
+  let cross = false;
+  try {
+    const partitionKey = await partitionOf(api, pin);
+    own = (await api.getAll({ url, partitionKey })).filter((c) => c && c.partitionKey);
+    cross = partitionKey.hasCrossSiteAncestor === true;
+  } catch {
+    // The partition is unknown: what the tab's site partitions is said, not kept.
+    const site = (c) => { try { return new URL(c.partitionKey.topLevelSite).hostname; } catch { return ""; } };
+    let top = "";
+    try { top = new URL(topUrl).hostname; } catch { top = ""; }
+    const every = await Promise.resolve().then(() => api.getAll({ url, partitionKey: {} })).catch(() => []);
+    unsaved = every.filter((c) => c && c.partitionKey && site(c) !== "" && (top === site(c) || top.endsWith(`.${site(c)}`))).length;
+  }
+  const all = [...plain.filter((c) => c && !c.partitionKey), ...own];
+  const sent = all.filter((c) => !cross || c.sameSite === "no_restriction");
+  const depth = (c) => String(c.path ?? "/").length;
+  return { cookies: sent.sort((a, b) => depth(b) - depth(a)), unsaved: unsaved + all.length - sent.length };
+}
+
+/**
+ * `identity.save`'s body (BX9, §11.2), or null when the page holds no login: the name
+ * the user typed, every cookie the browser sends to the page (HttpOnly too), and what
+ * its storage holds that looks like a token (a JWT, or named like one). HEXE keeps a
+ * token only in the header a request carried it in, and sends a cookie with a `path`
+ * only under it. `report.left_out` counts the cookies that are not in the body (over a
+ * cap, or a second one of a name): they are said, not dropped in silence.
+ */
+export function loginBody({ pageUrl, name, replace, cookies, page, report = {} }) {
+  const origin = originOf(pageUrl);
+  const page_url = pageUrlOf(pageUrl);
+  report.left_out = 0;
+  if (!origin || !page_url || typeof name !== "string" || name.trim() === "") return null;
+  let total = 0;
+  const jar = [];
+  for (const c of Array.isArray(cookies) ? cookies : []) {
+    // Of one name the first: Chrome lists the longest path first, as it sends them.
+    if (!c) continue;
+    const path = c.path ?? "/";
+    const n = typeof c.value === "string" ? bytes(c.value) : Infinity;
+    const twice = jar.some((k) => k.name === c.name);
+    if (twice || !COOKIE_PATH.test(path) || !cookieName(c.name) || !wellFormed(String(c.value)) || n > CAPS.cookieValue || total + n > CAPS.valuesTotal || jar.length >= CAPS.cookies) {
+      report.left_out += 1;
+      continue;
+    }
+    total += n;
+    jar.push({ name: c.name, value: c.value, ...(path === "/" ? {} : { path }) });
+  }
+  const p = page && typeof page === "object" ? page : {};
+  const tokens = [];
+  for (const e of [...(Array.isArray(p.local) ? p.local : []), ...(Array.isArray(p.session) ? p.session : [])]) {
+    if (!e || typeof e.key !== "string" || typeof e.value !== "string" || e.value.length > CAPS.storageValue) continue;
+    for (const { name: n, value: v } of leaves(e.key, e.value)) {
+      const size = bytes(v);
+      const fits = size >= LOGIN_CAPS.minToken && size <= LOGIN_CAPS.token && total + size <= CAPS.valuesTotal;
+      if (tokens.length >= LOGIN_CAPS.tokens || !fits || !/^[\x21-\x7e]+$/.test(v)) continue;
+      if (!(jwtShaped(v) || TOKEN_NAME.test(n)) || tokens.includes(v) || jar.some((c) => c.value === v)) continue;
+      total += size;
+      tokens.push(v);
+    }
+  }
+  if (jar.length === 0 && tokens.length === 0) return null;
+  return { origin, page_url, name: name.trim(), replace: replace === true, cookies: jar, tokens };
+}
+
+/** The footer line after a login was kept (§11.2): the name, the host and counts, no
+ * value. */
+export function savedText(body) {
+  const b = body && typeof body === "object" ? body : {};
+  const n = (k) => (Number.isSafeInteger(b[k]) && b[k] > 0 ? b[k] : 0);
+  const name = typeof b.name === "string" ? b.name : "login";
+  const parts = [`${b.replaced ? "Replaced" : "Saved"} ${name}${b.host ? ` for ${b.host}` : ""}`];
+  if (n("cookies")) parts.push(count(n("cookies"), "cookie", "cookies"));
+  if (n("headers")) parts.push(count(n("headers"), "header", "headers"));
+  if (n("unused_tokens")) parts.push(`${count(n("unused_tokens"), "token", "tokens")} no request carried`);
+  const out = n("skipped") + n("left_out");
+  if (out) parts.push(`${count(out, "cookie", "cookies")} not saved`);
+  return parts.join(" · ");
+}
+
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** The footer line after `recorded` (§9.6). */
@@ -353,10 +519,13 @@ export const CAPTURE_CHOICES = Object.freeze([
 
 /**
  * Capture state (BX6, §9) of frame `frameId` in tab `tabId` after the user's choice
- * `mode`, with the browser's pieces in `deps` (so `node --test` drives it):
+ * `mode` (or, with mode `login`, Save login as…, BX9: `login` is `{ name, pin, asked }`,
+ * where `pin` is the document the field was opened on and `asked` the `{ origin, name }`
+ * HEXE said exists, if the user's Enter answers that question), with the browser's pieces in `deps` (so `node --test` drives it):
  * `frames(tabId)` (webNavigation.getAllFrames), `tab(tabId)`, `scopeOf(url)`
  * (`scope.check`'s `{status}` or null), `read(target)` (executeScript of `readPage`,
- * its result), `cookies(url)`, `call(verb, body)`.
+ * its result), `cookies(url)`, for a login `pageCookies({pin, url, topUrl})`, and
+ * `call(verb, body)`.
  *
  * HEXE is asked first whether the frame's page is in scope; then only that document is
  * read (its `documentId` where the browser has one), and **what was read must be on the
@@ -365,12 +534,14 @@ export const CAPTURE_CHOICES = Object.freeze([
  * (`page_url`), which HEXE checks again. Returns the popup's reply shape:
  * `{ ok: true, kind, body }` or `{ ok: false, code }`.
  */
-export async function runCapture(deps, tabId, frameId, mode) {
-  if (!Number.isSafeInteger(tabId) || !MODES.includes(mode)) return { ok: false, code: "unreadable" };
+export async function runCapture(deps, tabId, frameId, mode, login = null) {
+  if (!Number.isSafeInteger(tabId) || !(MODES.includes(mode) || (mode === "login" && login))) return { ok: false, code: "unreadable" };
   try {
     const frames = await Promise.resolve().then(() => deps.frames(tabId)).catch(() => null);
     const frame = Array.isArray(frames) ? frames.find((f) => f && f.frameId === frameId) : null;
     const tab = await deps.tab(tabId);
+    const pin = mode === "login" ? pinOf(frames, tabId, frameId) : null;
+    if (mode === "login" && !samePin(pin, login.pin)) return { ok: false, code: "navigated" };
     const url = String((frame && frame.url) || (frameId === 0 && tab ? tab.url : "") || "");
     if (!originOf(url)) return { ok: false, code: "unreadable" };
     const scope = await deps.scopeOf(url);
@@ -382,27 +553,50 @@ export async function runCapture(deps, tabId, frameId, mode) {
     try {
       page = await deps.read(target);
     } catch {
+      // A document that is gone cannot be read: say that it changed.
+      const now = pin ? await Promise.resolve().then(() => deps.frames(tabId)).catch(() => null) : null;
+      if (pin && !samePin(pinOf(now, tabId, frameId), pin)) return { ok: false, code: "navigated" };
       return { ok: false, code: "unreadable" };
     }
     // TOCTOU: the document read must be on the origin HEXE said is in scope.
     const read = page && typeof page === "object" && typeof page.url === "string" ? page.url : "";
     if (!originOf(read) || originOf(read) !== originOf(url)) return { ok: false, code: "navigated" };
-    const cookies = await Promise.resolve().then(() => deps.cookies(read)).catch(() => []);
+    const top = Array.isArray(frames) ? frames.find((f) => f && f.frameId === 0) : null;
+    const jar = pin ? await Promise.resolve().then(() => deps.pageCookies({ pin, url: read, topUrl: top ? top.url : "" })).catch(() => null) : null;
+    const cookies = pin ? jar && jar.cookies : await Promise.resolve().then(() => deps.cookies(read)).catch(() => null);
+    // A login without its cookies would be someone else's: none is saved.
+    if (mode === "login" && !Array.isArray(cookies)) return { ok: false, code: "unreadable" };
     const report = {};
     let body;
     if (mode === "credential") {
       body = offerBody(read, pickToken(cookies, page));
       if (!body) return { ok: false, code: "no_token" };
+    } else if (mode === "login") {
+      // A yes counts for the identity that was asked about, on this origin.
+      const { name, asked } = login;
+      const replace = !!asked && asked.origin === pin.origin && asked.name === name.trim();
+      body = loginBody({ pageUrl: read, name, replace, cookies, page, report });
+      report.left_out += jar.unsaved;
+      if (!body) return { ok: false, code: "no_login" };
     } else {
       body = await captureBody({ pageUrl: read, values: mode === "values", cookies, page, report });
       if (!body) return { ok: false, code: report.too_large ? "too_large" : "unreadable" };
     }
     const reply = await deps.call(verbOf(mode), body);
     const said = reply && reply.body && typeof reply.body === "object" ? reply.body : {};
-    const notes = {};
-    for (const k of ["endpoints_over_budget", "values_over_budget", "malformed"]) if (report[k] > 0) notes[k] = report[k];
+    const notes = pin ? { host: pin.host } : {};
+    for (const k of ["endpoints_over_budget", "values_over_budget", "malformed", "left_out"]) if (report[k] > 0) notes[k] = report[k];
     return { ok: true, kind: reply && reply.type, body: { ...said, ...notes } };
   } catch (e) {
-    return { ok: false, code: (e && e.code) || "error" };
+    return refused(e);
   }
+}
+
+/** HEXE's refusal for the popup: its code, and for a wrong field its text (HEXE's own
+ * words, no value of the page). */
+export function refused(e) {
+  const code = (e && e.code) || "error";
+  if (code !== "bad_body") return { ok: false, code };
+  if (e.field === "cookies") return { ok: false, code: "no_login" };
+  return { ok: false, code, message: String(e.message ?? "") };
 }

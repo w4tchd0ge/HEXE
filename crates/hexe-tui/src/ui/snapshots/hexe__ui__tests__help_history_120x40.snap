@@ -32,13 +32,13 @@ expression: screen
           ┃   Page up ················································································· PgUp │          
           ┃   Page down ··············································································· PgDn │          
           ┃   Pivot (next actions) ······································································· . │          
+          ┃   Tag… ······················································································· # │          
           ┃   Search or filter ··········································································· / │          
           ┃                                                                                                  │          
           ┃ History table (mouse)                                                                            │          
           ┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     │          
           ┃   Sort by a column, again to reverse ·············································· Click header │          
           ┃   Turn a filter chip on or off ······················································ Click chip │          
-          ┃   Jump to the newest items ························································· Click N new │          
-  Apprenti┃                                                                                                  │          
-  ○ off   ┗ ↓ 702 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
+  Apprenti┃   Jump to the newest items ························································· Click N new │          
+  ○ off   ┗ ↓ 717 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
  Traffic › Keyboard shortcuts │ Intercept off                                                    Esc close · ^P palette

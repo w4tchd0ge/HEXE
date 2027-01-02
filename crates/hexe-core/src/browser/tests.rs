@@ -1265,7 +1265,7 @@ async fn b_hexglass_menu_connects_and_a_page_is_refused() {
         n(&c.refused_auth)
     );
     assert_eq!(status, "● HEXE · b-test");
-    assert_eq!(rows.len(), 14, "{rows:?}");
+    assert_eq!(rows.len(), 17, "{rows:?}");
     let row = |id: &str| rows.iter().find(|r| r.0 == id).cloned().unwrap_or_default();
     assert_eq!(row("held").1, "false", "{rows:?}");
     assert_eq!(row("recast").1, "true", "{rows:?}");

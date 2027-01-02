@@ -24,8 +24,8 @@ expression: "app.styled_at(Depth::C16)"
     · 3-5 text_muted | 6-9 text b | 13-25 text | 57-60 warn b | 63-66 text | 67-77 text_muted | 79-80 text@warn
    18 GET    /api/v1/orders                              200  2299 json  0 ms  ▀
     · 3-5 text_muted | 6-9 text b | 13-27 text | 57-60 ok b | 62-66 text | 67-77 text_muted | 79-80 text@border
-─ #11 · 127.0.0.1:9000 ───── → Recast   → Ritual   ● mark   note…   brief  raw ─
-    · 0-1 border | 2-5 text | 6-22 text_muted | 23-28 border | 29-65 accent b | 68-73 text bu | 75-78 text_muted | 79-80 border
+─ #11 ─────────────── → Recast   → Ritual   ● mark   note…   tag…   brief  raw ─
+    · 0-1 border | 2-5 text | 6-21 border | 22-65 accent b | 68-73 text bu | 75-78 text_muted | 79-80 border
  POST /api/v1/cart HTTP/1.1
     · 1-5 http.method b | 6-7 plain | 7-10 http.path | 10-11 plain | 11-13 http.path | 13-14 plain | 14-18 http.path | 19-27 http.version
  Host: 127.0.0.1:9000

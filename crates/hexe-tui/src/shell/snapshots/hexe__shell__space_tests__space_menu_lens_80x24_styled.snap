@@ -12,8 +12,6 @@ expression: a.styled()
     · 3-5 border | 6-9 border b | 13-31 border | 65-68 border b | 70-79 border
 ▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html
     · 0-6 border@selection | 6-13 border@selection b | 13-65 border@selection | 65-70 border@selection b | 70-79 border@selection
-   18 GET    api.example.com  /static/app.js                     500  1666 js
-    · 3-5 border | 6-9 border b | 13-44 border | 65-68 border b | 70-77 border
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-2 border_focus@surface | 2-8 accent@surface b | 8-80 border_focus@surface
   Go                  Act on #19          Find                App
@@ -43,6 +41,8 @@ expression: a.styled()
                                                               Traffic
     · 0-62 @surface | 62-80 text_muted@surface
                                                               peek
+    · 0-62 @surface | 62-80 text@surface
+                                                              tag…
     · 0-62 @surface | 62-80 text@surface
                                                               mark response a…
     · 0-62 @surface | 62-80 text@surface

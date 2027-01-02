@@ -2513,3 +2513,35 @@ fn f4_service_card_with_a_job_row_snapshots() {
     assert!(a.screen().contains("#9"), "{}", a.screen());
     assert_screen!(a, "map_card_f4_job_row");
 }
+
+/// BK 1.1: an endpoint replays its newest request; a path nobody asked
+/// for has none. It opens the view and sends nothing.
+#[test]
+fn replay_as_takes_the_paths_newest_request() {
+    use crate::action::ReplayCmd;
+    let mut t = mock_target();
+    select(&mut t, "cart");
+    let row = t.surface.selected_row().cloned().unwrap();
+    let newest = t.path_newest(&row).expect("seen");
+    let reqs = requests(&mut t, &Action::Replay(ReplayCmd::As));
+    assert!(
+        reqs.iter().any(|r| matches!(
+            r,
+            AppRequest::ReplayAs { source, identity: false, .. }
+                if matches!(**source, crate::engine::replay::ReplaySource::Row(id) if id == newest)
+        )),
+        "{reqs:?}"
+    );
+}
+
+/// `alt+y` on a path of the Map is the same action (user, 2026-12-30).
+#[test]
+fn alt_y_on_a_path_is_replay_as() {
+    let mut t = mock_target();
+    select(&mut t, "cart");
+    let mut a = lens_app(t, 160, 45);
+    a.keys("alt+y").settle();
+    let want = Action::Replay(crate::action::ReplayCmd::As);
+    assert!(a.actions().contains(&want), "{:?}", a.actions());
+    assert_eq!(a.active(), ToolId::Replay, "{}", a.toast());
+}

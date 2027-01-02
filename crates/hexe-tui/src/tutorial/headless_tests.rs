@@ -2454,7 +2454,8 @@ async fn cast_withheld(
     let raw =
         format!("GET /search?q=tea HTTP/1.1\r\nHost: {shop}\r\nX-Token: {{{{token}}}}\r\n\r\n");
     app.request(crate::tools::AppRequest::SendToRecast {
-        request: hexe_core::http::HttpMessage::request(raw.into_bytes()),
+        // The user wrote `{{token}}`.
+        request: hexe_core::http::HttpMessage::request(raw.into_bytes()).typed(),
         target: Target::new(Scheme::Http, shop.ip().to_string(), shop.port()),
     });
     app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
@@ -2831,19 +2832,17 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
     app.type_text("Keep");
     app.keys("enter");
     for _ in 0..crate::testkit::engine::polls(50) {
-        let added = matches!(&app.state.overlay,
-            Some(Overlay::EntityEdit(d)) if d.tags.iter().any(|t| t == "keep"));
-        if added {
+        // TAGS: Enter adds the tag and closes the dialog.
+        if app.state.overlay.is_none() {
             break;
         }
         app.pump(&mut rig, Duration::from_millis(50)).await;
     }
     assert!(
-        app.screen().contains("1 of 256 tags"),
+        app.state.overlay.is_none(),
         "the tag was not added\n{}",
         app.screen()
     );
-    app.keys("esc");
     for _ in 0..60 {
         if app.state.tutorial.progress.practiced("tag-host") && app.screen().contains("#keep") {
             break;

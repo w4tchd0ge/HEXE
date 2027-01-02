@@ -1375,6 +1375,16 @@ never on arriving in Recast (the view switch has its own effect).
 - Last card/help: none (`recast.search` and `recast.tabs_focus` are on the list's nodes, so help and the palette list them under *Recast*).
 - Data and test:  chapter 4 step 6 is changed in `assets/tutorial/chapters.toml`; the tutorial test passes.
 
+## I. Tags [TAGS]
+
+`tag.edit` tags the attempt shown: the rows its cast left in Traffic, redirects
+included (`proxy-history.md` §20). Ways in: `Tag this attempt…` in both panes'
+menus, `tag…` in the Space menu (`{leader.open}`, also while editing), the
+palette. `#` types a `#` in the request. A draft that was never cast says
+`Cast it first · a sent request takes tags`. A tab opened from a tagged request
+keeps those tags (saved in `recast.json`, a copy of the tab has them too) and each
+of its casts gets them. Tree schema: no new node; the two menu rows. Tutorial: none.
+
 ## Tree schema [ST2, built]
 
 Recast's semantic tree (`docs/arch/semantic-tree.md` §17, D13; builder
@@ -1426,6 +1436,7 @@ Window "HEXE"                                                    #root
    │  │  │    ctx=editor {insertion.toggle, ritual.send_to, recast.auto_content_length | editor.fix_content_length}   #request
    │  │  │  ├─ TabList "View" → Tab "brief" | "raw" | "hex" {view.* (agent=read)}   #view
    │  │  │  ├─ Status "Note" = cue (withheld `{{name}}`, hook, h2 downgrade, length) {vars.show?}   #note
+   │  │  │  ├─ Status "Came with the request" = «{{password}} came with the request · sent as text» {recast.make_variable}   #text-names   (only with such names; variables.md)
    │  │  │  └─ InsertionPoint "Insertion point" | "Candidate point" = «alice» {ritual.send_to}   #insertion:118-123
    │  │  ├─ Splitter "Divider" = "50%" {mode.resize, layout.pane_grow, layout.pane_shrink}   #divider
    │  │  └─ ResponseView "Response" = «HTTP/1.1 200 OK · 97 B · 87 ms» [read-only, busy?, invalid?] ctx=editor   #response

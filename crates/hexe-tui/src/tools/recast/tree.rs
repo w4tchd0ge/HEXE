@@ -896,6 +896,23 @@ fn request_cue(tab: &RecastTab, ui: &TabUi) -> Option<TreeText> {
     })
 }
 
+/// The `{{name}}`s that came with the request and are sent as text, with
+/// the one action that makes one a variable.
+fn plain_note(ui: &TabUi, id: NodeId, b: &mut B) -> Option<NodeSpec> {
+    let forms = super::vars::plain_caveats(&ui.plain)?;
+    let nid = id.child(&slot("text-names"));
+    Some(
+        node(slot("text-names"), Role::Status, "Came with the request")
+            .value(target_text(forms.first()?))
+            .action(b.act(
+                nid,
+                Action::RecastMakeVariable,
+                ActionKind::Secondary,
+                AgentExposure::Never,
+            )),
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn request(
     r: &Recast,
@@ -964,6 +981,9 @@ fn request(
                 AgentExposure::Never,
             ));
         }
+        n = n.child(note);
+    }
+    if let Some(note) = plain_note(ui, id, b) {
         n = n.child(note);
     }
     for p in points(&ui.request, id, b) {

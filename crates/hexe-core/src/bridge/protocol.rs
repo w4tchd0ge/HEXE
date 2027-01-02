@@ -58,11 +58,19 @@ pub enum RequestType {
     CanaryWatchlist,
     /// A canary seen in the DOM.
     CanarySighting,
+    /// Open HEXE's Replay-as view on a history row (never sent).
+    ReplayOpen,
+    /// Keep the page's session as a named Replay-as identity.
+    IdentitySave,
+    /// The project's tag names, for the menu's tag field.
+    TagKnown,
+    /// Tag a history row.
+    TagAdd,
 }
 
 impl RequestType {
     /// Every request type, in protocol-table order.
-    pub const ALL: [RequestType; 15] = [
+    pub const ALL: [RequestType; 19] = [
         Self::Hello,
         Self::Ping,
         Self::Status,
@@ -78,6 +86,10 @@ impl RequestType {
         Self::CredentialOffer,
         Self::CanaryWatchlist,
         Self::CanarySighting,
+        Self::ReplayOpen,
+        Self::IdentitySave,
+        Self::TagKnown,
+        Self::TagAdd,
     ];
 
     /// The wire name.
@@ -98,6 +110,10 @@ impl RequestType {
             Self::CredentialOffer => "credential.offer",
             Self::CanaryWatchlist => "canary.watchlist",
             Self::CanarySighting => "canary.sighting",
+            Self::ReplayOpen => "replay.open",
+            Self::IdentitySave => "identity.save",
+            Self::TagKnown => "tag.known",
+            Self::TagAdd => "tag.add",
         }
     }
 
@@ -130,6 +146,9 @@ impl RequestType {
                 | Self::RitualOpen
                 | Self::CaptureState
                 | Self::CredentialOffer
+                | Self::ReplayOpen
+                | Self::IdentitySave
+                | Self::TagAdd
         )
     }
 }
@@ -159,6 +178,8 @@ pub enum ErrorCode {
     Busy,
     /// The operator refused.
     Denied,
+    /// The name is taken; the user has to agree to replace it.
+    Exists,
     /// A HEXE-side error.
     Internal,
 }
@@ -178,6 +199,7 @@ impl ErrorCode {
             Self::RateLimited => "rate_limited",
             Self::Busy => "busy",
             Self::Denied => "denied",
+            Self::Exists => "exists",
             Self::Internal => "internal",
         }
     }
@@ -518,7 +540,10 @@ mod tests {
                 "recast.open",
                 "ritual.open",
                 "capture.state",
-                "credential.offer"
+                "credential.offer",
+                "replay.open",
+                "identity.save",
+                "tag.add"
             ]
         );
     }

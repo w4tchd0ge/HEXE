@@ -445,7 +445,9 @@ impl Recast {
                     cx.toast("That Recast tab was closed", ToastLevel::Info);
                     return;
                 };
-                let outcome = ui.request.replace_all(built.request.as_bytes());
+                let outcome = ui
+                    .request
+                    .replace_all_as(built.request.as_bytes(), hexe_core::http::EditSource::Built);
                 if let Some(r) = outcome_refusal(&outcome) {
                     cx.toast(r, ToastLevel::Info);
                     return;

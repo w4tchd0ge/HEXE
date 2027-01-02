@@ -283,6 +283,14 @@ token = "eyJ…"
 key is refused. A `target` table binds its variables to that one origin (the
 key is matched case-insensitively, default ports left out).
 
+**Only what you wrote is a variable.** A `{{name}}` you type or paste into a
+request fills. One that came with a recorded request, an answer's cookie or a
+redirect is text and is sent as it is; Recast says so
+(`{{password}} came with the request · sent as text`), and a click on that note
+(or `recast.make_variable`) makes it a variable. Requests saved before 0.5.3
+do not say who wrote a name, so every `{{name}}` in them is text until you do
+that.
+
 **Where a variable is filled.** A response can plant `{{token}}` in a page you
 later recast, so HEXE decides by where the request goes (the host, port and
 path it is sent to, never its `Host` header):
@@ -370,6 +378,52 @@ the file. Do not commit `variables.toml` with a project or share it, and do
 not use it as a home for credentials the tool runner needs (those belong in
 the keychain, `credentials.toml` references only).
 
+## Identities (`identities.toml`)
+
+Who **Replay as…** can send a request as. `New identity from this request…`
+and *Save login as…* in the menu of HEXE's browser write the file for you; it
+is in the project directory only.
+
+```toml
+[[identity]]
+name = "user"
+origins = ["https://shop.example"]   # exact: scheme, host and port
+# hosts = ["shop.internal"]          # only if made with a Host that is not the origin's
+remove_headers = ["X-Admin"]         # besides the request's own session
+
+[identity.headers]
+Authorization = "Bearer eyJ..."
+
+[identity.cookies]
+session = "u-..."
+cart = "c-..."
+
+[identity.cookie_paths]        # optional; a cookie not listed goes to every path
+cart = "/shop"
+```
+
+A cookie with a path goes only to requests under it (`/shop`, `/shop/x`, not
+`/shopping`), never to a path with `..` in it. Elsewhere the request's own
+cookie of that name is taken out and none is put in. HEXE before 2026-12-31
+does not load a file that has `cookie_paths`.
+
+An identity is sent to its `origins` and nowhere else, and only in a request
+whose `Host` is the origin's own or one of its `hosts`. Values are sent as they
+are: a `{{variable}}` in one is refused. `logged out` is built
+in: it removes the session and sets nothing. The file is written atomically
+and owner-only (`0600`). It is **not encrypted**: like variables, its values are
+plain text, so do not commit or share it. No export of HEXE's contains it, but a
+copy of the project folder does. A file that does not load is reported by line number,
+never by its text, and HEXE does not write over it: fix it, then restart. At
+most 64 identities, 16 KiB a value.
+
+Before an identity is put on, the request's own session is taken out, and what
+HEXE leaves in it is listed (`Kept from the original: …`). HEXE lists what it
+recognises: a session in an unusual place can stay without being on the list, and
+its value can then be read in the preview. The request shown is the reference;
+read it before you send, and name what should go under `remove_headers` or
+`remove_cookies`.
+
 ## Hooks (`hooks.toml`)
 
 A hook runs on traffic without being asked each time. A **pre-send** hook
@@ -388,7 +442,7 @@ on = "pre-send"                # or "post-receive"
 enabled = true                 # default true
 host = "api.example.com"       # optional: one host, or "*.example.com"
 tools = ["recast", "scanner"]  # optional: which traffic; default all
-set_header = { name = "X-Pentest", value = "elisa" }
+set_header = { name = "X-Pentest", value = "alice" }
 
 [[hook]]
 id = "no-xff"
@@ -800,7 +854,7 @@ write, and the file stays the source of truth:
 | `traffic_layout` | `"auto"` | Where Traffic (Traffic › proxy and Traffic › all) shows the selected exchange beside its list (playtest E3, `docs/ux/proxy-history.md` §14). `"auto"`: list │ exchange from 100 columns, except that from 100 to 149 columns the pair goes under the list while Traffic's page (its filters, §19) is on the left bar; under 100 the list alone, and the peek (`v`) opens under it (the behaviour before this key). `"side"`: list │ exchange at every width (under 100 the two get about half each). `"bottom"`: the list on top and the request │ response pair under it (stacked under 80 columns), focusable like the exchange column. An opened exchange (`Enter`) is the same in every layout. In every layout, where the request would stand above the response and the two have fewer than 24 rows together, one of them is shown at a time with a `Request  Response` switch in its header (`message.switch`). Drag the divider between list and exchange (the `│`, or the pair's or the peek's top rule) or use Resize panes to size it; the size is kept in `[layout.proxy]` / `[layout.logger]` `ratio` (third number: the side-by-side list share, fourth: the stacked list share). Set from the palette (*Traffic layout: …*, no default key), which writes this key, or Settings › Display. Any other value is a warning and means `"auto"`. Applies at once. |
 | `recast_layout` | `"auto"` | How Recast shows the request and the response (playtest E3, `docs/ux/recast.md` §2.1). `"auto"`: request │ response from 80 columns of Recast area, the request above the response under 80; where they stack and the area has fewer than 24 rows, one of them at a time, with a `Request  Response` switch in the pane's header (*Switch between request and response*, `message.switch`, no default key); a cast shows the response. `"side"`: request │ response at every width. `"stacked"`: the request above the response at every width. `"single"`: one at a time at every size. Drag the divider (the `│` side by side, the response's rule stacked) or use Resize panes to size it; the share is the first number of `[layout.recast] ratio` in every layout. Set from the palette (*Recast layout: …*, no default key), by turning Recast's split (*Toggle split orientation*, or *Resize: turn the split* in Resize panes: the other fixed layout), or Settings › Display; each writes this key. Replaces `[layout.recast] orientation`, which is no longer read. Any other value is a warning and means `"auto"`. Applies at once. |
 | `set_title` | `true` | Shows the open project in the terminal's window title (OSC 2): `acme · hexe`, or `hexe` without a project, hidden characters drawn as `·`. The previous title is saved on start (`CSI 22;2t`) and restored on exit, before a restart into another project, while the external editor runs, and after a crash (`CSI 23;2t`). Terminals without a title stack ignore both. `false` leaves the title alone. |
-| `eyecandy` | `true` | **Eye candy** (`docs/ux/theme.md` §11): short visual effects drawn over the finished frame, visual only (no byte, row or tree node changes): a new Traffic row fades from the accent; a new Oracle hit pulses its row and the rail's Signals badge; a held request pulses the Held badges; a new finding sends one short light along the top bar's lower edge to its count (at most one every 2 seconds); a toast sweeps in and fades out; the newly focused pane's rule sweeps in; a lens switch sweeps the view in; the row Recast's tab list moved to fades from the accent; the left panel slides and the Go to, Mode and Space menus roll when they open and close (320 and 220 ms, at 60 fps where the terminal keeps up; they take input at once, and with 16 colours or none they do not move). Each lasts at most 400 ms; a flood of traffic fades at most one row per 120 ms. The event loop draws frames (30 fps) only while an effect runs. Truecolor and 256 colours get the effects (256: their colours mapped to the nearest index); 16 colours get one step (bold for the first half), `color = "none"` none; under 60×16 none. On by default (since 0.4.1); `eyecandy = false` turns it off, and nobody's file is rewritten. Off also keeps the start sign still (since 0.4.2): the startup prompt then shows the sign at rest, as with reduced motion. A flood of traffic fades nothing (after 4 new rows without a 1 s pause, until traffic pauses), and a terminal slow to take frames (two effect frames in a row over 45 ms) gets no effects for 20 s. Applies at once on reload and from Settings › Display ("Eye candy"); the palette's *Toggle eye candy* (`ui.eyecandy.toggle`, no default key) turns it on or off for the session. |
+| `eyecandy` | `true` | **Eye candy** (`docs/ux/theme.md` §11): short visual effects drawn over the finished frame, visual only (no byte, row or tree node changes): a new Traffic row fades from the accent; a new Oracle hit pulses its row and the rail's Signals badge; a held request pulses the Held badges; a new finding sends one short light along the top bar's lower edge to its count (at most one every 2 seconds); a toast sweeps in and fades out; the newly focused pane's rule sweeps in; a lens switch sweeps the view in; the row Recast's tab list moved to fades from the accent; a tag just added is stamped on its row and on the exchange's line while its entry in the left panel pulses, and the rows of a tag picked there glow once (300 ms); the left panel slides and the Go to, Mode and Space menus and the small windows to type in (tags, note, rename a tag) roll when they open and close (320 and 220 ms, at 60 fps where the terminal keeps up; they take input at once, and with 16 colours or none they do not move). Each lasts at most 400 ms; a flood of traffic fades at most one row per 120 ms. The event loop draws frames (30 fps) only while an effect runs. Truecolor and 256 colours get the effects (256: their colours mapped to the nearest index); 16 colours get one step (bold for the first half), `color = "none"` none; under 60×16 none. On by default (since 0.4.1); `eyecandy = false` turns it off, and nobody's file is rewritten. Off also keeps the start sign still (since 0.4.2): the startup prompt then shows the sign at rest, as with reduced motion. A flood of traffic fades nothing (after 4 new rows without a 1 s pause, until traffic pauses), and a terminal slow to take frames (two effect frames in a row over 45 ms) gets no effects for 20 s. Applies at once on reload and from Settings › Display ("Eye candy"); the palette's *Toggle eye candy* (`ui.eyecandy.toggle`, no default key) turns it on or off for the session. |
 | `reduced_motion` | `false` | Keeps eye candy off whatever `eyecandy` says. So does any of the environment variables `NO_MOTION`, `HEXE_NO_MOTION` or `REDUCED_MOTION` set to a non-empty value (read at start). Settings › Display ("Reduced motion"). |
 
 ### `[ui.bars]` (F13)

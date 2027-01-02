@@ -54,6 +54,7 @@ fn hits() -> HitMap {
     );
     hits.place(Rect::new(68, 0, 10, 1), FINDINGS, Part::Body);
     hits.place(Rect::new(0, 5, 80, 1), NodeId(5), Part::Body);
+    hits.tags_at(Rect::new(40, 5, 14, 1), NodeId(5));
     hits.place(Rect::new(0, 3, 80, 1), NodeId(9), Part::Header);
     hits.place(Rect::new(0, 4, 80, 10), NodeId(9), Part::Body);
     hits.push(
@@ -81,6 +82,8 @@ fn targets(kind: Kind) -> Vec<Target> {
         }],
         Kind::ToastIn | Kind::ToastOut => vec![Target::Toast],
         Kind::Glint => vec![Target::BarEdge(FINDINGS)],
+        Kind::TagStamp => vec![Target::Tags(NodeId(5))],
+        Kind::TagEntry | Kind::TagFound => vec![Target::Node(NodeId(5))],
         Kind::Focus => vec![Target::PaneTop(vec![NodeId(77), NodeId(9)])],
     }
 }
@@ -117,7 +120,10 @@ fn each_effect_changes_the_frame_then_ends_plain() {
         let (_, mid) = drawn(&theme, kind, d / 2);
         let (_, end) = drawn(&theme, kind, d);
         // A pulse is at rest at its start (it goes out and back).
-        if !matches!(kind, Kind::Signal | Kind::Held | Kind::ToastOut) {
+        if !matches!(
+            kind,
+            Kind::Signal | Kind::Held | Kind::TagEntry | Kind::ToastOut
+        ) {
             assert_ne!(plain, start, "{kind:?} at its start");
         }
         assert_ne!(plain, mid, "{kind:?} in its middle");
@@ -546,4 +552,62 @@ fn the_glint_degrades_and_needs_its_entry() {
     let theme = truecolor();
     let (plain, buf) = glint_at(&theme, 3, (60, 0), Duration::from_millis(100));
     assert_eq!(plain, buf);
+}
+
+/// TAGS: a stamp comes up left to right in its own cells, never in others.
+#[test]
+fn a_stamp_runs_left_to_right_over_the_tag_only() {
+    let theme = truecolor();
+    let (plain, buf) = drawn(&theme, Kind::TagStamp, Duration::from_millis(60));
+    let sunk = |x: u16| buf[(x, 5)].fg == buf[(x, 5)].bg;
+    assert!(!sunk(40) && sunk(53), "the left end first");
+    assert_ne!(buf[(40, 5)].bg, plain[(40, 5)].bg, "lit as it lands");
+    for p in plain.area.positions() {
+        if p.y != 5 || !(40..54).contains(&p.x) {
+            assert_eq!(plain[p], buf[p], "{p:?}");
+        }
+    }
+}
+
+/// The stamp's front runs on the shared curve (user decision 2026-12-30: no
+/// linear movement), every cell is lit when it is through, and it ends plain.
+#[test]
+fn a_stamps_front_follows_the_shared_curve() {
+    let theme = truecolor();
+    let run = Kind::TagStamp.duration().mul_f32(STAMP_RUN);
+    let mut fronts = Vec::new();
+    for ms in (0..run.as_millis() as u64).step_by(10) {
+        let t = Duration::from_millis(ms);
+        let (_, buf) = drawn(&theme, Kind::TagStamp, t);
+        let here = (40..54).filter(|x| buf[(*x, 5)].fg != buf[(*x, 5)].bg);
+        let want = motion::ease(t.as_secs_f32() / run.as_secs_f32()) * 14.0;
+        let here = here.count();
+        assert!(
+            (here as f32 - want.floor() - 1.0).abs() <= 1.0,
+            "{ms} ms: {here} cells, the curve is at {want}"
+        );
+        fronts.push(here);
+    }
+    assert!(fronts.is_sorted(), "{fronts:?}");
+    // Not linear: half the text is there well before half the run.
+    assert!(fronts[fronts.len() * 2 / 5] >= 9, "{fronts:?}");
+    let (plain, buf) = drawn(&theme, Kind::TagStamp, run);
+    for x in 40..54 {
+        assert_ne!(buf[(x, 5)].fg, buf[(x, 5)].bg, "{x} is there");
+    }
+    assert_ne!(buf[(53, 5)].bg, plain[(53, 5)].bg, "and still lit");
+    let (plain, end) = drawn(&theme, Kind::TagStamp, Kind::TagStamp.duration());
+    assert_eq!(plain, end);
+}
+
+/// A glow leaves every letter as it is.
+#[test]
+fn a_glow_only_warms_the_ground() {
+    let theme = truecolor();
+    let (plain, buf) = drawn(&theme, Kind::TagFound, Duration::from_millis(30));
+    for x in 0..80 {
+        let (a, b) = (&plain[(x, 5)], &buf[(x, 5)]);
+        assert_eq!((a.symbol(), a.fg), (b.symbol(), b.fg));
+        assert_ne!(a.bg, b.bg);
+    }
 }

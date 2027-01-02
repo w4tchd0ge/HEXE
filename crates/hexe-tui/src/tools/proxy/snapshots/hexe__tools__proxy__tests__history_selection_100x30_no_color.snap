@@ -6,8 +6,8 @@ expression: none
     · 1-99 default
 ────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-100 default
- Traffic ▾               │ / filter…                      → Recast → Ritual ● mark note…   20 flows
-    · 0-1 r | 1-9 default br | 9-26 default | 27-28 default b | 29-36 default | 58-93 default b | 94-99 default
+ Traffic ▾               │ / filter…                 → Recast → Ritual ● mark note… tag…   20 flows
+    · 0-1 r | 1-9 default br | 9-26 default | 27-28 default b | 29-36 default | 53-93 default b | 94-99 default
  ← Places                │   #▲ Method│Path                                 Status│ Size│Type│ Took│
     · 1-2 default b | 3-26 default | 29-100 default b
  all  proxy  sockets     │    1 POST   /login?next=/account                    302  1037 html 31 ms█

@@ -52,6 +52,7 @@ Window "HEXE" #root
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual
     Tab "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #transmuter
     Tab "Scry" {tab.select.8 "Go to Scry" primary agent=read} #scry
+    Tab "Replay as" {replay.show "Go to Replay as" primary agent=read} #replay
     Tab "Extensions" {tab.select "Go to tool" primary agent=read} #extensions
     Tab "Settings" {settings.show "Go to Settings" primary agent=read} #settings
   Menu "Go to" [collapsed] {shell.go_menu "Open navigation menu" navigation agent=read} #go-menu
@@ -69,6 +70,7 @@ Window "HEXE" #root
     MenuItem "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #tab.select.4
     MenuItem "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #tab.select.7
     MenuItem "Scry" {tab.select.8 "Go to Scry" primary agent=read} #tab.select.8
+    MenuItem "Replay as" {replay.show "Go to Replay as" primary agent=read} #replay.show
     MenuItem "HEXE's browser" {browser.launch "Open HEXE's browser…" primary} #browser.launch
     MenuItem "Messages" {messages.show "Show messages" primary agent=read} #messages.show
     MenuItem "Settings" {settings.show "Go to Settings" primary agent=read} #settings.show
@@ -118,6 +120,7 @@ Window "HEXE" #root
     MenuItem "keys" {app.help "Show keyboard shortcuts" primary agent=read} #app.help
     MenuItem "quit" {app.quit "Quit hexe" primary} #app.quit
     MenuItem "tab…" {recast.tab_menu "Tab menu…" primary} #recast.tab_menu
+    MenuItem "tag…" {tag.edit "Tag…" primary} #tag.edit
     MenuItem "mark response as A" {scry.anchor "Mark response as A (Scry)" primary} #scry.anchor
     MenuItem "compare with A" {scry.compare "Compare with A (Scry)" primary} #scry.compare
   Status "Status line" #status

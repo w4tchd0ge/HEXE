@@ -1,7 +1,7 @@
                                                                                                                         [0m
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
-[1;7m Traffic [0m▾                    │ [0m[1m/[0m filter…                        [0m[1m→ Recast[0m [0m[1m→ Ritual[0m [0m[1m● mark[0m [0m[1mcoupon appl…[0m   [0m[1m19 of 20[0m flows [0m
+[1;7m Traffic [0m▾                    │ [0m[1m/[0m filter…                   [0m[1m→ Recast[0m [0m[1m→ Ritual[0m [0m[1m● mark[0m [0m[1mcoupon appl…[0m [0m[1mtag…[0m   [0m[1m19 of 20[0m flows [0m
 [1m ← [0mPlaces                     │[0m[1m   #▼ Method│Path                                                Status│ Size│Type│ Took│[0m
  all [0m[1;4m proxy [0m sockets          │[0m[1m [0m  18 [0m[1mGET   [0m /api/v1/orders                                         [0m[1m200[0m  2299 json 57 ms│[0m
                               │[0m[1m [0m  17 [0m[1mGET   [0m /favicon.ico                                           [0m[1m404[0m   182 html 44 ms│[0m

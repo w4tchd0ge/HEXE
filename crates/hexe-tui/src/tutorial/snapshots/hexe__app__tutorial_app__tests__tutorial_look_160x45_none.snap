@@ -7,8 +7,8 @@ expression: styled
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-69 text@surface_raised | 69-115 text_muted@surface_raised | 115-134 accent@surface_raised | 134-136 border@surface_raised | 136-138 text_muted@surface_raised | 138-152 text@surface_raised | 152-154 border@surface_raised | 154-160 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-160 border
- Traffic ▾                          │ / filter…                                     19 of 20 flows │ #20                   → Recast   → Ritual   ● mark   note…
-    · 0-1 @surface | 1-9 accent@surface | 9-36 text_muted@surface | 36-37 border | 37-38 @surface | 38-40 key@surface | 40-84 text_disabled@surface | 84-93 text@surface | 93-99 text_muted@surface | 99-100 border | 100-101 @surface | 101-123 text@surface | 123-160 accent@surface
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #20            → Recast   → Ritual   ● mark   note…   tag…
+    · 0-1 @surface | 1-9 accent@surface | 9-36 text_muted@surface | 36-37 border | 37-38 @surface | 38-40 key@surface | 40-84 text_disabled@surface | 84-93 text@surface | 93-99 text_muted@surface | 99-100 border | 100-101 @surface | 101-116 text@surface | 116-160 accent@surface
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request · 4 derived ──────────── brief  raw  pretty  hex ─
     · 1-2 accent | 3-9 text | 36-37 border | 40-42 text | 43-49 text_muted | 49-50 border | 50-87 text_muted | 87-88 border | 89-93 text_muted | 93-94 border | 94-98 text_muted | 98-101 border | 102-109 text | 110-121 text_muted | 122-134 border | 135-140 text_muted | 142-145 text | 147-158 text_muted | 159-160 border
  all  proxy  sockets                │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 html │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1

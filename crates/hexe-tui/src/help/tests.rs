@@ -289,10 +289,10 @@ fn the_tag_and_note_rows_follow_the_live_keymap() {
     let add = row(group(&gs, "Tags and notes"), "Add a tag…");
     assert_eq!(labels(add), ["F9"]);
     assert_eq!(add.aside, None);
-    // Elsewhere (Recast) the group still lists it, with where it is bound.
+    // In Recast, where the attempt takes tags, the row says where its key is.
     let gs = groups(&src(&km, &RECAST_EDITOR, false));
     let g = group(&gs, "Tags and notes");
-    assert_eq!(g.section, Section::Elsewhere);
+    assert_eq!(g.section, Section::Here);
     assert_eq!(
         row(g, "Add a tag…").aside.as_deref(),
         Some("F9 (in Site map)")

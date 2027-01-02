@@ -262,7 +262,7 @@ pub fn downgrade_request(msg: &HttpMessage) -> HttpMessage {
     }
     out.extend_from_slice(b"\r\n");
     out.extend_from_slice(body);
-    HttpMessage::request(out)
+    HttpMessage::request(out).made_from(msg)
 }
 
 #[cfg(test)]

@@ -32,6 +32,18 @@ pub fn clean(s: &str) -> String {
         .collect()
 }
 
+/// A note where one line fits: its first line, cleaned, and how many more
+/// it has (`ask Sam first +2 lines`). The note itself is in its window.
+pub fn note_line(note: &str) -> String {
+    let mut lines = note.trim().lines();
+    let first = clean(lines.next().unwrap_or_default().trim_end());
+    match lines.count() {
+        0 => first,
+        1 => format!("{first} +1 line"),
+        n => format!("{first} +{n} lines"),
+    }
+}
+
 /// `s` cut to at most `max` cells (one pass), ending in `…` when cut.
 pub fn fit(s: &str, max: u16) -> String {
     let max = usize::from(max);
@@ -189,13 +201,26 @@ pub fn cell(c: HistoryColumn, r: &HistorySummary) -> String {
         HistoryColumn::Time => clock(r.started),
         HistoryColumn::Duration => r.timings.total.map(took).unwrap_or_default(),
         HistoryColumn::Tool => clean(&r.source.to_string()),
-        HistoryColumn::Comment => r.comment.as_deref().map(clean).unwrap_or_default(),
+        HistoryColumn::Comment => r.comment.as_deref().map(note_line).unwrap_or_default(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_note_shows_its_first_line_and_how_many_more() {
+        for (note, line) in [
+            ("ask Sam", "ask Sam"),
+            ("ask Sam\nfirst", "ask Sam +1 line"),
+            ("\n ask Sam \r\n\nfirst\n", "ask Sam +2 lines"),
+            ("a\u{202e}b\nc", "a·b +1 line"),
+            ("", ""),
+        ] {
+            assert_eq!(note_line(note), line, "{note:?}");
+        }
+    }
 
     #[test]
     fn fit_and_clean_are_cell_exact() {
@@ -252,6 +277,7 @@ mod tests {
             listener_port: None,
             rewritten_by: None,
             wire: Default::default(),
+            tags: Vec::new(),
         };
         assert_eq!(host_fitted(&r, 20), "127.0.0.1:18090");
         assert_eq!(host_fitted(&r, 14), "127.0.0…:18090");

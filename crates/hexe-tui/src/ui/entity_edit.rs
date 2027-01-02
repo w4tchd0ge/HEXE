@@ -1,4 +1,4 @@
-//! Drawing the tag and note dialogs (EG5b, [`EditDialog`], spec P5b
+//! Drawing the tag and note dialogs (EG5b, TAGS, [`EditDialog`], spec P5b
 //! mocks): a centred modal 64 cells wide at most (the screen minus 4
 //! below that), `surface` with the `border_focus` frame and the bold
 //! accent title every overlay has, the screen behind dimmed. Every tag and
@@ -54,6 +54,10 @@ fn tags_height(n: usize) -> u16 {
     u16::try_from(n.clamp(1, TAG_ROWS) + 6).unwrap_or(u16::MAX)
 }
 
+/// Rows of the dialog on one tag: the field or the question, a blank, the
+/// hint, the buttons and the border.
+const NAME_HEIGHT: u16 = 6;
+
 /// The note dialog's height with `n` text rows (text, blank, counter and
 /// buttons, the border).
 fn note_height(n: usize) -> u16 {
@@ -105,6 +109,7 @@ pub fn render(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, h
     match d.kind {
         EditKind::Tags => tags(state, d, area, frame, hits),
         EditKind::Note => note(state, d, area, frame, hits),
+        EditKind::Name => name(state, d, area, frame, hits),
     }
 }
 
@@ -122,6 +127,7 @@ fn frame_of(
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     hits.push(rect, HitTarget::Overlay);
+    hits.opens(crate::eyecandy::motion::Thing::Entry, rect);
     inner
 }
 
@@ -138,12 +144,25 @@ fn row(inner: Rect, y: u16) -> Rect {
 fn tags(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
     let theme = &state.theme;
     let n = d.tags.len().clamp(1, TAG_ROWS);
-    let rect = place(area, tags_height(n), tags_height(TAG_ROWS));
+    // The suggestions' rows: as many whatever is typed, so nothing moves.
+    let offers = u16::try_from(d.suggestion_rows()).unwrap_or(0);
+    let most = match offers {
+        0 => 0,
+        _ => u16::try_from(hexe_core::tag::MAX_SUGGESTIONS).unwrap_or(0),
+    };
+    let rect = place(area, tags_height(n) + offers, tags_height(TAG_ROWS) + most);
     let inner = frame_of(state, d, rect, frame, hits);
     if inner.height < 5 || inner.width < 16 {
         return;
     }
+    // On a short screen the suggestions give way before the list does.
     let list_rows = usize::from(inner.height.saturating_sub(4)).min(n).max(1);
+    let offers = offers.min(
+        inner
+            .height
+            .saturating_sub(4)
+            .saturating_sub(u16::try_from(list_rows).unwrap_or(0)),
+    );
     let r = |y: u16| row(inner, y);
     let y = inner.y;
     if !d.loaded {
@@ -180,7 +199,14 @@ fn tags(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
             } else {
                 base.fg(theme.text_muted)
             };
-            let shown = columns::fit(&escaped_text(tag), room);
+            let some = d
+                .partial
+                .get(tag)
+                .map(|n| format!(" · {n} of {}", d.rows()))
+                .unwrap_or_default();
+            let some_w = u16::try_from(columns::cells(&some)).unwrap_or(0);
+            let mut shown = columns::fit(&escaped_text(tag), room.saturating_sub(some_w));
+            shown.push_str(&some);
             let pad =
                 usize::from(rr.width.saturating_sub(2)).saturating_sub(columns::cells(&shown));
             frame.render_widget(
@@ -218,9 +244,40 @@ fn tags(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
         Style::default().fg(theme.border),
     );
     y += 1;
-    // Add: <field>
-    let rr = r(y);
-    let label = "Add: ";
+    field_row(state, d, "Add: ", r(y), frame, hits);
+    y += 1;
+    suggestions(
+        state,
+        d,
+        Rect {
+            height: offers,
+            ..r(y)
+        },
+        frame,
+        hits,
+    );
+    y += offers;
+    hint_row(state, d, r(y), frame);
+    let by = inner.y + inner.height - 1;
+    buttons(
+        state,
+        &[("[ Done ]", EditClick::Done, d.focus == Focus::Primary, true)],
+        row(inner, by),
+        frame,
+        hits,
+    );
+}
+
+/// `label` and the field after it.
+fn field_row(
+    state: &AppState,
+    d: &EditDialog,
+    label: &str,
+    rr: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+) {
+    let theme = &state.theme;
     let lw = u16::try_from(columns::cells(label)).unwrap_or(0);
     let field = Rect {
         x: rr.x + lw,
@@ -239,10 +296,52 @@ fn tags(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
         rr,
         HitTarget::Button(Box::new(Action::EntityEditClick(EditClick::Field))),
     );
-    if d.focus == Focus::Field && d.waiting.is_none() {
+    if d.focus == Focus::Field && d.waiting.is_none() && state.eyecandy.entry_reached(hits, field.y)
+    {
         frame.set_cursor_position(Position::new(field.x.saturating_add(caret), field.y));
     }
-    y += 1;
+}
+
+/// The names used before, one a row in `area`, the picked one on the
+/// selection band.
+fn suggestions(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
+    let theme = &state.theme;
+    let names = d.suggestions();
+    for (i, (name, y)) in names.iter().zip(area.y..area.bottom()).enumerate() {
+        let rr = Rect {
+            y,
+            height: 1,
+            ..area
+        };
+        let picked = d.suggest.pick == Some(i);
+        let (text, cue) = if picked {
+            let base = theme.selected();
+            (base, base.fg(theme.accent).add_modifier(Modifier::BOLD))
+        } else {
+            (theme.muted(), theme.muted())
+        };
+        let shown = columns::fit(&escaped_text(name), rr.width.saturating_sub(5));
+        let pad = usize::from(rr.width.saturating_sub(5)).saturating_sub(columns::cells(&shown));
+        let marker = if picked { "   ▸ " } else { "     " };
+        frame.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled(marker, cue),
+                Span::styled(shown, text),
+                Span::styled(" ".repeat(pad), text),
+            ])),
+            rr,
+        );
+        let at = u16::try_from(i).unwrap_or(u16::MAX);
+        hits.push(
+            rr,
+            HitTarget::Button(Box::new(Action::EntityEditClick(EditClick::Suggest(at)))),
+        );
+    }
+}
+
+/// The hint, or why what is typed cannot be used.
+fn hint_row(state: &AppState, d: &EditDialog, rr: Rect, frame: &mut Frame) {
+    let theme = &state.theme;
     let (hint, warn) = if d.waiting.is_some() && d.loaded && !d.closing {
         ("Saving…".to_owned(), false)
     } else {
@@ -253,15 +352,54 @@ fn tags(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
     } else {
         theme.muted()
     };
-    put(frame, r(y), &escaped_text(&hint), style);
-    let by = inner.y + inner.height - 1;
-    buttons(
-        state,
-        &[("[ Done ]", EditClick::Done, d.focus == Focus::Primary, true)],
-        row(inner, by),
-        frame,
-        hits,
-    );
+    put(frame, rr, &escaped_text(&hint), style);
+}
+
+/// The dialog on one tag: its new name, or the question before it goes.
+fn name(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &mut HitMap) {
+    let theme = &state.theme;
+    let rect = place(area, NAME_HEIGHT, NAME_HEIGHT);
+    let inner = frame_of(state, d, rect, frame, hits);
+    if inner.height < 4 || inner.width < 16 {
+        return;
+    }
+    let r = |k: u16| row(inner, inner.y + k);
+    let labels = if d.confirm_clear {
+        let text = Style::default().fg(theme.text);
+        put(frame, r(0), "Take this tag off everything?", text);
+        let what = "Every request and Map entity stays; only the tag goes.";
+        put(frame, r(1), what, theme.muted());
+        if d.waiting.is_some() || d.error.is_some() {
+            hint_row(state, d, r(2), frame);
+        }
+        [
+            (
+                "[ Delete ]",
+                EditClick::ConfirmClear,
+                d.clear_focus_remove,
+                true,
+            ),
+            ("[ Cancel ]", EditClick::Cancel, !d.clear_focus_remove, true),
+        ]
+    } else {
+        field_row(state, d, "Name: ", r(0), frame, hits);
+        hint_row(state, d, r(2), frame);
+        [
+            (
+                "[ Rename ]",
+                EditClick::Save,
+                d.focus == Focus::Primary,
+                true,
+            ),
+            (
+                "[ Cancel ]",
+                EditClick::Cancel,
+                d.focus == Focus::Cancel,
+                true,
+            ),
+        ]
+    };
+    buttons(state, &labels, r(inner.height - 1), frame, hits);
 }
 
 /// The note's text rows inside the dialog's `inner` area.
@@ -276,7 +414,7 @@ fn note_area(inner: Rect, text_rows: usize) -> Rect {
 
 /// Where a click at (`column`, `row`) on a screen of `area` lands in the
 /// note's text, for [`EditDialog::place_note`]: `(wrap width, text row,
-/// cell column)`; `None` outside the text, while the clear question is up
+/// cell column)`; `None` outside the text, while a question is up
 /// or before the note loaded. The
 /// same geometry [`note`] draws with (QA-EG5b-6: a click moves the caret).
 pub fn note_click(
@@ -286,7 +424,7 @@ pub fn note_click(
     column: u16,
     row: u16,
 ) -> Option<(u16, usize, u16)> {
-    if d.kind != EditKind::Note || d.confirm_clear || !d.loaded {
+    if d.kind != EditKind::Note || d.asks() || !d.loaded {
         return None;
     }
     let probe_w = place(area, 1, 1).width.saturating_sub(4).max(4);
@@ -326,36 +464,33 @@ fn note(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
     // text is the overlay's body here, so the click comes as a plain
     // `Click` the app maps through [`note_click`] (a button carries no
     // position).
-    if d.confirm_clear {
-        put(
-            frame,
-            row(inner, inner.y),
-            "Remove the note?",
-            Style::default().fg(theme.text),
-        );
-        put(
-            frame,
-            row(inner, inner.y + 1),
-            "Saving it empty removes it from this project.",
-            theme.muted(),
-        );
-        buttons(
-            state,
-            &[
-                (
-                    "[ Remove ]",
-                    EditClick::ConfirmClear,
-                    d.clear_focus_remove,
-                    // Review item 9: unfocused it looks like `[ Cancel ]`
-                    // does, not disabled.
-                    true,
-                ),
-                ("[ Cancel ]", EditClick::Cancel, !d.clear_focus_remove, true),
-            ],
-            row(inner, inner.y + inner.height - 1),
-            frame,
-            hits,
-        );
+    if d.asks() {
+        let (question, what, yes, no) = if d.confirm_discard {
+            (
+                "Discard your changes?",
+                "The note stays as it was.",
+                "[ Discard ]",
+                "[ Keep editing ]",
+            )
+        } else {
+            (
+                "Remove the note?",
+                "Saving it empty removes it from this project.",
+                "[ Remove ]",
+                "[ Cancel ]",
+            )
+        };
+        let text = Style::default().fg(theme.text);
+        put(frame, row(inner, inner.y), question, text);
+        put(frame, row(inner, inner.y + 1), what, theme.muted());
+        // Review item 9: the yes looks like the no does when unfocused, not
+        // disabled.
+        let labels = [
+            (yes, EditClick::ConfirmClear, d.clear_focus_remove, true),
+            (no, EditClick::Cancel, !d.clear_focus_remove, true),
+        ];
+        let bar = row(inner, inner.y + inner.height - 1);
+        buttons(state, &labels, bar, frame, hits);
         return;
     }
     if !d.loaded {
@@ -374,8 +509,8 @@ fn note(state: &AppState, d: &EditDialog, area: Rect, frame: &mut Frame, hits: &
             let w = r.width.min(area_text.width);
             put(frame, Rect::new(area_text.x, y, w, 1), &r.shown, text_st);
         }
-        if d.focus == Focus::Field && d.waiting.is_none() {
-            let y = area_text.y + u16::try_from(caret_row - top).unwrap_or(0);
+        let y = area_text.y + u16::try_from(caret_row - top).unwrap_or(0);
+        if d.focus == Focus::Field && d.waiting.is_none() && state.eyecandy.entry_reached(hits, y) {
             frame.set_cursor_position(Position::new(area_text.x.saturating_add(caret_col), y));
         }
         // Review item 8: rows out of sight above or below say so, muted,

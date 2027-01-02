@@ -602,6 +602,10 @@ pub struct RecastTab {
     /// for the editor's change marks; `None` for a blank tab and for tabs
     /// saved before it existed (no marks then).
     original: Option<HttpMessage>,
+    /// The tags of the exchange the tab was opened from (TAGS): its casts
+    /// carry them in history, so a lead and what was tried on it are found
+    /// together.
+    tags: Vec<String>,
 }
 
 impl RecastTab {
@@ -612,6 +616,47 @@ impl RecastTab {
         let mut tab = Self::new(request, Some(target));
         tab.original = Some(tab.draft.clone());
         tab
+    }
+
+    /// This tab with `response` as the answer to its request, as if it had
+    /// been cast here: an exchange another tool made, opened to go on from
+    /// (replay-as). Sends nothing.
+    pub fn with_answer(
+        mut self,
+        at: SystemTime,
+        response: HttpMessage,
+        elapsed: Duration,
+        row: Option<crate::history::HistoryId>,
+    ) -> Self {
+        let Some(target) = self.target.clone() else {
+            return self;
+        };
+        self.history.push(HistoryItem {
+            at,
+            target,
+            request: self.draft.clone(),
+            response: Some(response),
+            timings: SendTimings::default(),
+            protocol: None,
+            response_truncated: false,
+            downgraded_h2: false,
+            redirects: Vec::new(),
+            error: None,
+            timed_out: false,
+            elapsed,
+            redirect_held: None,
+            template: None,
+            written: None,
+            hooks: Vec::new(),
+            unhooked: None,
+            history_rows: row.map(|r| r.0).into_iter().collect(),
+            response_not_kept: None,
+            withheld: Vec::new(),
+            withheld_why: None,
+        });
+        self.view = HistoryView::Entry(0);
+        self.has_draft = false;
+        self
     }
 
     /// A tab with an optional target (a blank tab has none).
@@ -638,6 +683,7 @@ impl RecastTab {
             in_flight: None,
             draft_rev: 0,
             original: None,
+            tags: Vec::new(),
         }
     }
 
@@ -1118,6 +1164,20 @@ impl RecastTab {
         true
     }
 
+    /// The tags its casts carry in history ([`crate::history::tags`]).
+    pub fn tags(&self) -> &[String] {
+        &self.tags
+    }
+
+    /// Sets the tags its casts carry (a name that is no tag is dropped).
+    pub fn set_tags(&mut self, tags: Vec<String>) {
+        self.tags = tags;
+        self.tags.retain(|t| crate::tag::is_valid(t));
+        self.tags.sort_unstable();
+        self.tags.dedup();
+        self.tags.truncate(crate::history::tags::MAX_PER_ENTRY);
+    }
+
     /// A copy with the shown request and response, target, options and
     /// title, but no history (the "duplicate tab" action).
     pub(crate) fn duplicate(&self) -> Self {
@@ -1129,6 +1189,7 @@ impl RecastTab {
         tab.title_by = self.title_by;
         tab.named_for = self.named_for;
         tab.original = self.original.clone();
+        tab.tags = self.tags.clone();
         tab
     }
 
@@ -1219,6 +1280,9 @@ struct TabRepr {
         skip_serializing_if = "Option::is_none"
     )]
     original: Option<HttpMessage>,
+    /// TAGS: the tags its casts carry (absent in older files).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tags: Vec<String>,
 }
 
 fn yes() -> bool {
@@ -1246,6 +1310,7 @@ impl From<RecastTab> for TabRepr {
             view: t.view,
             options: t.options,
             original: t.original,
+            tags: t.tags,
         }
     }
 }
@@ -1280,7 +1345,9 @@ impl From<TabRepr> for RecastTab {
             in_flight: None,
             draft_rev: 0,
             original: r.original,
+            tags: Vec::new(),
         };
+        tab.set_tags(r.tags);
         tab.sanitize();
         tab
     }

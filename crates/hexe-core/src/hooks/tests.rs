@@ -59,7 +59,7 @@ id = "pentest-header"
 on = "pre-send"
 host = "api.example.com"
 tools = ["recast", "scanner"]
-set_header = { name = "X-Pentest", value = "elisa" }
+set_header = { name = "X-Pentest", value = "alice" }
 
 [[hook]]
 id = "no-xff"
@@ -294,12 +294,12 @@ fn pre_send_actions_are_byte_exact() {
     let tool = ToolSource::Recast;
     let t = api();
     let s = set(
-        "[[hook]]\nid = \"h\"\non = \"pre-send\"\nset_header = { name = \"X-Pentest\", value = \"elisa\" }\n",
+        "[[hook]]\nid = \"h\"\non = \"pre-send\"\nset_header = { name = \"X-Pentest\", value = \"alice\" }\n",
     );
     let out = s.pre_send(&req(GET), &cx(&tool, &t));
     assert_eq!(
         out.request.as_bytes(),
-        b"GET /a HTTP/1.1\r\nHost: api.example.com\r\nX-Forwarded-For: 1.2.3.4\r\nX-Pentest: elisa\r\n\r\n"
+        b"GET /a HTTP/1.1\r\nHost: api.example.com\r\nX-Forwarded-For: 1.2.3.4\r\nX-Pentest: alice\r\n\r\n"
     );
     assert_eq!(out.applied, ["h"]);
     // An existing header is set in place, keeping its name's casing.

@@ -5,13 +5,18 @@
 
 use std::time::Instant;
 
-use hexe_core::tree::{NodeId, NodeKey};
+use hexe_core::tree::{NodeId, NodeKey, Role};
 
 use super::motion::Thing;
 use super::{Kind, Target, Watch};
 use crate::action::{Action, InterceptCmd};
 use crate::app::{AppState, Overlay};
 use crate::shell::lens::Lens;
+use crate::tree::Node;
+
+/// How long a new tag may take to show up before its effect is dropped (a
+/// filter hides the row, the panel is shut).
+const TAG_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
 
 impl AppState {
     /// Before a frame is drawn: stamps the effect clock and starts the
@@ -34,11 +39,18 @@ impl AppState {
             // The rows beside the panel change with it.
             self.eyecandy.hold(Thing::Panel);
         }
+        if old.asks || watch.asks {
+            self.eyecandy.hold(Thing::Entry);
+        }
         self.eyecandy_motion(&old.open, &watch.open, now);
         if old.lens != watch.lens {
             self.eyecandy
                 .start(Kind::LensSwitch, vec![Target::Body], now);
-        } else if (old.focus != watch.focus || old.overlay != watch.overlay) && !watch.overlay {
+        } else if !watch.overlay
+            && (old.focus != watch.focus || (old.overlay && !old.open.contains(&Thing::Entry)))
+        {
+            // Not after an entry window: the user is back where they were,
+            // and the window's own motion says so.
             let panes = self.eyecandy_focus_panes();
             if !panes.is_empty() {
                 self.eyecandy
@@ -109,6 +121,11 @@ impl AppState {
             }
             self.eyecandy.start(Kind::Signal, targets, now);
         }
+        self.eyecandy_tagged(now);
+        if old.lens == watch.lens && watch.tag_found > old.tag_found {
+            let rows = self.eyecandy_rows(|_| true);
+            self.eyecandy.start(Kind::TagFound, rows, now);
+        }
         let gap_over = self
             .eyecandy
             .last_row
@@ -141,6 +158,71 @@ impl AppState {
         }
     }
 
+    /// A tag was added (TAGS): once the row shows it, it is stamped on the
+    /// row and on the exchange's line; several rows glow once together. Its
+    /// entry in the left panel pulses, as soon as the panel lists it.
+    fn eyecandy_tagged(&mut self, now: Instant) {
+        let late = |since: Instant| now.saturating_duration_since(since) > TAG_WAIT;
+        if let Some((ids, tag, since)) = self.eyecandy.tagged.take() {
+            let shows = format!("#{}", crate::tools::proxy::columns::clean(&tag));
+            let rows = self.eyecandy_rows(|n| {
+                let says = n.description.as_ref();
+                matches!(n.key, NodeKey::History(id) if ids.contains(&id))
+                    && says.is_some_and(|d| d.text.contains(&shows))
+            });
+            if rows.is_empty() {
+                self.eyecandy.tagged = (!late(since)).then_some((ids, tag, since));
+            } else {
+                let mut targets: Vec<Target> = rows
+                    .into_iter()
+                    .map(|t| match t {
+                        Target::Node(id) => Target::Tags(id),
+                        other => other,
+                    })
+                    .collect();
+                let kind = if ids.len() > 1 {
+                    Kind::TagFound
+                } else {
+                    Kind::TagStamp
+                };
+                // The exchange beside the list is the selected row's.
+                let open = self.eyecandy_rows(|n| {
+                    n.state.contains(hexe_core::tree::NodeState::SELECTED)
+                        && matches!(n.key, NodeKey::History(id) if ids.contains(&id))
+                });
+                if !open.is_empty() {
+                    targets.push(Target::Button {
+                        action: Action::Tag(crate::tags::TagCmd::Edit),
+                        bar: false,
+                    });
+                }
+                self.eyecandy.start(kind, targets, now);
+                self.eyecandy.tag_entry = Some((crate::tools::proxy::page::tag_key(&tag), now));
+            }
+        }
+        if let Some((key, since)) = self.eyecandy.tag_entry.take() {
+            match self.eyecandy_nodes(|n| n.key == key).pop() {
+                Some(entry) => self.eyecandy.start(Kind::TagEntry, vec![entry], now),
+                None => self.eyecandy.tag_entry = (!late(since)).then_some((key, since)),
+            }
+        }
+    }
+
+    /// The shown list rows that `which` picks.
+    fn eyecandy_rows(&self, which: impl Fn(&Node) -> bool) -> Vec<Target> {
+        self.eyecandy_nodes(|n| {
+            matches!(n.key, NodeKey::History(_)) && n.role == Role::Row && which(n)
+        })
+    }
+
+    fn eyecandy_nodes(&self, which: impl Fn(&Node) -> bool) -> Vec<Target> {
+        let Some(view) = self.ui_view() else {
+            return Vec::new();
+        };
+        let nodes = view.tree().preorder().filter(|n| which(n));
+        nodes.map(|n| Target::Node(n.id)).collect()
+    }
+
     /// What the app looks like now, as far as effects care.
     fn eyecandy_watch(&self) -> Watch {
         let title = self
@@ -158,6 +240,13 @@ impl AppState {
             lens: (self.active, self.lens_shown()),
             row: self.active_tool().and_then(|t| t.selected_row()),
             tip: self.tip_up(),
+            asks: self.overlay.as_ref().is_some_and(Overlay::entry_asks),
+            tag_found: self
+                .active_tool()
+                .and_then(|t| crate::tools::sources_of(t).tag_found())
+                // Still reading: as before, so its landing is the change.
+                .or(self.eyecandy.watch.as_ref().map(|w| w.tag_found))
+                .unwrap_or(0),
             open: Thing::ALL
                 .into_iter()
                 .filter(|t| self.eyecandy_open(*t))
@@ -172,6 +261,7 @@ impl AppState {
             Thing::Menu(kind) => {
                 matches!(&self.overlay, Some(Overlay::Quick(q)) if q.kind == kind)
             }
+            Thing::Entry => self.overlay.as_ref().is_some_and(Overlay::is_entry),
         }
     }
 

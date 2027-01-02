@@ -223,7 +223,10 @@ fn no_go_menu_row_changes_recast_or_ritual_tabs() {
     for row in rows.iter().filter(|r| !learn(&r.action)) {
         let mut app = two_tabs_each();
         let Some(key) = row.key else {
-            panic!("{} has no letter", row.name);
+            // The one row without a letter (user decision 2026-12-30).
+            let replay = Action::Replay(crate::action::ReplayCmd::Show);
+            assert_eq!(row.action, replay, "{} has no letter", row.name);
+            continue;
         };
         app.keys("ctrl+g").key(key).settle();
         if let Some(Overlay::Quick(_)) = &app.state.overlay {

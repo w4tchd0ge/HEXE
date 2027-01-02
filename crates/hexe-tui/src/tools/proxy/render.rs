@@ -138,12 +138,6 @@ fn history_line<'a>(p: &'a Proxy, cx: &RenderCx) -> ContextLine<'a> {
             placeholder: FILTER_PLACEHOLDER,
             focused,
         },
-        Some(Input::Comment(id, f)) => FilterSlot::Editing {
-            prefix: format!("Comment {id}: "),
-            input: field(f),
-            placeholder: "",
-            focused,
-        },
         None if !filter.text.trim().is_empty() => FilterSlot::Active {
             key,
             text: if filter.search_bodies {

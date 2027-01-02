@@ -5,7 +5,7 @@ expression: steady(app.screen())
                                                                                                                                                                 
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Traffic ▾                          │ / filter…                                     19 of 20 flows │ #20                   → Recast   → Ritual   ● mark   note… 
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #20            → Recast   → Ritual   ● mark   note…   tag… 
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request · 4 derived ──────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 html │  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1           
                                     │   19 GET    /account                          200   815 html │  2 Host: 127.0.0.1:9000                                    

@@ -99,6 +99,12 @@ pub enum Row {
     Recast,
     /// This page › Ritual (BX5).
     Ritual,
+    /// This page › Replay as… (BX9).
+    Replay,
+    /// This page › Save login as… (BX9).
+    Login,
+    /// This page › Tag… (BX9).
+    Tag,
     /// This page › Intercept (BX4).
     Intercept,
     /// This page › Add to scope (BX4).
@@ -113,7 +119,7 @@ pub enum Row {
 
 impl Row {
     /// Every row, in the popup's reading order (left column, then right).
-    pub const ALL: [Row; 14] = [
+    pub const ALL: [Row; 17] = [
         Row::Traffic,
         Row::Held,
         Row::Map,
@@ -123,6 +129,9 @@ impl Row {
         Row::Apprentice,
         Row::Recast,
         Row::Ritual,
+        Row::Replay,
+        Row::Login,
+        Row::Tag,
         Row::Intercept,
         Row::Scope,
         Row::Capture,
@@ -142,6 +151,9 @@ impl Row {
             Row::Apprentice => "apprentice",
             Row::Recast => "recast",
             Row::Ritual => "ritual",
+            Row::Replay => "replay",
+            Row::Login => "login",
+            Row::Tag => "tag",
             Row::Intercept => "intercept",
             Row::Scope => "scope",
             Row::Capture => "capture",
@@ -162,6 +174,9 @@ impl Row {
             Row::Apprentice => "Apprentice",
             Row::Recast => "Recast",
             Row::Ritual => "Ritual",
+            Row::Replay => "Replay as…",
+            Row::Login => "Save login as…",
+            Row::Tag => "Tag…",
             Row::Intercept => "Intercept",
             Row::Scope => "Add to scope",
             Row::Capture => "Capture state…",
@@ -182,6 +197,9 @@ impl Row {
             Row::Apprentice => ("glass.row.apprentice", "HEXE's browser › Apprentice"),
             Row::Recast => ("glass.row.recast", "HEXE's browser › Recast"),
             Row::Ritual => ("glass.row.ritual", "HEXE's browser › Ritual"),
+            Row::Replay => ("glass.row.replay", "HEXE's browser › Replay as…"),
+            Row::Login => ("glass.row.login", "HEXE's browser › Save login as…"),
+            Row::Tag => ("glass.row.tag", "HEXE's browser › Tag…"),
             Row::Intercept => ("glass.row.intercept", "HEXE's browser › Intercept"),
             Row::Scope => ("glass.row.scope", "HEXE's browser › Add to scope"),
             Row::Capture => ("glass.row.capture", "HEXE's browser › Capture state…"),
@@ -473,6 +491,29 @@ pub fn sighted_toast(sink: &str, host: &str, count: u32) -> String {
     let budget = u16::try_from(crate::toast::BUDGET).unwrap_or(u16::MAX);
     let room = budget.saturating_sub(fixed).max(12);
     format!("{head} · {}", crate::ui::kit::form::middle_cut(&host, room))
+}
+
+/// The toast after a login or a tag was kept (BX9, `docs/ux/hexglass.md`
+/// §11): `From the browser · login admin · shop.example`, `From the browser ·
+/// #12 tagged pdf generator`. The host is cut in the middle, the tags at
+/// their end.
+pub fn kept_toast(kept: &crate::engine::bridge::Kept) -> String {
+    use crate::engine::bridge::Kept;
+    use crate::tools::proxy::columns::clean;
+    use crate::ui::kit::form::middle_cut;
+    let budget = u16::try_from(crate::toast::BUDGET).unwrap_or(u16::MAX);
+    let room = |head: &str| budget.saturating_sub(crate::ui::width(head)).max(12);
+    match kept {
+        Kept::Login { name, host } => {
+            let head = format!("From the browser · login {} · ", clean(name));
+            format!("{head}{}", middle_cut(&clean(host), room(&head)))
+        }
+        Kept::Tagged { id, tags } => {
+            let head = format!("From the browser · {id} tagged ");
+            let tags = clean(&tags.join(", "));
+            format!("{head}{}", middle_cut(&tags, room(&head)))
+        }
+    }
 }
 
 /// The toast after a capture (BX6, `docs/ux/hexglass.md` §9.6):

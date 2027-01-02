@@ -522,7 +522,7 @@ async fn a_variable_set_from_a_selection_resolves_on_cast() {
         "GET /?say={{{{greeting}}}}-{{{{7*7}}}} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
     );
     app.request(AppRequest::SendToRecast {
-        request: HttpMessage::request(raw.into_bytes()),
+        request: HttpMessage::request(raw.into_bytes()).typed(),
         target: Target::new(Scheme::Http, "127.0.0.1", port),
     });
     app.pump(&mut rig, Duration::from_millis(100)).await;
@@ -620,7 +620,7 @@ async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so()
         "GET /?t={{{{token}}}}&o={{{{own}}}}&x={{{{theirs}}}} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
     );
     app.request(AppRequest::SendToRecast {
-        request: HttpMessage::request(raw.into_bytes()),
+        request: HttpMessage::request(raw.into_bytes()).typed(),
         target: origin,
     });
     app.act(Action::SelectTab(ToolId::Recast.tab()));

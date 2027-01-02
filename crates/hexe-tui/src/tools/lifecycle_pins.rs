@@ -186,7 +186,7 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before() {
         .iter_mut()
         .map(|t| answers(t.as_mut(), None))
         .collect();
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         // Proxy `applied`: the hide list of `[proxy] history_hide` (B8).
         "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
         "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=-",
@@ -206,6 +206,7 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before() {
         "Extensions fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Settings fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Apprentice fresh_t=false attach=- show=Dt hide=D tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+        "Replay as fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "host-notes: Host notes fresh_t=false attach=- show=D hide=D tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
@@ -223,7 +224,7 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before_with_an_engine() {
         .map(|t| answers(t.as_mut(), Some(&handle)))
         .collect();
     rig.shutdown(Duration::from_secs(10)).await;
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         "Proxy fresh_t=false attach=D show=- hide=- tick=- render=D actions=- findings=- applied=D failed=- project=- example=- quit=-",
         "Recast fresh_t=false attach=- show=- hide=- tick=- render=D actions=- findings=- applied=- failed=- project=- example=- quit=D",
         "Ritual fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
@@ -240,6 +241,7 @@ async fn every_tab_answers_the_lifecycle_hooks_as_before_with_an_engine() {
         "Extensions fresh_t=false attach=D show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Settings fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "Apprentice fresh_t=false attach=- show=Dt hide=D tick=D render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
+        "Replay as fresh_t=false attach=- show=- hide=- tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
         "host-notes: Host notes fresh_t=false attach=D show=D hide=D tick=- render=- actions=- findings=- applied=- failed=- project=- example=- quit=-",
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
@@ -479,6 +481,7 @@ async fn both_accessors_name_the_same_object() {
             "Extensions",
             "Settings",
             "Apprentice",
+            "Replay as",
             "host-notes: Host notes",
         ]
     );

@@ -40,10 +40,12 @@ fn recast_mut(app: &mut App) -> &mut Recast {
     }
 }
 
+/// A request the user wrote.
 fn get(path: &str, extra: &str) -> HttpMessage {
     HttpMessage::request(
         format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:9000\r\n{extra}\r\n").into_bytes(),
     )
+    .typed()
 }
 
 fn open(r: &mut Recast, path: &str, extra: &str, t: Target) -> TabId {
@@ -1079,7 +1081,10 @@ fn hostile_placeholder_names_are_escaped_and_bounded() {
     let Some(g) = r.set.group_of(account).cloned() else {
         panic!("no group")
     };
-    let mark = |bytes: &[u8]| super::vars::marks_for(bytes, g.mode(), g.members(), account);
+    let mark = |bytes: &[u8]| {
+        let request = HttpMessage::request(bytes.to_vec()).typed();
+        super::vars::marks_for(&request, g.mode(), g.members(), account)
+    };
     // Bidi, controls, markup: escaped, never raw in the status text.
     let m = mark("{{\u{202e}evil}} {{<b>x</b>}} {{a\u{7}b}}".as_bytes());
     assert_eq!(m.len(), 3);

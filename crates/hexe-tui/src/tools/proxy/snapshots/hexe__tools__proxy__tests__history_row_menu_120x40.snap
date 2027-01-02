@@ -5,7 +5,7 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                    │ / filter…                                     → Recast → Ritual ● mark note…   20 flows 
+ Traffic ▾                    │ / filter…                                → Recast → Ritual ● mark note… tag…   20 flows 
  ← Places                     │   #▲ Method│Host            │Path                             Status│ Size│Type│ Took│  
  all  proxy  sockets          │ *  4 GET    www.example.com  /search?q=hexe                      200  1148 html 34 ms  ▀
                               │    5 POST   www.example.com  /                                   200  1185 html 35 ms  ▀
@@ -23,21 +23,21 @@ expression: app.screen()
  [ ] with a note              │ ┃  ↦ Send to Scry (response)   loading ┃rs/42                    404  1629 html 47 ms  ▀
                                 ┃    Create finding from this    Alt+F ┃.js                      500  1666 js   48 ms  ▀
  Hide                         ‹ ┃    Add as evidence to…               ┃exe                      200  1703 html 49 ms  ▀
- [ ] static                     ┃──────────────────────────────────────┃                         200  1740 html 50 ms  ▀
- [ ] out of scope             │─┃  □ Copy URL                          ┃───│─ Response ─────────────────────────────────
+ [ ] static                     ┃    Replay as…                  Alt+Y ┃                         200  1740 html 50 ms  ▀
+ [ ] out of scope             │─┃    New identity from this request…   ┃───│─ Response ─────────────────────────────────
+                              │ ┃──────────────────────────────────────┃   │                                            
+                              │ ┃  □ Copy URL                          ┃   │                                            
                               │ ┃  □ Copy as curl command              ┃   │                                            
                               │ ┃  □ Copy as HTTP request              ┃   │                                            
                               │ ┃    Save request to file…             ┃   │                                            
                               │ ┃──────────────────────────────────────┃   │                                            
                               │ ┃    Highlight                       ▸ ┃   │                                            
-                              │ ┃    Comment…                        c ┃   │                                            
+                              │ ┃    Comment…                        c ┃   │                Loading #11…                
+                              │ ┃    Tag…                            # ┃   │                                            
                               │ ┃  − Delete…                       Del ┃   │                                            
-                              │ ┃──────────────────────────────────────┃   │                Loading #11…                
+                              │ ┃──────────────────────────────────────┃   │                                            
                               │ ┃    Columns and sort…        Shift+F6 ┃   │                                            
                               │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │                                            
-                              │                                            │                                            
-                              │                                            │                                            
-                              │                                            │                                            
                               │                                            │                                            
   Apprentice                0 │                                            │                                            
   ○ off                       │                                            │                                            

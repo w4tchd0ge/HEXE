@@ -411,8 +411,14 @@ fn table_spec(
             Role::Row,
             TreeText::hexe(r.id.to_string()),
         );
-        if let Some(c) = &r.comment {
-            row = row.description(TreeText::target(columns::clean(c)));
+        let notes: Vec<String> = r
+            .comment
+            .iter()
+            .map(|c| columns::note_line(c))
+            .chain(r.tags.iter().map(|t| format!("#{}", columns::clean(t))))
+            .collect();
+        if !notes.is_empty() {
+            row = row.description(TreeText::target(notes.join(" · ")));
         }
         if selected == Some(i) {
             row = row.state(NodeState::SELECTED);
@@ -812,8 +818,9 @@ fn words_spec(exchange: NodeId, resolve: &mut Vec<(NodeId, ActionName, Action)>)
     let key = slot("actions");
     let id = exchange.child(&key);
     let mut bar = NodeSpec::new(key, Role::Toolbar, TreeText::hexe("Actions"));
-    for word in peek::exchange_words() {
-        let key = slot(word.label);
+    const KEYS: [&str; 5] = ["→ Recast", "→ Ritual", "● mark", "note…", "tag…"];
+    for (word, key) in peek::exchange_words(&[]).into_iter().zip(KEYS) {
+        let key = slot(key);
         let name = word.action.id();
         resolve.push((id.child(&key), ActionName::new(name), word.action.clone()));
         bar = bar.child(
@@ -847,7 +854,7 @@ pub(crate) struct ListLook {
 }
 
 /// One message pane's look.
-pub(crate) struct MsgLook<'a> {
+pub(crate) struct MsgLook {
     /// The pane's rect (rule included).
     pub rect: Rect,
     /// Its node.
@@ -865,7 +872,7 @@ pub(crate) struct MsgLook<'a> {
     /// The request in the brief view.
     pub brief: bool,
     /// The row's comment on the rule (the pair at the bottom).
-    pub comment: Option<&'a str>,
+    pub comment: Option<String>,
     /// The rewrite note's lead and button (with its key) and its action.
     pub rewrite: Option<(String, String)>,
     /// The enrichment's word on the rule (`2 derived`) and its line.
@@ -906,7 +913,7 @@ pub(crate) struct Model<'a> {
     /// The table's rect and look.
     pub table: Option<(Rect, table::Look)>,
     /// The message panes.
-    pub messages: Vec<MsgLook<'a>>,
+    pub messages: Vec<MsgLook>,
     /// The peek's subject and empty lines.
     pub peek: Option<(Rect, Option<peek::Subject<'a>>, Vec<String>)>,
     /// The tool's peek and fold state.
@@ -959,6 +966,8 @@ fn table_look(src: &Src, plan: &Plan, rows: u16, ids: &Ids, theme: &Theme) -> ta
         let mark = match (r.highlight, r.comment.is_some()) {
             (Some(h), _) => Some(("●", theme.highlight(h))),
             (None, true) => Some(("*", theme.text_muted)),
+            // TAGS: the tag itself stands in the path's spare cells.
+            (None, false) if !r.tags.is_empty() => Some(("#", theme.text_muted)),
             // MR: a match-and-replace rule changed the request.
             (None, false) if r.rewritten_by.is_some() => Some(("⇄", theme.warn)),
             (None, false) => None,
@@ -976,6 +985,9 @@ fn table_look(src: &Src, plan: &Plan, rows: u16, ids: &Ids, theme: &Theme) -> ta
                 Col::Hist(HistoryColumn::Status) => {
                     let fg = crate::tools::proxy::render::status_style(r.status, theme).fg;
                     look.tones.insert(cell, Tone::Status(fg));
+                }
+                Col::Hist(HistoryColumn::Url) if !r.tags.is_empty() => {
+                    look.tails.insert(cell, r.tags.clone());
                 }
                 Col::Hist(HistoryColumn::Host) => {
                     look.texts.insert(cell, columns::host_fitted(r, *w));
@@ -1030,7 +1042,7 @@ fn message_look<'a>(
     focused: bool,
     one: bool,
     cx: &RenderCx,
-) -> MsgLook<'a> {
+) -> MsgLook {
     let theme = cx.theme;
     let shown = src.shown;
     let editor = if src.rendering() && pane == RESPONSE {
@@ -1179,7 +1191,8 @@ fn message_look<'a>(
     // the bottom has none, so its request rule carries it.
     let comment = shown
         .filter(|_| pane == REQUEST && src.traffic.pair_shown())
-        .and_then(|s| s.record.summary.comment.as_deref());
+        .and_then(|s| s.record.summary.comment.as_deref())
+        .map(columns::note_line);
     let chain = [Context::Editor, src.context];
     let rewrite = rewrite
         .filter(|_| editor.is_some())
@@ -1593,7 +1606,7 @@ fn draw_message(
         &msg.titles,
         &switch,
         msg.caveat,
-        msg.comment,
+        msg.comment.as_deref(),
         rect,
         frame,
         hits,

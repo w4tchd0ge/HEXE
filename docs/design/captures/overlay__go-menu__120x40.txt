@@ -1,26 +1,26 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                    │ / filter…                        → Recast → Ritual ● mark coupon appl…   19 of 20 flows
+ Traffic ▾                    │ / filter…                   → Recast → Ritual ● mark coupon appl… tag…   19 of 20 flows
  ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
  all  proxy  sockets          │   18 GET    /api/v1/orders                                       200  2299 json 57 ms  ▀
                               │   17 GET    /favicon.ico                                         404   182 html 44 ms  ▀
  Hosts                      1 │   16 DELETE /api/v1/users/42                                     200   266 json 31 ms  ▀
-▸all                          │   15 PUT    /api/v1/users/42                                     200   266 json 18 ms  ▀
- 127.0.0.1                 19 │ ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          200  2852 html  5 ms  ▀
-                              │ ┃  Lenses                     Tools and pages         ┃          401   216 html 82 ms  ▀
- Status                       │ ┃▸ Traffic             20     Recast                  ┃          500   264 text 69 ms  ▀
- [ ] 2xx                   13 │▸┃  Held                 0     Ritual                  ┃          201   193 json 56 ms  ▀
- [ ] 3xx                    1 │ ┃  Map                  0     Transmuter              ┃          200  2299 json 43 ms  ▀
- [ ] 4xx                    4 │ ┃  Findings             –     Scry                    ┃          404   196 json 30 ms  ▀
- [ ] 5xx                    1 │ ┃  Signals              0     v HEXE's browser        ┃          403   219 json 17 ms  ▀
-                              │ ┃  Jobs                 0     d Messages              ┃          200   266 json  4 ms  ▀
- Marks                        │ ┃  Apprentice           0     Settings                ┃          200  2844 html 81 ms  ▀
- [ ] ● marked               2 │ ┃                             Extensions              ┃          200   441 html 68 ms  ▀
- [ ] with a note            1   ┃  Learn                                              ┃          302   217 -    55 ms  ▀
-                              ‹ ┃  k Start the tutorial       Bench                   ┃          200  3784 js   29 ms  ▀
- Hide                           ┃  b Practice tasks           1 Recast               0┃          200   481 html 16 ms  ▀
- [x] assets                   │─┃  w Open example project     2 Ritual               0┃───── raw  decoded  hex  render ─
+▸all                          │ ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          200   266 json 18 ms  ▀
+ 127.0.0.1                 19 │ ┃  Lenses                     Tools and pages         ┃          200  2852 html  5 ms  ▀
+                              │ ┃▸ Traffic             20     Recast                  ┃          401   216 html 82 ms  ▀
+ Status                       │ ┃  Held                 0     Ritual                  ┃          500   264 text 69 ms  ▀
+ [ ] 2xx                   13 │▸┃  Map                  0     Transmuter              ┃          201   193 json 56 ms  ▀
+ [ ] 3xx                    1 │ ┃  Findings             –     Scry                    ┃          200  2299 json 43 ms  ▀
+ [ ] 4xx                    4 │ ┃  Signals              0     Replay as               ┃          404   196 json 30 ms  ▀
+ [ ] 5xx                    1 │ ┃  Jobs                 0     v HEXE's browser        ┃          403   219 json 17 ms  ▀
+                              │ ┃  Apprentice           0     d Messages              ┃          200   266 json  4 ms  ▀
+ Marks                        │ ┃                             Settings                ┃          200  2844 html 81 ms  ▀
+ [ ] ● marked               2 │ ┃  Learn                      Extensions              ┃          200   441 html 68 ms  ▀
+ [ ] with a note            1   ┃  k Start the tutorial                               ┃          302   217 -    55 ms  ▀
+                              ‹ ┃  b Practice tasks           Bench                   ┃          200  3784 js   29 ms  ▀
+ Hide                           ┃  w Open example project     1 Recast               0┃          200   481 html 16 ms  ▀
+ [x] assets                   │─┃                             2 Ritual               0┃───── raw  decoded  hex  render ─
  [ ] static                   │ ┃                             3 Scanner              0┃1 201 Created
  [ ] out of scope             │ ┃                                                     ┃ shopd/2.4
                               │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ed, 18 Nov 2026 13:46:10 GMT

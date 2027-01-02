@@ -98,6 +98,7 @@ impl History {
             .rows
             .iter()
             .filter(|r| q.text.as_deref().is_none_or(|t| r.url.contains(t)))
+            .filter(|r| q.tags.is_empty() || q.tags.iter().any(|t| r.tags.contains(t)))
             // Playtest B8: the hide list, by the store's own rule.
             .filter(|r| !q.hide.hides(r))
             .filter(|r| {
@@ -198,13 +199,19 @@ impl History {
                     },
                     Call::Facets(id, q) => {
                         let mut b = FacetBuilder::new();
+                        let mut tags = std::collections::BTreeMap::new();
                         for r in self.matching(&q) {
                             b.push_summary(r);
+                            for t in &r.tags {
+                                *tags.entry(t.clone()).or_insert(0) += 1;
+                            }
                         }
                         let last = self.rows.iter().map(|r| r.id).max();
+                        let mut facets = b.finish(true, last);
+                        facets.counts.set_tags(tags);
                         EngineNotice::HistoryFacets {
                             request: id,
-                            result: Ok(Arc::new(b.finish(true, last))),
+                            result: Ok(Arc::new(facets)),
                         }
                     }
                 };
@@ -311,7 +318,6 @@ impl HistoryApi for History {
         id
     }
     fn set_highlight(&self, _id: HistoryId, _h: Option<Highlight>) {}
-    fn set_comment(&self, _id: HistoryId, _c: Option<String>) {}
     fn delete(&self, _ids: Vec<HistoryId>) {}
     fn facets(&self, _slot: u64, query: HistoryQuery) -> Option<RequestId> {
         let id = self.id();
@@ -373,6 +379,7 @@ pub fn row(
         listener_port: None,
         rewritten_by: None,
         wire: Default::default(),
+        tags: Vec::new(),
     }
 }
 

@@ -96,6 +96,7 @@ use super::{
 use crate::action::{Action, MouseAt};
 use crate::dialog::{Dialog, DialogId, Questions};
 use crate::editor::{Editor, EditorOptions, EditorOutcome};
+use crate::engine::tags::TagReply;
 use crate::engine::{EngineNotice, ListenerState, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
@@ -255,19 +256,11 @@ const FILTER_HINTS: &[Hint] = &[
     Hint::new(Action::Cancel, "cancel"),
 ];
 
-/// Hints while the comment field has focus.
-const COMMENT_HINTS: &[Hint] = &[
-    crate::tools::hint_field_enter("save"),
-    Hint::new(Action::Cancel, "cancel"),
-];
-
 /// The single-line field open in the history pane.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Input {
     /// The filter bar (`/`).
     Filter(LineInput),
-    /// A comment for row `id`.
-    Comment(HistoryId, LineInput),
 }
 
 /// How an open field closes (see `Proxy::close_input`).
@@ -1031,9 +1024,9 @@ impl Proxy {
     }
 
     /// Closes the open field (UX B7 §4): `Apply` (Enter) and `Keep` (blur:
-    /// Tab, a click elsewhere) keep the filter text and save a comment;
-    /// Enter also runs a pending filter query now. `Cancel` (Esc) restores
-    /// the filter the field opened with and discards a comment.
+    /// Tab, a click elsewhere) keep the filter text; Enter also runs a
+    /// pending query now. `Cancel` (Esc) restores the filter the field
+    /// opened with.
     fn close_input(&mut self, how: Close, api: Option<&dyn HistoryApi>, now: Instant) {
         match (self.input.take(), how) {
             (Some(Input::Filter(_)), Close::Apply) => self.table.flush_text(api),
@@ -1043,18 +1036,7 @@ impl Proxy {
                 self.table.set_text(&before, now);
                 self.table.flush_text(api);
             }
-            (Some(Input::Comment(..)), Close::Cancel) | (None, _) => {}
-            (Some(Input::Comment(id, field)), Close::Apply | Close::Keep) => {
-                let text = field.text().trim().to_owned();
-                let comment = (!text.is_empty()).then_some(text);
-                if let Some(api) = api {
-                    api.set_comment(id, comment.clone());
-                }
-                self.table.update_row(id, |r| r.comment = comment.clone());
-                if let Some(l) = self.loaded.as_mut().filter(|l| l.record.summary.id == id) {
-                    l.record.summary.comment = comment;
-                }
-            }
+            (None, _) => {}
         }
     }
 
@@ -1093,7 +1075,6 @@ impl Proxy {
                 }
                 None => false,
             },
-            Some(Input::Comment(_, field)) => field.key(chord).is_some(),
             None => false,
         }
     }
@@ -1184,9 +1165,10 @@ impl Proxy {
                 self.table.update_row(row.id, |r| r.highlight = next);
             }
             Action::History(HistoryAction::Comment) => {
-                self.panes.set_focus(HISTORY);
-                let text = row.comment.as_deref().unwrap_or_default();
-                self.input = Some(Input::Comment(row.id, LineInput::with_text(text)));
+                cx.request(AppRequest::NoteRow {
+                    target: crate::tags::TagTarget::row(&row),
+                    note: row.comment.clone().unwrap_or_default(),
+                });
             }
             Action::History(HistoryAction::Delete) => {
                 let what = format!("{} {} {}", row.id, row.method, columns::fit(&row.url, 40));
@@ -1196,7 +1178,10 @@ impl Proxy {
                     vec![
                         columns::clean(&what),
                         "It is removed from the project for good".into(),
-                    ],
+                    ]
+                    .into_iter()
+                    .chain(page::tags_lost(&row.tags))
+                    .collect(),
                     ("deletes", "keeps it"),
                     "Delete",
                     Action::History(HistoryAction::Delete),
@@ -1273,7 +1258,7 @@ impl Proxy {
                     format!("Delete {n} request{s}?{hidden}"),
                     vec![
                         format!("{n} marked history item{s}"),
-                        "They are removed from the project for good".into(),
+                        "They are removed from the project for good, their tags too".into(),
                     ],
                     ("deletes", "keeps them"),
                     "Delete",
@@ -1694,6 +1679,9 @@ impl Proxy {
             _ => {}
         }
 
+        if let Action::Tag(cmd) = action {
+            return page::tag_command(cmd, &mut self.table, api);
+        }
         // History actions work from any pane.
         if let Action::History(h) = action {
             // §19: the page on the left bar and its hosts.
@@ -1897,7 +1885,6 @@ impl Proxy {
                             let t = f.text().to_owned();
                             self.table.set_text(&t, now);
                         }
-                        Some(Input::Comment(_, f)) => f.insert_str(first),
                         None => {}
                     }
                     true
@@ -2142,7 +2129,7 @@ impl Proxy {
         match step {
             page::Step::Pass => false,
             page::Step::Taken => true,
-            page::Step::Run(a) => self.dispatch(&a, api, cx),
+            page::Step::Run(a) => page::for_the_app(&a, cx) || self.dispatch(&a, api, cx),
         }
     }
 
@@ -2199,7 +2186,6 @@ impl Proxy {
             message: self.message_shown(),
             typing: match &self.input {
                 Some(Input::Filter(_)) => Some("Filter"),
-                Some(Input::Comment(..)) => Some("Comment"),
                 None => None,
             },
             shown: self.shown_record().map(|l| super::traffic_view::Shown {
@@ -2451,6 +2437,21 @@ impl Proxy {
                 }
             }
             EngineNotice::HistoryAnnotated => self.table.on_annotated(now),
+            EngineNotice::HistoryTagged(rows) => {
+                if rows.is_empty() {
+                    self.table.on_retagged(api);
+                }
+                self.table.on_tagged(rows, now);
+            }
+            EngineNotice::Tags {
+                result: Ok(TagReply::Noted { id, note }),
+                ..
+            } => {
+                self.table.update_row(*id, |r| r.comment.clone_from(note));
+                if let Some(l) = self.loaded.as_mut().filter(|l| l.record.summary.id == *id) {
+                    l.record.summary.comment.clone_from(note);
+                }
+            }
             EngineNotice::HistoryChanged { total } => self.table.on_changed(*total, api),
             // The in-scope filter reads the scope at query time.
             EngineNotice::ScopeChanged if self.table.filter.is_on(FilterToggle::InScope) => {
@@ -2548,6 +2549,7 @@ impl Proxy {
                 .into(),
         );
         entries.extend(menu::scry_row_entries(request, response));
+        entries.extend(menu::replay_entries(blocked));
         if self.describes_api() {
             entries.push(
                 Item::new(Action::Target(crate::action::TargetCmd::ImportApiResponse))
@@ -2565,6 +2567,9 @@ impl Proxy {
                 .into(),
             Item::new(Action::History(HistoryAction::Comment))
                 .label("Comment…")
+                .enabled_if(row.is_some(), NO_ROW)
+                .into(),
+            Item::new(Action::Tag(crate::tags::TagCmd::Edit))
                 .enabled_if(row.is_some(), NO_ROW)
                 .into(),
             Item::new(Action::History(HistoryAction::Delete))
@@ -3115,7 +3120,6 @@ impl ToolView for Proxy {
         match self.panes.focus() {
             HISTORY => match self.input.as_mut()? {
                 Input::Filter(f) => Some(TextField::new(f, help::FILTER)),
-                Input::Comment(_, f) => Some(f.into()),
             },
             pane if self.find_typing(pane) => self.bars.text_field(pane == RESPONSE),
             _ => None,
@@ -3302,7 +3306,6 @@ impl ToolView for Proxy {
         match self.panes.focus() {
             HISTORY => match self.input {
                 Some(Input::Filter(_)) => FILTER_HINTS,
-                Some(Input::Comment(..)) => COMMENT_HINTS,
                 // U5 (ST0): nothing recorded: no `Enter open`, no `/ filter`
                 // over nothing; the next useful key is intercept.
                 None if self.keys_on_page() => page::HINTS,
@@ -3618,6 +3621,39 @@ impl crate::tools::Sources for Proxy {
         )
     }
 
+    fn tag_target(&self) -> Option<crate::tags::TagTarget> {
+        if self.view != View::History {
+            return None;
+        }
+        // Mark rows (L22): the list's marks, not the exchange opened.
+        if !self.marks.is_empty() && self.panes.focus() == HISTORY {
+            let ids = self.marks.keys().copied().collect();
+            return Some(crate::tags::TagTarget::rows(ids));
+        }
+        self.selected().map(crate::tags::TagTarget::row)
+    }
+
+    fn no_tag_target(&self) -> Option<&'static str> {
+        match self.view {
+            View::History => self.selected().is_none().then_some(page::NOTHING_TO_TAG),
+            View::Intercept => Some("Forward it first · its row in Traffic takes tags"),
+            View::WebSockets => Some("Sockets take no tags · tag the request that opened it"),
+        }
+    }
+
+    fn origin_tags(&self) -> Vec<String> {
+        let row = self.selected().filter(|_| self.view == View::History);
+        row.map(|r| r.tags.clone()).unwrap_or_default()
+    }
+
+    fn tag_found(&self) -> Option<u32> {
+        (!self.table.loading()).then_some(self.table.tag_picks)
+    }
+
+    fn filter_tag(&self) -> Option<String> {
+        self.table.filter.one_tag()
+    }
+
     fn render_source(&self) -> Option<crate::render_view::RenderSource> {
         let shown = self.view == View::History && self.panes.focus() == RESPONSE;
         shown.then(|| self.render.source()).flatten()
@@ -3897,6 +3933,10 @@ impl crate::tools::TutorialFacts for Proxy {
                 // `nav.top` after a restore waits for a row (QA-TUT-1).
                 loading: t.loading() || t.matched().is_none(),
             }),
+            found_by_tag: t
+                .filter
+                .one_tag()
+                .is_some_and(|tag| t.selected_row().is_some_and(|r| r.tags.contains(&tag))),
             request: loaded.map(|l| l.request.message().as_bytes().to_vec()),
             response: loaded.and_then(|l| {
                 l.response.as_ref().map(|e| {
@@ -4194,7 +4234,8 @@ impl crate::tools::LensData for Proxy {
             self.table.selected_id(),
             now,
         )?;
-        line.words = super::peek::exchange_words();
+        let tags = self.selected().map(|r| r.tags.as_slice());
+        line.words = super::peek::exchange_words(tags.unwrap_or_default());
         Some(line)
     }
 
@@ -4510,6 +4551,9 @@ impl crate::tools::Marks for Proxy {
             .collect();
         let mut menu = Menu::new(vec![
             Submenu::new("Highlight", colours).into(),
+            Item::new(Action::Tag(crate::tags::TagCmd::Edit))
+                .label(format!("Tag {n} request{s}…"))
+                .into(),
             Item::new(Action::CopyUrl)
                 .label(format!("Copy {n} URL{s}"))
                 .into(),

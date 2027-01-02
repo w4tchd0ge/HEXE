@@ -1221,6 +1221,7 @@ mod tests {
             "unseen",
             "variable",
             "tag-host",
+            "tag-request",
             "recipe-dark",
             "passive-issue",
         ] {

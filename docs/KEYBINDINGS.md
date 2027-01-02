@@ -184,13 +184,14 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Where | Chain (outermost first) |
 |---|---|
 | Proxy › HTTP history table | `global > proxy > history > list` |
-| Proxy › HTTP history, filter or comment field open | `global > proxy > history > list > text_input` |
+| Proxy › HTTP history, filter field open | `global > proxy > history > list > text_input` |
 | Proxy › Request / Response, Intercept message | `global > proxy > editor` |
 | Proxy › Intercept queue | `global > proxy > list` |
 | Proxy › WebSockets history table | `global > proxy > websockets > list` |
 | Proxy › WebSockets history, filter field open | `global > proxy > websockets > list > text_input` |
 | Proxy › WebSockets message viewer | `global > proxy > websocket_message > editor` |
 | Recast request / response | `global > recast > editor` |
+| Replay as: identities and buttons; request and answer | `global > replay > list`; `global > replay > editor` |
 | Any of the three editable messages (Recast request, held message, Ritual template) in vim mode | `global > … > editor > editor_vim`; past `editor_vim` only the chords listed under it resolve |
 | Ritual › Positions template, Results request / response | `global > ritual > editor` |
 | Ritual › Positions list, Payloads, Options | `global > ritual > list` |
@@ -280,6 +281,7 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Go to Recast | `Ctrl+Shift+R` (kitty), `Alt+Shift+R` |
 | Go to Proxy intercept / HTTP history / WebSockets history | `Alt+Shift+I` / `Alt+Shift+H` / `Alt+Shift+W` |
 | Send to Ritual | `Ctrl+I` (kitty), `Alt+I` |
+| Replay as… (the request here as each identity; opens the view, Send there asks) | `Alt+Y` |
 | Send to Transmuter (the editor selection, else the whole message; never switches tools) | `Alt+Shift+D` |
 | Send to Scry / Send response to Scry (the focused list's selected row (its request or response; in Recast the tab's response from any pane), else the editor selection, else the whole message; never switches tools) | (palette and menus) |
 | Open in external editor (focused editable message; see [CONFIG.md `[editors]`](CONFIG.md#editors)) | `Ctrl+E` |
@@ -415,7 +417,7 @@ The intercept keys are global, above.
 |---|---|
 | Highlight history item (next colour) | `h` |
 | Highlight history item (previous colour) | `Shift+H` |
-| Comment on history item | `c` |
+| Comment on history item: opens the note window (`Tab` then `Enter` saves, a click outside saves, `Esc` asks before text is lost) | `c` |
 | Delete history item (asks; `Del` again or `y` deletes) | `Del` |
 | Sort history by next column | `s` |
 | Reverse history sort order | `Shift+S` |
@@ -453,6 +455,18 @@ status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
 | Top / bottom | `Home` `g` / `End` `Shift+G` |
 | Page up / down | `PgUp` / `PgDn` |
 | Search or filter | `/` |
+| Tag the selected request, tab or Map entity | `#` |
+
+`#` stays text in an editor and in a field; there the tags are in the
+right-click menu, the Space menu (`Alt+;`) and the palette (*Tag…*, *Tags of
+this project…*, *Rename a tag…*, *Delete a tag…*, which have no key). A `#` you
+bind yourself, in any table, keeps winning.
+
+### `[replay]` (Replay as)
+
+| Action | Keys |
+|---|---|
+| Send the ticked identities (`replay.send`): asks first, and the same key never answers the question | `Ctrl+Space` |
 
 ### `[recast]`
 
@@ -472,6 +486,7 @@ status bar shows `WS →`, `WS ←` or `WS →←` after `Intercept on|off`.
 | Change request template (L7: a tab opened from a discovered URL; a picker of same-origin history requests plus `Plain GET (no session)`; also a click on the `Template:` row; rebuilds the request as one undo step, never sends) | `Alt+T` |
 | Auto length: fix Content-Length on cast, per tab (on by default, switch it off here to keep a hand-set or repeated `Content-Length` as written; the request pane names this switch whenever the cast would change the length; the fix is applied in the editor, visibly, just before each cast; with it off the title reads `Request · length as written`; a request that names `Transfer-Encoding` in any spelling is never changed; typing "send" in the palette finds it too) | palette and the request menu (its row is `Auto length`, with `on` or `off` beside it; the length cue names it: `menu: Auto length`) |
 | Change method… (a picker: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, Custom…; between a query method and a body method a form payload moves between the query and the body, `Content-Type` is added or removed and `Content-Length` follows Auto length; one undo step; nothing is sent) | no default key: the bar's method button (`[ POST ▾ ]`), the request menu's `Change method` row and the palette (`recast.method_menu`; bind it in `[recast]`) |
+| Make the recorded {{name}} a variable (a `{{name}}` that came with the request is sent as text; this makes the one at the caret, else the first, fill like one you typed; one undo step) | no default key: the note on the request's rule, the request menu and the palette (`recast.make_variable`; bind it in `[recast]`) |
 | View: pretty (JSON and XML indented) (a view: the bytes stay, copying takes them without the added breaks; typing in a request goes back to raw; again: raw; also Traffic, Held and the message viewers) | no default key: the rule's `pretty` switch item, the pane menu and the palette (`view.pretty`) |
 | View: decoded (content coding undone) (the response as text with `chunked`, `gzip`, `deflate`, `br`, `zstd` undone; a view: the stored bytes stay and the pane's rule says `decoded view (gzip) · bytes on the wire differ`; again: raw; also Traffic) | no default key: the response rule's `decoded` switch item and the palette (`view.decoded`) |
 | Save response to file… / headers / body (as received) / body (decoded), and the same four for the request (a path prompt above the status line: `Tab` completes the path, `Enter` saves, an existing file asks before it is replaced; the suggested name comes from the URL, made safe; also Traffic) | no default key: the message pane menu's `Save to file ▸` and the palette (`save.response`, `save.response_headers`, `save.response_body`, `save.response_body_decoded`, `save.request…`) |

@@ -111,6 +111,7 @@ fn summary(
         listener_port: None,
         rewritten_by: None,
         wire: Default::default(),
+        tags: Vec::new(),
     }
 }
 

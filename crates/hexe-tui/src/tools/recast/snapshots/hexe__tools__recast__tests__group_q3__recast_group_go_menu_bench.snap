@@ -13,21 +13,21 @@ expression: menu
   Map                             0 │  3                                                           │                                                            
   Findings                        – │  4                                                           │                                                            
   Signals                         0 │                                                              │                                                            
-  Jobs                            0 │                                                              │                                                            
-                                    │               ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
-  Bench                             │               ┃  Lenses                     Tools and pages         ┃                                                     
-▸ Recast                          4 │               ┃▸ Traffic              –     Recast                  ┃                                                     
-  Ritual                          0 │               ┃  Held                 0     Ritual                  ┃                                                     
-  Scanner                         0 │               ┃  Map                  0     Transmuter              ┃                                                     
-                                    │               ┃  Findings             –     Scry                    ┃                                                     
-                                    │               ┃  Signals              0     v HEXE's browser        ┃                                                     
-                                    │               ┃  Jobs                 0     d Messages              ┃                                                     
-                                    │               ┃  Apprentice           0     Settings                ┃                                                     
-                                    │               ┃                             Extensions              ┃                                                     
-                                                    ┃  Learn                                              ┃                                                     
-                                    ‹               ┃  k Start the tutorial       Bench                   ┃                                                     
-                                                    ┃  b Practice tasks           1 Recast               4┃                No response yet                      
-                                    │               ┃  w Open example project     2 Ritual               0┃      Appears after you send the request             
+  Jobs                            0 │               ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
+                                    │               ┃  Lenses                     Tools and pages         ┃                                                     
+  Bench                             │               ┃▸ Traffic              –     Recast                  ┃                                                     
+▸ Recast                          4 │               ┃  Held                 0     Ritual                  ┃                                                     
+  Ritual                          0 │               ┃  Map                  0     Transmuter              ┃                                                     
+  Scanner                         0 │               ┃  Findings             –     Scry                    ┃                                                     
+                                    │               ┃  Signals              0     Replay as               ┃                                                     
+                                    │               ┃  Jobs                 0     v HEXE's browser        ┃                                                     
+                                    │               ┃  Apprentice           0     d Messages              ┃                                                     
+                                    │               ┃                             Settings                ┃                                                     
+                                    │               ┃  Learn                      Extensions              ┃                                                     
+                                                    ┃  k Start the tutorial                               ┃                                                     
+                                    ‹               ┃  b Practice tasks           Bench                   ┃                                                     
+                                                    ┃  w Open example project     1 Recast               4┃                No response yet                      
+                                    │               ┃                             2 Ritual               0┃      Appears after you send the request             
                                     │               ┃                             3 Scanner              0┃                                                     
                                     │               ┃                                                     ┃                                                     
                                     │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     

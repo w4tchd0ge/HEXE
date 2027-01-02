@@ -20,6 +20,9 @@ export const ROWS = Object.freeze([
   { id: "apprentice", name: "Apprentice", column: 0, to: "apprentice", count: "apprentice" },
   { id: "recast", name: "Recast", column: 1, page: true, cap: "recast.open", send: "recast.open" },
   { id: "ritual", name: "Ritual", column: 1, page: true, cap: "ritual.open", send: "ritual.open" },
+  { id: "replay", name: "Replay as…", column: 1, page: true, cap: "replay.open", send: "replay.open", strict: true, pinned: true },
+  { id: "login", name: "Save login as…", column: 1, page: true, cap: "identity.save", field: "login", strict: true },
+  { id: "tag", name: "Tag…", column: 1, page: true, cap: "tag.add", field: "tag", row: true, strict: true },
   { id: "intercept", name: "Intercept", column: 1, cap: "intercept.set" },
   { id: "scope", name: "Add to scope", column: 1, page: true, cap: "scope.add_host" },
   { id: "capture", name: "Capture state…", column: 1, page: true, cap: "capture.state" },
@@ -30,7 +33,7 @@ export const ROWS = Object.freeze([
 /** Built-in letters, used only until HEXE's `status.menu.letters` arrives. */
 export const DEFAULT_LETTERS = Object.freeze({
   traffic: "t", held: "h", map: "m", findings: "f", signals: "s", jobs: "j", apprentice: "a",
-  recast: "r", ritual: "i", intercept: "n", scope: "d", capture: "p", watch: "w", settings: "e",
+  recast: "r", ritual: "i", replay: "y", login: "l", tag: "g", intercept: "n", scope: "d", capture: "p", watch: "w", settings: "e",
 });
 
 /** The ten colour tokens HEXE may send (§1.6). */
@@ -85,8 +88,12 @@ export function rowReason(row, ctx) {
   if (row.id === "scope") return scopeReason(ctx.scope);
   if (row.id === "capture") return captureReason(ctx.scope);
   if (row.id === "watch") return watchReason(ctx.scope, ctx.canaries);
-  if (row.send) return sendReason(ctx.find, ctx.scope);
-  return null;
+  if (row.send || row.row) {
+    const why = sendReason(ctx.find, ctx.scope);
+    if (why) return why;
+  }
+  // BX9: these read or act on the page, so only one a rule holds (as Capture).
+  return row.strict ? captureReason(ctx.scope) : null;
 }
 
 /** Why Capture cannot read this page, or null (BX6, §9): only a page `scope.check`
@@ -297,7 +304,8 @@ export function rowDetail(row, counts, host, intercept = null, scope = null, fin
   const found = find && find.state === "found";
   if (row.show && found) return { text: "this page", zero: false };
   if (row.host) return { text: host ? "this host" : "", zero: false };
-  if (row.send) {
+  if (row.id === "login") return { text: "an identity in HEXE", zero: false };
+  if (row.send || row.row) {
     if (!found) return { text: "", zero: false };
     return { text: find.total > 1 ? `1 of ${find.total}` : "this page", zero: false };
   }
@@ -417,9 +425,11 @@ export function errorText(code) {
     case "not_recorded": return "! refused · not recorded";
     case "out_of_scope": return "! out of scope · add the host first";
     case "not_found": return "! not recorded · reload the page";
+    case "no_login": return "! no login on this page";
+    case "exists": return "! that name exists for this site";
     case "no_token": return "! no token on this page";
     case "unreadable": return "! could not read this page";
-    case "navigated": return "! the page changed while reading · try again";
+    case "navigated": return "! the page changed · open the menu again";
     case "too_large": return "! too much to capture · try Keys and digests";
     case "no_canaries": return "! no active canary in HEXE · make one in Signals";
     case "not_web": return "! not a web page";
@@ -487,32 +497,55 @@ export function contextItems(connected, page, capture = null) {
     item("send-recast", "Send to Recast", true),
     item("send-ritual", "Send to Ritual", true),
     item("add-scope", "Add host to scope", true),
+    ...loginItems(connected, page, capture),
     ...captureItems(connected, page, capture),
     { id: "hexe-page", title: "HEXE's page", enabled: false, visible: page === "hexe" },
     { id: "not-web", title: "not a web page", enabled: false, visible: page === "other" },
   ];
 }
 
+/** BX9's three items (§11), with Capture's reasons. */
+const LOGIN_ITEMS = Object.freeze([
+  ["replay-as", "Replay as…", "replay.open"],
+  ["save-login", "Save login as…", "identity.save"],
+  ["add-tag", "Tag…", "tag.add"],
+]);
+
+function loginItems(connected, page, capture) {
+  const c = capture && typeof capture === "object" ? capture : {};
+  const caps = Array.isArray(c.caps) ? c.caps : [];
+  return LOGIN_ITEMS.map(([id, title, cap]) => scopedItem(id, title, page, scopedReason(connected, caps.includes(cap), c.scope)));
+}
+
+/** Why an item that needs `cap` and an in-scope page is off, or "". */
+function scopedReason(connected, cap, scope) {
+  const s = scope && typeof scope === "object" ? scope : null;
+  if (!connected) return "not connected";
+  if (!cap) return "not in this HEXE";
+  if (!s) return "checking scope…";
+  return s.status === "in" ? "" : "out of scope";
+}
+
+function scopedItem(id, title, page, reason) {
+  return { id, title: reason ? `${title} · ${reason}` : title, enabled: page === "web" && reason === "", visible: page === "web" };
+}
+
+/** The menu row a context-menu item opens the field of (`save-login` → `login`), or
+ * null. */
+export function fieldRowOf(itemId) {
+  return itemId === "save-login" ? "login" : itemId === "add-tag" ? "tag" : null;
+}
+
 /** The three capture items (BX6, §4): disabled with the reason in the title, not
  * hidden. */
 function captureItems(connected, page, capture) {
   const c = capture && typeof capture === "object" ? capture : {};
-  const scope = c.scope && typeof c.scope === "object" ? c.scope : null;
-  let reason = "";
-  if (!connected) reason = "not connected";
-  else if (!c.cap) reason = "not in this HEXE";
-  else if (!scope) reason = "checking scope…";
-  else if (scope.status !== "in") reason = "out of scope";
+  const reason = scopedReason(connected, c.cap === true, c.scope);
   return [
     ["capture-state", "Capture state"],
     ["capture-values", "Capture values"],
     ["save-credential", "Save as credential"],
-  ].map(([id, title]) => ({
-    id,
-    title: reason ? `${title} · ${reason}` : title,
-    enabled: page === "web" && reason === "",
-    visible: page === "web",
-  }));
+  ].map(([id, title]) => scopedItem(id, title, page, reason));
 }
 
 /** The capture choice of a context-menu item, or null. */

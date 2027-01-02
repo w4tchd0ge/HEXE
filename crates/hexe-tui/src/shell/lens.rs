@@ -412,7 +412,7 @@ mod tests {
         assert!(!Lens::top().any(|l| l == Lens::Apprentice));
         assert_eq!(Lens::top().count(), 6);
         // Appended last: every `tab.select.N` keeps its tool.
-        assert_eq!(ToolId::ALL.last(), Some(&ToolId::Apprentice));
+        assert_eq!(ToolId::ALL.last(), Some(&ToolId::Replay));
     }
 
     /// QA-2101 (shell.md L25 item 3, menu-layout §5.1): Jobs switches

@@ -60,4 +60,5 @@ pub use step::{
     MAX_JSON_CAPTURE_BODY,
 };
 pub use throttle::{Pace, Throttle, MAX_PACE_MS};
+pub(crate) use vars::placeholders_where;
 pub use vars::{is_seeded, placeholders, Placeholder, Vars, MAX_PLACEHOLDERS};

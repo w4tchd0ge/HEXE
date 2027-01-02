@@ -63,7 +63,7 @@ fn a_valid_tag_is_sent_and_the_field_clears_when_it_lands() {
     assert_eq!(
         d.tag_hint(),
         (
-            "a-z 0-9 - _ . : · starts with a letter · 2 of 256 tags".to_owned(),
+            "free text · a comma between two · 2 of 256 tags".to_owned(),
             false
         )
     );
@@ -73,8 +73,10 @@ fn a_valid_tag_is_sent_and_the_field_clears_when_it_lands() {
 fn a_bad_tag_shows_why_live_and_is_never_sent() {
     let mut d = loaded(GraphEditCmd::TagAdd, &["prod"], "");
     for (text, why) in [
-        ("has space", "A tag holds only a-z 0-9 - _ . :"),
-        ("23", "A tag starts with a letter"),
+        (
+            "a\u{202e}b",
+            "A tag holds no comma, control or invisible character",
+        ),
         ("PROD", "Tag already set"),
     ] {
         d.add = LineInput::default();
@@ -91,8 +93,8 @@ fn a_bad_tag_shows_why_live_and_is_never_sent() {
         assert_eq!(d.tag_hint(), (said.to_owned(), text != "PROD"));
     }
     d.add = LineInput::default();
-    typed(&mut d, &"a".repeat(33));
-    assert_eq!(d.tag_hint().0, "A tag is 1 to 32 characters");
+    typed(&mut d, &"a".repeat(65));
+    assert_eq!(d.tag_hint().0, "A tag is 1 to 64 characters");
     // The 257th.
     let full: Vec<String> = (0..256).map(|i| format!("t{i}")).collect();
     let refs: Vec<&str> = full.iter().map(String::as_str).collect();
@@ -108,8 +110,63 @@ fn esc_closes_with_nothing_sent() {
     typed(&mut d, "keep");
     assert_eq!(d.handle(&Action::Cancel), Outcome::Close);
     let mut d = loaded(GraphEditCmd::NoteEdit, &[], "old");
-    typed(&mut d, "x");
     assert_eq!(d.handle(&key("esc")), Outcome::Close);
+}
+
+/// Esc and Cancel ask before typed text is lost; the safe answer has the
+/// keyboard, and a second Esc keeps the text too.
+#[test]
+fn leaving_a_changed_note_asks() {
+    for way in [
+        key("esc"),
+        Action::Cancel,
+        Action::EntityEditClick(EditClick::Cancel),
+    ] {
+        let mut d = loaded(GraphEditCmd::NoteEdit, &[], "old");
+        // The caret stands at its end, to type on.
+        typed(&mut d, "er");
+        assert_eq!(d.handle(&way), Outcome::Edited, "{way:?}");
+        assert!(d.confirm_discard && d.asks());
+        assert_eq!(d.handle(&key("esc")), Outcome::Edited);
+        assert!(!d.asks());
+        assert_eq!(d.note.text(), "older");
+        let _ = d.handle(&way);
+        assert_eq!(d.handle(&key("enter")), Outcome::Edited, "keep editing");
+        let _ = d.handle(&way);
+        let _ = d.handle(&key("tab"));
+        assert_eq!(d.handle(&key("enter")), Outcome::Close);
+    }
+    // Typed and taken back, or only white space: nothing to lose.
+    let mut d = loaded(GraphEditCmd::NoteEdit, &[], "");
+    typed(&mut d, " ");
+    assert_eq!(d.handle(&key("esc")), Outcome::Close);
+}
+
+/// A click outside saves; it never answers a question, never closes over a
+/// note that is too long, and never drops a tag being typed.
+#[test]
+fn a_click_outside_the_note_saves() {
+    let mut d = loaded(GraphEditCmd::NoteEdit, &[], "old");
+    assert_eq!(d.click_outside(), Outcome::Close, "nothing changed");
+    typed(&mut d, "er");
+    assert_eq!(
+        d.click_outside(),
+        Outcome::Send(Send::NoteSet("older".into()))
+    );
+    let _ = d.handle(&key("esc"));
+    assert_eq!(d.click_outside(), Outcome::Edited);
+    assert!(d.confirm_discard, "the question stays");
+    let _ = d.handle(&key("esc"));
+    let _ = d.handle(&key("ctrl+u"));
+    assert_eq!(d.click_outside(), Outcome::Edited);
+    assert!(d.confirm_clear, "clearing asks");
+    let mut d = loaded(GraphEditCmd::NoteEdit, &[], "");
+    let _ = d.handle(&Action::Paste("n".repeat(MAX_NOTE_BYTES + 1)));
+    assert_eq!(d.click_outside(), Outcome::Edited);
+    let mut d = loaded(GraphEditCmd::TagAdd, &[], "");
+    typed(&mut d, "half");
+    assert_eq!(d.click_outside(), Outcome::Edited);
+    assert_eq!(d.add.text(), "half");
 }
 
 #[test]
@@ -171,7 +228,7 @@ fn the_note_counts_bytes_saves_and_asks_before_clearing() {
     let _ = d.handle(&key("enter"));
     typed(&mut d, "first.");
     assert_eq!(d.note.text(), "Ask Sam\nfirst.");
-    assert_eq!(d.note_counter(), ("14 of 16 384 bytes".to_owned(), false));
+    assert_eq!(d.note_counter(), (String::new(), false), "far from full");
     // Enter in the text is a new line; Save is a button.
     let _ = d.handle(&Action::FocusNext);
     assert_eq!(d.focus, Focus::Primary);
@@ -223,7 +280,10 @@ fn an_over_long_note_is_refused_with_its_overrun() {
     // Near the limit the counter warns, Save still works.
     let mut d = loaded(GraphEditCmd::NoteEdit, &[], "");
     let _ = d.handle(&Action::Paste("n".repeat(NOTE_NEAR + 1)));
-    assert!(d.note_counter().1);
+    assert_eq!(
+        d.note_counter(),
+        (format!("{} of 16 384 bytes", grouped(NOTE_NEAR + 1)), true)
+    );
     assert!(d.can_save());
 }
 
@@ -242,9 +302,8 @@ fn a_failed_save_keeps_the_text_and_says_why() {
 #[test]
 fn up_and_down_move_between_note_lines() {
     let mut d = loaded(GraphEditCmd::NoteEdit, &[], "abc\nde\nfghij");
-    // Review item 8: the caret starts at the top; `End` goes to the end.
-    assert_eq!(d.note.cursor(), 0);
-    let _ = d.handle(&key("end"));
+    // The caret starts at the end, to type on.
+    assert_eq!(d.note.cursor(), "abc\nde\nfghij".len());
     let _ = d.handle(&key("up"));
     let _ = d.handle(&key("up"));
     typed(&mut d, "X");
@@ -382,9 +441,9 @@ fn a_tag_already_set_clears_the_field_and_selects_its_row() {
     );
     // A bad tag stays to be fixed.
     let mut d = loaded(GraphEditCmd::TagAdd, &["prod"], "");
-    typed(&mut d, "9lives");
+    typed(&mut d, "a\u{202e}b");
     assert_eq!(d.handle(&key("enter")), Outcome::Edited);
-    assert_eq!(d.add.text(), "9lives");
+    assert_eq!(d.add.text(), "a\u{202e}b");
 }
 
 /// CQ-12: five pasted lines became the one tag `p1p2p3p4p5` (the field
@@ -410,7 +469,7 @@ fn a_multi_line_paste_adds_one_tag_per_line() {
     let mut d = loaded(GraphEditCmd::TagAdd, &["p2"], "");
     typed(&mut d, "x");
     let first = d.handle(&Action::Paste(
-        "-one\nbad tag\np2\nle\tft\n\u{1b}[31mred\nlast\n".into(),
+        "-one\nbad\u{202e}tag\np2\nle\u{7}ft\n\u{1b}[31mred\nlast\n".into(),
     ));
     assert_eq!(first, Outcome::Send(Send::TagAdd("x-one".into())));
     land_add(&mut d, 2, "x-one");
@@ -418,7 +477,7 @@ fn a_multi_line_paste_adds_one_tag_per_line() {
     assert_eq!(d.tags, ["last", "p2", "x-one"]);
     assert_eq!(
         d.error.as_deref(),
-        Some("Not added: 4 of 6 lines · bad tag: A tag holds only a-z 0-9 - _ . :")
+        Some("Not added: 4 of 6 tags · bad\u{202e}tag: A tag holds no comma, control or invisible character")
     );
     assert!(d.tags.iter().all(|t| !t.chars().any(char::is_control)));
     // A key typed after the paste (queued behind it) runs after its lines.
@@ -445,7 +504,7 @@ fn a_paste_stops_at_the_tag_limit_and_names_it() {
     assert_eq!(d.tags.len(), MAX_TAGS);
     assert_eq!(
         d.error.as_deref(),
-        Some("Not added: 8 of 10 lines · n3: 256 tags is the limit")
+        Some("Not added: 8 of 10 tags · n3: 256 tags is the limit")
     );
     // Far more lines than the dialog reads: counted, never worked through.
     let mut d = loaded(GraphEditCmd::TagAdd, &refs, "");
@@ -459,7 +518,7 @@ fn a_paste_stops_at_the_tag_limit_and_names_it() {
     let _ = full.handle(&Action::Paste(many.join("\n")));
     assert_eq!(
         full.error.as_deref(),
-        Some("Not added: 1 074 of 1 074 lines · m0: 256 tags is the limit · 50 more lines past the 1 024 limit")
+        Some("Not added: 1 074 of 1 074 tags · m0: 256 tags is the limit · 50 more lines past the 1 024 limit")
     );
     // A failed line goes back to the field and the rest is counted.
     d.waiting = Some((2, Waiting::Add("m0".into())));
@@ -533,7 +592,7 @@ fn esc_behind_waiting_input_closes_in_its_turn() {
     typed(&mut d, "ok");
     let _ = d.handle(&key("enter"));
     d.waiting = Some((2, Waiting::Add("ok".into())));
-    typed(&mut d, "9bad");
+    typed(&mut d, "b\u{202e}ad");
     let _ = d.handle(&key("enter"));
     let _ = d.handle(&key("esc"));
     land_add(&mut d, 2, "ok");
@@ -542,8 +601,11 @@ fn esc_behind_waiting_input_closes_in_its_turn() {
             assert_ne!(d.handle(&a), Outcome::Close);
         }
     }
-    assert_eq!(d.error.as_deref(), Some("A tag starts with a letter"));
-    assert_eq!(d.add.text(), "9bad");
+    assert_eq!(
+        d.error.as_deref(),
+        Some("A tag holds no comma, control or invisible character")
+    );
+    assert_eq!(d.add.text(), "b\u{202e}ad");
     assert!(!d.closing);
 }
 
@@ -557,7 +619,7 @@ fn input_behind_a_refused_tag_is_dropped_and_counted() {
     typed(&mut d, "m1");
     let _ = d.handle(&key("enter"));
     d.waiting = Some((2, Waiting::Add("m1".into())));
-    typed(&mut d, &"q".repeat(33));
+    typed(&mut d, &"q".repeat(65));
     let _ = d.handle(&key("enter"));
     typed(&mut d, "m4");
     let _ = d.handle(&key("enter"));
@@ -565,12 +627,124 @@ fn input_behind_a_refused_tag_is_dropped_and_counted() {
     land_add(&mut d, 2, "m1");
     assert!(run_steps(&mut d).is_empty(), "nothing more is sent");
     assert_eq!(d.tags, ["m1"]);
-    assert_eq!(d.add.text(), "q".repeat(33), "only the refused text");
+    assert_eq!(d.add.text(), "q".repeat(65), "only the refused text");
     assert_eq!(
         d.error.as_deref(),
-        Some("A tag is 1 to 32 characters · 3 typed keys lost · check the tag list")
+        Some("A tag is 1 to 64 characters · 3 typed keys lost · check the tag list")
     );
     assert!(!d.closing && d.queued.is_empty());
     // Now `Esc` closes at once.
+    assert_eq!(d.handle(&key("esc")), Outcome::Close);
+}
+
+fn suggesting(names: &[&str], tags: &[&str]) -> EditDialog {
+    let mut d = loaded(GraphEditCmd::TagAdd, tags, "");
+    d.suggest.names = names.iter().map(|n| (*n).to_owned()).collect();
+    d
+}
+
+/// TAGS: a name used before is two keys away (`↓`, `Enter`); `Tab`
+/// completes it; the field keeps its own `Tab` when nothing goes on.
+#[test]
+fn a_name_used_before_is_picked_completed_or_typed_over() {
+    let mut d = suggesting(&["pdf generator", "idor"], &["idor"]);
+    assert_eq!(d.suggestions(), ["pdf generator"], "not what is set");
+    let _ = d.handle(&key("down"));
+    assert_eq!(
+        d.handle(&key("enter")),
+        Outcome::Send(Send::TagAdd("pdf generator".into()))
+    );
+    let mut d = suggesting(&["pdf generator", "idor"], &[]);
+    typed(&mut d, "gen");
+    let _ = d.handle(&Action::FocusNext);
+    assert_eq!(d.add.text(), "pdf generator");
+    assert_eq!(d.focus, Focus::Field, "still typing");
+    let _ = d.handle(&Action::FocusNext);
+    assert_ne!(d.focus, Focus::Field, "complete already: Tab moves on");
+    // Typing after a pick drops it: Enter adds what is written.
+    let mut d = suggesting(&["pdf generator"], &[]);
+    let _ = d.handle(&key("down"));
+    typed(&mut d, "xss");
+    assert_eq!(
+        d.handle(&key("enter")),
+        Outcome::Send(Send::TagAdd("xss".into()))
+    );
+    // By mouse: a press on the row adds it.
+    let mut d = suggesting(&["pdf generator", "idor"], &[]);
+    assert_eq!(
+        d.handle(&Action::EntityEditClick(EditClick::Suggest(1))),
+        Outcome::Send(Send::TagAdd("idor".into()))
+    );
+}
+
+/// TAGS: `Enter` is the last key: the dialog is done once the tag is in,
+/// not while another waits, not after a refusal, not after a removal.
+#[test]
+fn the_dialog_is_done_once_what_was_typed_is_saved() {
+    let mut d = suggesting(&[], &[]);
+    assert!(!d.done());
+    typed(&mut d, "idor, pdf generator");
+    assert_eq!(
+        d.handle(&key("enter")),
+        Outcome::Send(Send::TagAdd("idor".into()))
+    );
+    d.waiting = Some((2, Waiting::Add("idor".into())));
+    assert!(!d.done());
+    land_add(&mut d, 2, "idor");
+    assert!(!d.done(), "the second is still to come");
+    assert_eq!(run_steps(&mut d), ["pdf generator"]);
+    assert!(d.done());
+    assert_eq!(d.added, ["idor", "pdf generator"]);
+    let mut d = suggesting(&[], &["idor"]);
+    let _ = d.handle(&Action::EntityEditClick(EditClick::Remove));
+    d.waiting = Some((2, Waiting::Remove("idor".into())));
+    d.landed(&state(&[], ""));
+    assert!(!d.done(), "a removal keeps it open");
+}
+
+/// TAGS: of several rows a tag only some have can still be added.
+#[test]
+fn a_tag_on_some_of_the_rows_can_be_added_to_the_rest() {
+    use hexe_core::history::HistoryId;
+    let ids = vec![HistoryId(1), HistoryId(2)];
+    let mut d = EditDialog::for_rows(TagTarget::rows(ids.clone()));
+    d.waiting = Some((1, Waiting::Load));
+    d.rows_landed(&[
+        (ids[0], vec!["all".into(), "some".into()]),
+        (ids[1], vec!["all".into()]),
+    ]);
+    assert_eq!(d.tags, ["all", "some"]);
+    assert_eq!(d.partial.get("some"), Some(&1));
+    assert_eq!(d.heading(), "Tags · 2 requests");
+    typed(&mut d, "some");
+    assert_eq!(
+        d.handle(&key("enter")),
+        Outcome::Send(Send::TagAdd("some".into()))
+    );
+    d.waiting = None;
+    d.add = LineInput::new("all");
+    assert_eq!(d.handle(&key("enter")), Outcome::Edited);
+    assert_eq!(d.error.as_deref(), Some(ALREADY_SELECTED));
+}
+
+/// TAGS: a tag's own dialog renames it, says when two become one, and
+/// deletes only after the question.
+#[test]
+fn a_tag_is_renamed_or_deleted_from_its_own_dialog() {
+    let mut d = EditDialog::for_name("pfd", false);
+    d.suggest.names = vec!["pfd".into(), "pdf".into()];
+    assert_eq!(d.handle(&key("enter")), Outcome::Close, "the same name");
+    d.add = LineInput::new("PDF");
+    assert!(d.tag_hint().0.contains("become one"), "{:?}", d.tag_hint());
+    assert_eq!(
+        d.handle(&key("enter")),
+        Outcome::Send(Send::Retag(Some("pdf".into())))
+    );
+    let mut d = EditDialog::for_name("pfd", true);
+    assert_eq!(
+        d.handle(&Action::EntityEditClick(EditClick::ConfirmClear)),
+        Outcome::Send(Send::Retag(None))
+    );
+    let mut d = EditDialog::for_name("pfd", true);
     assert_eq!(d.handle(&key("esc")), Outcome::Close);
 }

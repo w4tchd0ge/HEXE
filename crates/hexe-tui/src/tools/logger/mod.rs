@@ -63,6 +63,7 @@ use super::{
 use crate::action::{Action, MouseAt};
 use crate::dialog::{Dialog, DialogId, Questions};
 use crate::editor::{Editor, EditorOutcome};
+use crate::engine::tags::TagReply;
 use crate::engine::{EngineNotice, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
@@ -149,19 +150,11 @@ const FILTER_HINTS: &[Hint] = &[
     Hint::new(Action::Cancel, "cancel"),
 ];
 
-/// Hints while the comment field has focus.
-const COMMENT_HINTS: &[Hint] = &[
-    crate::tools::hint_field_enter("save"),
-    Hint::new(Action::Cancel, "cancel"),
-];
-
 /// The single-line field open in the log pane.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Input {
     /// The filter bar (`/`).
     Filter(LineInput),
-    /// A comment for row `id`.
-    Comment(HistoryId, LineInput),
 }
 
 /// How an open field closes.
@@ -967,18 +960,7 @@ impl Logger {
                 self.table.set_text(&before, now);
                 self.table.flush_text(api);
             }
-            (Some(Input::Comment(..)), Close::Cancel) | (None, _) => {}
-            (Some(Input::Comment(id, field)), Close::Apply | Close::Keep) => {
-                let text = field.text().trim().to_owned();
-                let comment = (!text.is_empty()).then_some(text);
-                if let Some(api) = api {
-                    api.set_comment(id, comment.clone());
-                }
-                self.table.update_row(id, |r| r.comment = comment.clone());
-                if let Some(l) = self.loaded.as_mut().filter(|l| l.record.summary.id == id) {
-                    l.record.summary.comment = comment;
-                }
-            }
+            (None, _) => {}
         }
     }
 
@@ -1016,7 +998,6 @@ impl Logger {
                 }
                 None => false,
             },
-            Some(Input::Comment(_, field)) => field.key(chord).is_some(),
             None => false,
         }
     }
@@ -1105,9 +1086,10 @@ impl Logger {
                 self.table.update_row(row.id, |r| r.highlight = next);
             }
             Action::History(HistoryAction::Comment) => {
-                self.panes.set_focus(LOG);
-                let text = row.comment.as_deref().unwrap_or_default();
-                self.input = Some(Input::Comment(row.id, LineInput::with_text(text)));
+                cx.request(AppRequest::NoteRow {
+                    target: crate::tags::TagTarget::row(&row),
+                    note: row.comment.clone().unwrap_or_default(),
+                });
             }
             Action::History(HistoryAction::Delete) => {
                 let what = format!("{} {} {}", row.id, row.method, columns::fit(&row.url, 40));
@@ -1120,7 +1102,10 @@ impl Logger {
                             "It is removed from the project for good ({} too)",
                             columns::clean(&row.source.to_string())
                         ),
-                    ],
+                    ]
+                    .into_iter()
+                    .chain(page::tags_lost(&row.tags))
+                    .collect(),
                     ("deletes", "keeps it"),
                     "Delete",
                     Action::History(HistoryAction::Delete),
@@ -1303,6 +1288,7 @@ impl Logger {
                 self.command(*cmd, api, cx);
                 return true;
             }
+            Action::Tag(cmd) => return page::tag_command(cmd, &mut self.table, api),
             _ => {}
         }
 
@@ -1503,7 +1489,6 @@ impl Logger {
                             let t = f.text().to_owned();
                             self.table.set_text(&t, now);
                         }
-                        Some(Input::Comment(_, f)) => f.insert_str(first),
                         None => {}
                     }
                     true
@@ -1721,7 +1706,7 @@ impl Logger {
         match step {
             page::Step::Pass => false,
             page::Step::Taken => true,
-            page::Step::Run(a) => self.dispatch(&a, api, cx),
+            page::Step::Run(a) => page::for_the_app(&a, cx) || self.dispatch(&a, api, cx),
         }
     }
 
@@ -2010,6 +1995,21 @@ impl Logger {
                 }
             }
             EngineNotice::HistoryAnnotated => self.table.on_annotated(now),
+            EngineNotice::HistoryTagged(rows) => {
+                if rows.is_empty() {
+                    self.table.on_retagged(api);
+                }
+                self.table.on_tagged(rows, now);
+            }
+            EngineNotice::Tags {
+                result: Ok(TagReply::Noted { id, note }),
+                ..
+            } => {
+                self.table.update_row(*id, |r| r.comment.clone_from(note));
+                if let Some(l) = self.loaded.as_mut().filter(|l| l.record.summary.id == *id) {
+                    l.record.summary.comment.clone_from(note);
+                }
+            }
             EngineNotice::HistoryChanged { total } => self.table.on_changed(*total, api),
             EngineNotice::ScopeChanged if self.table.filter.is_on(FilterToggle::InScope) => {
                 self.table.on_scope_changed(api)
@@ -2107,6 +2107,7 @@ impl Logger {
                 .into(),
         );
         entries.extend(menu::scry_row_entries(request, response));
+        entries.extend(menu::replay_entries(blocked));
         entries.push(Entry::Separator);
         entries.extend(menu::copy_as_entries(blocked));
         menu::add_save_request(&mut entries, blocked);
@@ -2117,6 +2118,9 @@ impl Logger {
                 .into(),
             Item::new(Action::History(HistoryAction::Comment))
                 .label("Comment…")
+                .enabled_if(row.is_some(), NO_ROW)
+                .into(),
+            Item::new(Action::Tag(crate::tags::TagCmd::Edit))
                 .enabled_if(row.is_some(), NO_ROW)
                 .into(),
             Item::new(Action::History(HistoryAction::Delete))
@@ -2156,7 +2160,6 @@ impl Logger {
             message: self.message_shown(),
             typing: match &self.input {
                 Some(Input::Filter(_)) => Some("Filter"),
-                Some(Input::Comment(..)) => Some("Comment"),
                 None => None,
             },
             shown: self.shown_record().map(|l| super::traffic_view::Shown {
@@ -2344,7 +2347,6 @@ impl ToolView for Logger {
         match self.panes.focus() {
             LOG => match self.input.as_mut()? {
                 Input::Filter(f) => Some(TextField::new(f, help::FILTER)),
-                Input::Comment(_, f) => Some(f.into()),
             },
             pane if self.find_typing(pane) => self.bars.text_field(pane == RESPONSE),
             _ => None,
@@ -2524,7 +2526,6 @@ impl ToolView for Logger {
         match self.panes.focus() {
             LOG => match self.input {
                 Some(Input::Filter(_)) => FILTER_HINTS,
-                Some(Input::Comment(..)) => COMMENT_HINTS,
                 None if self.keys_on_page() => page::HINTS,
                 None if self.is_paused() => PAUSED_HINTS,
                 // Nothing logged: the log's own hints, no `Enter open`.
@@ -2702,6 +2703,22 @@ impl crate::tools::Sources for Logger {
         self.table.selected_id().map(|id| {
             hexe_core::graph::view::EntityRef::Node(hexe_core::graph::NodeId::Request(id))
         })
+    }
+
+    fn tag_target(&self) -> Option<crate::tags::TagTarget> {
+        self.selected().map(crate::tags::TagTarget::row)
+    }
+
+    fn no_tag_target(&self) -> Option<&'static str> {
+        self.selected().is_none().then_some(page::NOTHING_TO_TAG)
+    }
+
+    fn origin_tags(&self) -> Vec<String> {
+        self.selected().map(|r| r.tags.clone()).unwrap_or_default()
+    }
+
+    fn filter_tag(&self) -> Option<String> {
+        self.table.filter.one_tag()
     }
 
     fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
@@ -2883,7 +2900,8 @@ impl crate::tools::LensData for Logger {
             self.table.selected_id(),
             now,
         )?;
-        line.words = super::peek::exchange_words();
+        let tags = self.selected().map(|r| r.tags.as_slice());
+        line.words = super::peek::exchange_words(tags.unwrap_or_default());
         Some(line)
     }
 

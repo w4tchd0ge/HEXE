@@ -445,6 +445,9 @@ pub struct HitMap {
     /// Where the things that open and close with a motion are drawn
     /// ([`crate::eyecandy::motion`]).
     opened: Vec<(Rect, crate::eyecandy::motion::Thing)>,
+    /// Where a list row shows its tags, by row node (the eye candy of a new
+    /// tag lights them). Not hit-tested.
+    tagged: Vec<(Rect, hexe_core::tree::NodeId)>,
     /// What jump mode drew over the frame (`crate::jump`); `Some(None)`
     /// when the screen is no longer the one its labels were given for.
     pub jump: Option<Option<crate::jump::Jump>>,
@@ -594,6 +597,18 @@ impl HitMap {
         if !rect.is_empty() {
             self.opened.push((rect, thing));
         }
+    }
+
+    /// The row `id` shows its tags in `rect`.
+    pub fn tags_at(&mut self, rect: Rect, id: hexe_core::tree::NodeId) {
+        if !rect.is_empty() {
+            self.tagged.push((rect, id));
+        }
+    }
+
+    /// Where this frame's list rows show their tags.
+    pub fn tagged(&self) -> &[(Rect, hexe_core::tree::NodeId)] {
+        &self.tagged
     }
 
     /// The things of this frame that open and close with a motion.

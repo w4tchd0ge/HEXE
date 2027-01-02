@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/space_tests.rs
 expression: table
 ---
-      traffic list 160 │ Traffic › 2/20 │ Intercept off     Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · ^G go to · ^P palette · Space menu
+      traffic list 160 │ Traffic › 2/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · c note · # tag · / filter · F9 points · ^G go to · ^P palette · Space menu
       traffic list 120 │ Traffic › 2/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu
       traffic list 100 │ 2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
       traffic list  80 │ 2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu

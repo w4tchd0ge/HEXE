@@ -41,6 +41,7 @@ mod scry;
 mod setup;
 mod shell;
 mod startup;
+mod tags;
 mod terminal;
 mod theme;
 mod toast;

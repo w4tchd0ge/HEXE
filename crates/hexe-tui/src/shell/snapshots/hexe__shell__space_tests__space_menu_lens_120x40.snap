@@ -5,7 +5,7 @@ expression: a.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                    │ / filter…                                     → Recast → Ritual ● mark note…   20 flows 
+ Traffic ▾                    │ / filter…                                → Recast → Ritual ● mark note… tag…   20 flows 
  ← Places                     │   #▼ Method│Host            │Path                             Status│ Size│Type│ Took│  
  all  proxy  sockets          │   20 GET    www.example.com  /                                   200  1740 html 50 ms  ▀
                               │▸  19 GET    www.example.com  /search?q=hexe                      200  1703 html 49 ms  ▀
@@ -23,14 +23,13 @@ expression: a.screen()
  [ ] with a note              │    7 GET    www.example.com  /api/v1/users/42                    ERR            37 ms  ▀
                                    6 GET    api.example.com  /login?next=/account                302  1222 html 36 ms  ▀
  Hide                         ‹    5 POST   www.example.com  /                                   200  1185 html 35 ms  ▀
- [ ] static                     *  4 GET    www.example.com  /search?q=hexe                      200  1148 html 34 ms  ▀
-━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━coded  hex  render ─
-  Go                       Act on #19               Find                     App                                        
-  Traffic            20  ▸ recast                   / filter                 modes…                 tml                 
-  Held                0    ritual                   ; search bodies          bench               0                      
+━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  1148 html 34 ms  ▀
+  Go                       Act on #19               Find                     App                    coded  hex  render ─
+  Traffic            20  ▸ recast                   / filter                 modes…                                     
+  Held                0    ritual                   ; search bodies          bench               0  tml                 
   Map                 0    pick scan points…        . pivot                  l messages                                 
-  Findings                 z cast check  on text    go to id…                extensions             title>hi</html>     
-  Signals             0    d compare with…          jump to…                 , settings                                 
+  Findings                 z cast check  on text    go to id…                extensions                                 
+  Signals             0    d compare with…          jump to…                 , settings             title>hi</html>     
   Jobs                0    x transmute…             palette                  variables…                                 
   Apprentice          0    v pipe…       on text    last 5 minutes           hooks…                                     
   views…                   copy as…                 newest 500               projects…                                  
@@ -39,6 +38,7 @@ expression: a.screen()
                                                                                                                         
                                                                              Traffic                                    
                                                                              peek                                       
+                                                                             tag…                                       
                                                                              mark response as A                         
                                                                              compare with A                             
  Traffic › Space │ Intercept off                                                                 letter run · Esc close

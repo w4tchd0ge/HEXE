@@ -1387,7 +1387,7 @@ async fn the_insertion_point_follows_a_variable_filled_before_it() {
     let (engine, scope) = user_vars_engine(addr);
     let runner = ScanRunner::new(engine).with_scope(scope);
     let check = load(SIG_CHECK);
-    let template = request("GET /{{token}}/x?q=ORIG HTTP/1.1\r\nHost: h\r\n\r\n");
+    let template = request("GET /{{token}}/x?q=ORIG HTTP/1.1\r\nHost: h\r\n\r\n").typed();
     let point = discover(&template)
         .points
         .into_iter()

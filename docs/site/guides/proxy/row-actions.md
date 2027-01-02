@@ -17,7 +17,7 @@ You will mark the requests that matter in Traffic, with a colour or a comment, a
 
 1. Select a row in Traffic.
 2. Press <kbd>h</kbd> to give it the next highlight colour, <kbd>Shift</kbd>+<kbd>H</kbd> for the previous one. The colours are red, orange, yellow, green, cyan, blue, pink, magenta and gray, then none. The marker column shows `●` in that colour. The context menu (right click) has a **Highlight** submenu too.
-3. Press <kbd>c</kbd> to write a comment. Type it on the context line (`Comment #8:`), then press <kbd>Enter</kbd> (or leave the field) to save; <kbd>Esc</kbd> discards it. A commented row shows `*` in the marker column, the peek header shows the comment, and the optional Comment column lists it.
+3. Press <kbd>c</kbd> to write a comment. A small window opens; <kbd>Enter</kbd> starts a new line. Click `[ Save ]` (or press <kbd>Tab</kbd>, then <kbd>Enter</kbd>), or just click outside the window, to save. <kbd>Esc</kbd> closes it and asks first if you changed something. A commented row shows `*` in the marker column, the peek header shows the comment, and the optional Comment column lists it; of a longer comment they show the first line and `+2 lines`.
 4. Send the request on. Nothing is sent: the target tool opens with the request loaded.
 
    | Key | Space menu | Action |

@@ -31,7 +31,7 @@ use crate::ui::{ellipsize, width};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word {
     /// The word (`→ Recast`).
-    pub label: &'static str,
+    pub label: std::borrow::Cow<'static, str>,
     /// Its live key (`^R`); set by the app, drawn while there is room.
     pub key: Option<String>,
     /// What a click runs.
@@ -53,13 +53,15 @@ impl Word {
     pub(crate) fn text(&self, note: Option<&str>) -> String {
         match note.filter(|_| self.is_note()) {
             Some(n) => ellipsize(n, NOTE_CELLS),
-            None => self.label.to_owned(),
+            None => self.label.clone().into_owned(),
         }
     }
 }
 
 /// Cells between two words.
-const WORD_GAP: u16 = 3;
+pub(crate) const WORD_GAP: u16 = 3;
+/// The same where the line would lose the time or the host for them.
+const WORD_GAP_TIGHT: u16 = 2;
 /// Cells a comment on the note word is cut to while the line fits its
 /// parts; free cells widen it.
 const NOTE_CELLS: u16 = 12;
@@ -77,40 +79,44 @@ fn word_parts<'a>(
         .map(|w| {
             let text = match note.filter(|_| w.is_note()) {
                 Some(n) => ellipsize(n, cells),
-                None => w.label.to_owned(),
+                None => w.label.clone().into_owned(),
             };
             (text, w.key.as_deref().filter(|_| keys), w)
         })
         .collect()
 }
 
-fn parts_w(parts: &[(String, Option<&str>, &Word)]) -> u16 {
+fn parts_w(parts: &[(String, Option<&str>, &Word)], gap: u16) -> u16 {
     let gaps = u16::try_from(parts.len().saturating_sub(1)).unwrap_or(u16::MAX);
     parts
         .iter()
         .map(|(t, k, _)| width(t).saturating_add(k.map_or(0, |k| width(k).saturating_add(1))))
-        .fold(gaps.saturating_mul(WORD_GAP), u16::saturating_add)
+        .fold(gaps.saturating_mul(gap), u16::saturating_add)
 }
 
-/// Cells `words` take, with their keys or without.
-pub(crate) fn words_width(words: &[Word], keys: bool, note: Option<&str>) -> u16 {
-    parts_w(&word_parts(words, keys, note, NOTE_CELLS))
+/// Cells `words` take, with their keys or without, `gap` cells apart.
+pub(crate) fn words_width(words: &[Word], keys: bool, note: Option<&str>, gap: u16) -> u16 {
+    parts_w(&word_parts(words, keys, note, NOTE_CELLS), gap)
 }
 
 /// Draws `words` flush right in `rect`'s first row (a longer note takes
 /// what is free of it), each with its press.
 pub(crate) fn draw_words(
     words: &[Word],
-    keys: bool,
+    (keys, gap): (bool, u16),
     note: Option<&str>,
     rect: Rect,
     buf: &mut Buffer,
     hits: &mut HitMap,
     theme: &Theme,
 ) {
-    let free = rect.width.saturating_sub(words_width(words, keys, note));
+    let free = rect
+        .width
+        .saturating_sub(words_width(words, keys, note, gap));
     let parts = word_parts(words, keys, note, NOTE_CELLS.saturating_add(free));
-    let mut x = rect.right().saturating_sub(parts_w(&parts).min(rect.width));
+    let mut x = rect
+        .right()
+        .saturating_sub(parts_w(&parts, gap).min(rect.width));
     for (text, key, word) in parts {
         let mut spans = vec![Span::styled(text, theme.accented())];
         if let Some(k) = key {
@@ -126,7 +132,7 @@ pub(crate) fn draw_words(
             Rect::new(x, rect.y, w, 1),
             HitTarget::Button(Box::new(word.action.clone())),
         );
-        x = x.saturating_add(w).saturating_add(WORD_GAP);
+        x = x.saturating_add(w).saturating_add(gap);
     }
 }
 
@@ -259,16 +265,24 @@ pub fn render(line: &ExchangeLine, area: Rect, buf: &mut Buffer, hits: &mut HitM
     let variants = line.variants(theme);
     if !line.words.is_empty() {
         let note = line.comment.as_deref();
-        // Fullest first: (header, keys).
-        let forms = [(0, true), (0, false), (1, false), (2, false)];
-        let fit = forms.into_iter().find_map(|(v, keys)| {
+        // Fullest first: (header, keys, gap).
+        let forms = [
+            (0, true, WORD_GAP),
+            (0, false, WORD_GAP),
+            (0, false, WORD_GAP_TIGHT),
+            (1, false, WORD_GAP),
+            (1, false, WORD_GAP_TIGHT),
+            (2, false, WORD_GAP),
+            (2, false, WORD_GAP_TIGHT),
+        ];
+        let fit = forms.into_iter().find_map(|(v, keys, gap)| {
             let head = variants.get(v)?;
             let need = spans_w(head)
                 .saturating_add(WORD_GAP)
-                .saturating_add(words_width(&line.words, keys, note));
-            (need <= room).then_some((head, keys))
+                .saturating_add(words_width(&line.words, keys, note, gap));
+            (need <= room).then_some((head, (keys, gap)))
         });
-        if let Some((head, keys)) = fit {
+        if let Some((head, form)) = fit {
             let head_w = spans_w(head);
             let x = row.x.saturating_add(1);
             buf.set_line(x, row.y, &Line::from(head.clone()), room);
@@ -278,7 +292,7 @@ pub fn render(line: &ExchangeLine, area: Rect, buf: &mut Buffer, hits: &mut HitM
                 width: room.saturating_sub(taken),
                 ..row
             };
-            draw_words(&line.words, keys, note, right, buf, hits, theme);
+            draw_words(&line.words, form, note, right, buf, hits, theme);
             return;
         }
     }
@@ -404,7 +418,7 @@ mod tests {
     #[test]
     fn the_words_run_their_actions_and_give_way_last() {
         let t = Theme::default();
-        let mut words = crate::tools::peek::exchange_words();
+        let mut words = crate::tools::peek::exchange_words(&[]);
         words[0].key = Some("^R".into());
         let l = ExchangeLine {
             source: "shop.test".into(),
@@ -414,15 +428,15 @@ mod tests {
         let s = l.text(80, &t);
         assert!(s.starts_with(" #11 · shop.test · 13:46:10"), "{s}");
         assert!(
-            s.ends_with("→ Recast ^R   → Ritual   ● mark   note…"),
+            s.ends_with("→ Recast ^R   → Ritual   ● mark   note…   tag…"),
             "{s}"
         );
-        let s = l.text(68, &t);
+        let s = l.text(76, &t);
         assert!(s.contains("13:46:10") && !s.contains("^R"), "{s}");
-        let s = l.text(58, &t);
+        let s = l.text(66, &t);
         assert!(s.contains("shop.test") && !s.contains("13:46"), "{s}");
-        let s = l.text(46, &t);
-        assert!(s.starts_with(" #11   ") && s.ends_with("note…"), "{s}");
+        let s = l.text(54, &t);
+        assert!(s.starts_with(" #11   ") && s.ends_with("tag…"), "{s}");
         assert_eq!(l.text(24, &t), " #11 · shop.test");
         let area = Rect::new(0, 0, 80, 1);
         let mut buf = Buffer::empty(area);
@@ -438,8 +452,8 @@ mod tests {
             comment: Some("check the coupon twice".into()),
             ..l
         };
-        assert!(l.text(66, &t).contains("check"), "{}", l.text(66, &t));
-        assert!(l.text(100, &t).ends_with("check the coupon twice"));
+        assert!(l.text(74, &t).contains("check"), "{}", l.text(74, &t));
+        assert!(l.text(100, &t).ends_with("check the coupon twice   tag…"));
     }
 
     #[test]

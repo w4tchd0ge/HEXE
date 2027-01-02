@@ -161,7 +161,7 @@ async fn every_tab_answers_the_modal_reads_as_before() {
         .iter_mut()
         .map(|t| answers(t.as_mut()))
         .collect();
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         "Proxy capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Recast capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Ritual capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
@@ -176,6 +176,7 @@ async fn every_tab_answers_the_modal_reads_as_before() {
         "Extensions capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Settings capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "Apprentice capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
+        "Replay as capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
         "host-notes: Host notes capture=false open=false keys_wide=None keys=None window=None held=0 dialog=- checked=- extra=- menu=-",
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
@@ -453,6 +454,7 @@ async fn both_accessors_name_the_same_object() {
             "Extensions",
             "Settings",
             "Apprentice",
+            "Replay as",
         ]
     );
 }

@@ -315,13 +315,17 @@ the other's. The secret lives only in `bridge.json` (0600, in the 0700 profile) 
 | `credential.offer` | `origin`, `page_url` (scope checked on it), `from: cookie, local, session`, `name`, `value ≤ 2048 chars` | `pending_operator {name}` once Target's prefilled add form is open (nothing saved until the operator saves), `busy` under a dialog *(BX6, a control verb; §9.5)* |
 | `canary.watchlist` | `{}` | `generation`, `ids` |
 | `canary.sighting` | `id`, `url`, `frame_url`, `where`, `snippet ≤ 512`, `stack ≤ 2048`, `when_ms` | `recorded` or `unknown_id` |
+| `replay.open` | `history_id`, `origin` (the row's), `provenance` | `ok` (the Replay-as view, never sent), `busy` *(BX9, a control verb; `docs/ux/hexglass.md` §11.1)* |
+| `identity.save` | `origin`, `page_url` (strict scope), `name`, `replace`, `cookies: [{name, value ≤ 4096, path? ≤ 1024}] ≤ 64`, `tokens: [value ≤ 4096] ≤ 16` | `ok {name, cookies, headers, replaced, unused_tokens, skipped}`: counts, never a value; `exists` when the name is taken *(BX9, a control verb; §11.2)* |
+| `tag.known` | `{}` | `ok {tags ≤ 256}` *(BX9; §11.3)* |
+| `tag.add` | `history_id`, `tag`, `origin` (the row's) | `ok {tags}` *(BX9, a control verb; §11.3)* |
 
 **Pushes:** `event.status`, `event.intercept`, `event.scope_changed {generation}`,
 `event.scope_decision`, `event.canary_changed {generation}`, `event.closing`.
 
 **Error codes:** `unsupported_version`, `unsupported_type`, `bad_body` (`detail.field`),
 `unauthorized`, `out_of_scope`, `not_recorded`, `no_project`, `too_large`, `rate_limited`, `busy`,
-`denied`, `internal`.
+`denied`, `exists` (BX9), `internal`.
 
 Every error is logged HEXE-side. **No message is a silent no-op**: a test enumerates every `type`
 and asserts a reply.
@@ -395,6 +399,8 @@ the menu footer shows the live key from `chrome.commands.getAll`.
 - Disabled reasons: `HEXE's page` on `http://hexe/`; `refused · not recorded`; `out of scope` for
   Capture; `no canaries` for Watch; `not connected` for everything while the bridge is down.
 - Context menus: `HEXE › Send to Recast`, `… Ritual`, `… Show in Traffic`, `… Add host to scope`.
+- **BX9** adds *Replay as…* `y`, *Save login as…* `l` and *Tag…* `g` (provisional letters) after
+  Ritual, and the same three context items; the layout is `docs/ux/hexglass.md` §1.1, §11.
 
 **Gap G7 (TUI).** Open a lens with a context: Traffic with a host filter, Map on an entity, Signals
 on sightings.
@@ -464,6 +470,7 @@ crates/hexe-core/src/browser/hexglass/        embedded with include_str!; writte
 - [x] **BX5**: send to HEXE. *(done 2026-12-15, 4233bfda)*
 - [x] **BX6**: capture state (G4). *(done 2026-12-19, 1040f927)*
 - [x] **BX7**: Canary sightings and Oracle pairing (G5, G6). *Done 2026-12-19 (d5d06da00, 5500aa124); watch is opt-in per site, see `docs/ux/hexglass.md` §10.*
+- [x] **BX9**: logins, Replay as and tags from the browser. `docs/ux/hexglass.md` §11.
 - [ ] **BX8** *(parked)*: the user's own browsers and Firefox (appendix A).
 
 ## 12. Manual end-to-end tests (one per phase)
@@ -496,6 +503,10 @@ reopen.
 
 **BX7.** `innerHTML` sink sighting with sink, URL, stack and a "page" link; forged unknown id
 dropped and counted; paired canary + blind callback → one finding draft; self-load → self-triggered.
+
+**BX9.** Two logins on a loopback shop: save each by name; a third save with a taken name asks;
+*Replay as…* opens HEXE's view and sends nothing until confirmed; *Tag…* shows on the row; a page out
+of scope has all three off.
 
 ### BX2: what was measured (2026-12-13, Chromium 156.0.8078.79, Debian 13, headless)
 

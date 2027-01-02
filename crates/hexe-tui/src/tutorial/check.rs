@@ -54,6 +54,8 @@ pub struct ToolFacts {
     pub withheld_then_filled: bool,
     /// The entity shown (the Map card) carries a tag (EG5b).
     pub entity_tagged: bool,
+    /// Traffic is filtered by a tag and the selected request has it (TAGS).
+    pub found_by_tag: bool,
     /// The Transmuter recipe view's last completed final bake (not a step
     /// preview): `recipe output is` (TX-T8).
     /// As a [`digest`] (length and hash): the facts are read after every
@@ -321,6 +323,9 @@ pub enum NamedCheck {
     /// `entity has tag`: the entity shown carries any tag (EG5b, the
     /// practice task `Tag a host you will come back to`).
     EntityHasTag,
+    /// `request found by tag`: Traffic is filtered by one tag and the
+    /// selected request carries it (TAGS, the practice task).
+    FoundByTag,
     /// `recipe output is <bytes>`: the Transmuter recipe view's last
     /// completed final bake equals the bytes (TX-T8, practice 8).
     RecipeOutputIs(String),
@@ -465,6 +470,9 @@ impl NamedCheck {
         if s == "entity has tag" {
             return Ok(Self::EntityHasTag);
         }
+        if s == "request found by tag" {
+            return Ok(Self::FoundByTag);
+        }
         if let Some(r) = rest("group attempts is") {
             return Ok(Self::GroupAttemptsIs(Count::parse(r)?));
         }
@@ -580,6 +588,7 @@ impl NamedCheck {
             }),
             Self::WithheldFills => t.withheld_then_filled,
             Self::EntityHasTag => t.entity_tagged,
+            Self::FoundByTag => t.found_by_tag,
             // The Scanner reports its selected issue as `<source> issue
             // <check>`.
             Self::IssueSourceIs(src) => t
@@ -767,6 +776,12 @@ mod tests {
         let mut tagged = probe();
         tagged.tool.entity_tagged = true;
         assert!(CheckExpr::parse("entity has tag")
+            .unwrap_or_else(|e| panic!("{e}"))
+            .holds(&tagged, &base));
+        // TAGS: the request was found by its tag.
+        assert!(!holds("request found by tag", &base));
+        tagged.tool.found_by_tag = true;
+        assert!(CheckExpr::parse("request found by tag")
             .unwrap_or_else(|e| panic!("{e}"))
             .holds(&tagged, &base));
     }

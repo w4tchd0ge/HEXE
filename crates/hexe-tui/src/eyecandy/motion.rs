@@ -36,6 +36,9 @@ pub enum Thing {
     Panel,
     /// A quick menu.
     Menu(QuickKind),
+    /// A small window to type or pick something in (`Overlay::is_entry`):
+    /// it opens as a menu does. One that asks a question stays still.
+    Entry,
 }
 
 /// How a thing comes in; it leaves the same way.
@@ -51,18 +54,19 @@ enum Way {
 
 impl Thing {
     /// Every thing that moves.
-    pub const ALL: [Thing; 4] = [
+    pub const ALL: [Thing; 5] = [
         Thing::Panel,
         Thing::Menu(QuickKind::Go),
         Thing::Menu(QuickKind::Mode),
         Thing::Menu(QuickKind::Space),
+        Thing::Entry,
     ];
 
     /// How long it takes to open or close.
     pub const fn duration(self) -> Duration {
         Duration::from_millis(match self {
             Thing::Panel => 320,
-            Thing::Menu(_) => 220,
+            Thing::Menu(_) | Thing::Entry => 220,
         })
     }
 
@@ -71,7 +75,7 @@ impl Thing {
             Thing::Panel => Way::Aside,
             // It stands on the status line.
             Thing::Menu(QuickKind::Space) => Way::Up,
-            Thing::Menu(QuickKind::Go | QuickKind::Mode) => Way::Down,
+            Thing::Menu(QuickKind::Go | QuickKind::Mode) | Thing::Entry => Way::Down,
         }
     }
 
@@ -90,23 +94,34 @@ pub const FRAME: Duration = Duration::from_millis(16);
 const CURVE: [f32; 4] = [0.3, 0.0, 0.1, 1.0];
 
 /// [`CURVE`] at `t`, both 0..=1.
-fn ease(t: f32) -> f32 {
+pub(super) fn ease(t: f32) -> f32 {
     let [x1, y1, x2, y2] = CURVE;
-    let side = |a: f32, b: f32, s: f32| {
+    along_curve([x1, x2], t, [y1, y2])
+}
+
+/// The time at which [`ease`] reaches `y`, both 0..=1.
+pub(super) fn ease_reaches(y: f32) -> f32 {
+    let [x1, y1, x2, y2] = CURVE;
+    along_curve([y1, y2], y, [x1, x2])
+}
+
+/// The `to` side of the curve where its `from` side is at `v`.
+fn along_curve(from: [f32; 2], v: f32, to: [f32; 2]) -> f32 {
+    let side = |[a, b]: [f32; 2], s: f32| {
         let r = 1.0 - s;
         3.0 * r * r * s * a + 3.0 * r * s * s * b + s * s * s
     };
-    // The curve's x grows with s: halve to the s of this t.
+    // Both sides grow with s: halve to the s of this v.
     let (mut lo, mut hi) = (0.0_f32, 1.0_f32);
     for _ in 0..16 {
         let mid = (lo + hi) / 2.0;
-        if side(x1, x2, mid) < t {
+        if side(from, mid) < v {
             lo = mid;
         } else {
             hi = mid;
         }
     }
-    side(y1, y2, hi)
+    side(to, hi)
 }
 
 /// The curve of a motion that turned round: it is moving already, so there
@@ -251,6 +266,12 @@ impl Moving {
         self.from + (self.goal() - self.from) * eased
     }
 
+    /// Row `y` of `rect`, which rolls down from its top edge, is in sight.
+    pub(super) fn reached(&self, rect: Rect, y: u16, now: Instant) -> bool {
+        let at = edge(self.at(now), rect.height.saturating_sub(1));
+        y < rect.y.saturating_add(at) || now >= self.end()
+    }
+
     /// Draws it over `buf`, the plain new frame with hit map `hits`, as of
     /// `now`.
     pub(super) fn draw(&self, theme: &Theme, now: Instant, hits: &HitMap, buf: &mut Buffer) {
@@ -309,6 +330,15 @@ impl Moving {
         }
         tidy(buf, region);
     }
+}
+
+/// Where the moving edge of a thing `open` so far is, `far` cells from its
+/// place when shut. Whole cells: the block characters that stand between two
+/// (`▏`, `▔`) are thinner than the lines, and the edge flickers in kitty.
+fn edge(open: f32, far: u16) -> u16 {
+    let pos = open.clamp(0.0, 1.0) * f32::from(far);
+    // In 0..=far by the clamp.
+    (pos.round() as u16).min(far)
 }
 
 /// One frame of a motion: the two plain frames and how far it is.
@@ -378,13 +408,9 @@ impl Scene<'_> {
         c
     }
 
-    /// Where the moving edge is, `far` cells from its place when shut.
-    /// Whole cells: the block characters that stand between two (`▏`, `▔`)
-    /// are thinner than the lines, and the edge flickers in kitty.
+    /// Where the moving edge is ([`edge`]).
     fn edge(&self, far: u16) -> u16 {
-        let pos = self.open.clamp(0.0, 1.0) * f32::from(far);
-        // In 0..=far by the clamp.
-        (pos.round() as u16).min(far)
+        edge(self.open, far)
     }
 
     /// The thing comes in from the left. Its cells travel with its right

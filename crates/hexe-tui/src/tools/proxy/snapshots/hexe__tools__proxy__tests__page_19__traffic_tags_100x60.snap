@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/proxy/page_tests.rs
+expression: s
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ Traffic ▾               │ / filter…                  → Recast → Ritual ● mark look tag…   20 flows 
+ ← Places                │   #▲ Method│Path                                 Status│ Size│Type│ Took│
+ all  proxy  sockets     │    1 POST   /login?next=/account                    302  1037 html 31 ms 
+                         │    2 GET    /api/v1/users/42                        200  1074 html 32 ms 
+ Hosts                 2 │ ●  3 GET    /static/app.js                          200  1111 js   33 ms 
+▸all                     │    4 GET    /search?q=hexe                          404  1148 html 34 ms 
+ shop.test            12 │▸*  5 POST   /                                       302  1185 html 35 ms 
+ a·pi.test             8 │    6 GET    /login?next=/account                    200  1222 html 36 ms 
+                         │    7 GET    /api/v1/users/42                        200  1259 html 37 ms 
+ Tags                    │    8 GET    /static/app.js                          404  1296 js   38 ms 
+ pdf generator         2 │    9 POST   /search?q=hexe                          302  1333 html 39 ms 
+ idor                  1 │   10 GET    /                                       200  1370 html 40 ms 
+ login                 1 │   11 GET    /login?next=/account                    200  1407 html 41 ms 
+ query                 1 │ # 12 GET    /export?a=longlonglonglonglong…  #query 404  1444 html 42 ms 
+ edit tags…              │   13 POST   /static/app.js                          302  1481 js   43 ms 
+                         │ # 14 GET    /long/long/long/long/long/long/long/lo… 200  1518 html 44 ms 
+ Status                  │   15 GET    /                                       200  1555 html 45 ms 
+ [ ] 2xx              10 │ # 16 GET    /login?next=/account           #idor +1 404  1592 html 46 ms 
+ [ ] 3xx               5 │   17 POST   /api/v1/users/42                        302  1629 html 47 ms 
+ [ ] 4xx               5 │ # 18 GET    /static/app.js           #pdf generator 200  1666 js   48 ms 
+ [ ] 5xx               0 │   19 GET    /search?q=hexe                          200  1703 html 49 ms 
+                         │   20 GET    /                                       404  1740 html 50 ms 
+ Marks                   │                                                                          
+ [ ] ● marked          1 │                                                                          
+ [ ] with a note       1 │                                                                          
+                         │                                                                          
+ Hide                                                                                               
+ [ ] static              ‹                                                                          
+ [ ] out of scope                                                                                   
+                         │─ Request ───────────────────────────│─ Response ─────────────────────────
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │             Loading #5…             │             Loading #5…            
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+                         │                                     │                                    
+  Apprentice           0 │                                     │                                    
+  ○ off                  │                                     │                                    
+ 5/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu

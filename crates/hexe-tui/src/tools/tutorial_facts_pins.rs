@@ -129,17 +129,17 @@ fn all_reads(app: &App) -> Vec<String> {
 #[tokio::test]
 async fn every_tab_answers_the_tutorial_reads_as_before_under_the_lens() {
     let got = all_reads(&app());
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         // EG5b: `ToolFacts` gained `entity_tagged` (the tutorial's `entity has
         // tag` check), `false` wherever no tagged card is on screen; the debug
         // form of each non-default line below names it.
-        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(19), label: "/search?q=hexe" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(101) resp=Some(101) rows=Some((20, Some("/")))"#,
-        r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=Some(144) resp=Some(97) rows=None"#,
+        r#"Proxy intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: Some(19), label: "/search?q=hexe" }), list: Some(ListFacts { shown: Some(20), total: Some(20), rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: Some("raw"), group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, found_by_tag: false, recipe_output: None, panel_steps: None } req=Some(101) resp=Some(101) rows=Some((20, Some("/")))"#,
+        r#"Recast intrusive=false facts=ToolFacts { view: "", selection: None, list: None, request: None, response: None, attempts: Some(1), attempt_shown: Some(1), findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: Some(0), withheld_then_filled: false, entity_tagged: false, found_by_tag: false, recipe_output: None, panel_steps: None } req=Some(144) resp=Some(97) rows=None"#,
         r#"Ritual intrusive=false facts=default"#,
         // ST0.c: Target answers as the lens Map (its empty tree) before a
         // frame, not the classic Site map.
-        r#"Target intrusive=false facts=ToolFacts { view: "", selection: None, list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=Some((0, None))"#,
-        r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
+        r#"Target intrusive=false facts=ToolFacts { view: "", selection: None, list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, found_by_tag: false, recipe_output: None, panel_steps: None } req=None resp=None rows=Some((0, None))"#,
+        r#"Scanner intrusive=false facts=ToolFacts { view: "scans", selection: None, list: None, request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: Some(0), recipe_tasks: Some(0), task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, found_by_tag: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Transmuter intrusive=false facts=default"#,
         r#"Scry intrusive=false facts=default"#,
         r#"Logger intrusive=false facts=default"#,
@@ -147,8 +147,9 @@ async fn every_tab_answers_the_tutorial_reads_as_before_under_the_lens() {
         r#"Tools intrusive=false facts=default"#,
         r#"Signals intrusive=false facts=default"#,
         r#"Extensions intrusive=false facts=default"#,
-        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
+        r#"Settings intrusive=false facts=ToolFacts { view: "", selection: Some(Selected { id: None, label: "proxy.listen" }), list: Some(ListFacts { shown: None, total: None, rows: None, editing: false, query: "", list_only: false, loading: false }), request: None, response: None, attempts: None, attempt_shown: None, findings: None, settings_changed: [], task_state: None, edits_applied: [], msg_view: None, group_attempts: None, tasks: None, recipe_tasks: None, task_check: None, withheld: None, withheld_then_filled: false, entity_tagged: false, found_by_tag: false, recipe_output: None, panel_steps: None } req=None resp=None rows=None"#,
         r#"Apprentice intrusive=false facts=default"#,
+        r#"Replay as intrusive=false facts=default"#,
         r#"host-notes: Host notes intrusive=false facts=default"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
@@ -207,7 +208,7 @@ async fn only_settings_acts_on_the_preview_and_the_tip_rows() {
             format!("{title} preview_on={on} preview_off={off} rows={rows}")
         })
         .collect();
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         r#"Proxy preview_on=- preview_off=- rows=-"#,
         r#"Recast preview_on=- preview_off=- rows=-"#,
         r#"Ritual preview_on=- preview_off=- rows=-"#,
@@ -222,6 +223,7 @@ async fn only_settings_acts_on_the_preview_and_the_tip_rows() {
         r#"Extensions preview_on=- preview_off=- rows=-"#,
         r#"Settings preview_on=- preview_off=- rows=S"#,
         r#"Apprentice preview_on=- preview_off=- rows=-"#,
+        r#"Replay as preview_on=- preview_off=- rows=-"#,
         r#"host-notes: Host notes preview_on=- preview_off=- rows=-"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));

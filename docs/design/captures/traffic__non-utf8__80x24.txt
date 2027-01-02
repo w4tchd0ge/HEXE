@@ -1,5 +1,5 @@
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
- Traffic ▾ ‹ back │ #7 · 127.0.0.1:9000    → Recast   → Ritual   ● mark   note…
+ Traffic ▾ ‹ back │ #7              → Recast   → Ritual   ● mark   note…   tag…
 ━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ! ─────── raw  hex  render ─
   1 POST /upload?name=\xff\xfe\x00 HTTP/│  1 HTTP/1.1 200 OK
     1.1                                 │  2 Content-Type: application/octet-str

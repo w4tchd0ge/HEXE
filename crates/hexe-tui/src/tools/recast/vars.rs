@@ -10,10 +10,13 @@
 //! linear and bounded: at most [`MAX_SCAN`] bytes and
 //! [`hexe_core::send::MAX_PLACEHOLDERS`] placeholders.
 
+use hexe_core::http::{HttpMessage, Span};
 use hexe_core::recast::{var_state, GroupMode, VarState};
 
 use super::{display_text, Recast};
 use crate::editor::{Overlay, OverlayKind};
+use crate::toast::ToastLevel;
+use crate::tools::ToolCx;
 
 /// Largest request scanned for placeholders (a larger one shows none).
 pub(crate) const MAX_SCAN: usize = 1024 * 1024;
@@ -56,17 +59,18 @@ impl VarMark {
     }
 }
 
-/// The placeholders of `bytes`, member `tab` of a group cast with `mode`.
+/// The variables of `request`, member `tab` of a group cast with `mode`.
 pub(crate) fn marks_for(
-    bytes: &[u8],
+    request: &HttpMessage,
     mode: GroupMode,
     members: &[hexe_core::recast::GroupMember],
     tab: hexe_core::recast::TabId,
 ) -> Vec<VarMark> {
-    if bytes.len() > MAX_SCAN {
+    if request.len() > MAX_SCAN {
         return Vec::new();
     }
-    hexe_core::send::placeholders(bytes)
+    request
+        .variables()
         .into_iter()
         .map(|p| VarMark {
             start: p.span.start,
@@ -91,10 +95,79 @@ fn group_key(mode: GroupMode, members: &[hexe_core::recast::GroupMember]) -> Str
     key
 }
 
+/// What a cache of a request's variables is keyed by: its buffer and what
+/// of it the user wrote.
+pub(crate) type Ident = ((usize, usize), Vec<Span>);
+
+fn ident(msg: &HttpMessage) -> Ident {
+    (super::buf(msg), msg.typed_spans().to_vec())
+}
+
+/// The `{{name}}`s that came with the request and are sent as text, each
+/// once.
+fn plain_names(msg: &HttpMessage) -> Vec<String> {
+    if msg.len() > MAX_SCAN {
+        return Vec::new();
+    }
+    let mut out: Vec<String> = Vec::new();
+    for p in msg.plain_names() {
+        if !out.iter().any(|n| n == p.name) {
+            out.push(p.name.to_owned());
+        }
+    }
+    out
+}
+
+/// The note for names that came with the request, longest form first; its
+/// last form is what a note of its own is shortened to.
+pub(crate) fn plain_caveats(names: &[String]) -> Option<Vec<String>> {
+    let (first, rest) = names.split_first()?;
+    let name = display_text(first, NAME_CELLS);
+    let which = match rest.len() {
+        0 => format!("{{{{{name}}}}}"),
+        n => format!("{{{{{name}}}}} +{n}"),
+    };
+    Some(vec![
+        format!("{which} came with the request · sent as text"),
+        format!("{which} · sent as text"),
+        format!("{which} is text"),
+    ])
+}
+
 impl Recast {
+    /// `recast.make_variable`: the recorded `{{name}}` at the caret (else
+    /// the first) is the user's from now on and fills like one typed.
+    pub(super) fn make_variable(&mut self, cx: &mut ToolCx) {
+        let Some(id) = self.set.active_id() else {
+            return;
+        };
+        let made = self
+            .tabs
+            .get_mut(&id)
+            .and_then(|ui| ui.request.make_variable());
+        let Some(name) = made else {
+            cx.toast(
+                "No text like {{name}} came with this request",
+                ToastLevel::Info,
+            );
+            return;
+        };
+        self.commit_edit(id);
+        let name = display_text(&name, NAME_CELLS);
+        cx.toast(
+            format!("{{{{{name}}}}} is a variable now · undo takes it back"),
+            ToastLevel::Success,
+        );
+    }
+
     /// Recomputes every tab's placeholder marks (see the module docs).
     pub(super) fn sync_vars(&mut self) {
         for (id, ui) in &mut self.tabs {
+            let now = ident(ui.request.message());
+            if ui.plain_key.as_ref() != Some(&now) {
+                ui.plain = plain_names(ui.request.message());
+                ui.plain_key = Some(now);
+            }
             let group = self.set.group_of(*id);
             let Some(g) = group else {
                 if ui.vars_key.is_some() || !ui.vars.is_empty() {
@@ -105,16 +178,16 @@ impl Recast {
                 continue;
             };
             let shown = ui.request.message();
-            let key = (super::buf(shown), group_key(g.mode(), g.members()));
+            let key = (ident(shown), group_key(g.mode(), g.members()));
             if ui.vars_key.as_ref() == Some(&key) {
                 continue;
             }
-            ui.vars = marks_for(shown.as_bytes(), g.mode(), g.members(), *id);
+            ui.vars = marks_for(shown, g.mode(), g.members(), *id);
             let overlays = ui
                 .vars
                 .iter()
                 .map(|v| Overlay {
-                    span: hexe_core::http::Span::new(v.start, v.end),
+                    span: Span::new(v.start, v.end),
                     kind: OverlayKind::Placeholder {
                         captured: v.state.is_captured(),
                     },

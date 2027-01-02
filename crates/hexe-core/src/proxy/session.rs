@@ -641,7 +641,7 @@ async fn send_request_h1(
 /// Methods HEXE may send a second time on its own: they only read
 /// (RFC 9110 §9.2.1). PUT and DELETE are idempotent, but repeating them is
 /// still the user's call.
-pub(super) fn safe_to_repeat(method: &[u8]) -> bool {
+pub(crate) fn safe_to_repeat(method: &[u8]) -> bool {
     matches!(method, b"GET" | b"HEAD" | b"OPTIONS" | b"TRACE")
 }
 

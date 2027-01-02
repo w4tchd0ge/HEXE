@@ -1,7 +1,7 @@
 //! Carries out what [`super::Pending`] parsed: motions and spans are worked
 //! out on the raw bytes, and every change is one [`Editor::edit`].
 
-use hexe_core::http::Span;
+use hexe_core::http::{EditSource, Span};
 
 use super::super::history::EditKind;
 use super::super::{Editor, EditorOutcome, Rejection, ViewMode};
@@ -483,6 +483,11 @@ impl Editor {
             bytes,
             lines,
             head: self.in_head(span.start),
+            recorded: self
+                .msg
+                .plain_names()
+                .iter()
+                .any(|p| p.span.start < span.end && span.start < p.span.end),
         }
     }
 
@@ -545,7 +550,9 @@ impl Editor {
     pub(in super::super) fn vim_put(&mut self, text: &str, put: Put) -> EditorOutcome {
         let text = text.repeat(put.times(text.len()));
         let whole = text.ends_with(['\n', '\r']);
-        self.vim_put_with(put.before, whole, |ed, at| ed.paste_bytes(&text, at))
+        self.vim_put_with(put.before, whole, EditSource::User, |ed, at| {
+            ed.paste_bytes(&text, at)
+        })
     }
 
     /// Puts what was deleted, byte for byte. Only between the head and the
@@ -553,7 +560,12 @@ impl Editor {
     /// body would break the head.
     fn vim_put_deleted(&mut self, deleted: &Deleted, put: Put) -> EditorOutcome {
         let bytes = deleted.bytes.repeat(put.times(deleted.bytes.len()));
-        self.vim_put_with(put.before, deleted.lines, |ed, at| {
+        let source = if deleted.recorded {
+            EditSource::Received
+        } else {
+            EditSource::User
+        };
+        self.vim_put_with(put.before, deleted.lines, source, |ed, at| {
             if ed.in_head(at) == deleted.head {
                 bytes.clone()
             } else {
@@ -567,6 +579,7 @@ impl Editor {
         &mut self,
         before: bool,
         whole: bool,
+        source: EditSource,
         bytes_at: impl Fn(&Self, usize) -> Vec<u8>,
     ) -> EditorOutcome {
         self.history.close_group();
@@ -576,7 +589,7 @@ impl Editor {
             if lines && !whole && self.msg.span_bytes(sel).ends_with(b"\n") {
                 bytes.extend_from_slice(self.eol_at(sel.start));
             }
-            let out = self.edit(sel, bytes, EditKind::Other);
+            let out = self.edit_from(sel, bytes, EditKind::Other, source);
             if out == EditorOutcome::Edited {
                 self.move_to(self.prev_boundary(self.cursor).max(sel.start), false);
             }
@@ -603,7 +616,7 @@ impl Editor {
                 bytes.truncate(end - cut);
                 (content, bytes, content + eol.len())
             };
-            let out = self.edit(Span::empty(at), bytes, EditKind::Other);
+            let out = self.edit_from(Span::empty(at), bytes, EditKind::Other, source);
             if out == EditorOutcome::Edited {
                 self.move_to(self.first_non_blank(first), false);
             }
@@ -615,7 +628,7 @@ impl Editor {
                 self.next_boundary(self.cursor)
             };
             let bytes = bytes_at(self, at);
-            let out = self.edit(Span::empty(at), bytes, EditKind::Other);
+            let out = self.edit_from(Span::empty(at), bytes, EditKind::Other, source);
             if out == EditorOutcome::Edited {
                 self.move_to(self.prev_boundary(self.cursor), false);
             }
@@ -699,7 +712,12 @@ impl Editor {
             return EditorOutcome::Handled;
         }
         self.history.close_group();
-        let done = self.edit(Span::new(start, end), out, EditKind::Other);
+        let done = self.edit_from(
+            Span::new(start, end),
+            out,
+            EditKind::Other,
+            EditSource::Derived,
+        );
         self.history.close_group();
         if done == EditorOutcome::Edited {
             self.move_to(caret, false);

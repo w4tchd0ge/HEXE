@@ -103,7 +103,7 @@ fn now_ms() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
-fn capture_err(e: CaptureError) -> Failure {
+pub(super) fn capture_err(e: CaptureError) -> Failure {
     match e {
         CaptureError::Bad { field, message } => bad(field, message),
         CaptureError::TooLarge => {
@@ -112,7 +112,7 @@ fn capture_err(e: CaptureError) -> Failure {
     }
 }
 
-fn out_of_scope() -> Failure {
+pub(super) fn out_of_scope() -> Failure {
     Failure::new(
         ErrorCode::OutOfScope,
         "out of scope · add the host in HEXE first",
@@ -131,7 +131,7 @@ fn label(name: &str, host: &str) -> String {
 
 /// Hands `notice` to the UI without waiting long (the toast may be lost
 /// when the UI is gone; the capture is recorded either way).
-async fn tell(ui: &NoticeTx, notice: EngineNotice) {
+pub(super) async fn tell(ui: &NoticeTx, notice: EngineNotice) {
     let _ = tokio::time::timeout(GO_ANSWER, ui.deliver(notice)).await;
 }
 

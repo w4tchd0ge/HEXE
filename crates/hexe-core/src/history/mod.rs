@@ -90,6 +90,7 @@ mod query;
 mod recorder;
 mod schema;
 mod store;
+pub mod tags;
 mod textsearch;
 mod websocket;
 
@@ -104,7 +105,8 @@ use crate::proxy::WireFacts;
 pub(crate) use entry::find_ci;
 pub use entry::{NewEntry, TITLE_MAX_CHARS};
 pub use facets::{
-    Facet, FacetCancel, FacetCounts, HistoryFacets, HostCount, RowCount, StatusMark, FACET_SCAN_CAP,
+    Facet, FacetCancel, FacetCounts, HistoryFacets, HostCount, RowCount, StatusMark, TagCount,
+    FACET_SCAN_CAP,
 };
 pub use migrate_pieces::{FailureCause, MigrationFailure, MigrationProgress};
 pub use query::{
@@ -500,6 +502,8 @@ pub struct HistorySummary {
     pub rewritten_by: Option<String>,
     /// What happened on the wire that the messages do not show.
     pub wire: WireFacts,
+    /// The user's tags, sorted ([`tags`]).
+    pub tags: Vec<String>,
 }
 
 impl HistorySummary {
@@ -548,6 +552,9 @@ pub enum HistoryEvent {
     Completed(Box<HistorySummary>),
     /// A row's annotations changed.
     Updated(HistoryId),
+    /// Rows got other tags: each with the tags it has now. Empty when there
+    /// are too many to name ([`tags::EVENT_ROWS`]): read again.
+    Tagged(Vec<tags::RowTags>),
     /// Rows were deleted.
     Deleted(Vec<HistoryId>),
     /// Every row was deleted.
@@ -581,6 +588,9 @@ pub enum HistoryError {
     /// link or not a regular file: nothing was opened (CRASHFILES-4).
     #[error("{} is a link or not a regular file; hexe does not write traffic through it", .0.display())]
     NotAFile(std::path::PathBuf),
+    /// A tag was refused ([`crate::tag`]); nothing changed.
+    #[error("{0}")]
+    Tag(#[source] crate::tag::TagError),
     /// The file is not a SQLite database or is damaged.
     #[error("history database is corrupt or not a database: {0}")]
     Corrupt(#[source] rusqlite::Error),

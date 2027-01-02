@@ -62,6 +62,14 @@ hint = "Open the host's card, then add a tag."
 anchors = ["hint:shell.go_menu", "region:status line"]
 check = "entity has tag"
 
+# TAGS (`proxy-history.md` §20 tutorial checklist).
+[[task]]
+id = "tag-request"
+task = "Tag a request, then find it by its tag"
+hint = "In Traffic click tag… and name it, then filter with tag: and that name."
+anchors = ["region:list", "region:status line"]
+check = "request found by tag"
+
 # TX-T8 (`transmuter-recipe.md` tutorial checklist): the example project's
 # `prefs` cookie, eyJ0aGVtZSI6ImxpZ2h0In0= (base64 of {"theme":"light"}).
 [[task]]

@@ -127,10 +127,11 @@ impl InsertionTarget {
 
     /// A template-mode target: the `insertion` step's request is `template`,
     /// which interpolates `{{payload.transformed}}` (and `{{payload.raw}}`).
+    /// It is the caller's own text, never a recorded request.
     pub fn template(target: Target, template: HttpMessage) -> Self {
         Self {
             target,
-            template,
+            template: template.typed(),
             point: None,
             context: Context::Custom,
         }
@@ -1841,7 +1842,7 @@ impl ScanRunner {
                         } else {
                             let bytes = req.as_bytes();
                             match vars.interpolate_checked(bytes, crate::vars::head_end(bytes)) {
-                                Ok(filled) => HttpMessage::request(filled),
+                                Ok(filled) => HttpMessage::request(filled).typed(),
                                 Err(name) => {
                                     run.inconclusive = Some(head_break(&name, &cs.id));
                                     break;
@@ -2096,7 +2097,8 @@ impl ScanRunner {
                 Variant::Baseline => Ok(Ok(insertion.template.clone())),
                 Variant::Control(canary) => splice(point, &insertion.template, canary).map(Ok),
                 Variant::Test { transformed, .. } => {
-                    splice(point, &insertion.template, transformed).map(Ok)
+                    splice(point, &insertion.template, transformed)
+                        .map(|r| Ok(r.with_payload_names(transformed, &insertion.template)))
                 }
             },
             None => {
@@ -2112,10 +2114,8 @@ impl ScanRunner {
                 // the run's (SC5).
                 let mut vars = minted.map(oast::vars_for).unwrap_or_default();
                 vars.extend(run_vars);
-                let bytes = insertion.template.as_bytes();
-                Ok(vars
-                    .interpolate_checked(bytes, crate::vars::head_end(bytes))
-                    .map(HttpMessage::request))
+                let head_end = crate::vars::head_end(insertion.template.as_bytes());
+                Ok(vars.fill_request(&insertion.template, head_end))
             }
         }
     }
@@ -2198,7 +2198,8 @@ impl ScanRunner {
 }
 
 /// The user's variables filled into the base request of `insertion`
-/// (QA-2431): every bound `{{name}}` of the template except one that
+/// (QA-2431): every bound `{{name}}` the user wrote in the template (one
+/// that came with a recorded request is text) except one that
 /// overlaps the insertion point (the payload replaces those bytes), the
 /// point's span moved to where its bytes now sit. Untargeted variables only
 /// when the target is in scope ([`UserVars`](crate::vars::UserVars)). `None`
@@ -2213,9 +2214,8 @@ fn fill_base(
     let head_end = crate::vars::head_end(bytes);
     let point = insertion.point.as_ref().map(|p| p.span);
     let (mut added, mut removed) = (0usize, 0usize);
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut at = 0usize;
-    for p in crate::send::placeholders(bytes) {
+    let mut edits = Vec::new();
+    for p in insertion.template.variables() {
         let Some(value) = resolved.vars.get(p.name) else {
             continue;
         };
@@ -2227,20 +2227,23 @@ fn fill_base(
                 crate::vars::HeadBreak(p.name.to_owned()).to_string(),
             ));
         }
-        out.extend_from_slice(bytes.get(at..p.span.start).unwrap_or_default());
-        out.extend_from_slice(value);
-        at = p.span.end;
+        edits.push((
+            crate::http::Span::new(p.span.start, p.span.end),
+            value.to_vec(),
+        ));
         if point.is_some_and(|s| p.span.end <= s.start) {
             added += value.len();
             removed += p.span.len();
         }
     }
-    if at == 0 {
+    if edits.is_empty() {
         return Ok(None);
     }
-    out.extend_from_slice(bytes.get(at..).unwrap_or_default());
     let mut filled = insertion.clone();
-    filled.template = HttpMessage::request(out);
+    filled
+        .template
+        .replace_spans(edits)
+        .map_err(|e| ScanError::BuildRequest(e.to_string()))?;
     if let Some(p) = filled.point.as_mut() {
         // Only placeholders wholly before the point moved it; `removed`
         // counts bytes before `start`, so this cannot underflow.
@@ -2861,7 +2864,7 @@ mod fill_base_tests {
     }
 
     fn at(raw: &str, start: usize, end: usize) -> InsertionTarget {
-        let template = HttpMessage::request(raw.as_bytes().to_vec());
+        let template = HttpMessage::request(raw.as_bytes().to_vec()).typed();
         let point = InsertionPoint::new(
             &template,
             Span::new(start, end),

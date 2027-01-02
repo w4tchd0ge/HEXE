@@ -1127,7 +1127,7 @@ fn screen_text(buf: &ratatui::buffer::Buffer) -> String {
     out
 }
 
-fn app_with(r: Recast) -> AppState {
+pub(super) fn app_with(r: Recast) -> AppState {
     let mut s = match Keymap::defaults() {
         Ok(k) => AppState::new(k),
         Err(e) => panic!("{e}"),

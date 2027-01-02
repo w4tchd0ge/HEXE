@@ -290,12 +290,19 @@ impl GraphApi<'_> {
                 // task ending without saying so, which frees the turn too.
                 let _ = before.await;
             }
-            let result = run_edit(&inner, &entity, edit)
-                .await
-                .map(|state| EntityReply::Edited {
-                    entity,
-                    state: Box::new(state),
-                });
+            let named = match &edit {
+                Ask::Edit(EntityEdit::TagAdd(tag)) => Some(tag.clone()),
+                _ => None,
+            };
+            let result = run_edit(&inner, &entity, edit).await;
+            // TAGS: one list of names for the Map and the requests.
+            if let Some(tag) = named.filter(|_| result.is_ok()) {
+                super::tags::note_map_tag(&inner, tag).await;
+            }
+            let result = result.map(|state| EntityReply::Edited {
+                entity,
+                state: Box::new(state),
+            });
             // Applied (or refused): the next edit may be planned.
             drop(done);
             ui.deliver(EngineNotice::Entity { request, result }).await;

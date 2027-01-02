@@ -19,10 +19,10 @@ expression: app.screen()
   ┃  Proxy: HEXE's browser › Jobs                         j (in the browser) █  
   ┃  Proxy: HEXE's browser › Apprentice                   a (in the browser) █  
   ┃  Proxy: HEXE's browser › Recast                       r (in the browser) █  
-  ┃  Proxy: HEXE's browser › Ritual                       i (in the browser) █  
-  ┃  Proxy: HEXE's browser › Intercept                    n (in the browser) █  
-  ┃  Proxy: HEXE's browser › Add to scope                 d (in the browser) │  
-  ┃  Proxy: HEXE's browser › Capture state…               p (in the browser) │  
+  ┃  Proxy: HEXE's browser › Ritual                       i (in the browser) │  
+  ┃  Proxy: HEXE's browser › Replay as…                   y (in the browser) │  
+  ┃  Proxy: HEXE's browser › Save login as…               l (in the browser) │  
+  ┃  Proxy: HEXE's browser › Tag…                         g (in the browser) │  
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛  
                                                                                 
  Traffic › Command palette │ Intercept off                Enter run · Esc close

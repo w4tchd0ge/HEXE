@@ -133,13 +133,6 @@ impl PromptInput {
         self.insert(text);
     }
 
-    /// Puts the caret before the first char (EG5b: a note opens at its
-    /// top).
-    pub fn caret_to_start(&mut self) {
-        self.all = false;
-        self.cursor = 0;
-    }
-
     /// Takes the text out, leaving the field empty.
     pub fn take(&mut self) -> String {
         self.all = false;

@@ -1,7 +1,7 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept on │ held 2                                                               0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC   → Recast ^R   → Ritual M-I   ● mark h   coupon applied tw… c
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC    → Recast   → Ritual   ● mark   coupon applied twice?   tag…
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 POST /api/v1/cart HTTP/1.1
                                     │   19 GET    /account                          200   441 html │  2 Host: 127.0.0.1:9000
@@ -57,4 +57,4 @@
                                     │                                                              │
   Apprentice                      0 │                                                              │
   ○ off                             │                                                              │ 156 B · 56 ms │ / find
- Traffic › 10/19 │ Intercept on · 2 pending           Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · M-V views · F8 mode · ^G go to · ^P palette · Space menu
+ Traffic › 10/19 │ Intercept on · 2 pending   Enter open · ^R recast · M-I ritual · h mark · c note · # tag · / filter · F9 points · . pivot · M-V views · F8 mode · ^G go to · ^P palette · Space menu

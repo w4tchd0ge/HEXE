@@ -159,6 +159,8 @@
 "proxy.held_places" = []
 "proxy.held_kinds" = []
 "ritual.send_to" = ["ctrl+i", "alt+i"]
+# Replay as… (BK 1.1, user decision 2026-12-30): opens the view, sends nothing.
+"replay.as" = "alt+y"
 # Send to Transmuter: the editor selection, or the whole message. No-ALT remap:
 # ctrl+shift+t (Transmuter) primary (kitty — not ctrl+shift+d, which arrives as
 # ctrl+d = Drop on legacy terminals), alt+shift+d fallback (the old cross-tool
@@ -352,6 +354,11 @@
 # ctrl+shift+k primary, alt+k fallback.
 "editor.fix_content_length" = ["ctrl+shift+k", "alt+k"]
 
+[replay]
+# Send the ticked identities, with Recast's cast chord (user decision
+# 2026-12-31). It opens the question and never answers it.
+"replay.send" = "ctrl+space"
+
 [recast]
 "recast.cast" = ["ctrl+space", "f5"]
 "recast.history_next" = ["ctrl+shift+.", "alt+shift+.", "alt+right"]
@@ -535,6 +542,10 @@
 # action (the context menu's first section). Bare `.` is free on list panes;
 # in editors `.` stays text and the pivots lead the context menu instead.
 "graph.pivot_open" = "."
+# Tag the selected request or Map entity (TAGS; user decision 2026-12-30). In
+# editors and fields `#` stays text; there the menus and the palette tag. It
+# gives way to anything you bind to `#` yourself.
+"tag.edit" = "#"
 
 [history]
 "leader.open" = "space"  # provisional: Space menu (U6, keybindings.md section 3.11)
@@ -1556,6 +1567,9 @@
 "glass.row.apprentice" = "a"
 "glass.row.recast" = "r"
 "glass.row.ritual" = "i"
+"glass.row.replay" = "y"
+"glass.row.login" = "l"
+"glass.row.tag" = "g"
 "glass.row.intercept" = "n"
 "glass.row.scope" = "d"
 "glass.row.capture" = "p"

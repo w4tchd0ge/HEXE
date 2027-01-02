@@ -5,7 +5,7 @@ expression: app.screen()
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…                            pause clear…   24 flows │ #23 · ritual · api.shop.test · 11-14 22:13 UTC     → Recast ^R   → Ritual M-I   ● mark h   note… c 
+ Traffic ▾                          │ / filter…                            pause clear…   24 flows │ #23 · ritual · api.shop.test · 11-14 22:13 UTC         → Recast   → Ritual   ● mark   note…   tag… 
  ← Places                           │   #▼ Tool   │Method│Path                        Status│ Size││─ Request ──────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   24 Proxy   GET    /                              200   524 │  1 GET /search?q=x HTTP/1.1                                                                        
                                     │▸  23 Ritual  GET    /search?q=x                    500   523 │  2 Host: api.shop.test                                                                             
@@ -61,4 +61,4 @@ expression: app.screen()
                                     │                                                              │                                                                                                    
   Apprentice                      0 │                                                              │                                                                                                    
   ○ off                             │                                                              │ 65 B · 53 ms │ / find                                                                              
- Traffic › 2/24 │ Intercept off             Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ Traffic › 2/24 │ Intercept off     Enter open · ^R recast · M-I ritual · h mark · c note · # tag · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

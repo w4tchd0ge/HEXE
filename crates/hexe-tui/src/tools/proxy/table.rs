@@ -261,6 +261,8 @@ pub struct HistoryTable {
     /// UX-01-07: [`Self::moves`] right after the last automatic pick of
     /// the newest row; while it still matches nobody has moved since.
     auto_at: Option<u64>,
+    /// Tags picked in the left panel so far (their rows glow once found).
+    pub(crate) tag_picks: u32,
 }
 
 /// A `go to id…` waiting for the store's answer (U6).
@@ -360,6 +362,7 @@ impl Default for HistoryTable {
             seek_missed: None,
             moves: 0,
             auto_at: None,
+            tag_picks: 0,
         }
     }
 }
@@ -1688,6 +1691,24 @@ impl HistoryTable {
             self.live_pending = true;
             self.due.get_or_insert(soon);
         }
+    }
+
+    /// Rows got other tags (TAGS): the ones at hand change in place, and
+    /// the counts and a filter that may name a tag follow as for a mark.
+    pub fn on_tagged(&mut self, rows: &[hexe_core::history::tags::RowTags], now: Instant) {
+        for (id, tags) in rows {
+            self.update_row(*id, |r| r.tags.clone_from(tags));
+        }
+        self.on_annotated(now);
+        if self.facet_due.is_some_and(|d| d <= now + LIVE_REFRESH) {
+            // The panel names the tag at once: the user looks for it there.
+            self.facet_due = Some(now);
+        }
+    }
+
+    /// A tag changed on too many rows to name: the page is read again.
+    pub fn on_retagged(&mut self, api: Option<&dyn HistoryApi>) {
+        self.requery(api);
     }
 
     /// Patches a cached row (after a local annotation).

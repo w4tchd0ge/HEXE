@@ -144,7 +144,8 @@ fn the_menu_sits_where_mock_7_puts_it() {
         .position(|l| l.starts_with("━ Space ━"))
         .unwrap_or_else(|| panic!("{screen}"));
     // UX-03-02: one more (Traffic's `peek`); UX-03-08 #8: and `projects…`.
-    assert_eq!(top, 24 - 1 - 17, "{screen}");
+    // TAGS: and `tag…`.
+    assert_eq!(top, 24 - 1 - 18, "{screen}");
     assert!(lines[top].ends_with('━'), "the edge runs the whole width");
     let titles = lines[top + 1];
     for (title, x) in [("Go", 2), ("Act on #19", 22), ("Find", 42), ("App", 62)] {
@@ -553,6 +554,7 @@ fn space_rule(c: Context) -> Space {
         C::Global
         | C::Proxy
         | C::Recast
+        | C::Replay
         | C::Ritual
         | C::Oracle
         | C::Target
@@ -696,7 +698,10 @@ fn every_row_is_a_palette_action_once_and_letters_are_unique() {
             .any(|(a, _)| *a == row.action)
             // UX-03-02: the peek and the view switch (letter-less);
             // UX-03-08 #5: Recast's `tab…`.
-            || matches!(row.action, Action::View(_) | Action::RecastTabMenu)
+            || matches!(
+                row.action,
+                Action::View(_) | Action::RecastTabMenu | Action::Tag(_)
+            )
             // Playtest E2: `last 5 minutes` and `newest 500` (letter-less).
             || matches!(
                 row.action,

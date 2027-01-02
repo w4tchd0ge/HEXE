@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::fsutil::{self, ReadError};
+use crate::http::HttpMessage;
 use crate::recast::RecastSet;
 
 /// The file's name inside a project directory.
@@ -42,11 +43,16 @@ pub const FORMAT: &str = "hexe.recast";
 /// Older `format` value, read but never written (the next save writes
 /// [`FORMAT`]): `hexe.repeater` (before the Repeater → Recast rename).
 pub const LEGACY_FORMATS: [&str; 1] = ["hexe.repeater"];
-/// The file version this build writes. Version 2 (Q3) adds Recast groups
+/// The newest file version. Version 3 says where the variables are that
+/// the user wrote (`recast::persist`); it is written only for a set that
+/// has some, so an older hexe still reads every other file. In a file
+/// without that, every `{{name}}` is text. Version 2 (Q3) adds Recast groups
 /// and the tabs' original bytes; a version-1 file reads as version 2 with
 /// no groups. An older hexe refuses a version-2 file as too new (and saves
 /// nothing over it), so it can never drop the groups silently.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
+/// The version of a file in which no request has a variable.
+const VERSION_PLAIN: u32 = 2;
 /// Largest file read or written (bytes).
 pub const MAX_RECAST_FILE: u64 = 64 * 1024 * 1024;
 /// Most entries (tabs, history items and redirect hops together) read or
@@ -80,6 +86,30 @@ pub fn entries(set: &RecastSet) -> usize {
         })
         .sum();
     tabs + groups
+}
+
+/// The version `set` is written as.
+fn version_of(set: &RecastSet) -> u32 {
+    let has = |m: &HttpMessage| !m.variables().is_empty();
+    let some = |m: &Option<HttpMessage>| m.as_ref().is_some_and(has);
+    let used = set.tabs().iter().any(|t| {
+        has(t.draft())
+            || t.original().is_some_and(has)
+            || t.history().iter().any(|h| {
+                has(&h.request)
+                    || some(&h.template)
+                    || some(&h.written)
+                    || some(&h.unhooked)
+                    || h.redirects
+                        .iter()
+                        .any(|r| has(&r.request) || some(&r.unhooked) || some(&r.written))
+            })
+    });
+    if used {
+        VERSION
+    } else {
+        VERSION_PLAIN
+    }
 }
 
 #[derive(Serialize)]
@@ -189,7 +219,7 @@ pub fn encode(set: &RecastSet) -> Result<Vec<u8>, RecastFileError> {
     let compact = crate::recast::compact::compact(set);
     let bytes = serde_json::to_vec(&Out {
         format: FORMAT,
-        version: VERSION,
+        version: version_of(&compact),
         set: &compact,
     })
     .map_err(|e| RecastFileError::Io(e.to_string()))?;
@@ -517,6 +547,61 @@ mod tests {
         );
     }
 
+    /// What the user wrote is a variable after a restart too, and what came
+    /// with a request is text; a file of an older hexe (no `vars`) says
+    /// nothing about who wrote a name, so there every name is text.
+    #[test]
+    fn a_file_keeps_which_names_the_user_wrote() {
+        let text = "GET /?a={{password}} HTTP/1.1\r\nHost: a.test\r\n\r\n";
+        let target = Target::new(Scheme::Https, "a.test".to_owned(), 443);
+        let names = |t: &crate::recast::RecastTab| -> Vec<String> {
+            let found = t.request().variables();
+            found.iter().map(|p| p.name.to_owned()).collect()
+        };
+        let mut set = RecastSet::new();
+        set.open_message(HttpMessage::request(text), target.clone());
+        let plain = String::from_utf8(encode(&set).unwrap()).unwrap();
+        assert!(plain.contains(r#""version":2"#), "{plain}");
+        assert!(names(&decode(plain.as_bytes()).unwrap().tabs()[0]).is_empty());
+
+        let mut mine = crate::recast::RecastTab::from_message(
+            HttpMessage::request(text).typed(),
+            target.clone(),
+        );
+        // An attempt whose variable was filled: its request as written.
+        let mut item = crate::recast::HistoryItem::new(
+            std::time::SystemTime::now(),
+            target,
+            HttpMessage::request("GET /?a=hunter2 HTTP/1.1\r\nHost: a.test\r\n\r\n"),
+        );
+        item.written = Some(HttpMessage::request(text).typed());
+        mine.push_item(item);
+        set.open(mine);
+        let file = String::from_utf8(encode(&set).unwrap()).unwrap();
+        assert!(file.contains(r#""version":3"#), "{file}");
+        let mut back = decode(file.as_bytes()).unwrap();
+        assert!(names(&back.tabs()[0]).is_empty());
+        assert_eq!(names(&back.tabs()[1]), ["password"]);
+        let id = back.tabs()[1].id();
+        assert!(back.tab_mut(id).unwrap().show(Some(0)));
+        assert_eq!(names(back.tab(id).unwrap()), ["password"]);
+
+        // The same tabs from an older hexe.
+        let old = file
+            .replace(r#","vars":[[8,20]]}"#, "")
+            .replace(r#"{"bytes":"#, "");
+        let old = old.replace(r#""version":3"#, r#""version":2"#);
+        assert!(!old.contains("vars"), "{old}");
+        let back = decode(old.as_bytes()).unwrap();
+        assert!(back.tabs().iter().all(|t| names(t).is_empty()));
+        // Spans a damaged file holds are cut to the request.
+        let odd = file.replace("[[8,20]]", "[[9999,3],[0,99999]]");
+        assert_eq!(
+            names(&decode(odd.as_bytes()).unwrap().tabs()[1]),
+            ["password"]
+        );
+    }
+
     /// Q3: groups are saved as version 2; a version-1 file still loads
     /// (no groups); the next version up is refused and left alone, which is
     /// how an older hexe treats this build's files (it never drops groups).
@@ -542,10 +627,10 @@ mod tests {
         assert_eq!(old.len(), 1);
         assert!(old.groups().is_empty());
         // What an older build sees in our file: a newer version, refused.
-        let next = text.replace(r#""version":2"#, r#""version":3"#);
+        let next = text.replace(r#""version":2"#, r#""version":4"#);
         assert_eq!(
             decode(next.as_bytes()).err(),
-            Some(RecastFileError::TooNew(3))
+            Some(RecastFileError::TooNew(4))
         );
         // Groups count toward the entry budget.
         let n = entries(&set);

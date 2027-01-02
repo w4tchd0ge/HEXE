@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: screen
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ ‹ back │ #5 · www.example.com   → Recast   → Ritual   ● mark   note… 
+ Traffic ▾ ‹ back │ #5              → Recast   → Ritual   ● mark   note…   tag… 
 ━ ▸ Request ━━ brief  raw  pretty  hex ━│─ Response ────────────────────────────
   1 POST / HTTP/1.1                     │                                       
   2 Host: www.example.com               │                                       

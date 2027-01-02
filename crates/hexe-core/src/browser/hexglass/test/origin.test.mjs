@@ -50,7 +50,8 @@ test("a page script's forged intercept.set is dropped and counted (R3-1, BX4)", 
   assert.equal(gate.admit("scope.add_host", popup), true);
   assert.equal(gate.dropped, 4);
   // The popup's port verbs are control verbs or a read.
-  for (const t of POPUP_VERBS) assert.ok(CONTROL_TYPES.includes(t) || t === "scope.check" || t === "history.find", t);
+  const reads = ["scope.check", "history.find", "tag.known"];
+  for (const t of POPUP_VERBS) assert.ok(CONTROL_TYPES.includes(t) || reads.includes(t), t);
 });
 
 test("a page script cannot send anything to HEXE (R3-1, BX5)", () => {
@@ -80,6 +81,6 @@ test("the worker answers page messages with no send-to verb (R3-1, BX5)", () => 
   assert.match(fnBody("sendFromMenu"), /executeScript/);
   assert.match(fnBody("capture"), /executeScript/);
   const calls = [...main.matchAll(/await capture\(/g)].length;
-  assert.equal(calls, 2, "the popup's capture choice and the context-menu click only");
-  assert.doesNotMatch(body, /capture/);
+  assert.equal(calls, 3, "the popup's capture choice, the login the user named (BX9), and the context-menu click only");
+  assert.doesNotMatch(body, /capture|login|replay|identity|tag\./);
 });

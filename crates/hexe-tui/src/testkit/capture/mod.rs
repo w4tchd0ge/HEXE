@@ -183,7 +183,7 @@ fn tree_text(view: &str, app: &App) -> Option<String> {
             crate::tools::jobs::tree::snapshot_of(&app.state)
         }
         // ST5 lane C: Signals (Oracle, Canary) and Scry.
-        "signals" | "scry" => {
+        "signals" | "scry" | "replay" => {
             let lens = app.state.active_tool()?.tree();
             Some(crate::tree::snapshot(
                 &crate::tree::TreeBuilder::new().build(lens.spec),
@@ -222,7 +222,7 @@ fn tree_file(dir: &Path, s: &Scenario) -> Option<PathBuf> {
         // have no theme-variant scenario, one tree each.
         || matches!(
             s.view,
-            "signals" | "scry" | "transmuter" | "settings" | "extensions"
+            "signals" | "scry" | "replay" | "transmuter" | "settings" | "extensions"
         )
         // ST5 lane C (last views): one tree each, no theme variants.
         || s.view == "apprentice"

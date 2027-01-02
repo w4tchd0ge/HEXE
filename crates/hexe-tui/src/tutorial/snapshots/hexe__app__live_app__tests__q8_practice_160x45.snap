@@ -16,7 +16,7 @@ expression: app.screen()
  [ ] 2xx                            │                                                              │                                                            
  [ ] 3xx                            │                                                              │                                                            
  [ ] 4xx                            │                                                              │                     No request selected                    
- [ ] 5xx                            │        ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓     Select one in Traffic                   
+ [ ] 5xx                            │        ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 11 done ━┓     Select one in Traffic                   
                                     │        ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃ Ctrl+R Recast · Alt+I Ritual                
  Marks                              │        ┃                                                                    ┃                                             
  [ ] ● marked                       │        ┃  [x] Find the request that redirects                     [ Hint ]  ┃                                             
@@ -28,13 +28,13 @@ expression: app.screen()
  [ ] out of scope                   ‹        ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃                                             
                                              ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃─────────────────────────────────────────────
                                     │        ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃                                             
+                                    │        ┃  [ ] Tag a request, then find it by its tag              [ Hint ]  ┃                                             
                                     │        ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃                                             
                                     │        ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃                                             
                                     │        ┃                                                                    ┃                                             
                                     │        ┃  [ Close ]                                                         ┃                                             
                                     │        ┃                                                                    ┃                                             
                                     │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
-                                    │                                                              │                                                            
                                     │                                                              │                    No response selected                    
                                     │                                                              │                    Select one in Traffic                   
                                     │                                                              │                                                            

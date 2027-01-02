@@ -216,6 +216,71 @@ fn space_menu_trigger(app: &mut App, rec: &mut Recorder) {
     twice(app, rec, ShellCmd::SpaceMenu);
 }
 
+/// Traffic with three requests tagged, `less` of them not yet.
+fn tagged_rows(less: usize) -> History {
+    let mut rows = fake::shop_rows();
+    for i in [11, 8, 4].into_iter().skip(less) {
+        rows[i].tags = vec!["pdf generator".to_owned()];
+    }
+    History::new(rows)
+}
+
+fn show_tagged(app: &mut App, less: usize) {
+    cap::show(app, &tagged_rows(less), |h| cap::selected(h, 11));
+    app.notice(notices::running("127.0.0.1:8080"));
+}
+
+fn tag_setup(app: &mut App) {
+    show_tagged(app, 1);
+}
+
+fn tags_setup(app: &mut App) {
+    show_tagged(app, 3);
+}
+
+/// Requests `rows` get the tag.
+fn tag(app: &mut App, rows: &[usize], less: usize) {
+    let all = fake::shop_rows();
+    let ids = rows.iter().map(|i| all[*i].id).collect();
+    let now = app.now();
+    app.state.eyecandy.tagged = Some((ids, "pdf generator".to_owned(), now));
+    cap::show(app, &tagged_rows(less), |h| cap::selected(h, 11));
+}
+
+fn tag_trigger(app: &mut App, _: &mut Recorder) {
+    tag(app, &[11], 0);
+}
+
+fn tag_many_trigger(app: &mut App, _: &mut Recorder) {
+    tag(app, &[11, 8, 4], 0);
+}
+
+/// The tag is clicked in the left panel.
+fn tag_found_trigger(app: &mut App, _: &mut Recorder) {
+    cap::show(app, &tagged_rows(0), |h| {
+        let mut p = cap::selected(h, 11);
+        let pick = crate::tags::TagCmd::Pick("pdf generator".into());
+        h.act(&mut p, Action::Tag(pick));
+        p
+    });
+}
+
+/// The tags window opens, and closes 900 ms later.
+fn tags_window_trigger(app: &mut App, rec: &mut Recorder) {
+    let id = fake::shop_rows()[11].id;
+    let target = crate::tags::TagTarget::rows(vec![id]);
+    let mut d = crate::entity_edit::EditDialog::for_rows(target);
+    d.rows_landed(&[(id, Vec::new())]);
+    app.state.overlay = Some(crate::app::Overlay::EntityEdit(Box::new(d)));
+    app.state.dirty = true;
+    app.settle();
+    rec.frame(app);
+    rec.run_ms(app, 900);
+    app.state.overlay = None;
+    app.state.dirty = true;
+    app.settle();
+}
+
 /// The bottom `rows` rows of a `w`×`h` screen.
 const fn bottom(w: u16, h: u16, rows: u16) -> Option<Rect> {
     Some(Rect::new(0, h - rows, w, rows))
@@ -227,7 +292,7 @@ const fn top(w: u16, rows: u16) -> Option<Rect> {
 }
 
 /// Every scene, in GIF order.
-pub const SCENES: [Scene; 12] = [
+pub const SCENES: [Scene; 16] = [
     Scene {
         name: "02-new-row",
         about: "New Traffic row: fades from the accent to its normal colours (400 ms), twice",
@@ -359,6 +424,50 @@ pub const SCENES: [Scene; 12] = [
         crop: None,
         setup: cap::traffic,
         trigger: space_menu_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "14-tag",
+        about: "A tag is added: it is stamped on the row and the exchange's line, its entry on the left pulses (300 ms)",
+        kind: Some(Kind::TagStamp),
+        thing: None,
+        size: (160, 42),
+        crop: top(160, 24),
+        setup: tag_setup,
+        trigger: tag_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "15-tag-many",
+        about: "Three requests are tagged at once: their tags glow together (300 ms)",
+        kind: Some(Kind::TagFound),
+        thing: None,
+        size: (160, 42),
+        crop: top(160, 24),
+        setup: tags_setup,
+        trigger: tag_many_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "16-tag-found",
+        about: "A tag is clicked in the left panel: the rows it finds glow (300 ms)",
+        kind: Some(Kind::TagFound),
+        thing: None,
+        size: (160, 42),
+        crop: top(160, 24),
+        setup: tag_setup,
+        trigger: tag_found_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "17-tags-window",
+        about: "The tags window opens and closes: it rolls down from its top edge (220 ms)",
+        kind: None,
+        thing: Some(Thing::Entry),
+        size: (160, 42),
+        crop: top(160, 24),
+        setup: cap::traffic,
+        trigger: tags_window_trigger,
         after_ms: 900,
     },
 ];
@@ -517,6 +626,238 @@ fn findings_glint_at_most_once_in_two_seconds() {
     }
     assert_eq!(starts.len(), 3, "at 0, 2 and 4 seconds");
     assert!(starts.windows(2).all(|w| w[1] - w[0] >= super::GLINT_GAP));
+}
+
+fn scene(name: &str) -> &'static Scene {
+    let found = SCENES.iter().find(|s| s.name == name);
+    found.unwrap_or_else(|| panic!("no scene {name}"))
+}
+
+fn kinds(app: &App) -> Vec<Kind> {
+    app.state.eyecandy.live().iter().map(|l| l.kind).collect()
+}
+
+/// What plays from now on, in order (the panel's counts may land a frame or
+/// two after the rows).
+fn played(app: &mut App) -> Vec<Kind> {
+    let mut seen = kinds(app);
+    for _ in 0..60 {
+        app.tick(FRAME_MS);
+        for k in kinds(app) {
+            if !seen.contains(&k) {
+                seen.push(k);
+            }
+        }
+    }
+    seen
+}
+
+/// TAGS: one request is stamped and its entry on the left pulses; several
+/// share one effect; traffic that comes in later plays none of it again.
+#[test]
+fn a_new_tag_plays_once_and_traffic_never_replays_it() {
+    let mut rec = Recorder::new(&app(scene("14-tag"), true), Rect::new(0, 0, 1, 1));
+    let mut one = app(scene("14-tag"), true);
+    tag_trigger(&mut one, &mut rec);
+    assert_eq!(
+        played(&mut one),
+        [Kind::TagStamp, Kind::TagEntry],
+        "{}",
+        one.screen()
+    );
+    let mut many = app(scene("15-tag-many"), true);
+    tag_many_trigger(&mut many, &mut rec);
+    assert_eq!(played(&mut many), [Kind::TagFound, Kind::TagEntry]);
+    let mut found = app(scene("16-tag-found"), true);
+    tag_found_trigger(&mut found, &mut rec);
+    assert_eq!(kinds(&found), [Kind::TagFound]);
+    assert_eq!(found.state.eyecandy.live()[0].targets.len(), 3);
+    for app in [&mut one, &mut many, &mut found] {
+        settle(app);
+        app.state.proxy.history = Some(app.state.proxy.history.unwrap_or(0) + 1);
+        app.state.dirty = true;
+        app.settle();
+        assert!(!kinds(app)
+            .iter()
+            .any(|k| k.duration() == Kind::TagStamp.duration()));
+    }
+}
+
+/// The tags window closes and its tag lands: the list's column headings stand
+/// as they are in every frame (they used to sweep in, as after any overlay).
+#[test]
+fn adding_a_tag_leaves_the_column_headings_alone() {
+    // The heading row in every frame from the moment `overlay` is gone.
+    let headings = |on: bool, entry: bool| {
+        let mut app = app(scene("14-tag"), on);
+        let id = fake::shop_rows()[11].id;
+        let target = crate::tags::TagTarget::rows(vec![id]);
+        app.state.overlay = Some(if entry {
+            let mut d = crate::entity_edit::EditDialog::for_rows(target);
+            d.rows_landed(&[(id, Vec::new())]);
+            crate::app::Overlay::EntityEdit(Box::new(d))
+        } else {
+            crate::app::Overlay::Dialog(crate::dialog::Dialog::confirm(
+                ToolId::Proxy,
+                "Delete history item?",
+                vec!["#6 GET /echo".to_owned()],
+                String::new(),
+                "Delete",
+                true,
+            ))
+        });
+        app.state.dirty = true;
+        settle(&mut app);
+        app.state.overlay = None;
+        tag(&mut app, &[11], 0);
+        let screen = app.screen();
+        let y = screen.lines().position(|l| l.contains("Status│"));
+        let y = u16::try_from(y.expect("a heading row")).expect("on screen");
+        let mut frames = Vec::new();
+        for _ in 0..40 {
+            let buf = app.buffer();
+            let row: Vec<_> = (0..buf.area.width).map(|x| buf[(x, y)].clone()).collect();
+            frames.push(row);
+            app.tick(FRAME_MS);
+        }
+        frames
+    };
+    let plain = headings(false, true);
+    assert_eq!(headings(true, true), plain);
+    // The control: another overlay still hands the focus back with a sweep.
+    assert_ne!(headings(true, false), plain);
+}
+
+/// The note and rename windows move as the tags window does; the delete step
+/// of a tag, a note's two questions and a confirm dialog stand still, coming
+/// and going (user decision 2026-12-30).
+#[test]
+fn only_windows_to_type_in_move() {
+    use crate::app::Overlay;
+    use crate::entity_edit::EditDialog;
+    let moves = |make: &dyn Fn() -> Overlay, turn: bool| {
+        let mut app = app(scene("17-tags-window"), true);
+        let mut seen = Vec::new();
+        let mut show = |app: &mut App, o: Option<Overlay>| {
+            app.state.overlay = o;
+            app.state.dirty = true;
+            app.settle();
+            let moving = app.state.eyecandy.moving();
+            seen.push(moving.iter().any(|m| m.thing == Thing::Entry));
+            settle(app);
+        };
+        show(&mut app, Some(make()));
+        if turn {
+            // The question opens in the window and is answered with Cancel.
+            for asks in [true, false] {
+                let mut o = app.state.overlay.take();
+                if let Some(Overlay::EntityEdit(d)) = &mut o {
+                    if d.kind == crate::entity_edit::EditKind::Note {
+                        d.confirm_discard = asks;
+                    } else {
+                        d.confirm_clear = asks;
+                    }
+                }
+                show(&mut app, o);
+            }
+        }
+        show(&mut app, None);
+        seen
+    };
+    let name = |delete| {
+        move || Overlay::EntityEdit(Box::new(EditDialog::for_name("pdf generator", delete)))
+    };
+    assert_eq!(moves(&name(false), false), [true, true], "rename");
+    assert_eq!(moves(&name(false), true), [true, false, false, true]);
+    assert_eq!(moves(&name(true), false), [false, false], "delete");
+    let note = || {
+        let target = crate::tags::TagTarget::rows(vec![fake::shop_rows()[11].id]);
+        Overlay::EntityEdit(Box::new(EditDialog::for_row_note(target, "a")))
+    };
+    assert_eq!(moves(&note, false), [true, true], "note");
+    assert_eq!(moves(&note, true), [true, false, false, true]);
+    let confirm = || {
+        Overlay::Dialog(crate::dialog::Dialog::confirm(
+            ToolId::Proxy,
+            "Delete history item?",
+            vec!["#6 GET /echo".to_owned()],
+            String::new(),
+            "Delete",
+            true,
+        ))
+    };
+    assert_eq!(moves(&confirm, false), [false, false], "a confirm dialog");
+}
+
+/// The terminal draws its caret itself, over everything: it waits until the
+/// window has rolled down to the field.
+#[test]
+fn the_caret_waits_for_the_window() {
+    let id = fake::shop_rows()[11].id;
+    let mut d = crate::entity_edit::EditDialog::for_rows(crate::tags::TagTarget::rows(vec![id]));
+    d.rows_landed(&[(id, Vec::new())]);
+    let mut app = app(scene("17-tags-window"), true);
+    app.state.overlay = Some(crate::app::Overlay::EntityEdit(Box::new(d)));
+    app.state.dirty = true;
+    app.settle();
+    let mut seen = Vec::new();
+    for _ in 0..30 {
+        seen.push((app.cursor(), app.screen().contains("Add:")));
+        app.tick(FRAME_MS);
+    }
+    let field = app.cursor();
+    assert!(!seen[0].1, "it rolls down");
+    for (n, (at, shows)) in seen.iter().enumerate() {
+        assert_eq!(*at == field, *shows, "frame {n}");
+    }
+}
+
+/// Opened and closed at once: it turns round where it is and typing is taken
+/// from the first frame.
+#[test]
+fn a_quick_open_and_close_of_the_tags_window_turns_round() {
+    let mut app = app(scene("17-tags-window"), true);
+    let id = fake::shop_rows()[11].id;
+    let target = crate::tags::TagTarget::rows(vec![id]);
+    let mut d = crate::entity_edit::EditDialog::for_rows(target);
+    d.rows_landed(&[(id, Vec::new())]);
+    app.state.overlay = Some(crate::app::Overlay::EntityEdit(Box::new(d)));
+    app.state.dirty = true;
+    app.settle();
+    app.type_text("pdf");
+    match &app.state.overlay {
+        Some(crate::app::Overlay::EntityEdit(d)) => assert_eq!(d.add.text(), "pdf"),
+        _ => panic!("closed"),
+    }
+    app.tick(60);
+    app.state.overlay = None;
+    app.state.dirty = true;
+    app.settle();
+    let moving = app.state.eyecandy.moving();
+    assert_eq!(moving.len(), 1);
+    assert!(!moving[0].open);
+    let left = moving[0].end() - app.now();
+    assert!(
+        left < Thing::Entry.duration(),
+        "{left:?}: from where it was"
+    );
+}
+
+/// A tag that never shows (its row is filtered out) is dropped, not played
+/// later, and wakes nothing.
+#[test]
+fn a_tag_that_does_not_show_is_dropped() {
+    let mut app = app(scene("14-tag"), true);
+    let ids = vec![hexe_core::history::HistoryId(9_999)];
+    app.state.eyecandy.tagged = Some((ids, "gone".to_owned(), app.now()));
+    app.state.dirty = true;
+    app.settle();
+    assert_eq!(app.state.eyecandy.deadline(), None);
+    app.tick(1_500);
+    app.state.dirty = true;
+    app.settle();
+    assert!(app.state.eyecandy.tagged.is_none());
+    assert_eq!(kinds(&app), []);
 }
 
 /// Writes every scene's frames (off and on) as JSON under

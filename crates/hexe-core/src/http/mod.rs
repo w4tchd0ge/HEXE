@@ -35,6 +35,7 @@ pub mod parse;
 pub mod save;
 mod span;
 pub mod token;
+mod typed;
 
 pub use body::{
     BinaryKind, BodyKind, BodyLimits, BodyToken, BodyTokenKind, BodyTokens, Bom, ContentCoding,
@@ -53,6 +54,7 @@ pub use parse::{
 };
 pub use span::Span;
 pub use token::{Region, Token, TokenKind};
+pub use typed::EditSource;
 
 /// Detects what `msg`'s body contains (`Content-Type` first, then sniffing).
 /// Equivalent to `msg.body_detection().clone()`.

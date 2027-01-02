@@ -220,6 +220,20 @@ impl Overlay {
         }
     }
 
+    /// A small window in which the user only types or picks something: it
+    /// opens and closes with the menus' motion (`theme.md` §11.3). A window
+    /// opts in here and by recording its place (`HitMap::opens`); one that
+    /// confirms, sends, changes scope or deletes never does.
+    pub fn is_entry(&self) -> bool {
+        matches!(self, Overlay::EntityEdit(_))
+    }
+
+    /// An entry window at a question (delete this tag? clear this note? discard it?):
+    /// it stands still, coming and going.
+    pub fn entry_asks(&self) -> bool {
+        matches!(self, Overlay::EntityEdit(d) if d.asks())
+    }
+
     /// QA-195: not drawn over the "terminal too small" notice — it is
     /// anchored to a layout that is not there; its state is kept for when
     /// the terminal grows. A Dialog still shows: it may need an answer (a
@@ -673,6 +687,8 @@ fn pivot_filter_text(f: &hexe_core::graph::HistoryFilter) -> String {
 /// Everything the UI renders from.
 #[derive(Debug)]
 pub struct AppState {
+    /// The project's tags as last read (TAGS).
+    pub(crate) tags: tags_app::TagState,
     /// Active keybindings.
     pub keymap: Keymap,
     /// Colours, built from [`Self::theme_inputs`].
@@ -1298,6 +1314,7 @@ impl AppState {
             tools: tools::all_tools(),
             active: START_TOOL.tab(),
             overlay: None,
+            tags: tags_app::TagState::default(),
             apprentice_snapshot: crate::engine::apprentice::ApprenticeSnapshot::default(),
             tier3_snapshot: crate::engine::apprentice::Tier3Snapshot::default(),
             apprentice: crate::apprentice::Extras::default(),
@@ -6277,7 +6294,8 @@ impl AppState {
         let label = format!("{} {}", s.method, s.host);
         match pa {
             P::SendToRecast(_) | P::OpenRequest(_) | P::RevealInsertion(_) => {
-                self.run_requests(vec![AppRequest::SendToRecast { request, target }], 0);
+                let tags = AppRequest::OriginTags(s.tags.clone());
+                self.run_requests(vec![AppRequest::SendToRecast { request, target }, tags], 0);
             }
             P::SendToRitual(_) => {
                 self.run_requests(
@@ -7145,7 +7163,8 @@ impl AppState {
                         .with_commands(commands.into_iter().map(|(c, _)| c).collect())
                         .with_titles(titles)
                         .with_disabled(disabled)
-                        .with_nodes(self.palette_nodes()),
+                        .with_nodes(self.palette_nodes())
+                        .with_view(self.ui_view().map(|v| v.own_actions()).unwrap_or_default()),
                 ));
             }
             // UX-01-03: re-selecting the lens shown returns it to its top
@@ -7349,6 +7368,33 @@ impl AppState {
             }
             Action::SendToScry => self.send_to_scry(ComparePart::Request),
             Action::SendResponseToScry => self.send_to_scry(ComparePart::Response),
+            // BK 1.1: on the request selected here, else in its own view.
+            Action::Replay(cmd) if cmd.is_from_elsewhere() => {
+                use hexe_core::graph::{view::EntityRef, NodeId};
+                match self.active_tool().and_then(crate::tools::graph_node_of) {
+                    Some(EntityRef::Node(NodeId::Request(id))) => {
+                        let source = crate::engine::replay::ReplaySource::Row(id);
+                        self.run_requests(
+                            vec![AppRequest::ReplayAs {
+                                source: Box::new(source),
+                                identity: cmd == crate::action::ReplayCmd::IdentityFrom,
+                                from: None,
+                            }],
+                            0,
+                        );
+                    }
+                    _ if self.active == ToolId::Replay.tab() => {
+                        self.toast("This is Replay as already", ToastLevel::Info);
+                    }
+                    _ => self.toast("Select a request first", ToastLevel::Info),
+                }
+            }
+            Action::Replay(_) if self.active != ToolId::Replay.tab() => {
+                self.select_tool(ToolId::Replay.tab());
+                if action != Action::Replay(crate::action::ReplayCmd::Show) {
+                    self.run_in(ToolId::Replay, &action);
+                }
+            }
             // Scry's own actions (from the palette elsewhere) run there.
             Action::Scry(_) if self.active != ToolId::Scry.tab() => {
                 self.select_tool(ToolId::Scry.tab());
@@ -7412,6 +7458,8 @@ impl AppState {
             Action::Pivot(pa) => self.run_pivot(*pa),
             // EG5b: the tag and note dialogs on what is selected.
             Action::GraphEdit(cmd) => self.open_entity_edit(cmd, None),
+            // TAGS: one tag action on whatever the shown tool has selected.
+            Action::Tag(cmd) => self.tag_command(&cmd),
             // A dialog control with no dialog open (a stale click).
             Action::EntityEditClick(_) => {}
             // SC5 §3: the params form over a Rerun with changes… form.
@@ -8691,6 +8739,9 @@ impl AppState {
                 return;
             }
             EngineNotice::BrowserCaptured(c) => self.browser_captured(c),
+            // BX9: a login or tag kept is toasted here; the views follow
+            // the identities' and the history's own notices.
+            EngineNotice::BrowserKept(k) => self.browser_kept(k),
             // BX7: a new canary sighting is toasted; Signals reads the
             // store itself.
             EngineNotice::CanarySighted(s) => self.canary_sighted(s),
@@ -8959,6 +9010,7 @@ impl AppState {
             // EG5: the pivots for the open menu's node arrived from the world
             // — fold them into the menu's first section (the views consume
             // their own replies via `on_engine`, below).
+            EngineNotice::Tags { request, result } => self.tags_landed(*request, result),
             EngineNotice::Entity { request, result } => {
                 let mine = self.pivot.as_ref().is_some_and(|p| p.request == *request);
                 if mine {
@@ -9050,6 +9102,7 @@ impl AppState {
             | EngineNotice::BrowserScope(_)
             | EngineNotice::BrowserSend(_)
             | EngineNotice::BrowserCaptured(_)
+            | EngineNotice::BrowserKept(_)
             | EngineNotice::BrowserCredential(_)
             // BX7: toasted above; the Canary tool takes its pairing.
             | EngineNotice::CanarySighted(_)
@@ -9060,6 +9113,8 @@ impl AppState {
             // CQ-5: the lists replace the row themselves (`on_notice`).
             | EngineNotice::HistoryUpdated { .. }
             | EngineNotice::HistoryAnnotated
+            // TAGS: every list that shows the rows takes their tags.
+            | EngineNotice::HistoryTagged(_)
             | EngineNotice::JobsResync
             // QA-2979: the Map card asks again in Target's `on_engine`.
             | EngineNotice::ToolsChecked => {}
@@ -9086,6 +9141,8 @@ impl AppState {
             EngineNotice::RecipeLibrary { request, reply } => self.shelf_landed(*request, reply),
             // P0.2: a reload asked from the Variables view shows it again.
             EngineNotice::VarsChanged => self.vars_changed(),
+            // BK 1.1: the Replay-as view reads it.
+            EngineNotice::Replay(_) => {}
             // P0.3: a reload asked from the Hooks menu shows it again.
             EngineNotice::HooksChanged => self.hooks_changed(),
             EngineNotice::ProxyRulesWaiting(_) => self.rules_consent_ask(),
@@ -9342,6 +9399,18 @@ impl AppState {
                     }
                 }
                 AppRequest::OpenScry { a, b } => self.open_scry(*a, *b),
+                AppRequest::ReplayAs { .. } | AppRequest::OpenExchange(_) => {
+                    let tool = match &request {
+                        AppRequest::OpenExchange(_) => ToolId::Recast,
+                        _ => ToolId::Replay,
+                    };
+                    self.select_tool(tool.tab());
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    if let Some(t) = self.tools.get_mut(tool.index()) {
+                        t.receive(&request, &mut cx);
+                    }
+                    self.run_requests(cx.take_requests(), depth + 1);
+                }
                 AppRequest::CreateFinding(_) | AppRequest::AddEvidence(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -9355,6 +9424,7 @@ impl AppState {
                 }
                 AppRequest::PreviewConfig(config) => self.preview_apply(config),
                 AppRequest::EditEntity { cmd, entity } => self.open_entity_edit(cmd, Some(entity)),
+                AppRequest::NoteRow { target, note } => self.open_row_note(target, &note),
                 AppRequest::Run(action) => {
                     // Bounded like every nested request (an action that
                     // asks for itself again stops here).
@@ -9503,6 +9573,9 @@ impl AppState {
                 }
                 // M9b: an OpenFinding pivot selects the exact finding row, and
                 // so does the waiting line.
+                AppRequest::OriginTags(_) | AppRequest::Retagged { .. } => {
+                    self.tell_recast(&request);
+                }
                 AppRequest::ShowFinding(_) | AppRequest::ShowNewFinding(_) => {
                     self.select_tool(ToolId::Findings.tab());
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
@@ -9553,6 +9626,14 @@ impl AppState {
                     self.run_requests(cx.take_requests(), depth + 1);
                     if !taken {
                         self.toast(format!("{title}: not available yet"), ToastLevel::Info);
+                    } else if matches!(request, AppRequest::SendToRecast { .. }) {
+                        // TAGS: what is tried on a tagged request carries its
+                        // tags. Not Ritual's runs: they would bury the lead.
+                        let tool = self.active_tool().map(crate::tools::sources_of);
+                        let tags = tool.map(|t| t.origin_tags()).unwrap_or_default();
+                        if !tags.is_empty() {
+                            self.tell_recast(&AppRequest::OriginTags(tags));
+                        }
                     }
                 }
             }
@@ -11292,6 +11373,9 @@ pub(crate) mod scan_params_app;
 /// setting's state and its write.
 #[path = "scope_gate_app.rs"]
 pub(crate) mod scope_gate_app;
+/// Tags of requests and of the Map, app side.
+#[path = "app_tags.rs"]
+pub(crate) mod tags_app;
 /// The Traffic layout choice, app side (playtest E3).
 #[path = "shell/app_traffic.rs"]
 mod traffic_app;
@@ -11863,7 +11947,7 @@ mod tests {
         h.key(KeyCode::Char(','), KeyModifiers::ALT);
         assert_eq!(
             h.state.active.slot(),
-            ToolId::Apprentice.index(),
+            ToolId::Replay.index(),
             "wraps backwards"
         );
         h.key(KeyCode::Char('.'), KeyModifiers::ALT);

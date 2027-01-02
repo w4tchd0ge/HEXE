@@ -50,51 +50,13 @@ impl Persistent for Tags {
     }
 }
 
-/// Longest tag a user or plugin may set (spec P5b: 1 to 32 characters).
-pub const MAX_NEW_TAG_LEN: usize = 32;
-
-/// Why a tag cannot be set. The text is the dialog's hint line (spec P5b).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub enum TagError {
-    /// Empty, or longer than [`MAX_NEW_TAG_LEN`].
-    #[error("A tag is 1 to 32 characters")]
-    Length,
-    /// The first character is not a letter.
-    #[error("A tag starts with a letter")]
-    Start,
-    /// A character outside `a-z 0-9 - _ . :`.
-    #[error("A tag holds only a-z 0-9 - _ . :")]
-    Charset,
-    /// The entity already carries it (compared after folding).
-    #[error("Tag already set")]
-    Duplicate,
-    /// The entity carries [`MAX_TAGS`] tags.
-    #[error("256 tags is the limit")]
-    Full,
-}
+pub use crate::tag::TagError;
 
 impl Tags {
-    /// A tag as it is stored: folded to lower case, then checked against
-    /// the tag grammar (a letter, then `a-z 0-9 - _ . :`, 1 to 32 chars).
+    /// A tag as it is stored ([`crate::tag::normalise`]: the one grammar of
+    /// the Map's and the exchanges' tags).
     pub fn normalise_tag(raw: &str) -> Result<String, TagError> {
-        let tag = raw.trim().to_lowercase();
-        if tag.is_empty() || tag.chars().count() > MAX_NEW_TAG_LEN {
-            return Err(TagError::Length);
-        }
-        match tag.chars().next() {
-            Some(c) if c.is_ascii_lowercase() => {}
-            // QA-EG5b-6: `émoji` starts with a letter; what it breaks is
-            // the charset (only a-z), so that is the reason given.
-            Some(c) if c.is_alphabetic() => return Err(TagError::Charset),
-            _ => return Err(TagError::Start),
-        }
-        if !tag
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-_.:".contains(c))
-        {
-            return Err(TagError::Charset);
-        }
-        Ok(tag)
+        crate::tag::normalise(raw)
     }
 
     /// True when `tag` (as stored) follows the tag grammar; a tag that does
@@ -167,15 +129,7 @@ mod fold_tests {
     #[test]
     fn tags_fold_to_lower_case_and_follow_the_grammar() {
         assert_eq!(Tags::normalise_tag("Prod").as_deref(), Ok("prod"));
-        assert_eq!(Tags::normalise_tag("login-flow.v2:x_y").as_deref(), Ok("login-flow.v2:x_y"));
-        assert_eq!(Tags::normalise_tag(""), Err(TagError::Length));
-        assert_eq!(Tags::normalise_tag(&"a".repeat(33)), Err(TagError::Length));
-        assert_eq!(Tags::normalise_tag("23"), Err(TagError::Start));
-        assert_eq!(Tags::normalise_tag("has space"), Err(TagError::Charset));
-        assert_eq!(Tags::normalise_tag("ünï"), Err(TagError::Charset));
-        assert_eq!(Tags::normalise_tag("émoji"), Err(TagError::Charset));
-        assert_eq!(Tags::normalise_tag("-x"), Err(TagError::Start));
-        let set = Tags::from_typed(["Prod", "prod", "bad tag", "ok"]);
+        let set = Tags::from_typed(["Prod", "prod", "bad,tag", "ok"]);
         assert_eq!(set.tags.iter().map(String::as_str).collect::<Vec<_>>(), ["ok", "prod"]);
         assert_eq!(set.with("PROD"), Err(TagError::Duplicate));
         let mut full = Tags::default();

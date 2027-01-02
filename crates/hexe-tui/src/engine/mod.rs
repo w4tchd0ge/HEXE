@@ -154,6 +154,7 @@ mod recorder;
 pub mod render;
 mod ritual;
 pub mod rtree;
+pub mod tags;
 #[cfg(test)]
 pub(crate) use ritual::resolve_recipe_rules;
 mod scanner;
@@ -164,6 +165,7 @@ mod tracer;
 pub mod ui_tree;
 mod world;
 use surface::read_surface_extras;
+pub mod replay;
 pub mod scope_file;
 pub mod template;
 pub mod transmute;
@@ -636,6 +638,8 @@ struct Inner {
     /// Held while a variables file is read or written, so writes land in
     /// order and each writes the store as it is then.
     var_io: Arc<tokio::sync::Mutex<()>>,
+    /// The project's identities and the running replay (BK 1.1).
+    identities: replay::IdentitySlot,
     /// The hooks (P0.3) Recast, the scanner and the history observer run.
     user_hooks: hexe_core::hooks::SharedHooks,
     /// Where the hooks files live.
@@ -1823,19 +1827,6 @@ impl EngineHandle {
         });
     }
 
-    /// Sets (or with `None`, clears) row `id`'s comment on a spawned task.
-    pub fn set_history_comment(&self, id: HistoryId, comment: Option<String>) {
-        let store = self.inner.history.clone();
-        let ui = self.inner.ui.clone();
-        tokio::spawn(async move {
-            if let Some(s) = store {
-                if let Err(e) = s.set_comment(id, comment).await {
-                    report_history_error(&ui, "comment not saved", &e).await;
-                }
-            }
-        });
-    }
-
     /// Deletes rows on a spawned task; the fan-out then sends
     /// [`EngineNotice::HistoryChanged`].
     pub fn delete_history(&self, ids: Vec<HistoryId>) {
@@ -2363,6 +2354,12 @@ impl Engine {
             false,
         ));
 
+        // BK 1.1: the project's identities, from their file.
+        let identities = replay::IdentitySlot::open(
+            options.paths.as_ref().map(|p| p.project_dir.as_path()),
+            ui.clone(),
+        );
+
         // P0.3: the hooks, filled from their two files on a background task
         // (a send before that runs none); their reports reach the UI
         // through a forwarder of their own.
@@ -2669,6 +2666,7 @@ impl Engine {
             pipes: pipe::Pipes::default(),
             bakes: recipe_run::Bakes::default(),
             process: process_steps::ProcessSlot::default(),
+            identities,
             vars: shared_vars,
             var_paths,
             var_io,

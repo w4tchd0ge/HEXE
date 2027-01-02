@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Reca┃  ↻   Cast request          Ctrl+Space █                                  
-   ▶ ┃      Change method             GET  ▸ █   Cast Settings  + New  Tab list 
-─ Req┃───────────────────────────────────────█ponse ────────────────────────────
-  1 G┃  ↦   Send to Recast            Ctrl+R █                                  
-  2 H┃  ↦   Send to Ritual             Alt+I █                                  
-  3 C┃  ↦   Send to Transmuter   Alt+Shift+D █                                  
-  4  ┃      Quick Cast…                      █                                  
-  5  ┃      Selection                      ▸ █                                  
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▴ 1 above ┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
+ Reca┃      Change method             GET  ▸ │                                  
+   ▶ ┃───────────────────────────────────────█   Cast Settings  + New  Tab list 
+─ Req┃  ↦   Send to Recast            Ctrl+R █ponse ────────────────────────────
+  1 G┃  ↦   Send to Ritual             Alt+I █                                  
+  2 H┃      Replay as…                 Alt+Y █                                  
+  3 C┃      New identity from this request…  █                                  
+  4  ┃  ↦   Send to Transmuter   Alt+Shift+D █                                  
+  5  ┃      Quick Cast…                      █                                  
+     ┃      Selection                      ▸ █                                  
      ┃  ↦   Send to Scry                     █                                  
      ┃      Create finding from this   Alt+F █                                  
-     ┃      Add as evidence to…              █                                  
-     ┃───────────────────────────────────────█       No response yet            
-     ┃  −   Cut                       Ctrl+X │ears after you send the request   
+     ┃      Add as evidence to…              █       No response yet            
+     ┃───────────────────────────────────────│ears after you send the request   
+     ┃  −   Cut                       Ctrl+X │                                  
      ┃  □   Copy                      Ctrl+C │                                  
      ┃  ▣   Paste                     Ctrl+V │                                  
-     ┃      Select all                Ctrl+A │                                  
-     ┃      Expand selection    Ctrl+Shift+↑ │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
-     ┃  −   Delete line               Ctrl+K │┃▸ URL-decode                ┃    
-     ┃      Edit line                      ▸ │┃  URL-encode key characters ┃    
-     ┃▸     Convert selection              ▸ │┃  Base64-decode             ┃    
-     ┃      Insert Oracle payload          ▸ │┃  Base64-encode             ┃    
- 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 16 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+     ┃      Select all                Ctrl+A │┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
+     ┃      Expand selection    Ctrl+Shift+↑ │┃▸ URL-decode                ┃    
+     ┃  −   Delete line               Ctrl+K │┃  URL-encode key characters ┃    
+     ┃      Edit line                      ▸ │┃  Base64-decode             ┃    
+     ┃▸     Convert selection              ▸ │┃  Base64-encode             ┃    
+ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 18 more ┛┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

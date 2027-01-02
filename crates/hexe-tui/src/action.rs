@@ -29,6 +29,7 @@ pub use crate::tools::oracle::actions::OastCmd;
 pub use crate::tools::proxy::actions::{HistoryAction, InterceptCmd};
 pub use crate::tools::recast::group_actions::{DialogButton, DialogPress, GroupCmd};
 pub use crate::tools::recast::list_actions::ListCmd;
+pub use crate::tools::replay::actions::ReplayCmd;
 pub use crate::tools::ritual::actions::RitualCmd;
 pub use crate::tools::scanner::actions::ScannerCmd;
 pub use crate::tools::scry::actions::ScryCmd;
@@ -39,6 +40,7 @@ pub use crate::tools::signals::actions::SignalsCmd;
 use crate::tools::tab::TabId;
 pub use crate::tools::target::actions::TargetCmd;
 pub use crate::tools::transmuter::actions::TransmuterCmd;
+pub use crate::ui::roles::table_state::TableCmd;
 
 /// Where a mouse action happened, and what was under the pointer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -316,6 +318,9 @@ pub enum Action {
     /// Open the method picker of the active Recast tab's request (playtest
     /// K1): `GET`, `POST`, … and a custom one.
     RecastMethodMenu,
+    /// Make a `{{name}}` that came with the request (and is sent as text) a
+    /// variable of the user's: the one at the caret, else the first.
+    RecastMakeVariable,
     /// Set the active Recast tab's request method (a picker row; K1).
     RecastSetMethod(MethodPick),
     /// Set the shown response's view to decoded (`true`) or back to the
@@ -471,6 +476,10 @@ pub enum Action {
     },
     /// A Scry action (H3: compare, differences, views, items).
     Scry(ScryCmd),
+    /// A Replay-as action (BK 1.1).
+    Replay(ReplayCmd),
+    /// A control of the focused table (P0.6: its headings and their menu).
+    Table(TableCmd),
     /// A Scry action: mark / compare with anchor A, or a key of the open
     /// Scry overlay.
     ScryOverlay(ScryOverlayCmd),
@@ -574,6 +583,9 @@ pub enum Action {
     /// Edit the selected entity's tags or note (EG5b: `graph.tag_add`,
     /// `graph.tag_remove`, `graph.note_edit`; no default chord).
     GraphEdit(crate::entity_edit::GraphEditCmd),
+    /// Tags of requests, and of the whole project (TAGS: `tag.edit`,
+    /// `tag.list`, `tag.rename`, `tag.delete`; no default chord).
+    Tag(crate::tags::TagCmd),
     /// A click inside the tag or note dialog (EG5b). Runtime only, not
     /// bindable.
     EntityEditClick(crate::entity_edit::EditClick),
@@ -1235,6 +1247,7 @@ impl Action {
             DialogExpandGroup,
         ]);
         v.extend(crate::entity_edit::GraphEditCmd::ALL.map(GraphEdit));
+        v.extend(crate::tags::TagCmd::ALL.map(Tag));
         v.extend([
             Search,
             CastRequest,
@@ -1255,6 +1268,7 @@ impl Action {
             RecastPasteAsTab,
             RecastAutoContentLength,
             RecastMethodMenu,
+            RecastMakeVariable,
             RecastTemplateChange,
             RecastFollowRedirect,
             SendToRecast,
@@ -1323,6 +1337,7 @@ impl Action {
         v.extend(TargetCmd::all().into_iter().map(Target));
         v.extend(TransmuterCmd::all().into_iter().map(Transmuter));
         v.extend(ScryCmd::all().into_iter().map(Scry));
+        v.extend(ReplayCmd::all().into_iter().map(Replay));
         v.extend(ScryOverlayCmd::all().into_iter().map(ScryOverlay));
         v.extend(LoggerCmd::all().into_iter().map(Logger));
         v.extend(FindingsCmd::all().into_iter().map(Findings));
@@ -1529,6 +1544,11 @@ impl Action {
                 C::Recast,
             ),
             RecastMethodMenu => ("recast.method_menu", "Change method…", C::Recast),
+            RecastMakeVariable => (
+                "recast.make_variable",
+                "Make the recorded {{name}} a variable",
+                C::Recast,
+            ),
             RecastSetMethod(_) => ("mouse.recast_method", "Set method", C::Mouse),
             ResponseDecoded(_) => ("mouse.response_decoded", "Response view: decoded", C::Mouse),
             MessageView { .. } => ("mouse.message_view", "Message view", C::Mouse),
@@ -1621,6 +1641,14 @@ impl Action {
                 C::Message,
             ),
             Scry(c) => c.meta(),
+            Replay(c) => {
+                let (id, title) = c.meta();
+                (id, title, if c.is_mouse() { C::Mouse } else { C::Message })
+            }
+            Table(c) => {
+                let (id, title) = c.meta();
+                (id, title, C::Mouse)
+            }
             ScryOverlay(c) => c.meta(),
             Logger(c) => c.meta(),
             Findings(c) => c.meta(),
@@ -1655,6 +1683,7 @@ impl Action {
             PivotOpen => ("graph.pivot_open", "Pivot (next actions)", C::Navigation),
             Pivot(_) => ("graph.pivot", "Pivot", C::Navigation),
             GraphEdit(c) => c.meta(),
+            Tag(c) => c.meta(),
             PortPrompt(c) => c.meta(),
             EntityEditClick(_) => ("graph.edit_dialog", "Tags and note dialog", C::Navigation),
             ScanParamsClick(_) => ("mouse.scan_params", "Scan parameters form", C::Scanner),

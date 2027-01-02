@@ -1314,3 +1314,59 @@ async fn the_note_travels_in_json_and_may_be_missing() {
         .unwrap();
     assert_eq!(hits, 1, "an imported note is found");
 }
+
+/// BK 1.1: an export is made of the findings alone. The identities kept
+/// beside them in the project are in none of its files.
+#[tokio::test]
+async fn no_export_holds_the_projects_identities() {
+    const CANARY: &str = "canary-1d7e-session";
+    let dir = tempfile::tempdir().unwrap();
+    let project = crate::project::Project::open(
+        &dir.path().join("acme"),
+        crate::project::OpenMode::OpenOrCreate,
+    )
+    .unwrap();
+    let file = project.dir().path().join("identities.toml");
+    let text = format!(
+        "[[identity]]\nname = \"admin\"\norigins = [\"https://app.example\"]\n[identity.cookies]\nsid = \"{CANARY}\"\n"
+    );
+    crate::replay::IdentityFile::from_toml(&text).unwrap();
+    std::fs::write(&file, text).unwrap();
+    let store = FindingsStore::open(project.dir().findings_db(), StoreOptions::default())
+        .await
+        .unwrap();
+    let request = b"GET /admin HTTP/1.1\r\nHost: app.example\r\n\r\n";
+    store
+        .create(
+            hostile_draft("x"),
+            vec![exchange(request, None, Vec::new())],
+        )
+        .await
+        .unwrap();
+    let bundle = store
+        .bundle(Selection::All, Vec::new(), true)
+        .await
+        .unwrap();
+    for (format, name) in [
+        (ExportFormat::Json, "out.json"),
+        (ExportFormat::Markdown, "out.md"),
+        (ExportFormat::MarkdownDir, "out"),
+    ] {
+        let path = dir.path().join(name);
+        let options = ExportOptions {
+            format,
+            ..ExportOptions::default()
+        };
+        export(bundle.clone(), &options, &path).unwrap();
+        let files = match std::fs::read_dir(&path) {
+            Ok(list) => list.map(|f| f.unwrap().path()).collect(),
+            Err(_) => vec![path],
+        };
+        assert!(!files.is_empty());
+        for f in files {
+            assert!(!f.ends_with("identities.toml"));
+            let text = std::fs::read_to_string(&f).unwrap();
+            assert!(!text.contains(CANARY), "{}", f.display());
+        }
+    }
+}

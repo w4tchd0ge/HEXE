@@ -143,7 +143,7 @@ async fn without_a_keychain_credentials_are_unavailable() -> R {
 /// Every log line of the test's thread, at every level (the engine's
 /// tasks run on it: a current-thread runtime).
 #[derive(Clone, Default)]
-struct LogBuf(Arc<std::sync::Mutex<Vec<u8>>>);
+pub(super) struct LogBuf(pub(super) Arc<std::sync::Mutex<Vec<u8>>>);
 
 impl std::io::Write for LogBuf {
     fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
@@ -161,14 +161,14 @@ impl std::io::Write for LogBuf {
 /// Keeps a second tracing dispatcher registered for the whole process.
 ///
 /// tracing-core caches each callsite's interest the first time it fires.
-/// While only one dispatcher is registered (this test's subscriber: no
-/// other test installs one), that registration asks just the *firing
+/// While only one dispatcher is registered (this test's subscriber: only
+/// this and the Replay-as one install one), that registration asks just the *firing
 /// thread's* default dispatcher; a callsite first hit on another test's
 /// thread (`job queued` in a jobs test) is cached as "never" and this
 /// test's subscriber never sees it. With two registered, every live
 /// dispatcher is asked, and registering ours re-asks every callsite
 /// already cached, so no ordering of tests loses an event.
-fn pin_a_second_dispatcher() {
+pub(super) fn pin_a_second_dispatcher() {
     static PIN: std::sync::OnceLock<tracing::Dispatch> = std::sync::OnceLock::new();
     PIN.get_or_init(|| tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default()));
 }

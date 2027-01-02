@@ -770,7 +770,7 @@ mod tests {
                         [[hook]]\n\
                         id = \"pentest\"   # the header\n\
                         on = \"pre-send\"\n\
-                        set_header = { name = \"X-Pentest\", value = \"elisa\" }\n";
+                        set_header = { name = \"X-Pentest\", value = \"alice\" }\n";
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_toggle_changes_the_set_at_once_and_only_that_value_in_the_file() {

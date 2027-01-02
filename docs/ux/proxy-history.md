@@ -160,14 +160,14 @@ because `[list]` is shared by every list in the app, and it is not
 history pane's chain becomes `global > proxy > history > list` (with
 `> text_input` while a field is open). Logger reuses `[history]` later.
 `[list]` binds none of these keys, and the text-entry stop keeps them out
-of the filter and comment fields, so bare letters are safe
+of the filter field, so bare letters are safe
 (`interaction.md` §3.2, amended).
 
 | Action id | Title (palette, help) | Default | Why this key |
 |---|---|---|---|
 | `history.highlight_next` | Highlight history item (next colour) | `h` | mnemonic; the cycle ends at "none" |
 | + `history.highlight_prev` | Highlight history item (previous colour) | `H` | steps back; from none it goes to Gray, then up the list |
-| `history.comment` | Comment on history item | `c` | |
+| `history.comment` | Comment on history item | `c` | opens the note window (§5) |
 | `history.delete` | Delete history item | `Del` | opens the confirm dialog, which is the second keystroke (`interaction.md` §3.5, amended) |
 | `history.sort_next_column` | Sort history by next column | `s` | |
 | `history.toggle_sort_dir` | Reverse history sort order | `S` | shift+letter arrives as the upper-case char on every terminal |
@@ -210,7 +210,6 @@ Row 1 of the history pane, always visible once there is history.
 | idle, no text | `/ filter…` (the key comes from the live keymap) | key `key`, text `text_muted` |
 | field open | `Filter: ` + text + caret. Empty → muted placeholder `url, host or header text` | label `accent` bold, text `text` |
 | closed, text set | `Filter: ` + text (fitted) | label `text_muted`, text `text` |
-| comment open | `Comment #12: ` + text + caret | as "field open" |
 
 **Chips** are right-aligned, and each one is a click target:
 
@@ -246,8 +245,7 @@ abandon what they typed. The rule becomes:
   undone) and closes the field.
 - Blur (Tab, a click elsewhere) keeps the text, the same as Enter. Typing
   is never lost to a stray click.
-- The comment field follows the same rule: Enter or blur saves, Esc
-  discards. Today blur discards the comment.
+- A comment is not written here: it has its own window (§5).
 
 Field hints: **`Esc cancel`** (decided at sign-off; was `Enter apply ·
 Esc cancel` / `Enter save · Esc cancel`). Enter is a typing key inside
@@ -273,6 +271,33 @@ This replaces `/ edit · palette: Clear history filters`.
 
 ## 5. Comments
 
+- **One way to write a note** (user decision 2026-12-31): `c`, `note…` and
+  *Comment…* open the note window the Map has (`entity-graph.md` P5b), here on
+  the selected request. The line that stood in the filter's place is gone.
+
+```text
+┏ Note · #12 GET /reports/3.pdf ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ ask Sam                                                      ┃
+┃ before the retest                                            ┃
+┃                                                              ┃
+┃                                         [ Save ]  [ Cancel ] ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- `Enter` is a new line; `Tab` goes to Save. **A click outside saves** (not on
+  the status line, whose hints are buttons). Nothing changed: it closes.
+- **Nothing is lost unasked.** `Esc` and Cancel ask `Discard your changes?`
+  when there are any, with *Keep editing* the default; saving an empty note
+  over one asks `Remove the note?`. A note that could not be saved stays in
+  the window with the reason.
+- A note opens with the caret at its end. Its byte counter shows only from 90 % of
+  the limit (16 384 bytes).
+- **Where one line fits** (the Comment column, the exchange's line, the list's
+  rule, the peek) a longer note shows its first line and how many more there
+  are: `ask Sam +1 line`, cut with `…` where that is too long. Nothing else shows or searches a note's text: the
+  filter has `note:yes` / `note:no`, and no copy or export carries it.
+- The Logger has the same window and the same line. The window moves like the
+  tags window (`theme.md` §11.3) and the list under it stands still.
 - The `*` prefix marks a commented row.
 - The Comment column has the lowest priority, so below about 196 columns
   the text was invisible unless you opened the editor.
@@ -406,7 +431,6 @@ These rows replace the Proxy rows of `shell.md` §4:
 |---|---|
 | Proxy › HTTP history | `/ filter` · `^R Recast` · `^T intercept` · `h highlight` · `c comment` |
 | Proxy › HTTP history, filter field open | `Esc cancel` (§4) |
-| Proxy › HTTP history, comment field open | `Esc cancel` (§4) |
 | Proxy › Request, Response | `^R Recast` · `M-I Ritual` · `^T intercept` (D1/C3 #8 adds `M-Up expand` while a selection exists) |
 
 Room, as built: at 80 columns `/ filter · ^R Recast` fit; at 120 the
@@ -432,10 +456,10 @@ Fix in B7 now:
    - update the keymap comments and `docs/KEYBINDINGS.md`;
    - rename the palette titles to `Highlight history item (next/previous
      colour)` and `… column: Time (UTC)`.
-4. Filter and comment fields:
-   - Esc restores (filter) or discards (comment);
+4. The filter field:
+   - Esc restores;
    - Enter and blur keep;
-   - field hints `Enter apply · Esc cancel` and `Enter save · Esc cancel`;
+   - field hints `Enter apply · Esc cancel`;
    - muted placeholder `url, host or header text` in an empty filter
      field (§4).
 5. Chips:
@@ -790,7 +814,9 @@ field.
 - Two terms are an AND, also two of one field (`status:4xx status:404`);
   `a,b` is the any-of. `( … )` groups. `OR` / `|` parse but are refused with
   `OR is not available yet` until phase 2 (as are `size:`, `time:`, `ext:`,
-  `url:`, `title:`, `req*`, `resp*`, `param:`, `tag:`, `dedupe:`).
+  `url:`, `title:`, `req*`, `resp*`, `param:`, `dedupe:`).
+- `tag:idor`, `tag:"pdf generator"`, `tag:pdf*`, `tag:*` (any tag at all), `-tag:done`: rows by
+  their tags (§20). A plain word also finds a tag that holds it.
 - `mark:yes`, `mark:no`, `mark:red,blue`: rows with a mark, without one, or
   with one of these colours. `note:yes` / `note:no`: rows with or without a
   comment (§19).
@@ -923,7 +949,7 @@ Window "HEXE"                                                    #root
       │     ├─ Row "#42" — «comment» [selected?, focused while the list has the keys]   #history:42
       │     │  └─ Cell "<heading>" = «GET» | «/login?next=/» | «app.example.test» | "302" | "481" | "12/32" …   #<column>
       │     ├─ Row "loading"                                         #ordinal:<row>   (a row not loaded yet)
-      │     └─ TextInput "Filter" | "Comment" [focused] ctx=text_input  #field   (while typed)
+      │     └─ TextInput "Filter" [focused] ctx=text_input  #field   (while typed)
       ├─ Splitter "Divider" …                                        #divider  (§14.1)
       └─ Region "Exchange" | "Peek" …                                #exchange (§14.1)
          ├─ RequestView "Request" = «GET /login HTTP/1.1 · 312 B» [focusable, read-only, focused?] ctx=editor   #request
@@ -1032,7 +1058,7 @@ default: `history.column.size_bar` and the header menu switch it on.
 
 **The exchange's line**: `#200 · shop.localhost · 14:03:06 UTC` and, right, the
 words `→ Recast ^R   → Ritual M-I   ● mark h   note… c`, each a click for what its
-key does. The note word is the row's comment once it has one. Give-way: the keys,
+key does. The note word is the row's comment (its first line, §5) once it has one. Give-way: the keys,
 the time, the host, the words. The peek's rule has the same words where there is
 room (at 80 columns in place of the host and the time; the Map's preview has none); the pair under the list has them on the list's context line.
 
@@ -1089,7 +1115,118 @@ Bar(left) "Rail"  ctx=proxy | logger                                          #r
   It sends nothing, stores nothing and leaves the scope alone (`out of scope`
   only hides rows). The words of the exchange are `never`.
 
+## 20. Tags on a request [TAGS]
+
+User idea (2026-12-30): name an exchange in free words (`pdf generator`), go on
+with something else, find it again by its tag. The speed is the feature: open,
+type, `Enter`, back where you were.
+
+**Tagging.** `tag.edit` works on what is selected, in every view: the row in
+Traffic (all marked rows in Mark rows), the opened exchange, the attempt shown in
+Recast, a card on the Map. Ways in: the word `tag…` on the exchange's line, the
+row's right-click menu, the Space menu, the palette, and `#` in lists
+(`keybindings.md` §3.11). In a message or a Recast request `#` is text; the other
+ways work there without leaving it. *Add a tag…* and *Remove a tag…*, the Map's
+actions, do the same on a request: there is one kind of tag.
+
+```text
+┏ Tags · #214 GET /reports/export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   idor                                                       ┃
+┃ ──────────────────────────────────────────────────────────── ┃
+┃ Add: pd                                                      ┃
+┃    ▸ pdf generator                                           ┃
+┃      pdf upload                                              ┃
+┃ free text · a comma between two · 1 of 32 tags               ┃
+┃                                                     [ Done ] ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- `Enter` adds what is typed (or the picked name) and closes; a toast says
+  `Tagged #pdf generator`. A comma adds several. A refusal keeps the dialog and
+  the text, with the reason. Removing a tag keeps the dialog open.
+- **Suggestions** are the project's names, most recently used first, five at most:
+  a name that starts so, then a word in it that does, then one that holds it. `↓`
+  `↑` pick, `Tab` completes, a click adds. They belong to the dialog's field
+  (`tags::Suggest`), so the Map's tags have them too.
+- Several rows: the list shows every tag any of them has; one that only some have
+  reads `idor · 2 of 3`, and adding it gives it to the rest.
+- **A tag** is 1 to 64 characters of free text on one line, kept in lower case,
+  spaces folded, a leading `#` dropped. Refused: a comma, control characters,
+  invisible and direction-changing ones. 32 tags on a request, 4,096 names in a
+  project. The Map's tags have the same rules (`hexe_core::tag`).
+
+**Shown.** On the row at the right end of the path's cell, muted, `#idor +1` (20
+cells at most), in cells the path leaves free; a query is cut for it, the path
+before the `?` never is, nor method or status. A row
+without a highlight or a note has `#` as its mark, so a tag shows also where the
+path fills its cell. On the exchange's line the word `tag…` reads
+`#pdf generator +1`; where the line is short the host gives way to it (the
+request below says it).
+
+**Seen.** A new tag is stamped on where it stands and its entry on the left
+pulses; the rows a picked tag finds glow once; the window opens and closes as the
+Go menu does (`theme.md` §11).
+
+**Found again.** (1) The `Tags` group on the left bar, under Hosts, once something
+is tagged: the five most used with their counts; a click shows only its requests,
+again shows all; `edit tags…` or `n more…` opens every tag. (2) `tag:` in the
+filter. (3) Find (`find.open`), which in Traffic is the filter: a plain word
+finds a tag that holds it.
+
+**One tag everywhere.** `tag.list` is a menu of every tag with its requests and Map
+entities; each opens to `Show in Traffic`, `Rename…`, `Delete…`. `tag.rename` and
+`tag.delete` take the tag the list is filtered by, else open that menu. Renaming
+to a name that exists makes the two one, and the dialog says so before. Deleting
+asks, with Cancel the default. Both reach every request, the Map and the open
+Recast tabs.
+
+**Kept.** Tags are the user's text, stored with the project; they never touch a
+message. Deleting a row deletes its tags, and the question names them; the name
+stays a suggestion. Nothing trims history by itself today; anything that will
+must spare tagged rows. A Recast tab opened from a tagged request keeps its tags
+and gives them to every cast, so a lead and what was tried on it stand together.
+Ritual does not: its hundreds of rows would bury the lead. Nor does Replay as:
+each identity's request is tagged on its own, in the view or in Traffic. HEXE's browser and
+other callers use `EngineHandle::add_tags` and `known_tags` (at most 256 names).
+
+**Speed** (release build, 100,000 rows, half of them tagged, 2026-12-30): a page
+with its count takes under 1 ms for a rare tag and 38 to 50 ms for one on half of
+the rows; the left bar's counts take 25 to 92 ms, as without a tag. All of it runs
+off the UI thread (`a_hundred_thousand_rows_filter_by_tag_fast`).
+
+### 20.1 Tree schema (rule 10)
+
+```text
+Row "214" "… · #idor · #pdf generator"                                         (Traffic's table, §17)
+Toolbar "Actions" → Button "Tag…" {tag.edit (agent=never)}                     #actions/tag…
+List "Tags"                                                                    #tags        (left bar, §19.1, after Hosts)
+├─ ListItem «pdf generator» = "3" [selected?] {tag.pick}                       #tag-<key of the name>
+└─ Button "edit tags…" | "4 more…" {tag.list}                                  #tags-all
+```
+
+- **Untrusted text:** a tag's name (a plugin or an imported project may have
+  written it): escaped, cut to 64 cells, marked so.
+- **Exposure:** `tag.pick` changes only which rows show. Adding, renaming and
+  deleting write to the project: never an agent's.
+- The dialog is an overlay with hit regions, as the Map's was (`entity-graph.md`
+  P5b).
+
+### 20.2 Tutorial checklist (tags)
+
+- Main tutorial: none. The chapter teaches the list; the word `tag…` stands on the
+  exchange's line and says what it does.
+- First visit: none. Live tip: none (`untagged-host` stays the Map's).
+- Practice: `Tag a request, then find it by its tag` (`tag-request`), done when
+  `request found by tag` (new fixed check: Traffic is filtered by one tag and the
+  selected request carries it). `tag-host` is unchanged in words; `Enter` now also
+  closes its dialog.
+- Last card/help: the help group `Tags and notes` lists `tag.edit`, `tag.list`,
+  `tag.rename`, `tag.delete`, on the Map, in Traffic and in Recast.
+- Data and test: `practice.toml`, `tutorial/check.rs`, `app_tags_tests.rs`,
+  `tutorial::headless_tests`.
+
 ## Tutorial checklist
+- Note window (2026-12-31): none new. The word `note…` stands on the exchange's line, `c` in the status line, and the window's own line names its keys; no step, tour or practice task used the old field. Test: `tutorial::headless_tests`
 - TRAFFIC-A main tutorial: the Traffic chapter's "click 5xx" step lights the page's `5xx` row from 100 columns and the chip under that (`Anchor::Context` falls back to the page); its words no longer say where 5xx stands. `clear` stays on the context line
 - TRAFFIC-A first visit, tip, practice, last card: none new. The page is labelled rows with counts and the chapter clicks one; `assets-hidden` now says "click assets to show them"
 - TRAFFIC-A data and test: `chapters.toml`, `tips.toml`, `tours.toml` (`traffic-filter`); `tutorial::headless_tests`, `tutorial::mouse_tests`, `tools/proxy/page_tests.rs`

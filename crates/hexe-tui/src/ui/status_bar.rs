@@ -209,9 +209,21 @@ const SCAN_PARAMS_HINTS: &[Hint] = &[
     Hint::new(Action::Cancel, "cancel"),
 ];
 
+/// A tag's new name (TAGS).
+const TAG_RENAME_HINTS: &[Hint] = &[
+    Hint::typed(Action::Confirm, "rename", "enter"),
+    Hint::new(Action::Cancel, "cancel"),
+];
+
+/// The question before a tag goes everywhere.
+const TAG_DELETE_HINTS: &[Hint] = &[
+    Hint::typed(Action::Confirm, "choose", "enter"),
+    Hint::new(Action::Cancel, "cancel"),
+];
+
 const ENTITY_TAGS_HINTS: &[Hint] = &[
     // The field reads Enter itself (QA-134 pattern): its live key, else Enter.
-    Hint::typed(Action::Confirm, "add", "enter"),
+    Hint::typed(Action::Confirm, "add & close", "enter"),
     Hint::new(Action::FocusNext, "next"),
     Hint::new(Action::Cancel, "close"),
 ];
@@ -252,7 +264,7 @@ const ENTITY_NOTE_CANCEL_HINTS: &[Hint] = &[
     Hint::new(Action::Cancel, "cancel"),
 ];
 
-/// `Remove the note?` (QA-EG5b-6: its own buttons, not the note's).
+/// `Remove the note?`, `Discard your changes?` (QA-EG5b-6: its own buttons, not the note's).
 const ENTITY_NOTE_CLEAR_HINTS: &[Hint] = &[
     Hint::typed(Action::Confirm, "choose", "enter"),
     Hint::new(Action::FocusNext, "switch"),
@@ -264,7 +276,10 @@ const ENTITY_NOTE_CLEAR_HINTS: &[Hint] = &[
 fn entity_edit_hints(d: &crate::entity_edit::EditDialog) -> &'static [Hint] {
     use crate::entity_edit::{EditKind, Focus};
     match (d.kind, d.focus) {
-        (EditKind::Note, _) if d.confirm_clear => ENTITY_NOTE_CLEAR_HINTS,
+        (EditKind::Name, _) if d.confirm_clear => TAG_DELETE_HINTS,
+        (EditKind::Name, Focus::Cancel) => ENTITY_NOTE_CANCEL_HINTS,
+        (EditKind::Name, _) => TAG_RENAME_HINTS,
+        (EditKind::Note, _) if d.asks() => ENTITY_NOTE_CLEAR_HINTS,
         (EditKind::Tags, Focus::List) => ENTITY_TAGS_LIST_HINTS,
         (EditKind::Tags, Focus::Primary | Focus::Cancel) => ENTITY_TAGS_DONE_HINTS,
         (EditKind::Tags, Focus::Field) => ENTITY_TAGS_HINTS,
@@ -342,6 +357,7 @@ pub fn pane_title(state: &AppState) -> String {
         Some(Overlay::EntityEdit(d)) => match d.kind {
             crate::entity_edit::EditKind::Tags => "Tags".to_owned(),
             crate::entity_edit::EditKind::Note => "Note".to_owned(),
+            crate::entity_edit::EditKind::Name => "Tag".to_owned(),
         },
         Some(Overlay::Findings(_)) => "Findings".to_owned(),
         Some(Overlay::Messages(_)) => "Messages".to_owned(),

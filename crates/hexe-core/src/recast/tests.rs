@@ -611,14 +611,18 @@ fn capture_problem_follows_the_mode() {
     let mut producer = GroupMember::new(b);
     producer.captures = vec![CaptureDef::new("tok", CaptureWhere::Regex, "t=(\\w+)")];
     let members = vec![GroupMember::new(a), producer, GroupMember::new(c)];
-    let reads = |tab: TabId| -> Option<&'static [u8]> {
-        match tab.0 {
-            1 => Some(b"GET / HTTP/1.1\r\n\r\n"),
-            2 => Some(b"GET /t HTTP/1.1\r\n\r\n"),
-            3 => Some(b"GET /item/{{ tok }} HTTP/1.1\r\n\r\n"),
-            _ => None,
-        }
-    };
+    let requests = [
+        "GET / HTTP/1.1\r\n\r\n",
+        "GET /t HTTP/1.1\r\n\r\n",
+        "GET /item/{{ tok }} HTTP/1.1\r\n\r\n",
+    ]
+    .map(|r| HttpMessage::request(r).typed());
+    let reads = |tab: TabId| requests.get(usize::try_from(tab.0).ok()?.checked_sub(1)?);
+    // Text that came with a request reads nothing.
+    let recorded = HttpMessage::request(requests[2].raw().clone());
+    let members_of = [GroupMember::new(a), members[1].clone(), GroupMember::new(c)];
+    let text = |tab: TabId| (tab == c).then_some(&recorded);
+    assert!(capture_problem(GroupMode::AtOnce, &members_of, a, text).is_none());
     for mode in [
         GroupMode::SequenceOneConnection,
         GroupMode::SequenceSeparateConnections,

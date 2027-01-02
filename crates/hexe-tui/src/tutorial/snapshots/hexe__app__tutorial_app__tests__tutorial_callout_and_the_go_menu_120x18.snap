@@ -9,14 +9,14 @@ expression: app.screen()
                               │ ┃  Held                  0     Ritual                  █                                
  Hosts                       █│ ┃  Map                   0     Transmuter              █:8080                           
 ▸all                         █│ ┃  Findings              –     Scry                    █80/cert                         
- Status                      █  ┃  Signals               0     v HEXE's browser        █                                
- [ ] 2xx                     █‹ ┃  Jobs                  0     d Messages              █                                
- [ ] 3xx                     █  ┃  Apprentice            0     Settings                █                                
- [ ] 4xx                     █│─┃                              Extensions              █────────────────────────────────
- [ ] 5xx                      │ ┃  Learn                                               █                                
- Marks                        │ ┃  k Start the tutorial        Bench                   █                                
- [ ] ● marked                 │ ┃  b Practice tasks            1 Recast               0█No response selected            
-                              │ ┃  y Close example project     2 Ritual               0█Select one in Traffic           
-  Apprentice                0 │ ┃                              3 Scanner              0│                                
+ Status                      █  ┃  Signals               0     Replay as               █                                
+ [ ] 2xx                     █‹ ┃  Jobs                  0     v HEXE's browser        █                                
+ [ ] 3xx                     █  ┃  Apprentice            0     d Messages              █                                
+ [ ] 4xx                     █│─┃                              Settings                █────────────────────────────────
+ [ ] 5xx                      │ ┃  Learn                       Extensions              █                                
+ Marks                        │ ┃  k Start the tutorial                                █                                
+ [ ] ● marked                 │ ┃  b Practice tasks            Bench                   █No response selected            
+                              │ ┃  y Close example project     1 Recast               0│Select one in Traffic           
+  Apprentice                0 │ ┃                              2 Ritual               0│                                
   ○ off                       │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                
  Tutorial │ tutorial test                                                                                     Esc leave

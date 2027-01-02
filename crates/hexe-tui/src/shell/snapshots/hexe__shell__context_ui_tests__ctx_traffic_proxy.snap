@@ -6,11 +6,11 @@ expression: at_every_size(&mut a)
  Traffic ▾ proxy ▾   / filter…    2xx  3xx  4xx  5xx   static  scope   20 flows 
  2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu 
 120x40:
- Traffic ▾                    │ / filter…                                     → Recast → Ritual ● mark note…   20 flows 
+ Traffic ▾                    │ / filter…                                → Recast → Ritual ● mark note… tag…   20 flows 
  Traffic › 2/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · ^G go to · ^P palette · Space menu 
 200x60:
- Traffic ▾                          │ / filter…                                           20 flows │ #19 · www.example.com · 11-14 22:13 UTC            → Recast ^R   → Ritual M-I   ● mark h   note… c 
- Traffic › 2/20 │ Intercept off             Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
+ Traffic ▾                          │ / filter…                                           20 flows │ #19 · www.example.com · 11-14 22:13 UTC   → Recast ^R   → Ritual M-I   ● mark h   note… c   tag… # 
+ Traffic › 2/20 │ Intercept off     Enter open · ^R recast · M-I ritual · h mark · c note · # tag · / filter · F9 points · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu 
 60x16:
  Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx  static scope  20 
  2/20 │ Intercept off        Enter open · v peek · ^G go to

@@ -1,7 +1,7 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                    │ / filter…                        → Recast → Ritual ● mark coupon appl…   19 of 20 flows
+ Traffic ▾                    │ / filter…                   → Recast → Ritual ● mark coupon appl… tag…   19 of 20 flows
  ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
  all  proxy  sockets          │   18 GET    /api/v1/orders                                       200  2299 json 57 ms  ▀
                               │   17 GET    /favicon.ico                                         404   182 html 44 ms  ▀
@@ -21,20 +21,20 @@
                               ‹  ┃  ↦ Send to Scry (response)          ┃                         200  3784 js   29 ms  ▀
  Hide                            ┃    Create finding from this   Alt+F ┃                         200   481 html 16 ms  ▀
  [x] assets                   │─ ┃    Add as evidence to…              ┃x ─│─ Response ───── raw  decoded  hex  render ─
- [ ] static                   │  ┃─────────────────────────────────────┃   │  1 HTTP/1.1 201 Created
- [ ] out of scope             │  ┃  □ Copy URL                         ┃   │  2 Server: shopd/2.4
-                              │  ┃  □ Copy as curl command             ┃86_│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                              │  ┃  □ Copy as HTTP request             ┃   │  4 Content-Type: application/json
-                              │  ┃    Save request to file…            ┃   │  5 Content-Length: 24
-                              │  ┃─────────────────────────────────────┃   │  6
-                              │  ┃    Highlight                      ▸ ┃   │  7 {"ok": true, "items": 3}
-                              │  ┃    Comment…                       c ┃   │
+ [ ] static                   │  ┃    Replay as…                 Alt+Y ┃   │  1 HTTP/1.1 201 Created
+ [ ] out of scope             │  ┃    New identity from this request…  ┃   │  2 Server: shopd/2.4
+                              │  ┃─────────────────────────────────────┃86_│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                              │  ┃  □ Copy URL                         ┃   │  4 Content-Type: application/json
+                              │  ┃  □ Copy as curl command             ┃   │  5 Content-Length: 24
+                              │  ┃  □ Copy as HTTP request             ┃   │  6
+                              │  ┃    Save request to file…            ┃   │  7 {"ok": true, "items": 3}
+                              │  ┃─────────────────────────────────────┃   │
+                              │  ┃    Highlight                      ▸ ┃   │
+                              │  ┃    Comment…                       c ┃COM│
+                              │  ┃    Tag…                           # ┃   │
                               │  ┃  − Delete…                      Del ┃   │
-                              │  ┃─────────────────────────────────────┃COM│
+                              │  ┃─────────────────────────────────────┃   │
                               │  ┃    Columns and sort…       Shift+F6 ┃   │
-                              │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
-                              │                                            │
-                              │                                            │
-  Apprentice                0 │                                            │
+  Apprentice                0 │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
   ○ off                       │ 245 B │ / find                             │ 156 B · 56 ms │ / find
  Traffic › Menu │ Intercept off                                                      Enter run · Esc close · ^P palette

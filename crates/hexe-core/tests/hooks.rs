@@ -142,12 +142,12 @@ const HOOKS: &str = "\
 id = \"pentest\"
 on = \"pre-send\"
 tools = [\"recast\", \"scanner\"]
-set_header = { name = \"X-Pentest\", value = \"elisa\" }
+set_header = { name = \"X-Pentest\", value = \"alice\" }
 
 [[hook]]
 id = \"echoed\"
 on = \"post-receive\"
-match = \"X-Pentest: elisa\"
+match = \"X-Pentest: alice\"
 finding = { title = \"Header echoed\", severity = \"low\" }
 ";
 
@@ -164,7 +164,7 @@ async fn a_pre_send_header_and_a_post_receive_flag_run_and_toggle() {
         .with_history(history.clone())
         .with_hooks(hooks.clone());
     let raw: &[u8] = b"GET /h HTTP/1.1\r\nHost: x\r\n\r\n";
-    let sent: &[u8] = b"GET /h HTTP/1.1\r\nHost: x\r\nX-Pentest: elisa\r\n\r\n";
+    let sent: &[u8] = b"GET /h HTTP/1.1\r\nHost: x\r\nX-Pentest: alice\r\n\r\n";
     let mut set = RecastSet::new();
     let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
 
@@ -487,7 +487,7 @@ async fn scan_requests_are_hooked_and_the_scope_gate_still_refuses() {
     let seen = origin.seen();
     assert!(!seen.is_empty());
     for req in &seen {
-        assert!(contains(req, b"\r\nX-Pentest: elisa\r\n"), "{req:?}");
+        assert!(contains(req, b"\r\nX-Pentest: alice\r\n"), "{req:?}");
     }
 
     // Out of scope: refused, nothing sent.

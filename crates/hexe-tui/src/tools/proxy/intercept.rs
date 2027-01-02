@@ -2573,7 +2573,10 @@ impl InterceptView {
             l.toggle_before();
         } else {
             let original = l.original.clone();
-            if let EditorOutcome::Rejected(r) = l.editor.replace_all(original.as_bytes()) {
+            if let EditorOutcome::Rejected(r) = l
+                .editor
+                .replace_all_as(original.as_bytes(), hexe_core::http::EditSource::Received)
+            {
                 cx.toast(r.message(), ToastLevel::Info);
             }
             l.refresh_warning();

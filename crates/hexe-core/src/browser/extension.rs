@@ -37,7 +37,7 @@ pub const EXTENSION_ID: &str = "oepedfibnkakchpgiaefhmoefgpfgkep";
 
 /// The embedded extension: `(path relative to the extension, contents)`.
 /// A test asserts it equals the source directory, minus `test/`.
-pub const FILES: [(&str, &str); 15] = [
+pub const FILES: [(&str, &str); 16] = [
     ("manifest.json", include_str!("hexglass/manifest.json")),
     ("browser.js", include_str!("hexglass/browser.js")),
     ("protocol.js", include_str!("hexglass/protocol.js")),
@@ -77,6 +77,10 @@ pub const FILES: [(&str, &str); 15] = [
     (
         "ui/menu_model.js",
         include_str!("hexglass/ui/menu_model.js"),
+    ),
+    (
+        "ui/field_model.js",
+        include_str!("hexglass/ui/field_model.js"),
     ),
     ("ui/menu.js", include_str!("hexglass/ui/menu.js")),
     ("ui/menu.css", include_str!("hexglass/ui/menu.css")),

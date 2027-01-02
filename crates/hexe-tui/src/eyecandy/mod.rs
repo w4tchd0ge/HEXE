@@ -149,12 +149,19 @@ pub enum Kind {
     /// A new finding: one light runs along the top bar's lower edge to its
     /// findings entry (F15).
     Glint,
+    /// A tag added to one request: stamped on, left to right (TAGS).
+    TagStamp,
+    /// Its entry in the left panel's Tags group pulses once.
+    TagEntry,
+    /// What a picked tag found, or several requests tagged at once: they
+    /// glow together and settle.
+    TagFound,
 }
 
 impl Kind {
     /// Every kind, in the order the GIFs and docs list them.
     #[cfg(test)]
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 12] = [
         Kind::NewRow,
         Kind::Signal,
         Kind::ToastIn,
@@ -164,6 +171,9 @@ impl Kind {
         Kind::Held,
         Kind::TabShift,
         Kind::Glint,
+        Kind::TagStamp,
+        Kind::TagEntry,
+        Kind::TagFound,
     ];
 
     /// How long the effect runs.
@@ -173,6 +183,7 @@ impl Kind {
             Kind::ToastIn => 250,
             Kind::ToastOut => 300,
             Kind::Focus => 300,
+            Kind::TagStamp | Kind::TagEntry | Kind::TagFound => 300,
             Kind::LensSwitch => 250,
             Kind::TabShift => 240,
         })
@@ -187,6 +198,8 @@ pub enum Target {
     Body,
     /// A tree node's rect in the frame's layout map.
     Node(NodeId),
+    /// The tags a list row shows ([`HitMap::tagged`]).
+    Tags(NodeId),
     /// The rule or header row of the first of these nodes that has one
     /// (else the top row of the first drawn at least three rows high): the
     /// focused pane's.
@@ -249,6 +262,10 @@ pub struct Watch {
     pub row: Option<NodeId>,
     /// A tip stands above the status line.
     pub tip: bool,
+    /// The open entry window asks a question.
+    pub asks: bool,
+    /// Tags picked in the left panel whose rows the list shows.
+    pub tag_found: u32,
     /// What is open of the things that open with a motion.
     pub open: Vec<motion::Thing>,
 }
@@ -276,6 +293,11 @@ pub struct EyeCandy {
     pub(crate) newest_row: Option<u64>,
     /// The newest Oracle interaction pulsed so far.
     pub(crate) newest_signal: Option<u64>,
+    /// The requests just tagged, with the tag and since when: its effect
+    /// starts when their rows show it.
+    pub(crate) tagged: Option<(Vec<hexe_core::history::HistoryId>, String, Instant)>,
+    /// The left panel's entry still to pulse, and since when.
+    pub(crate) tag_entry: Option<(hexe_core::tree::NodeKey, Instant)>,
     /// The startup screen fading out over the first frames.
     outro: Option<outro::Outro>,
     /// When the last new Traffic row was seen, and how many faded in a
@@ -369,6 +391,8 @@ impl EyeCandy {
         }
         if !self.effective() {
             self.live.clear();
+            self.tagged = None;
+            self.tag_entry = None;
             self.moving.clear();
             self.shown.take();
             self.watch = None;
@@ -584,6 +608,18 @@ impl EyeCandy {
         std::mem::take(&mut self.held)
     }
 
+    /// The entry window drawn in this frame shows its row `y`: the terminal's
+    /// caret is drawn by the terminal, over a window still on its way.
+    pub fn entry_reached(&self, hits: &HitMap, y: u16) -> bool {
+        let entry = motion::Thing::Entry;
+        let rect = hits.opened().iter().find(|(_, t)| *t == entry);
+        let moving = self.moving.iter().find(|m| m.thing == entry && m.open);
+        match (rect, moving, self.now) {
+            (Some((rect, _)), Some(m), Some(now)) => m.reached(*rect, y, now),
+            _ => true,
+        }
+    }
+
     /// Things on their way.
     #[cfg(test)]
     pub fn moving(&self) -> &[motion::Moving] {
@@ -656,6 +692,12 @@ fn resolve(target: &Target, hits: &HitMap, area: Rect) -> Vec<Rect> {
             .filter(|(_, n, _)| n == id)
             .map(|(r, _, _)| *r)
             .take(1)
+            .collect(),
+        Target::Tags(id) => hits
+            .tagged()
+            .iter()
+            .filter(|(_, n)| n == id)
+            .map(|(r, _)| *r)
             .collect(),
         Target::PaneTop(ids) => ids
             .iter()
@@ -795,6 +837,81 @@ pub fn effect(kind: Kind, theme: &Theme) -> Effect {
             (ms(kind), Interpolation::QuadOut),
         ),
         Kind::Glint => glint(theme, false),
+        Kind::TagStamp => stamp(theme),
+        Kind::TagEntry => pulse(theme),
+        Kind::TagFound => glow(theme),
+    }
+}
+
+/// The part of its time a stamp takes to run over the text, on the curve of
+/// the panels and menus ([`motion::ease`]), whose landing is long.
+const STAMP_RUN: f32 = 0.7;
+/// The part of its time a stamped cell takes to cool down.
+const STAMP_COOL: f32 = 0.55;
+
+/// A stamp: the text comes up left to right, each cell lit as it lands, then
+/// it settles.
+fn stamp(theme: &Theme) -> Effect {
+    let (accent, bright) = (theme.accent, theme.text);
+    let timer = u32::try_from(Kind::TagStamp.duration().as_millis()).unwrap_or(u32::MAX);
+    fx::effect_fn((), timer, move |(), cx, cells| {
+        let at = cx.alpha();
+        let area = cx.area;
+        for (pos, cell) in cells {
+            let along = f32::from(pos.x.saturating_sub(area.x)) / f32::from(area.width.max(1));
+            let lands = motion::ease_reaches(along) * STAMP_RUN;
+            if at < lands {
+                // Not there yet.
+                let ground = cell.bg;
+                cell.set_fg(ground);
+                continue;
+            }
+            let light = (1.0 - (at - lands) / STAMP_COOL.min(1.0 - lands)).clamp(0.0, 1.0);
+            // The exchange's word is in the accent already: it goes bright.
+            let lit = if cell.fg == accent { bright } else { accent };
+            let fg = tinted(lit, cell.fg, light);
+            cell.set_fg(fg);
+            let bg = tinted(accent, cell.bg, light * 0.4);
+            cell.set_bg(bg);
+        }
+    })
+}
+
+/// A pulse to the accent and back. Mixed as RGB: a fade through the hues
+/// passes red, which reads as an error on a row of plain text.
+fn pulse(theme: &Theme) -> Effect {
+    let accent = theme.accent;
+    let timer = u32::try_from(Kind::TagEntry.duration().as_millis()).unwrap_or(u32::MAX);
+    fx::effect_fn((), timer, move |(), cx, cells| {
+        let light = (cx.alpha() * std::f32::consts::PI).sin();
+        for (_, cell) in cells {
+            let (fg, bg) = (cell.fg, cell.bg);
+            cell.set_fg(tinted(accent, fg, light));
+            cell.set_bg(tinted(accent, bg, light * 0.35));
+        }
+    })
+}
+
+/// A glow: the ground takes some of the accent and lets it go; the text
+/// stays as it is, readable all the way.
+fn glow(theme: &Theme) -> Effect {
+    let accent = theme.accent;
+    let timer = u32::try_from(Kind::TagFound.duration().as_millis()).unwrap_or(u32::MAX);
+    fx::effect_fn((), timer, move |(), cx, cells| {
+        let left = 1.0 - cx.alpha();
+        for (_, cell) in cells {
+            let bg = tinted(accent, cell.bg, left * left * 0.3);
+            cell.set_bg(bg);
+        }
+    })
+}
+
+/// `t` of `a` in `b`; `b` itself where it is no colour to mix (the
+/// terminal's own).
+fn tinted(a: Color, b: Color, t: f32) -> Color {
+    match b {
+        Color::Rgb(..) | Color::Indexed(_) if t > 0.0 => mix_rgb(a, b, t),
+        _ => b,
     }
 }
 

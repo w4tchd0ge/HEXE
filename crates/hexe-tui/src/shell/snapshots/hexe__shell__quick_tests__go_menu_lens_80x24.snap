@@ -3,21 +3,21 @@ source: crates/hexe-tui/src/shell/quick_tests.rs
 expression: a.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
- Traffic ▾ proxy ▾   / filter…    2xx  3xx  4xx  5xx   static  scope   20 flows 
-   #▼ Method┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s│ Size│Type│
-   20 GET   ┃  Lenses                     Tools and pages         ┃0  1740 html 
-▸  19 GET   ┃▸ Traffic             20     Recast                  ┃0  1703 html 
-   18 GET   ┃  Held                 0     Ritual                  ┃0  1666 js   
-   17 POST  ┃  Map                  0     Transmuter              ┃4  1629 html 
-   16 GET   ┃  Findings             –     Scry                    ┃2  1592 html 
-   15 GET   ┃  Signals              0     v HEXE's browser        ┃0  1555 html 
-   14 GET   ┃  Jobs                 0     d Messages              ┃0  1518 html 
-   13 POST  ┃  Apprentice           0     Settings                ┃0  1481 js   
-   12 GET   ┃                             Extensions              ┃4  1444 html 
-   11 GET   ┃  Learn                                              ┃2  1407 html 
-   10 GET   ┃  k Start the tutorial       Bench                   ┃0  1370 html 
-    9 POST  ┃  b Practice tasks           1 Recast               0┃0  1333 html 
-    8 GET   ┃  w Open example project     2 Ritual               0┃0  1296 js   
+ Traffic ▾ p┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓e   20 flows 
+   #▼ Method┃  Lenses                     Tools and pages         ┃s│ Size│Type│
+   20 GET   ┃▸ Traffic             20     Recast                  ┃0  1740 html 
+▸  19 GET   ┃  Held                 0     Ritual                  ┃0  1703 html 
+   18 GET   ┃  Map                  0     Transmuter              ┃0  1666 js   
+   17 POST  ┃  Findings             –     Scry                    ┃4  1629 html 
+   16 GET   ┃  Signals              0     Replay as               ┃2  1592 html 
+   15 GET   ┃  Jobs                 0     v HEXE's browser        ┃0  1555 html 
+   14 GET   ┃  Apprentice           0     d Messages              ┃0  1518 html 
+   13 POST  ┃                             Settings                ┃0  1481 js   
+   12 GET   ┃  Learn                      Extensions              ┃4  1444 html 
+   11 GET   ┃  k Start the tutorial                               ┃2  1407 html 
+   10 GET   ┃  b Practice tasks           Bench                   ┃0  1370 html 
+    9 POST  ┃  w Open example project     1 Recast               0┃0  1333 html 
+    8 GET   ┃                             2 Ritual               0┃0  1296 js   
     7 GET   ┃                             3 Scanner              0┃R            
     6 GET   ┃                                                     ┃2  1222 html 
     5 POST  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛0  1185 html 

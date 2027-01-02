@@ -650,7 +650,7 @@ impl SendEngine {
                     Some(_) => user.resolve_targeted(target),
                     None => user.resolve(target, &step.request),
                 };
-                let (withheld, why) = resolved.left_in(step.request.as_bytes());
+                let (withheld, why) = resolved.left_in(&step.request);
                 let mut vars = resolved.vars;
                 vars.extend(&ctx.vars);
                 (step.render(&vars)?, withheld, why)

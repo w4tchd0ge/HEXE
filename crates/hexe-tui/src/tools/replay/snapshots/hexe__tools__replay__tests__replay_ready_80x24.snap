@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/replay/tests.rs
+expression: "app(Rig::new(\"GET\").view, 80, 24).styled()"
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
+ Replay as ▾
+    · 0-1 @accent | 1-11 accent_fg@accent b | 11-80 text_muted@surface
+━ ▸ Replay as · GET /admin/export · https://shop.test ━━━━━━━━━━━━━━━━━━━━━━━━━━
+    · 0-1 border_focus | 2-13 accent b | 14-53 text_muted | 54-80 border_focus
+   Identity            │  Status│   Length│   Time│Compared with original
+    · 3-11 text_muted b | 23-24 border b | 26-32 text_muted b | 32-33 border b | 36-42 text_muted b | 42-43 border b | 46-50 text_muted b | 50-51 border b | 51-73 text_muted b
+  original                  200        12   41 ms as recorded
+    · 2-10 text_muted | 28-31 http.status_2xx b | 39-49 text | 50-61 text_muted
+▸ [x] admin
+    · 0-2 accent@selection b | 2-79 selection_fg@selection
+  [x] user
+    · 2-10 text
+  [x] logged out
+    · 2-16 text
+ [ Send 3… ]  Open in Recast  Compare  New identity…  Show credentials
+    · 1-12 accent_fg@accent b | 14-37 text_disabled | 39-70 text
+─ Request · as admin · not sent ────────────────────────────────────────────────
+    · 0-1 border | 2-31 text_muted | 32-80 border
+ sets cookie session · keeps cookie theme
+    · 1-41 text_muted
+ HEXE lists what it recognises · the request itself is the reference
+    · 1-68 text_muted
+ GET /admin/export HTTP/1.1
+    · 1-4 http.method b | 5-6 plain | 6-11 http.path | 11-12 plain | 12-18 http.path | 19-27 http.version
+ Host: shop.test
+    · 1-5 http.header_name | 5-6 http.header_separator | 7-16 http.header_value
+ Accept: */*
+    · 1-7 http.header_name | 7-8 http.header_separator | 9-12 http.header_value
+ Cookie: theme=••• (4 B); session=••• (12 B)
+    · 1-7 http.header_name | 7-8 http.header_separator | 9-14 http.cookie_name | 14-15 http.header_value | 15-24 http.cookie_value | 24-25 http.header_value | 26-33 http.cookie_name | 33-34 http.header_value | 34-44 http.cookie_value
+
+
+
+
+
+
+
+ Replay as │ Intercept off         Enter tick or open · ^P palette · M-; menu
+    · 0-1 @surface | 1-11 accent@surface b | 11-35 text_muted@surface | 35-41 key@surface b | 41-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-73 key@surface b | 73-80 text@surface

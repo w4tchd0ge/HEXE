@@ -403,19 +403,20 @@ fn template_notice(
     hits.place(area, node.id, Part::Body);
 }
 
-/// Records the withheld note drawn on row `y` of `rect` as a click target
-/// that opens Variables… (`vars.show`): the first of `needles` (the note's
-/// forms, then its `not filled` words) found on the row.
-fn note_withheld_hit(
+/// Records a note drawn on the first row of `rect` as a click target for
+/// `action`: the first of `needles` (the note's forms; the withheld one's
+/// `not filled` words after them) found on the row.
+fn note_hit(
     needles: &[String],
+    action: &Action,
     rect: Rect,
-    y: u16,
     buf: &ratatui::buffer::Buffer,
     hits: &mut HitMap,
 ) {
-    if y < rect.y || y >= rect.bottom() {
+    if rect.is_empty() {
         return;
     }
+    let y = rect.y;
     let cells: Vec<(u16, &str)> = (rect.x..rect.right())
         .filter_map(|x| buf.cell((x, y)).map(|c| (x, c.symbol())))
         .collect();
@@ -437,7 +438,7 @@ fn note_withheld_hit(
     if let Some((x, w)) = found {
         hits.push(
             Rect::new(x, y, w.min(rect.right().saturating_sub(x)), 1),
-            HitTarget::Button(Box::new(Action::VarsShow)),
+            HitTarget::Button(Box::new(action.clone())),
         );
     }
 }
@@ -480,10 +481,12 @@ fn request_pane(
         .iter()
         .map(|t| crate::tools::peek::pretty_name(&named(t), Some(editor)))
         .collect();
-    // P-DE-8: `pretty` gives way to the title, and to what a cast changed.
+    // P-DE-8: `pretty` gives way to the title, to what a cast changed and
+    // to the note on recorded names.
+    let noted = look.sent.is_some() || look.plain_note;
     let switch: Vec<_> = switch
         .into_iter()
-        .filter(|(l, _, lit)| *lit || look.sent.is_none() || *l != crate::tools::peek::PRETTY)
+        .filter(|(l, _, lit)| *lit || !noted || *l != crate::tools::peek::PRETTY)
         .collect();
     // It gives way to the `INSERTION` cue the mode puts on this rule too.
     let points = editor
@@ -560,6 +563,10 @@ fn request_pane(
         // fits (a `! ` warning says the length is cast as written).
         titles = vec![t];
         note = Some(f);
+    } else if length && look.plain_note {
+        // No room for the note on recorded names: the title says it.
+        let tag = super::model::PLAIN_TAG;
+        titles = vec![named(&format!("Request · {tag}")), named(tag)];
     }
     let inner = rule::draw(node, &titles, &switch, caveat, rect, frame, hits, theme);
     if let Some(note) = note {
@@ -574,7 +581,12 @@ fn request_pane(
     }
     // The withheld note (or the title that says it) opens Variables….
     if let Some(needles) = &look.withheld {
-        note_withheld_hit(needles, rect, rect.y, frame.buffer_mut(), hits);
+        note_hit(needles, &Action::VarsShow, rect, frame.buffer_mut(), hits);
+    }
+    // A name that came with the request: a click makes it a variable.
+    if let Some(needles) = &look.plain {
+        let action = Action::RecastMakeVariable;
+        note_hit(needles, &action, rect, frame.buffer_mut(), hits);
     }
     if inner.is_empty() {
         return None;

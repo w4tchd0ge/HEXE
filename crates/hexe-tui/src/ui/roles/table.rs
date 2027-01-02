@@ -268,6 +268,10 @@ pub struct Look {
     pub tones: HashMap<NodeId, Tone>,
     /// A cell's text fitted by the layout, by cell node (else its value).
     pub texts: HashMap<NodeId, String>,
+    /// The tags at a path cell's right end, by cell node: in the cells the
+    /// path leaves free or its query gives up, never in place of the path
+    /// (TAGS).
+    pub tails: HashMap<NodeId, Vec<String>>,
     /// A row's mark in its second lead cell, by row node.
     pub marks: HashMap<NodeId, (&'static str, Color)>,
     /// The pane a row's press reaches (`HitTarget::Row`), and the scroll
@@ -393,6 +397,9 @@ pub fn draw(
             NodeKey::Ordinal(_) => Line::styled("  …", theme.muted()),
             _ => row_line(tree, row, &shown, look, selected, focus, theme),
         };
+        if let Some(at) = tags_rect(tree, row, &shown, look, row_rect) {
+            hits.tags_at(at, row.id);
+        }
         frame.render_widget(Paragraph::new(line), row_rect);
     }
     let total = table.count.map(|c| c.total);
@@ -702,7 +709,16 @@ fn row_line<'a>(
                 });
                 spans.push(Span::styled(theme.glyphs.bar(steps, col.width), st));
             }
-            Tone::Path => path_spans(&text, col.width, base, tint(theme.text_muted), &mut spans),
+            Tone::Path => {
+                let tags = cell.and_then(|c| look.tails.get(&c.id));
+                path_spans(
+                    &text,
+                    col.width,
+                    tags.map_or(&[][..], Vec::as_slice),
+                    (base, tint(theme.text_muted), muted),
+                    &mut spans,
+                );
+            }
             Tone::Status(fg) => {
                 let style = match fg {
                     Some(fg) => tint(fg).add_modifier(Modifier::BOLD),
@@ -756,10 +772,62 @@ fn row_line<'a>(
     Line::from(spans)
 }
 
+/// Where `row`, drawn in `rect`, shows its tags: at the end of its path
+/// cell, or its `#` mark where the path leaves no room.
+fn tags_rect(tree: &Tree, row: &Node, shown: &[usize], look: &Look, rect: Rect) -> Option<Rect> {
+    if look.tails.is_empty() {
+        return None;
+    }
+    let cells_of = tree.children(row);
+    let mut x = look.lead;
+    for (col, i) in look.columns.iter().zip(shown) {
+        let cell = cells_of.get(*i);
+        if let Some(tags) = cell.and_then(|c| look.tails.get(&c.id)) {
+            let url = cell.and_then(|c| c.value.as_ref()).map(|v| clean(&v.text));
+            let tail = shown_tags(&url.unwrap_or_default(), col.width, tags);
+            let (from, w) = match crate::ui::width(&tail) {
+                0 => (1, 1),
+                w => ((x + col.width).saturating_sub(w), w),
+            };
+            let at = Rect::new(rect.x.saturating_add(from), rect.y, w, 1);
+            return Some(at.intersection(rect));
+        }
+        x = x.saturating_add(col.width).saturating_add(1);
+    }
+    None
+}
+
+/// What a path cell of `w` cells shows of `tags` beside `url`: they may
+/// take cells of its query, never of the path before it.
+fn shown_tags(url: &str, w: u16, tags: &[String]) -> String {
+    let own = u16::try_from(cells(url.split('?').next().unwrap_or_default())).unwrap_or(u16::MAX);
+    let room = w.saturating_sub(own).saturating_sub(TAIL_GAP);
+    crate::tags::brief(tags, room.min(TAIL_CELLS))
+}
+
+/// Free cells kept between a path and its tags.
+const TAIL_GAP: u16 = 2;
+/// Most cells the tags take at a path's end.
+const TAIL_CELLS: u16 = 20;
+
 /// A path cell: the path in `path`, the query (from the first `?`) in
-/// `query`, cut with `…` to `w` cells and padded.
-fn path_spans<'a>(url: &str, w: u16, path: Style, query: Style, out: &mut Vec<Span<'a>>) {
-    let shown = fit(&clean(url), w);
+/// `query`, cut with `…` to `w` cells and padded; `tags` at the right end
+/// when the path leaves them room.
+fn path_spans<'a>(
+    url: &str,
+    w: u16,
+    tags: &[String],
+    (path, query, tail): (Style, Style, Style),
+    out: &mut Vec<Span<'a>>,
+) {
+    let url = clean(url);
+    let tags = shown_tags(&url, w, tags);
+    let shown = if tags.is_empty() {
+        fit(&url, w)
+    } else {
+        let taken = crate::ui::width(&tags).saturating_add(TAIL_GAP);
+        fit(&url, w.saturating_sub(taken))
+    };
     let gap = usize::from(w).saturating_sub(cells(&shown));
     match shown.find('?') {
         Some(q) => {
@@ -769,8 +837,12 @@ fn path_spans<'a>(url: &str, w: u16, path: Style, query: Style, out: &mut Vec<Sp
         }
         None => out.push(Span::styled(shown, path)),
     }
+    let gap = gap.saturating_sub(cells(&tags));
     if gap > 0 {
         out.push(Span::styled(" ".repeat(gap), path));
+    }
+    if !tags.is_empty() {
+        out.push(Span::styled(tags, tail));
     }
 }
 

@@ -1,7 +1,7 @@
                                                                                                                         [0m
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
-[1;7m Traffic [0m▾                    │ [0m[1m/[0m filter…                        [0m[1m→ Recast[0m [0m[1m→ Ritual[0m [0m[1m● mark[0m [0m[1mcoupon appl…[0m   [0m[1m19 of 20[0m flows [0m
+[1;7m Traffic [0m▾                    │ [0m[1m/[0m filter…                   [0m[1m→ Recast[0m [0m[1m→ Ritual[0m [0m[1m● mark[0m [0m[1mcoupon appl…[0m [0m[1mtag…[0m   [0m[1m19 of 20[0m flows [0m
 [1m ← [0mPlaces                     │[0m[1m   #▼ Method│Path                                                Status│ Size│Type│ Took│[0m
  all [0m[1;4m proxy [0m sockets          │   18 [0m[1mGET   [0m /api/v1/orders                                         [0m[1m200[0m  2299 json 57 ms│[0m
                               │   17 [0m[1mGET   [0m /favicon.ico                                           [0m[1m404[0m   182 html 44 ms│[0m
@@ -19,22 +19,22 @@
  [ ] ● marked               2 │    5 [0m[1mGET   [0m /account                                               [0m[1m200[0m   441 html 68 ms█[0m
  [ ] with a note            1      4 [0m[1mPOST  [0m /login                                                 [0m[1m302[0m   217 -    55 ms█[0m
                               ‹    2 [0m[1mGET   [0m /static/app.js                                         [0m[1m200[0m  3784 js   29 ms█[0m
- [0m[1mHide[0m                              1 [0m[1mGET   [0m /                                                      [0m[1m200[0m   481 html 16 ms█[0m
-━[0m[1m Space [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━coded  hex  render ─[0m
-  Go                       Act on #11               Find                     App                                        [0m
+━[0m[1m Space [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[1m00[0m   481 html 16 ms█[0m
+  Go                       Act on #11               Find                     App                    coded  hex  render ─[0m
   [0m[1;4mT[0mraffic            20  [0m[1;7m▸ [0m[1;4;7mr[0m[1;7mecast                 [0m  [0m[1;4m/[0m filter                 modes…                                     [0m
-  [0m[1;4mH[0meld                0    r[0m[1;4mi[0mtual                   [0m[1;4m;[0m search bodies          [0m[1;4mb[0mench               0  26 13:46:10 GMT     [0m
-  [0m[1;4mM[0map                 0    pi[0m[1;4mc[0mk scan points…        [0m[1;4m.[0m pivot                  [0m[1;4ml[0m messages             ation/json          [0m
-  [0m[1;4mF[0mindings                 [0m[4mz[0m cast check  on text    [0m[1;4mg[0mo to id…                [0m[1;4me[0mxtensions                                 [0m
+  [0m[1;4mH[0meld                0    r[0m[1;4mi[0mtual                   [0m[1;4m;[0m search bodies          [0m[1;4mb[0mench               0                      [0m
+  [0m[1;4mM[0map                 0    pi[0m[1;4mc[0mk scan points…        [0m[1;4m.[0m pivot                  [0m[1;4ml[0m messages             26 13:46:10 GMT     [0m
+  [0m[1;4mF[0mindings                 [0m[4mz[0m cast check  on text    [0m[1;4mg[0mo to id…                [0m[1;4me[0mxtensions             ation/json          [0m
   [0m[1;4mS[0mignals             0    [0m[1;4md[0m compare with…          jump to…                 [0m[1;4m,[0m settings                                 [0m
-  [0m[1;4mJ[0mobs                0    [0m[1;4mx[0m transmute…             [0m[1;4mp[0malette                  variables…             : 3}                [0m
-  [0m[1;4mA[0mpprentice          0    [0m[4mv[0m pipe…       on text    last 5 minutes           hooks…                                     [0m
+  [0m[1;4mJ[0mobs                0    [0m[1;4mx[0m transmute…             [0m[1;4mp[0malette                  variables…                                 [0m
+  [0m[1;4mA[0mpprentice          0    [0m[4mv[0m pipe…       on text    last 5 minutes           hooks…                 : 3}                [0m
   views…                   cop[0m[1;4my[0m as…                 newest 500               projects…                                  [0m
                            ma[0m[1;4mk[0me a finding                                    [0m[1;4m?[0m keys                                     [0m
                                                                              [0m[1;4mq[0muit                                       [0m
                                                                                                                         [0m
                                                                              Traffic                                    [0m
                                                                              peek                                       [0m
+                                                                             tag…                                       [0m
                                                                              mark response as A                         [0m
                                                                              compare with A                             [0m
 [1m Traffic [0m› Space │ Intercept off                                                                 [0m[1mletter[0m run · [0m[1mEsc[0m close [0m

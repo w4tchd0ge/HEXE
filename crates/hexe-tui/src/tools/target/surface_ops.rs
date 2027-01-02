@@ -1036,6 +1036,22 @@ impl Target {
                 self.path_send(*action == Action::SendToRecast, cx);
                 true
             }
+            // BK 1.1: a path replays its newest request.
+            Action::Replay(cmd) if endpoint && cmd.is_from_elsewhere() => {
+                match self
+                    .surface
+                    .selected_row()
+                    .and_then(|r| self.path_newest(r))
+                {
+                    Some(id) => cx.request(AppRequest::ReplayAs {
+                        source: Box::new(crate::engine::replay::ReplaySource::Row(id)),
+                        identity: *cmd == crate::action::ReplayCmd::IdentityFrom,
+                        from: None,
+                    }),
+                    None => cx.toast("No request seen here yet", ToastLevel::Info),
+                }
+                true
+            }
             Action::SendToRecast
             | Action::SendToRitual
             | Action::CopyAsCurl
@@ -1707,6 +1723,8 @@ impl Target {
             if row.req.is_some() {
                 entries.push(Item::new(Action::SendToRecast).into());
                 entries.push(Item::new(Action::SendToRitual).into());
+                // One row: the menu is long, and the view makes identities.
+                entries.extend(crate::menu::replay_entries(None).into_iter().take(1));
             } else if let Some((_, _, method)) = self.path_found_url(row) {
                 entries.push(
                     Item::new(Action::SendToRecast)

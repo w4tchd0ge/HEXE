@@ -187,7 +187,7 @@ fn mock_2_two_columns_at_120x40() {
     // In 62 cells the time gives way to the words.
     assert_eq!(
         cells(&app, 59, app.below_bar(1), 62).trim_end(),
-        " #11 · 127.0.0.1:9000    → Recast   → Ritual   ● mark   note…"
+        " #11              → Recast   → Ritual   ● mark   note…   tag…"
     );
     // 35 body rows under the top bar: 17 and 18.
     assert!(
@@ -211,7 +211,7 @@ fn mock_3_one_column_at_80x24_is_unchanged() {
     assert!(line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"));
     app.keys("v").settle();
     assert!(
-        line(&app, app.below_bar(11)).starts_with("─ #11 · 127.0.0.1:9000 ─")
+        line(&app, app.below_bar(11)).starts_with("─ #11 ─")
             && line(&app, app.below_bar(11)).contains("→ Recast"),
         "{}",
         app.screen()
@@ -228,7 +228,7 @@ fn opened_exchange_takes_the_two_widest_columns() {
     assert_eq!(separators(&app).len(), 0, "the header row has no `│`");
     assert_eq!(
         line(&app, app.below_bar(1)).trim_end(),
-        " Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note…",
+        " Traffic ▾ ‹ back │ #11             → Recast   → Ritual   ● mark   note…   tag…",
         "{screen}"
     );
     let eds: Vec<(u16, u16)> = app
@@ -531,7 +531,7 @@ fn crossing_100_and_150_keeps_selection_and_focus_kind() {
     assert_eq!(focus(&app), 2, "{}", app.screen());
     assert_eq!(
         line(&app, app.below_bar(1)).trim_end(),
-        " Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note…",
+        " Traffic ▾ ‹ back │ #11             → Recast   → Ritual   ● mark   note…   tag…",
         "{}",
         app.screen()
     );
@@ -882,7 +882,7 @@ fn the_opened_exchange_keeps_the_title() {
     app.keys("enter").settle();
     assert_eq!(
         line(&app, app.below_bar(1)).trim_end(),
-        " Traffic ▾ ‹ back │ #11 · 127.0.0.1:9000   → Recast   → Ritual   ● mark   note…"
+        " Traffic ▾ ‹ back │ #11             → Recast   → Ritual   ● mark   note…   tag…"
     );
     assert_eq!(
         app.hits().hit(3, 1),

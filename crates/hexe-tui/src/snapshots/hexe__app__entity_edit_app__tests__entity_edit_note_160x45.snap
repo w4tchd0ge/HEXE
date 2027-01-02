@@ -24,7 +24,7 @@ expression: app.screen()
                                     │           ┃ ask Sam before running ffuf.                                 ┃                                                
  Hide                               │           ┃                                                              ┃                                                
  [ ] static                         │           ┃                                                              ┃                                                
- [ ] out of scope                               ┃ 77 of 16 384 bytes                      [ Save ]  [ Cancel ] ┃                                                
+ [ ] out of scope                               ┃                                         [ Save ]  [ Cancel ] ┃                                                
                                     ‹           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                
                                                  certificate: http://127.0.0.1:8080/cert           │─ Response ─────────────────────────────────────────────────
                                     │                   CA file: not created yet                   │                                                            

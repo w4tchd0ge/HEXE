@@ -168,10 +168,12 @@ async fn store() -> HistoryStore {
         .unwrap()
 }
 
+/// A request the user wrote.
 fn get(path: &str, extra: &str) -> HttpMessage {
     HttpMessage::request(
         format!("GET {path} HTTP/1.1\r\nHost: shop.test\r\n{extra}\r\n").into_bytes(),
     )
+    .typed()
 }
 
 /// A group of `paths` (each `(path, extra headers, target)`), in order.

@@ -118,9 +118,10 @@ fn acceptance_at_80x24() {
     let rule = line(&app, app.below_bar(11));
     // At 80 the row's words (§19) take the cells of the time and the meta:
     // the Size and Took columns say those.
-    assert!(rule.starts_with("─ #11 · 127.0.0.1:9000 ─"), "{rule}");
+    // The host gives way to `tag…` (TAGS): the list and the request say it.
+    assert!(rule.starts_with("─ #11 ─"), "{rule}");
     assert!(
-        rule.ends_with(" → Recast   → Ritual   ● mark   note…   brief  raw ─"),
+        rule.ends_with(" → Recast   → Ritual   ● mark   note…   tag…   brief  raw ─"),
         "{rule}"
     );
     assert!(!rule.contains("201"), "line 1 is on screen: {rule}");
@@ -518,7 +519,7 @@ fn the_comment_rides_the_peek_rule() {
     let rule = line(&app, app.below_bar(11));
     // It is the note word (§19).
     assert!(
-        rule.ends_with(" ● mark   csrf missing   brief  raw ─"),
+        rule.ends_with(" ● mark   csrf missing   tag…   brief  raw ─"),
         "{rule}"
     );
     // From 100 cells the words, the comment among them, are on the list's
@@ -533,7 +534,7 @@ fn the_comment_rides_the_peek_rule() {
     assert!(
         line(&app, app.below_bar(1))
             .trim_end()
-            .ends_with("csrf missing"),
+            .ends_with("csrf missing   tag…"),
         "{}",
         app.screen()
     );

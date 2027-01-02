@@ -16,7 +16,7 @@ export const KEY_LEN = 32;
 export const REQUEST_TYPES = Object.freeze([
   "hello", "ping", "status", "scope.check", "scope.add_host", "intercept.set", "hexe.go",
   "history.find", "traffic.show", "recast.open", "ritual.open", "capture.state", "credential.offer",
-  "canary.watchlist", "canary.sighting",
+  "canary.watchlist", "canary.sighting", "replay.open", "identity.save", "tag.known", "tag.add",
 ]);
 
 export function hexToBytes(hex) {

@@ -22,7 +22,7 @@ use super::descriptor::TabDescriptor;
 use super::{ToolId, ToolView};
 
 /// First slot a plugin tab can get; built-ins sit below it.
-pub const FIRST_PLUGIN_SLOT: u32 = 15;
+pub const FIRST_PLUGIN_SLOT: u32 = 16;
 /// Most plugin tabs registered at once.
 pub const MAX_PLUGIN_TABS: usize = 32;
 /// Longest plugin id in a [`TabKey`] (`[a-z0-9_.-]`: plugin ids are
@@ -677,8 +677,8 @@ mod tests {
     #[test]
     fn builtins_register_in_all_order_with_slot_equal_to_index() {
         let tabs = all_tools();
-        assert_eq!(tabs.len(), 15);
-        assert_eq!(tabs.count(), 14);
+        assert_eq!(tabs.len(), 16);
+        assert_eq!(tabs.count(), 15);
         assert!(tabs.get(TabId(0)).is_none(), "slot 0 was the Dashboard's");
         assert_eq!(tabs.plugin_tabs(), 0);
         assert!(!tabs.is_empty());
@@ -841,12 +841,12 @@ mod tests {
         let mut tabs = all_tools();
         let a = add(&mut tabs, "demo", "one");
         assert!(a.0 >= FIRST_PLUGIN_SLOT);
-        assert_eq!(a, TabId(15));
+        assert_eq!(a, TabId(16));
         assert_eq!(tabs.iter_ordered().last().map(TabEntry::id), Some(a));
-        assert_eq!(tabs.position(a), Some(14));
-        assert_eq!(tabs.count(), 15);
+        assert_eq!(tabs.position(a), Some(15));
+        assert_eq!(tabs.count(), 16);
         assert_eq!(tabs.plugin_tabs(), 1);
-        assert_eq!(tabs.len(), 16);
+        assert_eq!(tabs.len(), 17);
         assert!(tabs.get(a.slot()).is_some());
 
         let gone = tabs.unregister(a);
@@ -858,19 +858,19 @@ mod tests {
         assert_eq!(tabs.position(a), None);
         assert_eq!(tabs.by_key(&key("demo", "one")), None);
         assert!(tabs.unregister(a).is_none());
-        assert_eq!(tabs.count(), 14);
+        assert_eq!(tabs.count(), 15);
 
         // The same key again gets a new slot; the old id stays dead.
         let b = add(&mut tabs, "demo", "one");
-        assert_eq!(b, TabId(16));
+        assert_eq!(b, TabId(17));
         assert!(tabs.get(a).is_none());
-        assert_eq!(tabs.position(b), Some(14));
+        assert_eq!(tabs.position(b), Some(15));
         let c = add(&mut tabs, "demo", "two");
-        assert_eq!(c, TabId(17));
-        let order: Vec<TabId> = tabs.iter_ordered().skip(14).map(TabEntry::id).collect();
+        assert_eq!(c, TabId(18));
+        let order: Vec<TabId> = tabs.iter_ordered().skip(15).map(TabEntry::id).collect();
         assert_eq!(order, [b, c]);
-        assert_eq!(tabs.iter().count(), 16);
-        assert_eq!(tabs.iter_mut().count(), 16);
+        assert_eq!(tabs.iter().count(), 17);
+        assert_eq!(tabs.iter_mut().count(), 17);
     }
 
     #[test]
@@ -896,8 +896,8 @@ mod tests {
             Some(ToolId::Recast)
         );
         assert_eq!(tabs.position(TabId(ToolId::Recast.index() as u32)), Some(0));
-        assert_eq!(tabs.len(), 15, "slots stay");
-        assert_eq!(tabs.count(), 13);
+        assert_eq!(tabs.len(), 16, "slots stay");
+        assert_eq!(tabs.count(), 14);
     }
 
     #[test]
@@ -915,7 +915,7 @@ mod tests {
         // The cap counts live tabs: removing one makes room again.
         assert!(ids.first().is_some_and(|id| tabs.unregister(*id).is_some()));
         let again = add(&mut tabs, "many", "over");
-        assert_eq!(again.slot(), 15 + MAX_PLUGIN_TABS);
+        assert_eq!(again.slot(), 16 + MAX_PLUGIN_TABS);
     }
 
     #[test]
@@ -931,7 +931,7 @@ mod tests {
             tabs.register_with(key("demo", "one"), desc(), probe()),
             Err(TabError::Duplicate(key("demo", "one")))
         );
-        assert_eq!(tabs.count(), 15);
+        assert_eq!(tabs.count(), 16);
     }
 
     #[test]
@@ -995,9 +995,9 @@ mod tests {
             view.focus_next();
             seen += 1;
         }
-        assert_eq!(seen, 14);
-        assert_eq!(tabs.iter().rev().count(), 14);
-        assert_eq!(tabs.into_iter().count(), 14);
+        assert_eq!(seen, 15);
+        assert_eq!(tabs.iter().rev().count(), 15);
+        assert_eq!(tabs.into_iter().count(), 15);
     }
 }
 

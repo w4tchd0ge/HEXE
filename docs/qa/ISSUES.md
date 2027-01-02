@@ -7210,3 +7210,32 @@ Item: JUMP   Build: 4f70596f4   Env: kitty, 160x45, Linux
 Steps: 1. Map, `Import API description…`. 2. `Alt+J`.
 Expected: only the dialog's places have labels (`docs/ux/jump.md` §1).
 Actual: the left panel, the card and the context line have labels too: a view's dialog covers only the pane it is in, for the mouse as well. The dialog's own places work.
+
+### REPLAY-1: `the_waiting_word_opens_the_list_on_the_finding` fails under load   [open]  severity: minor (race, older than the branch it was seen on)
+Found 2026-12-30 in the gate of `feat/replay-as` @ 0b6a7c37d. `tools::findings::tests::page_tests::the_waiting_word_opens_the_list_on_the_finding` ended on "Newer one" (`2/2`) where "Older one" was asked for (`page_tests.rs:1204`). Twelve copies at once: 3 of 72 failed there, and 8 of 240 on its base 0c5cf2f45; alone 0 of 30. Not looked into: either the test reads the screen before the list has settled, or the note's save reorders the list between the selection and Enter, which would open the wrong finding for a user too.
+
+### REPLAY-2: Replay-as shows tokens that stand in a path or look like a name   [open]  severity: minor (secrets on screen)
+Item: BK 1.1   Build: 82e64c8dd   Env: code review
+`/reset/<token>` is shown in the title, the question, the tree and the preview: only a JWT in a path segment is masked, because an id in a path is what access control is tested on. A cookie, query or field name that is a token with `-` or `_` in it (`ab12-cd34_ef56=1`) is taken for a name and shown too. Expected: a path segment that looks made up is masked in the texts and listed.
+
+### REPLAY-3: sessions Replay-as neither removes nor lists   [open]  severity: minor (a wrong verdict is possible)
+Item: BK 1.1   Build: 82e64c8dd   Env: code review
+Not on the kept list: a session nested in a redirect parameter (`?next=https%3A%2F%2F…%3Ftoken%3D…`), `;token=` in some forms, text/plain bodies, JSON pairs as `{"name":"token","value":"…"}`, GraphQL documents and variables, `User-Agent`. A body with `Content-Encoding: identity` is listed as not searched, but shown unmasked, as is a compressed one. The original's session can then answer for another identity; the view says that its list is only what HEXE recognises.
+
+### REPLAY-4: blind spots of the property test for planted sessions   [open]  severity: minor (test)
+Item: BK 1.1   Build: 82e64c8dd   Env: `crates/hexe-core/src/replay/tests.rs`, `a_planted_session_is_refused_gone_or_listed_and_never_shown`
+Any listed item of the same place satisfies it, not the planted one; it plants no values of letters only, no tokens with `-` or `_`, and nothing in the headers that always count as plain (`User-Agent`, `Accept`). Expected: it checks the very item, and plants those.
+
+### REPLAY-5: request targets that start with `//` or `/\` are taken as a path   [open]  severity: minor (a session may reach another host)
+Item: BK 1.1   Build: c5a55b15e   Env: code review, not tested against a server
+Replay-as takes any target that starts with `/` (`docs/ux/replay-as.md` §4, rule 5), so `GET //other.test/x` and `GET /\other.test/x` pass. HEXE sends them to the confirmed host, but a proxy or server behind it may read `//other.test` (or `/\`, which some treat as `//`) as a host and pass the identity's session on. Expected: refused like `@other.test/x`, or listed in the question, after a look at what real servers do; `//` also stands in ordinary paths, so refusing it has a price.
+
+## Variables and recorded requests (2027-01-02)
+
+### QA-CAP-3: a recorded `{{password}}` sends the user's variable (security)
+Status: FIXED on `fix/recorded-templates`.
+Steps: a page makes the browser send `{{password}}` in a query, a header or a body (or answers `Set-Cookie: sid={{password}}`, or a redirect to a path with it). Resend the recorded request with Recast, a group, the Scanner or Replay as while a variable `password` fills for that host.
+Expected: the recorded bytes go out.
+Actual: the user's password went out.
+Fix: only text the user wrote is a template (`docs/ux/variables.md`). Tests: `crates/hexe-core/tests/recorded_templates.rs` (every sender in every place, redirects, the jar, a restart), `http::typed`, `project::recast_file::tests::a_file_keeps_which_names_the_user_wrote`, `editor::typed_tests`, `tools::recast::recorded_tests`.
+Left: text copied from a recorded request and pasted into one counts as the user's (a paste fills, by the brief).

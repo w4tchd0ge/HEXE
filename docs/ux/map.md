@@ -741,7 +741,8 @@ stays in the tree, unused, until its deletion lane.
   starts (the first selection skips them while another row exists). The
   right-click menu ends with an `Edit` group (`Tags…`, `Note…`), and the
   palette lists `graph.tag_add`, `graph.tag_remove` and `graph.note_edit`; no
-  default chord (`keybindings.md` §3.11). The tag shows on the open card
+  default chord (`keybindings.md` §3.11). They are the same tags requests have
+  (TAGS, `proxy-history.md` §20): one list of names, one rename. The tag shows on the open card
   through the live refresh, without reopening it.
 - **Sections (P3, P4).** An endpoint's `Params` rows read `location  name
   value summary` with a right-aligned muted `+N elsewhere` (part of the row: a

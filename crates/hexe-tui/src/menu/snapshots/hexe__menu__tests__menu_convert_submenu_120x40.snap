@@ -10,21 +10,23 @@ expression: app.screen()
                               │─ Req┃───────────────────────────────────────█─ Response ────────────────────────────────
  / search tabs                │  1 G┃  ↦   Send to Recast            Ctrl+R █                                           
  1 tab · a.test               │  2 H┃  ↦   Send to Ritual             Alt+I █                                           
-▸ 1 GET    /a?q=1             │  3 C┃  ↦   Send to Transmuter   Alt+Shift+D █                                           
-                              │  4  ┃      Quick Cast…                      █                                           
-                              │  5  ┃      Selection                      ▸ █                                           
+▸ 1 GET    /a?q=1             │  3 C┃      Replay as…                 Alt+Y █                                           
+                              │  4  ┃      New identity from this request…  █                                           
+                              │  5  ┃  ↦   Send to Transmuter   Alt+Shift+D █                                           
+                              │     ┃      Quick Cast…                      █                                           
+                              │     ┃      Selection                      ▸ █                                           
                               │     ┃  ↦   Send to Scry                     █                                           
                               │     ┃      Create finding from this   Alt+F █                                           
                               │     ┃      Add as evidence to…              █                                           
                               │     ┃───────────────────────────────────────█                                           
                               │     ┃  −   Cut                       Ctrl+X █                                           
                               │     ┃  □   Copy                      Ctrl+C █                                           
-                              │     ┃  ▣   Paste                     Ctrl+V █                                           
-                              │     ┃      Select all                Ctrl+A █                                           
-                                    ┃      Expand selection    Ctrl+Shift+↑ █                                           
-                              ‹     ┃  −   Delete line               Ctrl+K █                                           
-                                    ┃      Edit line                      ▸ █┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             
-                              │     ┃▸     Convert selection              ▸ █┃▸ URL-decode                ┃ request     
+                                    ┃  ▣   Paste                     Ctrl+V █                                           
+                              ‹     ┃      Select all                Ctrl+A █                                           
+                                    ┃      Expand selection    Ctrl+Shift+↑ █              No response yet              
+                              │     ┃  −   Delete line               Ctrl+K █    Appears after you send the request     
+                              │     ┃      Edit line                      ▸ █┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓             
+                              │     ┃▸     Convert selection              ▸ █┃▸ URL-decode                ┃             
                               │     ┃      Insert Oracle payload          ▸ █┃  URL-encode key characters ┃             
                               │     ┃───────────────────────────────────────█┃  Base64-decode             ┃             
                               │     ┃  □   Copy URL                         █┃  Base64-encode             ┃             
@@ -34,11 +36,9 @@ expression: app.screen()
                               │     ┃───────────────────────────────────────█                                           
                               │     ┃  ↓   Save to file                   ▸ █                                           
                               │     ┃───────────────────────────────────────█                                           
-                              │     ┃      Pretty view                      █                                           
-                              │     ┃    ✓ Line wrap                  Alt+Z █                                           
-                              │     ┃    ✓ Line numbers               Alt+L █                                           
-                              │     ┃      Vim mode                      F7 █                                           
-                              │     ┃───────────────────────────────────────│                                           
-  Apprentice                0 │     ┃      Edit decoded…                    │                                           
-  ○ off                       │ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 2 more ┛                                           
+                              │     ┃      Pretty view                      │                                           
+                              │     ┃    ✓ Line wrap                  Alt+Z │                                           
+                              │     ┃    ✓ Line numbers               Alt+L │                                           
+  Apprentice                0 │     ┃      Vim mode                      F7 │                                           
+  ○ off                       │ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 5 more ┛                                           
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -864,10 +864,19 @@ turns it off. A few short effects play over the finished frame. They are the one
 | Held | intercept holds one more | top bar Held, rail Held tab | pulse (400 ms) |
 | Glint [F15] | a new scanner finding (active or passive) | the top bar's lower edge | one light with a short tail runs once from the far side to the findings entry and fades there (400 ms) |
 | Toast | a new toast | the toast | sweeps in from the right (250 ms); fades into `surface` in its last 300 ms |
-| Focus | focus moves to another pane | its rule (header) row | sweeps in left to right (300 ms) |
+| Focus | focus moves to another pane or comes back from an overlay (not from an entry window, §11.3: the user never left) | its rule (header) row | sweeps in left to right (300 ms) |
 | Lens switch | another lens or tool | the body | sweeps in left to right (250 ms) |
 | Open and close | the left panel or a quick menu opens or closes | the panel and the view beside it; the menu | it slides or rolls (320 ms, 220 ms), §11.3 |
 | Tab shift | the selection of a view's tab list moved (Recast's tab list, `recast.md` §H.6) | the newly selected row | fades from the accent (240 ms); never on arriving in the view |
+| Tag added [TAGS] | the tags window saves a tag on one request | the tag on its row and on the exchange's line | stamped on: the text comes up left to right on the curve of the panels and menus (210 ms of the 300), each cell lit in the accent as it lands, then it settles (300 ms) |
+| | several requests at once | their tags | one glow of the ground, all together (300 ms) |
+| | either | its entry in the left panel's `Tags` group | one pulse (300 ms), as soon as the panel lists it |
+| Tag picked [TAGS] | a click or `Enter` on a tag in the left panel, once the list has narrowed | the rows it found | the ground glows and settles, the text stays as it is (300 ms) |
+
+**Tags.** The effect belongs to the user's own act: traffic that comes in, a
+tag taken off, a rename or a tag typed into the filter play nothing. A tag that
+does not show within a second (its row is filtered out, the panel is shut) is
+dropped, not played later.
 
 **The glint [TOPBAR, F15].** Decided by the user: "the panel with the glint for new
 findings". It tells nothing on its own; the count and the notification do.
@@ -918,6 +927,7 @@ where it is drawn (`HitMap::opens`) and when it is open.
 | Left panel | slides in from the left edge; the view beside it gives way | 320 ms |
 | Go menu, Mode menu | rolls down from its top edge | 220 ms |
 | Space menu | rolls up from the status line | 220 ms |
+| Entry windows: tags, note, rename a tag | roll down from their top edge, as the Go menu | 220 ms |
 
 - **It moves characters.** Until it is over a cell may show another cell's
   symbol. The state, the tree and the hit map are the new ones from the
@@ -947,7 +957,12 @@ where it is drawn (`HitMap::opens`) and when it is open.
   a view's own dialog, Scry or the tutorial; a menu that gives way to one of
   those; every menu in the tutorial; everything while jump mode's labels are
   up; a resize.
-  Dialogs and everything else that asks a question never move.
+  A window that confirms, sends traffic, changes scope or deletes never
+  moves; nor does the delete step of a tag or the two questions of a note (clear, discard).
+- **Entry windows** (user decision 2026-12-30; before, no dialog moved). A
+  small window in which the user only types or picks something opens like a
+  menu, and takes the keys from the first frame. A window opts in with
+  `Overlay::is_entry` and by recording its place (`HitMap::opens`).
 - **Pictures** stand in their new place from the first frame. Their cells are
   neither moved nor drawn over, so no protocol leaves pieces behind.
 - **Cost.** 0.6 ms a frame at 200×60, copy of the last frame included

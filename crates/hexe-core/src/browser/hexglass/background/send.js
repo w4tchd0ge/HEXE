@@ -113,7 +113,7 @@ function provenance(pageUrl) {
   return typeof pageUrl === "string" && /^https?:\/\//i.test(pageUrl) ? { page_url: withoutFragment(pageUrl).slice(0, FORM_CAPS.url) } : {};
 }
 
-/** `recast.open` / `ritual.open` for a history row. */
+/** `recast.open` / `ritual.open` / `replay.open` for a history row. */
 export function rowBody(historyId, pageUrl) {
   return { history_id: historyId, provenance: provenance(pageUrl) };
 }
@@ -214,7 +214,9 @@ export function sendSource(info) {
   return "page";
 }
 
-/** The footer line after a send's `ok` (`Opened in HEXE · Recast · not sent`). */
-export function sentText(place) {
-  return typeof place === "string" && place ? `Opened in HEXE · ${place} · not sent` : "Opened in HEXE · not sent";
+/** The footer line after a send's `ok` (`Opened in HEXE · Recast · not sent`), with the
+ * page's host where a row says it. */
+export function sentText(place, host = "") {
+  const parts = ["Opened in HEXE", typeof place === "string" ? place : "", host, "not sent"];
+  return parts.filter(Boolean).join(" · ");
 }

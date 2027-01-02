@@ -242,29 +242,10 @@ fn cast_uuid(cast: u64) -> String {
     )
 }
 
-/// True when `bytes` contain the placeholder `{{name}}` (also with spaces
-/// inside the braces, as `Vars::interpolate` reads it).
-pub fn uses_var(bytes: &[u8], name: &str) -> bool {
-    let mut i = 0;
-    while let Some(at) = bytes
-        .get(i..)
-        .and_then(|rest| rest.windows(2).position(|w| w == b"{{"))
-    {
-        let start = i + at + 2;
-        let Some(rest) = bytes.get(start..) else {
-            break;
-        };
-        if let Some(end) = rest.windows(2).position(|w| w == b"}}") {
-            if end <= 160 {
-                let inner = rest.get(..end).unwrap_or_default();
-                if inner.trim_ascii() == name.as_bytes() {
-                    return true;
-                }
-            }
-        }
-        i = start;
-    }
-    false
+/// True when `request` reads the variable `{{name}}`: the user wrote it
+/// there ([`HttpMessage::variables`]).
+pub fn uses_var(request: &HttpMessage, name: &str) -> bool {
+    request.variables().iter().any(|p| p.name == name)
 }
 
 /// A member that reads a `{{name}}` value it cannot get under the group's
@@ -347,7 +328,7 @@ pub fn var_state(mode: GroupMode, members: &[GroupMember], tab: TabId, name: &st
 /// with the UI so the chip and the dialog say it before a cast. `members`
 /// is the group's order (the dialog passes its working copy), `current` the
 /// shown member (`one request` casts it alone), and `template(tab)` the
-/// bytes that member's cast would render ([`RecastTab::cast_template`]);
+/// request that member's cast would render ([`RecastTab::cast_template`]);
 /// a member with none is skipped.
 ///
 /// A member may read only what an **earlier** member of a **sequence**
@@ -361,7 +342,7 @@ pub fn capture_problem<'a>(
     mode: GroupMode,
     members: &[GroupMember],
     current: TabId,
-    template: impl Fn(TabId) -> Option<&'a [u8]>,
+    template: impl Fn(TabId) -> Option<&'a HttpMessage>,
 ) -> Option<CaptureProblem> {
     let names: Vec<&str> = members
         .iter()
@@ -385,10 +366,10 @@ pub fn capture_problem<'a>(
     );
     let mut earlier: Vec<&str> = Vec::new();
     for m in cast {
-        if let Some(bytes) = template(m.tab) {
+        if let Some(request) = template(m.tab) {
             if let Some(name) = names
                 .iter()
-                .find(|n| !earlier.contains(n) && uses_var(bytes, n))
+                .find(|n| !earlier.contains(n) && uses_var(request, n))
             {
                 return Some(CaptureProblem {
                     tab: m.tab,
@@ -474,9 +455,7 @@ impl RecastEngine {
                 })?;
             // The member is the user's own request: their variables fill it,
             // for its own target (QA-2431: untargeted ones only in scope).
-            let mut step = Step::template(request.clone())
-                .with_target(target.clone())
-                .with_user_vars();
+            let mut step = Step::user_request(request.clone()).with_target(target.clone());
             if let Some(t) = opts.timeout {
                 step = step.with_timeout(t);
             }
@@ -532,7 +511,7 @@ impl RecastEngine {
             ready
                 .iter()
                 .find(|(p, _)| p.tab == tab)
-                .map(|(p, _)| p.template.as_bytes())
+                .map(|(p, _)| &p.template)
         });
         if let Some(problem) = problem {
             let title = ready

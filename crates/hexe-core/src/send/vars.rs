@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+use crate::http::{HttpMessage, Span};
 use crate::net::Target;
 
 /// Longest a `{{…}}` name may be before the scan gives up on it (guards
@@ -110,6 +111,35 @@ impl Vars {
         }
         Ok(out)
     }
+
+    /// [`interpolate_checked`](Self::interpolate_checked) over a request:
+    /// only the `{{name}}`s the user wrote
+    /// ([`HttpMessage::variables`](crate::http::HttpMessage::variables)) are
+    /// filled; every other byte, and what the user wrote around them, stays.
+    pub fn fill_request(
+        &self,
+        request: &HttpMessage,
+        head_end: usize,
+    ) -> Result<HttpMessage, String> {
+        let mut edits = Vec::new();
+        if !request.typed_spans().is_empty() {
+            for p in scan(request.as_bytes(), |at| request.is_typed(at), usize::MAX) {
+                let Some(value) = self.get(p.name) else {
+                    continue;
+                };
+                if p.span.start < head_end && value.iter().any(|b| matches!(b, b'\r' | b'\n')) {
+                    return Err(p.name.to_owned());
+                }
+                edits.push((Span::new(p.span.start, p.span.end), value.to_vec()));
+            }
+        }
+        let mut filled = request.clone();
+        // In bounds and apart by construction.
+        if !edits.is_empty() && filled.replace_spans(edits).is_err() {
+            return Ok(request.clone());
+        }
+        Ok(filled)
+    }
 }
 
 /// Most placeholders [`placeholders`] reports for one buffer.
@@ -131,15 +161,31 @@ pub struct Placeholder<'a> {
 /// [`MAX_PLACEHOLDERS`]. Display only (the Recast editor's highlighting):
 /// nothing here changes bytes.
 pub fn placeholders(input: &[u8]) -> Vec<Placeholder<'_>> {
+    scan(input, |_| true, MAX_PLACEHOLDERS)
+}
+
+/// The [`placeholders`] whose range (the braces included) `keep` accepts.
+pub(crate) fn placeholders_where(
+    input: &[u8],
+    keep: impl Fn(&std::ops::Range<usize>) -> bool,
+) -> Vec<Placeholder<'_>> {
+    scan(input, keep, MAX_PLACEHOLDERS)
+}
+
+fn scan(
+    input: &[u8],
+    keep: impl Fn(&std::ops::Range<usize>) -> bool,
+    max: usize,
+) -> Vec<Placeholder<'_>> {
     let mut out = Vec::new();
     let mut i = 0;
-    while i + 1 < input.len() && out.len() < MAX_PLACEHOLDERS {
+    while i + 1 < input.len() && out.len() < max {
         if input[i] == b'{' && input[i + 1] == b'{' {
             if let Some((name, after)) = input.get(i + 2..).and_then(parse_placeholder) {
-                out.push(Placeholder {
-                    span: i..i + 2 + after,
-                    name,
-                });
+                let span = i..i + 2 + after;
+                if keep(&span) {
+                    out.push(Placeholder { span, name });
+                }
                 i += 2 + after;
                 continue;
             }

@@ -226,7 +226,7 @@ fn the_peek_rule_drags() {
     let rule = row_of(&app, 0, "─ #11").unwrap_or_else(|| panic!("{screen}"));
     assert_eq!(rule, 11, "{screen}");
     // A fill cell between the header and the meta.
-    let x = 25;
+    let x = 12;
     assert_eq!(app.buffer()[(x, rule as u16)].symbol(), "─", "{screen}");
     app.drag((x, 11), (x, 8)).settle();
     assert_eq!(row_of(&app, 0, "─ #11"), Some(8), "{}", app.screen());

@@ -67,7 +67,7 @@ fn every_tab_answers_the_resize_questions_as_before() {
         .iter()
         .map(|t| answers(t.as_ref()))
         .collect();
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         // ST0: Proxy and Logger answer as the lens list (no first-frame
         // flag left them on the classic split before a frame).
         r#"Proxy views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[55, 50, 0, 0] horiz0=true why="one pane here · open the exchange""#,
@@ -88,6 +88,7 @@ fn every_tab_answers_the_resize_questions_as_before() {
         r#"Extensions views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
         r#"Settings views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
         r#"Apprentice views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=false ratio=[0, 0] horiz0=false why="one pane here""#,
+        r#"Replay as views=["main"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=false tree1=false ratio=[0, 0] horiz0=false why="drag a column's edge here""#,
         r#"host-notes: Host notes views=["main", "stacked"] persist=(None, None) pair0=(None, None) pair1=(None, None) tree0=true tree1=true ratio=[0, 0] horiz0=false why="one pane here""#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));
@@ -212,5 +213,5 @@ fn both_accessors_name_the_same_object() {
         assert_eq!(read, write.cast_const(), "{}", t.title());
         seen += 1;
     }
-    assert_eq!(seen, 15);
+    assert_eq!(seen, 16);
 }

@@ -10,21 +10,21 @@ expression: app.screen()
                                     │                                                              │                                                            
 ▸ Traffic                         – │                                                              │                                                            
   Held                            0 │                                                              │                                                            
-  Map                             0 │                                                              │                                                            
-  Findings                        – │               ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
-  Signals                         0 │               ┃  Lenses                     Tools and pages         ┃                                                     
-  Jobs                            0 │               ┃▸ Traffic              –     Recast                  ┃              No request selected                    
-                                    │               ┃  Held                 0     Ritual                  ┃             Select one in Traffic                   
-  Bench                             │               ┃  Map                  0     Transmuter              ┃         Ctrl+R Recast · Alt+I Ritual                
-  Recast                          0 │               ┃  Findings             –     Scry                    ┃                                                     
-  Ritual                          0 │               ┃  Signals              0     v HEXE's browser        ┃                                                     
-  Scanner                         0 │               ┃  Jobs                 0     d Messages              ┃                                                     
-                                    │               ┃  Apprentice           0     Settings                ┃                                                     
-                                    │               ┃                             Extensions              ┃                                                     
-                                                    ┃  Learn                                              ┃                                                     
-                                    ‹               ┃  k Start the tutorial       Bench                   ┃                                                     
-                                                   o┃  b Practice tasks           1 Recast               0┃nse ─────────────────────────────────────────────────
-                                    │            cer┃  w Open example project     2 Ritual               0┃                                                     
+  Map                             0 │               ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
+  Findings                        – │               ┃  Lenses                     Tools and pages         ┃                                                     
+  Signals                         0 │               ┃▸ Traffic              –     Recast                  ┃                                                     
+  Jobs                            0 │               ┃  Held                 0     Ritual                  ┃              No request selected                    
+                                    │               ┃  Map                  0     Transmuter              ┃             Select one in Traffic                   
+  Bench                             │               ┃  Findings             –     Scry                    ┃         Ctrl+R Recast · Alt+I Ritual                
+  Recast                          0 │               ┃  Signals              0     Replay as               ┃                                                     
+  Ritual                          0 │               ┃  Jobs                 0     v HEXE's browser        ┃                                                     
+  Scanner                         0 │               ┃  Apprentice           0     d Messages              ┃                                                     
+                                    │               ┃                             Settings                ┃                                                     
+                                    │               ┃  Learn                      Extensions              ┃                                                     
+                                                    ┃  k Start the tutorial                               ┃                                                     
+                                    ‹               ┃  b Practice tasks           Bench                   ┃                                                     
+                                                   o┃  w Open example project     1 Recast               0┃nse ─────────────────────────────────────────────────
+                                    │            cer┃                             2 Ritual               0┃                                                     
                                     │               ┃                             3 Scanner              0┃                                                     
                                     │               ┃                                                     ┃                                                     
                                     │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     

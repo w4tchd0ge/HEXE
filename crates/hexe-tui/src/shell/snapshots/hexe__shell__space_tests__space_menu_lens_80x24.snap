@@ -7,7 +7,6 @@ expression: a.screen()
    #▼ Method│Host            │Path                            Status│ Size│Type│
    20 GET    www.example.com  /                                  200  1740 html 
 ▸  19 GET    www.example.com  /search?q=hexe                     200  1703 html 
-   18 GET    api.example.com  /static/app.js                     500  1666 js   
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act on #19          Find                App               
   Traffic       20  ▸ recast              / filter            modes…            
@@ -23,6 +22,7 @@ expression: a.screen()
                                                                                 
                                                               Traffic           
                                                               peek              
+                                                              tag…              
                                                               mark response a…  
                                                               compare with A    
  Traffic › Space │ Intercept off                         letter run · Esc close

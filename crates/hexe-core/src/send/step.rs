@@ -138,11 +138,13 @@ pub struct Step {
 
 impl Step {
     /// A template step for `request` with no captures or rewrites, using the
-    /// shared cookie jar.
+    /// shared cookie jar. `request` is the caller's own text: every
+    /// `{{name}}` in it is a variable. A request that may be recorded goes
+    /// through [`Step::user_request`].
     pub fn template(request: HttpMessage) -> Self {
         Self {
             source: StepSource::Template,
-            request,
+            request: request.typed(),
             captures: Vec::new(),
             rewrites: Vec::new(),
             use_cookie_jar: true,
@@ -153,11 +155,16 @@ impl Step {
         }
     }
 
-    /// Fills the user's variables into this step (see [`Step::user_vars`]).
-    #[must_use]
-    pub fn with_user_vars(mut self) -> Self {
-        self.user_vars = true;
-        self
+    /// A step for a request of the user's (a Recast group member): the
+    /// user's variables fill it (see [`Step::user_vars`]), and only the
+    /// `{{name}}`s the user wrote are variables
+    /// ([`HttpMessage::variables`]).
+    pub fn user_request(request: HttpMessage) -> Self {
+        Self {
+            request: request.clone(),
+            user_vars: true,
+            ..Self::template(request)
+        }
     }
 
     /// An insertion step for `request` (the request under test).
@@ -214,14 +221,14 @@ impl Step {
     /// Builds the request to send: `{{var}}` interpolation over the whole
     /// request, then every [`Rewrite`] applied in one span pass.
     pub(crate) fn render(&self, vars: &Vars) -> Result<HttpMessage, StepError> {
-        let template = self.request.as_bytes();
         // A value with CR/LF may not land in the head (QA-1840): it would
         // split a header into new ones (or a second request on a kept
         // connection). The body takes raw bytes as they are.
-        let interpolated = vars
-            .interpolate_checked(template, head_end(template))
+        // Only what the template's author wrote is read: text that came
+        // with a recorded request is sent as it is.
+        let mut msg = vars
+            .fill_request(&self.request, head_end(self.request.as_bytes()))
             .map_err(StepError::UnsafeValue)?;
-        let mut msg = HttpMessage::request(interpolated);
         if self.rewrites.is_empty() {
             return Ok(msg);
         }

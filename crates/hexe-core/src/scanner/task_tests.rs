@@ -10,7 +10,7 @@ use super::task::{
     MAX_TASKS,
 };
 use super::CheckRegistry;
-use crate::http::{HttpMessage, Span};
+use crate::http::{EditSource, HttpMessage, Span};
 use crate::insertion::InsertionPoint;
 use crate::net::{Scheme, Target};
 use crate::recipe::{self, Recipe};
@@ -570,4 +570,44 @@ fn who_started_a_task_round_trips_and_defaults_to_the_operator() {
     assert_eq!(back.tasks()[0].by, TaskBy::Operator);
     assert_eq!(back.tasks()[1].by, TaskBy::Apprentice);
     assert_eq!(back.tasks()[1].number, 2);
+}
+
+/// QA-CAP-3: a stored scan keeps which `{{name}}`s the user wrote; a line
+/// without them (an older hexe's) has text only.
+#[test]
+fn a_stored_scan_keeps_whose_names_its_base_holds() {
+    let names = |book: &TaskBook| -> Vec<String> {
+        let base = book.tasks()[0].spec.base.as_ref().unwrap();
+        base.variables().iter().map(|p| p.name.to_owned()).collect()
+    };
+    let store = |base: HttpMessage| {
+        let mut spec = spec();
+        spec.base = Some(base);
+        let mut book = TaskBook::new();
+        book.create(spec, None, 1_000);
+        book.to_jsonl()
+    };
+    let mut mixed = base().typed();
+    mixed.set_header("X-Recorded", b"{{password}}").unwrap();
+    let end = mixed.body_span().start - 2;
+    let mine = b"X-Mine: {{tok}}\r\n";
+    mixed
+        .replace_as(Span::new(end, end), mine, EditSource::User)
+        .unwrap();
+    let text = store(mixed);
+    let (back, _) = TaskBook::from_jsonl_bytes(text.as_bytes());
+    assert_eq!(names(&back), ["tok"]);
+
+    let mut line: serde_json::Value = serde_json::from_str(text.trim()).unwrap();
+    fn drop_vars(v: &mut serde_json::Value) -> bool {
+        match v {
+            serde_json::Value::Object(m) => {
+                m.remove("base_vars").is_some() || m.values_mut().any(drop_vars)
+            }
+            _ => false,
+        }
+    }
+    assert!(drop_vars(&mut line));
+    let (old, _) = TaskBook::from_jsonl_bytes(line.to_string().as_bytes());
+    assert!(names(&old).is_empty());
 }

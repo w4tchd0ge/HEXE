@@ -6,8 +6,8 @@ expression: "app.styled_at(Depth::C16)"
     · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-39 text@surface_raised | 39-98 text_muted@surface_raised | 98-100 text@surface_raised
 ────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-100 border
- Traffic ▾               │ / filter…                      → Recast → Ritual ● mark note…   20 flows
-    · 0-1 @surface r | 1-9 accent@surface br | 9-25 text_muted@surface | 25-26 border | 26-27 @surface | 27-29 key@surface b | 29-58 text_disabled@surface | 58-91 key@surface b | 91-94 text@surface b | 94-100 text_muted@surface
+ Traffic ▾               │ / filter…                 → Recast → Ritual ● mark note… tag…   20 flows
+    · 0-1 @surface r | 1-9 accent@surface br | 9-25 text_muted@surface | 25-26 border | 26-27 @surface | 27-29 key@surface b | 29-53 text_disabled@surface | 53-91 key@surface b | 91-94 text@surface b | 94-100 text_muted@surface
  ← Places                │   #▲ Method│Path                               Status│ Size│Type│ Took│
     · 1-2 accent b | 3-9 text | 25-26 border | 29-31 text b | 32-38 text_muted b | 38-39 border b | 39-80 text_muted b | 80-81 border b | 82-86 text_muted b | 86-87 border b | 87-91 text_muted b | 91-92 border b | 93-97 text_muted b | 97-98 border b
  all  proxy  sockets     │    1 POST   /login?next=/account                  302  1037 html 31 ms  ▀

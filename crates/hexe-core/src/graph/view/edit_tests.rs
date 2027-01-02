@@ -90,16 +90,20 @@ fn the_validation_table_refuses_with_the_spec_words() {
         ("prod", Ok(())),
         ("Login-Flow", Ok(())),
         ("reviewed.v2:x_y", Ok(())),
-        ("has space", Err("A tag holds only a-z 0-9 - _ . :")),
-        ("23", Err("A tag starts with a letter")),
-        ("-x", Err("A tag starts with a letter")),
-        ("", Err("A tag is 1 to 32 characters")),
-        (&"a".repeat(33), Err("A tag is 1 to 32 characters")),
+        // TAGS: the grammar is the exchanges' too, free text on one line.
+        ("PDF  generator", Ok(())),
+        (
+            "a,b",
+            Err("A tag holds no comma, control or invisible character"),
+        ),
+        ("", Err("A tag is 1 to 64 characters")),
+        (&"a".repeat(65), Err("A tag is 1 to 64 characters")),
         ("PROD", Err("Tag already set")),
-        // QA-EG5b-6: a non-ASCII letter breaks the charset rule.
-        ("ünï", Err("A tag holds only a-z 0-9 - _ . :")),
-        ("émoji", Err("A tag holds only a-z 0-9 - _ . :")),
-        ("a\u{202e}b", Err("A tag holds only a-z 0-9 - _ . :")),
+        ("ünï", Ok(())),
+        (
+            "a\u{202e}b",
+            Err("A tag holds no comma, control or invisible character"),
+        ),
     ];
     for (raw, want) in table {
         let got = edit(&mut w, &r, EntityEdit::TagAdd((*raw).to_owned()));
@@ -114,9 +118,42 @@ fn the_validation_table_refuses_with_the_spec_words() {
     }
     // Folded on the way in: `Login-Flow` is stored `login-flow`.
     let s = edit_state(&w, &r).unwrap();
-    assert_eq!(s.tags, ["login-flow", "prod", "reviewed.v2:x_y"]);
+    assert_eq!(
+        s.tags,
+        [
+            "login-flow",
+            "pdf generator",
+            "prod",
+            "reviewed.v2:x_y",
+            "ünï"
+        ]
+    );
     assert_eq!(s.title, "shop.example");
     assert_eq!(s.kind, Some(ViewKind::Host));
+}
+
+/// TAGS: a rename or a delete reaches every entity that carries the tag,
+/// and two that meet under one name become one.
+#[test]
+fn retagging_reaches_every_entity_at_once() {
+    let (mut w, _, _) = world();
+    for r in [host_ref(), endpoint_ref("GET")] {
+        edit(&mut w, &r, EntityEdit::TagAdd("pfd".into())).unwrap();
+    }
+    edit(&mut w, &host_ref(), EntityEdit::TagAdd("pdf".into())).unwrap();
+    assert_eq!(tag_names(&w), ["pdf", "pfd"]);
+    assert_eq!(tagged_entities(&w, "pfd"), 2);
+    let (c, n) = plan_retag(&w, &LOADED, "pfd", Some(" PDF ")).unwrap();
+    assert_eq!(n, 2);
+    w.apply(c);
+    assert_eq!(tag_names(&w), ["pdf"]);
+    assert_eq!(tagged_entities(&w, "pdf"), 2);
+    assert!(plan_retag(&w, &LOADED, "pdf", Some("a,b")).is_err());
+    let (c, n) = plan_retag(&w, &LOADED, "pdf", None).unwrap();
+    assert_eq!(n, 2);
+    w.apply(c);
+    assert!(tag_names(&w).is_empty());
+    assert_eq!(plan_retag(&w, &LOADED, "pdf", None).unwrap().1, 0);
 }
 
 #[test]

@@ -218,6 +218,7 @@ impl Run {
                 self.offer(EngineNotice::HistoryIngestFailed { count });
             }
             Ok(HistoryEvent::Updated(_)) => self.offer(EngineNotice::HistoryAnnotated),
+            Ok(HistoryEvent::Tagged(rows)) => self.offer(EngineNotice::HistoryTagged(rows)),
             Ok(HistoryEvent::WsAdded(summary)) => self.offer(EngineNotice::WsAdded(summary)),
             Ok(_) => {}
             Err(broadcast::error::RecvError::Lagged(missed)) => {

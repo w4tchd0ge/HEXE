@@ -1432,6 +1432,18 @@ pub fn scry_row_entries(
     ]
 }
 
+/// `Replay as…` and `New identity from this…` (BK 1.1), enabled unless
+/// `blocked` says why not.
+pub fn replay_entries(blocked: Option<&'static str>) -> Vec<Entry> {
+    use crate::action::ReplayCmd;
+    let row = |cmd| {
+        Item::new(Action::Replay(cmd))
+            .enabled_if(blocked.is_none(), blocked.unwrap_or_default())
+            .into()
+    };
+    vec![row(ReplayCmd::As), row(ReplayCmd::IdentityFrom)]
+}
+
 /// Copy URL / as curl / as HTTP request, enabled unless `blocked` says
 /// why not.
 pub fn copy_as_entries(blocked: Option<&'static str>) -> Vec<Entry> {
@@ -1442,6 +1454,17 @@ pub fn copy_as_entries(blocked: Option<&'static str>) -> Vec<Entry> {
         Item::new(Action::CopyAsCurl).enabled_if(ok, why).into(),
         Item::new(Action::CopyAsHttp).enabled_if(ok, why).into(),
     ]
+}
+
+/// Puts [`replay_entries`] right after `Send to Ritual`, with the other
+/// ways to another tool.
+pub fn add_replay(entries: &mut Vec<Entry>) {
+    let after = entries
+        .iter()
+        .position(|e| matches!(e, Entry::Item(i) if i.action == Action::SendToRitual));
+    if let Some(i) = after {
+        entries.splice(i + 1..i + 1, replay_entries(None));
+    }
 }
 
 /// Puts `Save request to file…` right after `Copy as HTTP request`

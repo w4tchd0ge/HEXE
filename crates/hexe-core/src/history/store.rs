@@ -1,6 +1,6 @@
 //! [`HistoryStore`]: the SQLite-backed history database.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -411,14 +411,17 @@ impl fmt::Debug for HistoryStore {
 }
 
 /// Columns of a [`HistorySummary`], in [`summary_from_row`] order.
-const SUMMARY_COLS: &str = "e.id, e.source, e.exchange_id, e.started_us, e.completed_us, \
+const SUMMARY_FIXED: &str = "e.id, e.source, e.exchange_id, e.started_us, e.completed_us, \
      e.connect_us, e.tls_us, e.ttfb_us, e.total_us, e.client_addr, e.scheme, e.host, e.port, \
      e.method, e.url, e.http_version, e.status, e.req_len, e.resp_len, e.mime, e.media_type, \
      e.title, e.has_params, e.tls, e.outcome, e.error, e.req_truncated, e.resp_truncated, \
      e.oversize, e.comment, e.highlight, e.uuid, e.parent_id, e.origin_ref, e.session_id, \
      e.listener_port, (SELECT w.rules FROM rewrites w WHERE w.entry_id = e.id), \
      (SELECT f.facts FROM wire_facts f WHERE f.entry_id = e.id)";
-const SUMMARY_COL_COUNT: usize = 38;
+/// [`SUMMARY_FIXED`] and the row's tags.
+static SUMMARY_COLS: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| format!("{SUMMARY_FIXED}, {}", super::tags::ROW_TAGS));
+const SUMMARY_COL_COUNT: usize = 39;
 
 const INSERT_ENTRY: &str = "INSERT INTO entries (source, exchange_id, started_us, completed_us, \
      connect_us, tls_us, ttfb_us, total_us, client_addr, scheme, host, port, method, url, \
@@ -1306,7 +1309,7 @@ impl Inner {
             )?;
             store_wire_facts(tx, id.0, e)?;
             let summary = tx.query_row(
-                &format!("SELECT {SUMMARY_COLS} FROM entries e WHERE e.id = ?"),
+                &format!("SELECT {} FROM entries e WHERE e.id = ?", *SUMMARY_COLS),
                 [id.0],
                 summary_from_row,
             )?;
@@ -1710,7 +1713,7 @@ impl Inner {
     }
 
     fn query(&self, q: &HistoryQuery) -> HistoryResult<Vec<HistorySummary>> {
-        let (sql, params) = q.compile_page(&format!("SELECT {SUMMARY_COLS} FROM entries e"))?;
+        let (sql, params) = q.compile_page(&format!("SELECT {} FROM entries e", *SUMMARY_COLS))?;
         let conn = self.read();
         let _snapshot = self.text_snapshot(&conn, self.read_slot(), q, None)?;
         let mut stmt = conn.prepare_cached(&sql)?;
@@ -1745,7 +1748,7 @@ impl Inner {
         q: &HistoryQuery,
         at: Option<&HistoryCursor>,
     ) -> HistoryResult<(Vec<HistorySummary>, HistoryTally)> {
-        let (sql, params) = q.compile_page(&format!("SELECT {SUMMARY_COLS} FROM entries e"))?;
+        let (sql, params) = q.compile_page(&format!("SELECT {} FROM entries e", *SUMMARY_COLS))?;
         let (tally_sql, tally_params) = q.compile_tally(at)?;
         let mut conn = self.read();
         // One read transaction: both statements (and the text filter's
@@ -1885,7 +1888,47 @@ impl Inner {
             let (tally, more) = self.tally_batched(&q, end, cap, cancel)?;
             write_group(group, tally, more, &mut facets);
         }
+        facets.counts.set_tags(self.tags_batched(q, end, cancel)?);
         Ok(facets)
+    }
+
+    /// Rows per tag of `q` without its own tag terms, in id batches as
+    /// [`Self::tally_batched`] reads.
+    fn tags_batched(
+        &self,
+        q: &HistoryQuery,
+        end: i64,
+        cancel: &FacetCancel,
+    ) -> HistoryResult<BTreeMap<String, u64>> {
+        let mut counts = BTreeMap::new();
+        if !super::tags::any_tagged(&self.read())? {
+            return Ok(counts);
+        }
+        let q = q.without_tags();
+        let mut lo: i64 = 0;
+        let mut scan: Option<Scan> = None;
+        while lo < end {
+            if cancel.is_cancelled() {
+                return Err(HistoryError::Cancelled);
+            }
+            let hi = lo.saturating_add(FACET_MEMORY_BATCH).min(end);
+            let conn = self.read();
+            if let Some(slot) = self.hits.get(self.read_slot()) {
+                self.text.prepare_window(
+                    &conn,
+                    slot,
+                    q.text.as_deref(),
+                    q.search_bodies,
+                    (lo, hi),
+                    &mut scan,
+                    &|| cancel.is_cancelled(),
+                )?;
+            }
+            super::tags::count_tags(&conn, &q, Some((lo, hi)), &mut counts)?;
+            drop(conn);
+            lo = hi;
+        }
+        Ok(counts)
     }
 
     /// Counts the rows of `q` with ids up to `end`, in id batches with the
@@ -1966,8 +2009,9 @@ impl Inner {
         cap: usize,
     ) -> HistoryResult<Vec<(HistorySummary, Bytes)>> {
         let sql = format!(
-            "SELECT {SUMMARY_COLS}, m.req_recipe FROM entries e \
-             JOIN messages m ON m.id = e.id WHERE e.id = ?"
+            "SELECT {}, m.req_recipe FROM entries e \
+             JOIN messages m ON m.id = e.id WHERE e.id = ?",
+            *SUMMARY_COLS
         );
         let conn = self.read();
         let mut stmt = conn.prepare_cached(&sql)?;
@@ -2011,8 +2055,9 @@ impl Inner {
 
     fn get(&self, id: HistoryId) -> HistoryResult<Option<HistoryRecord>> {
         let sql = format!(
-            "SELECT {SUMMARY_COLS}, m.req_recipe, m.resp_recipe FROM entries e \
-             JOIN messages m ON m.id = e.id WHERE e.id = ?"
+            "SELECT {}, m.req_recipe, m.resp_recipe FROM entries e \
+             JOIN messages m ON m.id = e.id WHERE e.id = ?",
+            *SUMMARY_COLS
         );
         let conn = self.read();
         let mut stmt = conn.prepare_cached(&sql)?;
@@ -2389,6 +2434,11 @@ fn facets_snapshot(
         let more = tally_rows(&tx, &sql, params, cap, cancel, &mut tally)?;
         write_group(group, tally, more, &mut facets);
     }
+    if super::tags::any_tagged(&tx)? {
+        let mut counts = BTreeMap::new();
+        super::tags::count_tags(&tx, &q.without_tags(), None, &mut counts)?;
+        facets.counts.set_tags(counts);
+    }
     tx.commit()?;
     Ok(facets)
 }
@@ -2651,6 +2701,7 @@ fn summary_of(
         listener_port: e.listener_port,
         rewritten_by: rules_text(e),
         wire: e.wire.clone(),
+        tags: Vec::new(),
     }
 }
 
@@ -2750,6 +2801,7 @@ fn summary_from_row(r: &Row<'_>) -> rusqlite::Result<HistorySummary> {
             .get::<_, Option<String>>(37)?
             .map(|t| WireFacts::from_text(&t))
             .unwrap_or_default(),
+        tags: super::tags::parse_row_tags(r.get::<_, Option<String>>(38)?.as_deref()),
     })
 }
 
@@ -2766,6 +2818,6 @@ mod tests {
 
     #[test]
     fn summary_col_count_matches() {
-        assert_eq!(SUMMARY_COLS.split(',').count(), SUMMARY_COL_COUNT);
+        assert_eq!(SUMMARY_FIXED.split(',').count() + 1, SUMMARY_COL_COUNT);
     }
 }

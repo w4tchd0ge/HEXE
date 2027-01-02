@@ -699,6 +699,33 @@ pub fn row_place(host: &str, port: u16, request: &[u8]) -> Option<RowPlace> {
     })
 }
 
+/// The commands noting on a request's endpoint that a Replay-as (BK 1.1)
+/// sent it as `identity` and what came back
+/// ([`Reach`](super::world::components::Reach)). Nothing when the request
+/// names no endpoint.
+pub fn reached(
+    (host, port): (&str, u16),
+    request: &[u8],
+    identity: &str,
+    reached: super::world::components::Reached,
+) -> Commands {
+    let mut c = Commands::new();
+    let (Some(place), Ok(host), Some(port)) = (
+        row_place(host, port, request),
+        HostKey::parse(host),
+        NonZeroU16::new(port),
+    ) else {
+        return c;
+    };
+    let host = c.host(host);
+    let port = c.port(host, Proto::Tcp, port);
+    let endpoint = c.endpoint(port, place.method, place.path);
+    let mut reach = super::world::components::Reach::default();
+    reach.note(identity, reached);
+    c.absorb(endpoint, reach);
+    c
+}
+
 /// The commands for one finding: its entity with [`Finding`], and `FoundOn`
 /// relations to what it names.
 ///

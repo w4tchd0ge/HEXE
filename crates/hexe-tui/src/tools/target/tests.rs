@@ -73,6 +73,7 @@ fn row(id: i64, scheme: Scheme, host: &str, port: u16, url: &str) -> HistorySumm
         listener_port: None,
         rewritten_by: None,
         wire: Default::default(),
+        tags: Vec::new(),
     }
 }
 
@@ -288,7 +289,6 @@ impl crate::tools::proxy::HistoryApi for Fake {
         self.push(Call::Load(id))
     }
     fn set_highlight(&self, _id: HistoryId, _h: Option<Highlight>) {}
-    fn set_comment(&self, _id: HistoryId, _c: Option<String>) {}
     fn delete(&self, _ids: Vec<HistoryId>) {}
     fn every_row_in_scope(&self) -> bool {
         self.scope_view().is_unconstrained()

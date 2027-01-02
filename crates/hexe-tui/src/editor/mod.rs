@@ -75,11 +75,15 @@ mod render;
 mod status;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod typed_tests;
 pub mod vim;
 
 use std::time::{Duration, Instant};
 
-use hexe_core::http::{BodyKind, Bom, DisplayOptions, HttpError, HttpMessage, LineIndex, Span};
+use hexe_core::http::{
+    BodyKind, Bom, DisplayOptions, EditSource, HttpError, HttpMessage, LineIndex, Span,
+};
 use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
 
@@ -884,10 +888,24 @@ impl Editor {
     /// Replaces `span` with `bytes` as one undoable edit, for tools (C5
     /// Content-Length fix, smart paste). Bypasses read-only and hex
     /// protection: the caller decides. The caret moves after the new bytes.
+    /// They are never variables of the user's, other than those replaced
+    /// ([`EditSource::Built`]).
     pub fn apply_edit(&mut self, span: Span, bytes: &[u8]) -> Result<(), HttpError> {
+        self.apply_edit_as(span, bytes, EditSource::Built)
+    }
+
+    /// [`apply_edit`](Self::apply_edit), `source` saying whose text `bytes`
+    /// is.
+    fn apply_edit_as(
+        &mut self,
+        span: Span,
+        bytes: &[u8],
+        source: EditSource,
+    ) -> Result<(), HttpError> {
         let before = self.caret();
         let removed = self.msg.span_bytes(span).to_vec();
-        self.msg.replace_span(span, bytes)?;
+        let typed = self.msg.typed_spans().to_vec();
+        self.msg.replace_as(span, bytes, source)?;
         self.after_edit(span, bytes.len(), EditKind::Other);
         self.cursor = self.snap(span.start + bytes.len());
         self.anchor = None;
@@ -899,6 +917,7 @@ impl Editor {
             after: self.caret(),
             kind: EditKind::Other,
             joined: false,
+            typed: (typed, self.msg.typed_spans().to_vec()),
         });
         self.history.close_group();
         self.ensure_visible();
@@ -928,7 +947,8 @@ impl Editor {
             return EditorOutcome::Handled;
         }
         let before = self.caret();
-        if self.msg.replace_span(sel, &out).is_err() {
+        let typed = self.msg.typed_spans().to_vec();
+        if self.msg.replace_as(sel, &out, EditSource::Derived).is_err() {
             return EditorOutcome::Handled;
         }
         self.after_edit(sel, out.len(), EditKind::Other);
@@ -942,6 +962,7 @@ impl Editor {
             after: self.caret(),
             kind: EditKind::Other,
             joined: false,
+            typed: (typed, self.msg.typed_spans().to_vec()),
         });
         self.history.close_group();
         self.ensure_visible();
@@ -954,7 +975,20 @@ impl Editor {
     /// `Ctrl+Z` restores the old bytes with the old selection. Refused like
     /// typing: read-only editors and spans reaching into the hex view; a
     /// span past the end changes nothing.
+    /// The bytes count as made from the ones replaced
+    /// ([`EditSource::Derived`]).
     pub fn replace_selection(&mut self, span: Span, bytes: &[u8]) -> EditorOutcome {
+        self.replace_selection_as(span, bytes, EditSource::Derived)
+    }
+
+    /// [`replace_selection`](Self::replace_selection), `source` saying whose
+    /// text `bytes` is.
+    pub fn replace_selection_as(
+        &mut self,
+        span: Span,
+        bytes: &[u8],
+        source: EditSource,
+    ) -> EditorOutcome {
         if self.opts.read_only {
             return EditorOutcome::Rejected(Rejection::ReadOnly);
         }
@@ -969,7 +1003,8 @@ impl Editor {
             return EditorOutcome::Handled;
         }
         let before = self.caret();
-        if self.msg.replace_span(span, bytes).is_err() {
+        let typed = self.msg.typed_spans().to_vec();
+        if self.msg.replace_as(span, bytes, source).is_err() {
             return EditorOutcome::Handled;
         }
         self.after_edit(span, bytes.len(), EditKind::Other);
@@ -984,6 +1019,7 @@ impl Editor {
             after: self.caret(),
             kind: EditKind::Other,
             joined: false,
+            typed: (typed, self.msg.typed_spans().to_vec()),
         });
         self.history.close_group();
         self.ensure_visible();
@@ -1078,6 +1114,29 @@ impl Editor {
         out
     }
 
+    /// Makes the recorded `{{name}}` at the caret a variable, else the
+    /// first one in the message, as one undoable edit that changes no byte:
+    /// its name, or `None` when every name is the user's already. Recorded
+    /// text is never a variable by itself
+    /// ([`HttpMessage::variables`]).
+    pub fn make_variable(&mut self) -> Option<String> {
+        if self.opts.read_only {
+            return None;
+        }
+        let at = self.cursor;
+        let (span, name) = {
+            let found = self.msg.plain_names();
+            let p = found
+                .iter()
+                .find(|p| p.span.start <= at && at <= p.span.end)
+                .or(found.first())?;
+            (Span::new(p.span.start, p.span.end), p.name.to_owned())
+        };
+        let bytes = self.msg.span_bytes(span).to_vec();
+        self.apply_edit_as(span, &bytes, EditSource::User).ok()?;
+        Some(name)
+    }
+
     /// Inserts `bytes` at the caret, or over the selection, as one
     /// undoable edit; the caret ends after them (K6: an Oracle
     /// payload). Refused like typing: read-only editors and the hex view.
@@ -1143,7 +1202,12 @@ impl Editor {
         let (cursor, anchor) = (shift(self.cursor), self.anchor.map(shift));
         let before = self.caret();
         let removed = self.msg.span_bytes(span).to_vec();
-        if self.msg.replace_span(span, &bytes).is_err() {
+        let typed = self.msg.typed_spans().to_vec();
+        if self
+            .msg
+            .replace_as(span, &bytes, EditSource::Derived)
+            .is_err()
+        {
             return EditorOutcome::Handled;
         }
         self.after_edit(span, bytes.len(), EditKind::Other);
@@ -1158,6 +1222,7 @@ impl Editor {
             after: self.caret(),
             kind: EditKind::Other,
             joined: false,
+            typed: (typed, self.msg.typed_spans().to_vec()),
         });
         self.history.close_group();
         EditorOutcome::Edited
@@ -1203,7 +1268,15 @@ impl Editor {
     /// saved) as one undoable edit. Only the changed lines are replaced, so
     /// overlays on untouched lines survive and undo restores the exact
     /// previous bytes. Refused like [`external_refusal`](Self::external_refusal).
+    /// A `{{name}}` of the user's new text is a variable, one that was
+    /// recorded text stays text.
     pub fn replace_all(&mut self, bytes: &[u8]) -> EditorOutcome {
+        self.replace_all_as(bytes, EditSource::Rewritten)
+    }
+
+    /// [`replace_all`](Self::replace_all), `source` saying whose text
+    /// `bytes` is.
+    pub fn replace_all_as(&mut self, bytes: &[u8], source: EditSource) -> EditorOutcome {
         if let Some(r) = self.external_refusal() {
             return EditorOutcome::Rejected(r);
         }
@@ -1216,7 +1289,7 @@ impl Editor {
             return EditorOutcome::Handled;
         };
         let new = new.to_vec();
-        match self.apply_edit(Span::new(start, old_end), &new) {
+        match self.apply_edit_as(Span::new(start, old_end), &new, source) {
             Ok(()) => EditorOutcome::Edited,
             Err(e) => {
                 tracing::warn!(error = %e, "external edit not applied");
@@ -1736,8 +1809,20 @@ impl Editor {
         self.ensure_visible();
     }
 
-    /// Replaces `span` with `bytes` as a user edit.
+    /// Replaces `span` with `bytes` the user typed or pasted.
     fn edit(&mut self, span: Span, bytes: Vec<u8>, kind: EditKind) -> EditorOutcome {
+        self.edit_from(span, bytes, kind, EditSource::User)
+    }
+
+    /// Replaces `span` with `bytes` as a user edit, `source` saying whose
+    /// text they are.
+    fn edit_from(
+        &mut self,
+        span: Span,
+        bytes: Vec<u8>,
+        kind: EditKind,
+        source: EditSource,
+    ) -> EditorOutcome {
         if self.opts.read_only {
             return EditorOutcome::Rejected(Rejection::ReadOnly);
         }
@@ -1754,7 +1839,8 @@ impl Editor {
         }
         let before = self.caret();
         let removed = self.msg.span_bytes(span).to_vec();
-        if self.msg.replace_span(span, &bytes).is_err() {
+        let typed = self.msg.typed_spans().to_vec();
+        if self.msg.replace_as(span, &bytes, source).is_err() {
             return EditorOutcome::Handled;
         }
         self.after_edit(span, bytes.len(), kind);
@@ -1768,6 +1854,7 @@ impl Editor {
             after: self.caret(),
             kind,
             joined: false,
+            typed: (typed, self.msg.typed_spans().to_vec()),
         });
         self.ensure_visible();
         EditorOutcome::Edited
@@ -1784,6 +1871,7 @@ impl Editor {
             if self.msg.replace_span(span, &r.removed).is_err() {
                 break;
             }
+            self.msg.set_typed_spans(r.typed.0.clone());
             self.after_edit(span, r.removed.len(), EditKind::Other);
             self.restore(r.before);
             out = EditorOutcome::Edited;
@@ -1807,6 +1895,7 @@ impl Editor {
             if self.msg.replace_span(span, &r.inserted).is_err() {
                 break;
             }
+            self.msg.set_typed_spans(r.typed.1.clone());
             self.after_edit(span, r.inserted.len(), EditKind::Other);
             self.restore(r.after);
             out = EditorOutcome::Edited;

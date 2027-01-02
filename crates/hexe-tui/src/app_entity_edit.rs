@@ -13,7 +13,8 @@ use super::{AppState, Overlay};
 use crate::action::Action;
 use crate::engine::graph::EntityReply;
 use crate::engine::RequestId;
-use crate::entity_edit::{EditDialog, GraphEditCmd, Outcome, Send, Step, Waiting};
+use crate::entity_edit::{EditDialog, GraphEditCmd, Outcome, Send, Step, Subject, Waiting};
+use crate::hit::HitTarget;
 use crate::toast::ToastLevel;
 
 /// Toast when nothing editable is selected.
@@ -29,6 +30,14 @@ impl AppState {
     /// Opens the `cmd` dialog on `entity`, else on what the active tool
     /// names ([`crate::tools::Sources::edit_entity`]).
     pub(crate) fn open_entity_edit(&mut self, cmd: GraphEditCmd, entity: Option<EntityRef>) {
+        // TAGS: "Add a tag" on a request tags the request; one kind of tag.
+        if entity.is_none() && cmd != GraphEditCmd::NoteEdit {
+            let tool = self.active_tool().map(crate::tools::sources_of);
+            if let Some(target) = tool.and_then(|t| t.tag_target()) {
+                self.open_tags_on(target, cmd == GraphEditCmd::TagRemove);
+                return;
+            }
+        }
         let entity = entity.or_else(|| {
             self.active_tool()
                 .and_then(|t| crate::tools::sources_of(t).edit_entity())
@@ -50,12 +59,12 @@ impl AppState {
         // row is refused with the reason (a toast).
         let part = match cmd.kind() {
             crate::entity_edit::EditKind::Tags => hexe_core::graph::view::EditPart::Tags,
-            crate::entity_edit::EditKind::Note => hexe_core::graph::view::EditPart::Note,
+            _ => hexe_core::graph::view::EditPart::Note,
         };
         let request = engine.graph().entity_edit_open(entity, part);
         dialog.waiting = Some((request, Waiting::Load));
         self.overlay = Some(Overlay::EntityEdit(Box::new(dialog)));
-        self.dirty = true;
+        self.offer_tag_names();
     }
 
     /// An action while a dialog is open, then whatever it left to run (a
@@ -63,10 +72,21 @@ impl AppState {
     pub(crate) fn entity_edit_action(&mut self, action: &Action) {
         self.entity_edit_one(action);
         self.entity_edit_replay();
+        self.leave_tags();
     }
 
     /// One action for the open dialog.
     fn entity_edit_one(&mut self, action: &Action) {
+        // A click beside the note saves it. The status line is not beside
+        // it: it names this window's keys.
+        if let (Action::Click(at), Some(screen)) = (action, self.overlay_screen()) {
+            let beside = at.target == Some(HitTarget::Backdrop) && at.row + 1 < screen.bottom();
+            if let (true, Some(Overlay::EntityEdit(d))) = (beside, &mut self.overlay) {
+                let outcome = d.click_outside();
+                self.entity_edit_outcome(outcome);
+                return;
+            }
+        }
         // QA-EG5b-6: a click in the note's text places the caret there.
         if let (Action::Click(at), Some(screen), Some(Overlay::EntityEdit(d))) =
             (action, self.overlay_screen(), &self.overlay)
@@ -126,13 +146,37 @@ impl AppState {
             return;
         };
         let g = engine.graph();
-        let entity = d.entity.clone();
-        let (request, waiting) = match send {
-            Send::TagAdd(t) => (g.entity_tag_add(entity, t.clone()), Waiting::Add(t)),
-            Send::TagRemove(t) => (g.entity_tag_remove(entity, t.clone()), Waiting::Remove(t)),
-            Send::NoteSet(text) => (g.entity_note_set(entity, text), Waiting::Save),
+        let sent = match (&d.subject, send) {
+            (Subject::Entity(e), Send::TagAdd(t)) => {
+                (g.entity_tag_add(e.clone(), t.clone()), Waiting::Add(t))
+            }
+            (Subject::Entity(e), Send::TagRemove(t)) => (
+                g.entity_tag_remove(e.clone(), t.clone()),
+                Waiting::Remove(t),
+            ),
+            (Subject::Entity(e), Send::NoteSet(text)) => {
+                (g.entity_note_set(e.clone(), text), Waiting::Save)
+            }
+            (Subject::Rows(r), Send::TagAdd(t)) => (
+                engine.tag_rows(r.ids.clone(), vec![t.clone()]),
+                Waiting::Add(t),
+            ),
+            (Subject::Rows(r), Send::TagRemove(t)) => (
+                engine.untag_rows(r.ids.clone(), t.clone()),
+                Waiting::Remove(t),
+            ),
+            // One row: the note window opens on no more.
+            (Subject::Rows(r), Send::NoteSet(text)) => match r.ids.first() {
+                Some(id) => (engine.note_row(*id, text), Waiting::Save),
+                None => return,
+            },
+            (Subject::Name(from), Send::Retag(to)) => {
+                (engine.retag(from.clone(), to), Waiting::Save)
+            }
+            // A dialog never asks for what its subject has not.
+            _ => return,
         };
-        d.waiting = Some((request, waiting));
+        d.waiting = Some(sent);
     }
 
     /// The engine answered a dialog's request: the state lands, a saved
@@ -162,13 +206,11 @@ impl AppState {
                     let lost = d.unsaved();
                     self.overlay = None;
                     if lost > 0 {
-                        self.toast(
-                            format!("Note saved · {lost} keys typed after Save were lost"),
-                            ToastLevel::Warn,
-                        );
+                        self.toast(super::tags_app::note_keys_lost(lost), ToastLevel::Warn);
                     }
                 } else {
                     self.entity_edit_replay();
+                    self.leave_tags();
                 }
             }
             Ok(_) => d.failed("unexpected answer"),
@@ -196,7 +238,7 @@ impl AppState {
     /// again (the rest wait for that answer). Ends: every step takes one
     /// line or one key off the dialog, and only a paste adds any (its own
     /// lines, once).
-    fn entity_edit_replay(&mut self) {
+    pub(crate) fn entity_edit_replay(&mut self) {
         loop {
             let Some(Overlay::EntityEdit(d)) = &mut self.overlay else {
                 return;

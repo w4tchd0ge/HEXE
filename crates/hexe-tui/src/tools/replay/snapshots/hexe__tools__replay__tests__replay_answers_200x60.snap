@@ -1,0 +1,124 @@
+---
+source: crates/hexe-tui/src/tools/replay/tests.rs
+expression: "app(answered(), 200, 60).styled()"
+---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-200 surface_raised
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-200 surface_raised
+ Replay as ▾                        │
+    · 0-1 @accent | 1-11 accent_fg@accent b | 11-36 text_muted@surface | 36-37 border | 37-200 @surface
+ ◆                                  │━ ▸ Replay as · GET /admin/export · https://shop.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    · 0-1 @surface | 1-36 text_muted@surface | 36-37 border | 37-38 border_focus | 39-50 accent b | 51-90 text_muted | 91-200 border_focus
+                                    │   Identity            │  Status│   Length│   Time│Compared with original
+    · 36-37 border | 40-48 text_muted b | 60-61 border b | 63-69 text_muted b | 69-70 border b | 73-79 text_muted b | 79-80 border b | 83-87 text_muted b | 87-88 border b | 88-110 text_muted b
+  Traffic                         – │  original                  200        12   41 ms as recorded
+    · 2-9 text | 34-35 text_disabled | 36-37 border | 39-47 text_muted | 65-68 http.status_2xx b | 76-86 text | 87-98 text_muted
+  Held                            0 │  [x] admin                 200        12   20 ms same as original
+    · 2-6 text | 34-35 text_disabled | 36-37 border | 39-48 text | 65-68 http.status_2xx b | 76-86 text | 87-103 text b
+  Map                             0 │▸ [x] user                  200        12   27 ms same as original
+    · 2-5 text | 34-35 text_disabled | 36-37 border | 37-39 accent@selection b | 39-65 selection_fg@selection | 65-76 http.status_2xx@selection b | 76-87 selection_fg@selection | 87-199 selection_fg@selection b
+  Findings                        – │  [x] logged out            302         0   34 ms differs · status, body (0% alike)
+    · 2-10 text | 34-35 text_disabled | 36-37 border | 39-53 text | 65-68 http.status_3xx b | 77-120 text
+  Signals                         0 │ [ Send 3… ]  Open in Recast  Compare  New identity…  Show credentials
+    · 2-9 text | 34-35 text_disabled | 36-37 border | 38-49 accent_fg@accent b | 51-107 text
+  Jobs                            0 │─ Request · sent as user ────────────────────────────────────────────────────────│─ Answer · as user ──────────────────────────────────────────────────────────────
+    · 2-6 text | 34-35 text_disabled | 36-38 border | 39-61 text_muted | 62-120 border | 121-137 text_muted | 138-200 border
+                                    │ sets cookie session · keeps cookie theme                                        │ HTTP/1.1 200 OK
+    · 36-37 border | 38-78 text_muted | 118-119 border | 120-128 http.version | 129-132 http.status_2xx b | 133-135 http.reason
+  Bench                             │ HEXE lists what it recognises · the request itself is the reference             │ Content-Length: 12
+    · 2-7 text_muted | 36-37 border | 38-105 text_muted | 118-119 border | 120-134 http.header_name | 134-135 http.header_separator | 136-138 http.header_value
+  Recast                          0 │ GET /admin/export HTTP/1.1                                                      │
+    · 2-8 text | 34-35 text_disabled | 36-37 border | 38-41 http.method b | 42-43 plain | 43-48 http.path | 48-49 plain | 49-55 http.path | 56-64 http.version | 118-119 border
+  Ritual                          0 │ Host: shop.test                                                                 │ all invoices
+    · 2-8 text | 34-35 text_disabled | 36-37 border | 38-42 http.header_name | 42-43 http.header_separator | 44-53 http.header_value | 118-119 border | 120-132 plain
+  Scanner                         0 │ Accept: */*                                                                     │
+    · 2-9 text | 34-35 text_disabled | 36-37 border | 38-44 http.header_name | 44-45 http.header_separator | 46-49 http.header_value | 118-119 border
+                                    │ Cookie: theme=••• (4 B); session=••• (11 B)                                     │
+    · 36-37 border | 38-44 http.header_name | 44-45 http.header_separator | 46-51 http.cookie_name | 51-52 http.header_value | 52-61 http.cookie_value | 61-62 http.header_value | 63-70 http.cookie_name | 70-71 http.header_value | 71-81 http.cookie_value | 118-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                                                                                                      │
+    · 36-37 @selection | 118-119 border
+                                    ‹                                                                                 │
+    · 36-37 selection_fg@selection | 118-119 border
+                                                                                                                      │
+    · 36-37 @selection | 118-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+                                    │                                                                                 │
+    · 36-119 border
+  Apprentice                      0 │                                                                                 │
+    · 2-12 text | 34-35 text_disabled | 36-119 border
+  ○ off                             │                                                                                 │
+    · 2-7 text_muted | 36-119 border
+ Replay as › Identities │ Intercept off                                                            Enter tick or open · ^Space send · Tab more · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-11 accent@surface b | 11-99 text_muted@surface | 99-105 key@surface b | 105-118 text@surface | 118-120 border@surface | 120-127 key@surface b | 127-132 text@surface | 132-134 border@surface | 134-138 key@surface b | 138-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface

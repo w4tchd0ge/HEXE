@@ -1,0 +1,54 @@
+Lens(replay) "Replay as" #replay
+  Region "Replay as" = «GET /admin/export · https://shop.test» #request
+  Table "Identities" [focusable] ctx=list count=4@0 #identities
+    Row "Columns" #header
+      ColumnHeader "Identity" {mouse.table_sort "Sort by this column" primary} #identity
+      ColumnHeader "Status" {mouse.table_sort "Sort by this column" primary} #status
+      ColumnHeader "Length" {mouse.table_sort "Sort by this column" primary} #length
+      ColumnHeader "Time" {mouse.table_sort "Sort by this column" primary} #time
+      ColumnHeader "Compared with original" {mouse.table_sort "Sort by this column" primary} #compared
+    Row "original" {replay.mark "Replay as: mark the row to compare" secondary} #original
+      Cell "Identity" = "original" #identity
+      Cell "Status" = "200" #status
+      Cell "Length" = "12" #length
+      Cell "Time" = "41 ms" #time
+      Cell "Compared with original" = "as recorded" #compared
+    Row "admin" = "ticked" [selected] {replay.toggle "Replay as: tick or untick the identity" primary} #as-1
+      Cell "Identity" = "admin" #identity
+      Cell "Status" = "" #status
+      Cell "Length" = "" #length
+      Cell "Time" = "" #time
+      Cell "Compared with original" = "" #compared
+    Row "user" = "ticked" {replay.toggle "Replay as: tick or untick the identity" primary} #as-2
+      Cell "Identity" = "user" #identity
+      Cell "Status" = "" #status
+      Cell "Length" = "" #length
+      Cell "Time" = "" #time
+      Cell "Compared with original" = "" #compared
+    Row "logged out" = "ticked" {replay.toggle "Replay as: tick or untick the identity" primary} #as-3
+      Cell "Identity" = "logged out" #identity
+      Cell "Status" = "" #status
+      Cell "Length" = "" #length
+      Cell "Time" = "" #time
+      Cell "Compared with original" = "" #compared
+  Toolbar "Actions" ctx=list #verbs
+    Button "Send 3…" [focusable] {replay.send "Replay as: send the ticked identities…" primary} #send
+    Button "Open in Recast" — "no answer yet" [focusable, disabled] {replay.open "Replay as: open the answer in Recast" secondary} #open
+    Button "Compare" — "no answer yet" [focusable, disabled] {replay.compare "Replay as: compare in Scry" secondary} #compare
+    Button "New identity…" [focusable] {replay.identity_new "Replay as: new identity…" secondary} #new
+    Button "Show credentials" [focusable] {replay.reveal "Replay as: show or mask credentials" secondary} #reveal
+  Document "Request" = "Request · as admin · not sent" — «sets cookie session · keeps cookie theme\x0AHEXE lists what it recognises · the request itself is the reference» [focusable, read-only] ctx=editor #sent
+  Document "Answer" = "Answer · as admin" — «No answer yet» [focusable, read-only] ctx=editor #answer
+  Dialog "New identity" [modal] ctx=text_input #form
+    Paragraph «For https://shop.test» #origin
+    Field(text) "Name" = "" [focusable, focused] {mouse.replay_field "Identity form field" primary} #name
+    Paragraph "It sends these from the request" #heading
+    CheckBox «cookie session» = "ticked" — "12 B" [focusable] {mouse.replay_field "Identity form field" primary} #part-0
+    CheckBox «header Accept» = "not ticked" — "3 B" [focusable] {mouse.replay_field "Identity form field" primary} #part-1
+    CheckBox «cookie theme» = "not ticked" — "4 B" [focusable] {mouse.replay_field "Identity form field" primary} #part-2
+    Field(text) "Also remove" = "" [focusable] {mouse.replay_field "Identity form field" primary} #also
+    Paragraph "Kept in the project (0600) · sent to this origin only" #note
+    Toolbar "Buttons" #buttons
+      Button "Save" [focusable] {mouse.replay_save "Save the identity" primary} #save
+      Button "Cancel" [focusable] {nav.cancel "Cancel or close" secondary} #cancel
+    Paragraph "Space ticks · Tab next field · Enter saves · Esc cancels" #hint

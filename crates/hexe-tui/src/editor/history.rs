@@ -11,6 +11,8 @@
 
 use std::collections::VecDeque;
 
+use hexe_core::http::Span;
+
 /// Most records kept.
 const MAX_RECORDS: usize = 1000;
 /// Most bytes (removed + inserted) held across all records.
@@ -67,6 +69,10 @@ pub(super) struct Record {
     pub kind: EditKind,
     /// Undone and redone together with the record before it.
     pub joined: bool,
+    /// What the user had written before the edit and after it
+    /// ([`HttpMessage::typed_spans`](hexe_core::http::HttpMessage::typed_spans)):
+    /// undoing a cut never makes recorded text the user's.
+    pub typed: (Vec<Span>, Vec<Span>),
 }
 
 impl Record {
@@ -110,6 +116,7 @@ impl Record {
             _ => return false,
         }
         self.after = next.after;
+        self.typed.1.clone_from(&next.typed.1);
         true
     }
 }
@@ -253,6 +260,7 @@ mod tests {
             after: caret(at + s.len()),
             kind: EditKind::Typing,
             joined: false,
+            typed: Default::default(),
         }
     }
 
@@ -315,6 +323,7 @@ mod tests {
                 after: caret(at),
                 kind: EditKind::DeleteBack,
                 joined: false,
+                typed: Default::default(),
             });
         }
         assert_eq!(h.undo_len(), 1);

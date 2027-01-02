@@ -54,6 +54,7 @@ pub mod proxy;
 pub mod quick_cast;
 pub mod quick_cast_form;
 pub(crate) mod recast;
+pub mod replay;
 #[cfg(test)]
 mod resize_pins;
 pub mod ritual;
@@ -193,6 +194,9 @@ builtin_tabs! {
     /// The Apprentice lens (AP3): inbox, thread, activity, cage. Appended
     /// last so every `tab.select.N` keeps its tool.
     Apprentice => apprentice::ApprenticeLens,
+    /// Replay as (BK 1.1): one request sent as several identities. After
+    /// the Apprentice, for the same reason.
+    Replay => replay::Replay,
 }
 
 impl ToolId {
@@ -322,6 +326,13 @@ pub enum AppRequest {
         cmd: crate::entity_edit::GraphEditCmd,
         /// The entity it edits.
         entity: hexe_core::graph::view::EntityRef,
+    },
+    /// Open the note window on this history row, which has `note` now.
+    NoteRow {
+        /// The row.
+        target: crate::tags::TagTarget,
+        /// Its note (empty: none yet).
+        note: String,
     },
     /// Open a preloaded Recast tab (never sends; rule 9).
     #[allow(dead_code)] // fields read by the Recast UI (D1)
@@ -453,6 +464,19 @@ pub enum AppRequest {
     },
     /// Add these bytes to Scry's items (H3; never compares by itself).
     SendToScry(CompareSource),
+    /// Show Replay as on this request (BK 1.1); sends nothing.
+    ReplayAs {
+        /// The request.
+        source: Box<crate::engine::replay::ReplaySource>,
+        /// Open the form that makes an identity of it.
+        identity: bool,
+        /// Where the request came from when not from HEXE's own views
+        /// (`the browser · page #12`). Shown escaped; may be target text.
+        from: Option<String>,
+    },
+    /// Open an exchange another view made in a Recast tab and go there
+    /// (never sends).
+    OpenExchange(Box<Exchange>),
     /// Open the Scry overlay comparing `a` (left) with `b` (right), over
     /// whatever tool is shown (ignored while another overlay is open).
     #[allow(dead_code)] // the entry point for Scanner / Ritual results (next step) and tests
@@ -535,6 +559,16 @@ pub enum AppRequest {
         filter: Option<String>,
         /// The side and byte range to highlight.
         mark: Option<(hexe_core::findings::Side, Range<usize>)>,
+    },
+    /// The Recast tab just opened comes from a tagged request: its casts
+    /// carry these tags (TAGS).
+    OriginTags(Vec<String>),
+    /// A tag was renamed, or deleted (`to` is `None`), everywhere.
+    Retagged {
+        /// What it was.
+        from: String,
+        /// What it is.
+        to: Option<String>,
     },
     /// Select and open a finding by its id (M9b: an `OpenFinding` pivot —
     /// evidence → finding). The app switches to Findings and hands it off.
@@ -725,6 +759,25 @@ pub struct CompareSource {
     /// The bytes are pasted text (or a copy of a pasted item), so they
     /// have no exchange to lead back to.
     pub pasted: bool,
+}
+
+/// A sent request and its answer, on their way to a Recast tab.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exchange {
+    /// The tab's title.
+    pub title: String,
+    /// The request as it was sent.
+    pub request: HttpMessage,
+    /// Where it went.
+    pub target: Target,
+    /// The answer.
+    pub response: HttpMessage,
+    /// When it was sent.
+    pub at: std::time::SystemTime,
+    /// How long it took.
+    pub elapsed: Duration,
+    /// Its history row.
+    pub row: Option<hexe_core::history::HistoryId>,
 }
 
 /// The stored exchange a Scry item came from (UA2, SCRY-02).
@@ -2977,6 +3030,35 @@ pub trait Sources {
         None
     }
 
+    /// The history rows `tag.edit` tags (TAGS): the marked rows, else the
+    /// selected one; a Recast attempt's. `None` by default.
+    fn tag_target(&self) -> Option<crate::tags::TagTarget> {
+        None
+    }
+
+    /// Why this tool, whose requests take tags, has nothing to tag now;
+    /// `None`: it has no requests of its own.
+    fn no_tag_target(&self) -> Option<&'static str> {
+        None
+    }
+
+    /// The tags new casts of a request sent on from here should carry: the
+    /// selected row's (TAGS).
+    fn origin_tags(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// How many times a tag was picked in the left panel, once the list
+    /// shows the last one's rows (none while it reads them).
+    fn tag_found(&self) -> Option<u32> {
+        None
+    }
+
+    /// The one tag the list is filtered by, if it is by one.
+    fn filter_tag(&self) -> Option<String> {
+        None
+    }
+
     /// What `graph.tag_add` / `graph.tag_remove` / `graph.note_edit` edit
     /// (EG5b): the entity on screen that is selected. The default is
     /// [`Sources::graph_node`]; the Map edits the card on screen and the
@@ -3688,7 +3770,8 @@ mod tests {
                 "Signals",
                 "Extensions",
                 "Settings",
-                "Apprentice"
+                "Apprentice",
+                "Replay as"
             ]
         );
     }

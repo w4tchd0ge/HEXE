@@ -33,7 +33,7 @@ pub mod legacy;
 pub mod plugin;
 pub mod plugin_cmd;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 
 use serde::Deserialize;
@@ -237,6 +237,8 @@ pub enum Context {
     MapTree,
     /// The Map lens's card (U8): `global > target > list > map_card`.
     MapCard,
+    /// The Replay-as view: `global > replay > list` or `editor`.
+    Replay,
     /// The Scry comparison overlay: step differences, switch layout, words
     /// or bytes and request or response. Not text entry, so bare keys drive
     /// it. Chain: `scry_overlay > global`.
@@ -265,7 +267,7 @@ impl Context {
     /// ([`Context::PluginView`]) exists only while its tab does, so it is
     /// not here: code that means "every context there is now" iterates
     /// [`Keymap::contexts`].
-    pub const ALL: [Context; 64] = [
+    pub const ALL: [Context; 65] = [
         Context::Global,
         Context::Proxy,
         Context::Recast,
@@ -293,6 +295,7 @@ impl Context {
         Context::TransmuterArgs,
         Context::TransmuterCatalog,
         Context::Scry,
+        Context::Replay,
         Context::Logger,
         Context::Findings,
         Context::FindingList,
@@ -362,6 +365,7 @@ impl Context {
             Context::TransmuterArgs => "transmuter_args",
             Context::TransmuterCatalog => "transmuter_catalog",
             Context::Scry => "scry",
+            Context::Replay => "replay",
             Context::Logger => "logger",
             Context::Findings => "findings",
             Context::FindingList => "finding_list",
@@ -433,6 +437,7 @@ impl Context {
             Context::TransmuterArgs => "Step arguments",
             Context::TransmuterCatalog => "Operations",
             Context::Scry => "Scry",
+            Context::Replay => "Replay as",
             Context::Logger => "Logger",
             Context::Findings => "Findings",
             Context::FindingList => "Findings list",
@@ -629,6 +634,9 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     &[Context::TransmuterCatalog, Context::TransmuterRecipe],
     &[Context::Editor, Context::TransmuterRecipe],
     &[Context::TextInput, Context::TransmuterRecipe],
+    // The Replay-as view: its list and buttons, its two messages.
+    &[Context::List, Context::Replay],
+    &[Context::Editor, Context::Replay],
     &[Context::Scry],
     &[Context::List, Context::Scry],
     &[Context::Editor, Context::Scry],
@@ -808,6 +816,10 @@ const DOORS: &[&str] = &[
     "focus.prev",
     "apprentice.halt",
 ];
+
+/// The action whose default chords give way to the user's own bindings
+/// (TAGS): it came later than many a `keymap.toml`.
+const TAG_EDIT: &str = "tag.edit";
 
 /// True for an action a closed level lets through ([`Context::is_closed`]).
 pub fn is_door(action: &Action) -> bool {
@@ -1064,6 +1076,11 @@ type Table = BTreeMap<&'static str, (Action, Vec<KeyChord>)>;
 pub struct Keymap {
     tables: BTreeMap<Context, Table>,
     index: HashMap<Context, HashMap<KeyChord, Action>>,
+    /// The default chords of [`TAG_EDIT`] the user has not set: they give way
+    /// to any chord in `users`.
+    yields: BTreeSet<(Context, KeyChord)>,
+    /// The chords the user's files bind.
+    users: BTreeSet<(Context, KeyChord)>,
     /// The `[plugin-…]` tables of the layered files, as written (TV4):
     /// kept whether or not the plugin is loaded.
     plugin_user: plugin::UserTables,
@@ -1089,6 +1106,12 @@ impl Keymap {
     pub fn defaults() -> Result<Self, KeymapError> {
         let mut km = Self::empty();
         km.merge(&KeymapFile::parse(DEFAULT_KEYMAP_TOML)?)?;
+        km.users.clear();
+        for (ctx, table) in &km.tables {
+            if let Some((_, chords)) = table.get(TAG_EDIT) {
+                km.yields.extend(chords.iter().map(|c| (*ctx, *c)));
+            }
+        }
         Ok(km)
     }
 
@@ -1165,7 +1188,26 @@ impl Keymap {
                 staged.push((context, action, chords));
             }
         }
+        for (context, action, _) in &staged {
+            if action.id() == TAG_EDIT {
+                self.yields.retain(|(c, _)| c != context);
+            }
+        }
+        for (_, _, chords) in &staged_cmds {
+            // A plugin command's keys are `[global]` ones.
+            self.users
+                .extend(chords.iter().map(|c| (Context::Global, *c)));
+        }
         for (context, action, chords) in staged {
+            for chord in &chords {
+                self.users.insert((context, *chord));
+                if self.yields.remove(&(context, *chord)) {
+                    let table = self.tables.entry(context).or_default();
+                    if let Some((_, mine)) = table.get_mut(TAG_EDIT) {
+                        mine.retain(|c| c != chord);
+                    }
+                }
+            }
             self.tables
                 .entry(context)
                 .or_default()
@@ -1215,19 +1257,30 @@ impl Keymap {
     /// implicit). See the module docs for the text-entry rule.
     pub fn lookup(&self, chain: &[Context], chord: &KeyChord) -> Option<&Action> {
         let mut closed = false;
+        // A default that gives way: found, unless the user bound its chord
+        // further out.
+        let mut soft = None;
         for ctx in levels(chain) {
-            if let Some(a) = self.index.get(&ctx).and_then(|m| m.get(chord)) {
+            let bound = self.index.get(&ctx).and_then(|m| m.get(chord));
+            if soft.is_some() && !self.users.contains(&(ctx, *chord)) {
+                continue;
+            }
+            if let Some(a) = bound {
+                if self.yields.contains(&(ctx, *chord)) {
+                    soft = Some(a);
+                    continue;
+                }
                 if closed && !is_door(a) {
-                    return None;
+                    return soft;
                 }
                 return Some(a);
             }
             closed |= ctx.is_closed();
             if ctx.is_text_entry() && chord.is_text_input() {
-                return None;
+                return soft;
             }
         }
-        None
+        soft
     }
 
     /// Chords that trigger `action` under `chain`, innermost declarations
@@ -1631,6 +1684,11 @@ mod tests {
             (Context::Global, "alt+shift+r", Action::SwitchToRecast),
             (Context::Global, "ctrl+i", Action::SendToRitual),
             (Context::Global, "alt+i", Action::SendToRitual),
+            (
+                Context::Global,
+                "alt+y",
+                Action::Replay(crate::action::ReplayCmd::As),
+            ),
             (Context::Global, "ctrl+e", Action::OpenExternalEditor),
             (Context::Recast, "ctrl+space", Action::CastRequest),
             (Context::Recast, "f5", Action::CastRequest),
@@ -2757,6 +2815,60 @@ mod tests {
     /// line numbers in `[editor]` keeps working: the user's entry replaces
     /// the default for that action and the inner context wins, so editors
     /// toggle line numbers and everything else redraws. No migration.
+    #[test]
+    fn a_hash_tags_in_lists_and_gives_way_to_the_users_own() {
+        let km = |user: &str| {
+            let mut km = defaults();
+            km.merge(&file(user)).expect("merges");
+            km
+        };
+        let hit = |km: &Keymap, chain: &[Context]| km.lookup(chain, &chord("#")).map(Action::id);
+        let row = [Context::List, Context::History, Context::Proxy];
+        assert_eq!(hit(&defaults(), &row), Some("tag.edit"));
+        let editor = [Context::Editor, Context::Recast];
+        assert_eq!(hit(&defaults(), &editor), None, "text in an editor");
+        // Bound by the user: in the same table (no conflict, so the loader
+        // does not drop it), further out, for the whole app.
+        let same = km("[list]\n\"nav.top\" = \"#\"");
+        assert_eq!(hit(&same, &row), Some("nav.top"));
+        let issues = same.check(KNOWN_CHAINS);
+        assert!(issues.iter().all(|i| i.severity() != Severity::Error));
+        let outer = km("[history]\n\"history.comment\" = \"#\"");
+        assert_eq!(hit(&outer, &row), Some("history.comment"));
+        assert_eq!(hit(&outer, &[Context::List]), Some("tag.edit"));
+        let tag = Action::Tag(crate::tags::TagCmd::Edit);
+        assert_eq!(outer.bindings_for(&tag, &row), []);
+        let all = km("[global]\n\"app.quit\" = \"#\"");
+        assert_eq!(hit(&all, &row), Some("app.quit"));
+        let own = km("[list]\n\"tag.edit\" = \"f3\"");
+        assert_eq!(hit(&own, &row), None);
+        assert_eq!(own.bindings_for(&tag, &row), [chord("f3")]);
+    }
+
+    /// Tags did not take Alt+T from anything.
+    #[test]
+    fn alt_t_does_what_it_did() {
+        let km = defaults();
+        for (chain, want) in [
+            (
+                &[Context::List, Context::WebSockets, Context::Proxy][..],
+                "websockets.hex",
+            ),
+            (
+                &[Context::Editor, Context::Recast],
+                "recast.template_change",
+            ),
+            (&[Context::Transmuter], "transmuter.view_cycle"),
+            (&[Context::Scry], "scry.view_cycle"),
+            (&[Context::Browser], "glass.intercept"),
+        ] {
+            assert_eq!(
+                km.lookup(chain, &chord("alt+t")).map(Action::id),
+                Some(want)
+            );
+        }
+    }
+
     #[test]
     fn a_user_binding_of_ctrl_shift_l_to_line_numbers_still_wins() {
         let mut km = defaults();

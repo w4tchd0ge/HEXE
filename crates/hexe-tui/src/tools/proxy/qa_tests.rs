@@ -693,12 +693,12 @@ fn hostile_text_renders_escaped_everywhere() {
     let (screen, _) = super::draw(&mut s, 200, 60);
     assert_clean_screen(&screen, "filter echoed");
 
-    // The comment field and the delete dialog.
+    // The note window and the delete dialog.
     s.apply(Action::History(HistoryAction::Comment));
     s.apply(Action::Paste(format!("mine{H}")));
     let (screen, _) = super::draw(&mut s, 200, 60);
-    assert_clean_screen(&screen, "comment field");
-    s.apply(Action::Cancel);
+    assert_clean_screen(&screen, "note window");
+    s.overlay = None;
     s.apply(Action::History(HistoryAction::Delete));
     let (screen, _) = super::draw(&mut s, 200, 60);
     assert_clean_screen(&screen, "delete dialog");

@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/replay/tests.rs
+expression: "app(r.view, 80, 24).styled()"
+---
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
+ Replay as ▾
+    · 0-1 @accent | 1-11 accent_fg@accent b | 11-80 text_muted@surface
+─ Replay as · GET /admin/export · https://shop.test ────────────────────────────
+    · 0-80 border
+   Identity            │  Status│   Length│   Time│Compared with original
+    · 3-73 border b
+ ┏ New identity ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    · 1-3 border_focus@surface | 3-16 accent@surface b | 16-79 border_focus@surface
+▸┃ For https://shop.test                                                      ┃
+    · 0-1 border@selection | 1-3 border_focus@surface | 3-78 text@surface | 78-79 border_focus@surface
+ ┃                                                                            ┃
+    · 1-79 border_focus@surface
+ ┃ ▸ Name                                                                     ┃
+    · 1-3 border_focus@surface | 3-5 accent@surface b | 5-18 text_muted@surface | 77-78 @surface | 78-79 border_focus@surface
+ ┃                                                                            ┃
+    · 1-79 border_focus@surface
+─┃ It sends these from the request                                            ┃─
+    · 0-1 border | 1-3 border_focus@surface | 3-78 text_muted@surface | 78-79 border_focus@surface | 79-80 border
+ ┃   [x] cookie session  ••• (12 B)                                           ┃
+    · 1-5 border_focus@surface | 5-25 text@surface | 25-78 text_muted@surface | 78-79 border_focus@surface
+ ┃   [ ] header Accept  ••• (3 B)                                             ┃
+    · 1-5 border_focus@surface | 5-24 text@surface | 24-78 text_muted@surface | 78-79 border_focus@surface
+ ┃   [ ] cookie theme  ••• (4 B)                                              ┃
+    · 1-5 border_focus@surface | 5-23 text@surface | 23-78 text_muted@surface | 78-79 border_focus@surface
+ ┃                                                                            ┃
+    · 1-79 border_focus@surface
+ ┃   Also remove                                                              ┃
+    · 1-5 border_focus@surface | 5-78 text_muted@surface | 78-79 border_focus@surface
+ ┃ Kept in the project (0600) · sent to this origin only                      ┃
+    · 1-3 border_focus@surface | 3-78 text_muted@surface | 78-79 border_focus@surface
+ ┃                                                                            ┃
+    · 1-79 border_focus@surface
+ ┃ [ Save ]  [ Cancel ]                                                       ┃
+    · 1-3 border_focus@surface | 3-11 accent_fg@accent b | 11-13 @surface | 13-78 accent@surface | 78-79 border_focus@surface
+ ┃ Space ticks · Tab next field · Enter saves · Esc cancels                   ┃
+    · 1-3 border_focus@surface | 3-78 text_muted@surface | 78-79 border_focus@surface
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 1-79 border_focus@surface
+
+
+
+ Replay as › Identities │ Intercept off
+    · 0-1 @surface | 1-11 accent@surface b | 11-80 text_muted@surface

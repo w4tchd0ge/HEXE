@@ -78,6 +78,8 @@ pub struct FilterQuery {
     pub marked: Option<bool>,
     /// `note:yes` / `note:no`.
     pub noted: Option<bool>,
+    /// Tags, folded as they are stored; `*` stands for any text.
+    pub tags: Vec<String>,
     /// Started within this long ago.
     pub since: Option<Duration>,
     /// Only the newest this many matching rows.
@@ -142,6 +144,7 @@ impl FilterQuery {
         q.highlights = self.highlights.clone();
         q.marked = self.marked;
         q.noted = self.noted;
+        q.tags = self.tags.clone();
         q.since = self.since;
         q.last = self.last;
         q.require = self
@@ -178,7 +181,7 @@ impl FilterQuery {
 }
 
 /// A `*` glob as a `LIKE … ESCAPE '\'` pattern.
-fn like_pattern(glob: &str) -> String {
+pub(in crate::history) fn like_pattern(glob: &str) -> String {
     let mut out = String::with_capacity(glob.len());
     for c in glob.chars() {
         match c {
@@ -461,6 +464,7 @@ fn has(out: &FilterQuery, field: Field) -> bool {
         Field::Source => !out.sources.is_empty(),
         Field::Scan => out.session.is_some(),
         Field::Mark => !out.highlights.is_empty() || out.marked.is_some(),
+        Field::Tag => !out.tags.is_empty(),
         // Settings: the last one wins.
         Field::Scope
         | Field::Params
@@ -598,6 +602,15 @@ fn term(t: &Term, out: &mut FilterQuery, negated: bool) -> Result<(), FilterErro
                     )
                 })?;
                 push_unique(&mut out.highlights, h);
+            }
+        }
+        Field::Tag => {
+            no_cmp(t)?;
+            for v in &t.values {
+                let tag = crate::tag::normalise(&v.text).map_err(|_| {
+                    err(v.span, "tag: expected a tag like idor or \"pdf generator\"")
+                })?;
+                push_unique(&mut out.tags, tag);
             }
         }
         Field::Scope | Field::Params | Field::Static | Field::Assets | Field::Note => {

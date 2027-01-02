@@ -755,7 +755,7 @@ fn a_plugin_tab_goes_after_the_built_ins_and_is_reached_like_any_tab() {
     );
     // Reached by Next/Previous tab, by a click on its label, by the
     // palette and the menus; never by a `tab.select.N` number.
-    app.act(Action::SelectTab(ToolId::Apprentice.tab()));
+    app.act(Action::SelectTab(ToolId::Replay.tab()));
     app.act(Action::TabNext);
     assert_eq!(app.active_tab(), a);
     app.act(Action::TabNext);

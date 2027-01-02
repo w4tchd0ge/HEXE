@@ -51,7 +51,7 @@ pub enum CaptureError {
     TooLarge,
 }
 
-fn bad(field: &'static str, message: &'static str) -> CaptureError {
+pub(super) fn bad(field: &'static str, message: &'static str) -> CaptureError {
     CaptureError::Bad { field, message }
 }
 
@@ -176,14 +176,18 @@ pub fn parse_origin(s: &str) -> Option<HttpUrl> {
     (u.target == "/" && (tail.is_empty() || tail == "/") && !s.contains(['?', '#'])).then_some(u)
 }
 
-fn origin_of(body: &Map<String, Value>) -> Result<HttpUrl, CaptureError> {
+pub(super) fn origin_of(body: &Map<String, Value>) -> Result<HttpUrl, CaptureError> {
     body.get("origin")
         .and_then(Value::as_str)
         .and_then(parse_origin)
         .ok_or_else(|| bad("origin", "origin must be an http(s) origin"))
 }
 
-fn flag(o: &Map<String, Value>, k: &str, field: &'static str) -> Result<bool, CaptureError> {
+pub(super) fn flag(
+    o: &Map<String, Value>,
+    k: &str,
+    field: &'static str,
+) -> Result<bool, CaptureError> {
     match o.get(k) {
         None | Some(Value::Null) => Ok(false),
         Some(Value::Bool(b)) => Ok(*b),
@@ -245,7 +249,7 @@ pub(super) fn cookie_name(s: &str) -> bool {
         && !s.chars().any(|c| c.is_control() || c == ';' || c == '=')
 }
 
-fn list<'a>(
+pub(super) fn list<'a>(
     v: Option<&'a Value>,
     max: usize,
     field: &'static str,
@@ -350,7 +354,10 @@ fn endpoints(body: &Map<String, Value>) -> Result<Vec<CapturedEndpoint>, Capture
 /// The document the browser read: `page_url`, required, an http(s) URL on
 /// `origin`. HEXE checks the scope on it (a path rule as well as a host
 /// rule), not on the origin alone.
-fn page_of(body: &Map<String, Value>, origin: &HttpUrl) -> Result<HttpUrl, CaptureError> {
+pub(super) fn page_of(
+    body: &Map<String, Value>,
+    origin: &HttpUrl,
+) -> Result<HttpUrl, CaptureError> {
     let u = match body.get("page_url") {
         Some(Value::String(u)) => u,
         None | Some(Value::Null) => return Err(bad("page_url", "the page's URL is needed")),

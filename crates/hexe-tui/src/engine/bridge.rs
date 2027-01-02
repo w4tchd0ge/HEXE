@@ -49,12 +49,15 @@ use super::EngineHandle;
 
 #[path = "bridge_capture.rs"]
 mod capture;
+#[path = "bridge_login.rs"]
+mod login;
 #[path = "bridge_send.rs"]
 mod send;
 #[path = "bridge_watch.rs"]
 mod watch;
 pub(crate) use capture::open_observations;
 pub use capture::{Captured, CredAnswer, CredAsk};
+pub use login::Kept;
 pub use send::{Prepared, Provenance, SendAnswer, SendAsk, SendTool, SendWhat};
 #[cfg(test)]
 pub use send::{SendKind, MAX_FOUND};
@@ -70,7 +73,7 @@ const MAX_HOST: usize = 253;
 
 /// The request types this HEXE answers (`status.capabilities`): the popup
 /// draws a row whose verb is missing as `not yet · BXn`.
-pub const CAPABILITIES: [&str; 14] = [
+pub const CAPABILITIES: [&str; 18] = [
     "ping",
     "status",
     "hexe.go",
@@ -85,6 +88,10 @@ pub const CAPABILITIES: [&str; 14] = [
     "credential.offer",
     "canary.watchlist",
     "canary.sighting",
+    "replay.open",
+    "identity.save",
+    "tag.known",
+    "tag.add",
 ];
 /// Most URLs one `scope.check` takes.
 pub const MAX_CHECK_URLS: usize = 64;
@@ -509,13 +516,20 @@ pub(crate) fn intercept_body(handle: &EngineHandle) -> Value {
 pub(crate) struct EngineBridge {
     handle: EngineHandle,
     project: String,
+    /// The login (origin, name) last answered `exists`: only that one may be
+    /// replaced by the next `identity.save` (BX9).
+    asked: Arc<StdMutex<Option<(String, String)>>>,
 }
 
 impl EngineBridge {
     /// A handler for the project named `project` (the name the managed
     /// browser's landing page shows).
     pub(crate) fn new(handle: EngineHandle, project: String) -> Self {
-        Self { handle, project }
+        Self {
+            handle,
+            project,
+            asked: Arc::default(),
+        }
     }
 
     fn status_body(&self) -> Value {
@@ -838,6 +852,10 @@ fn phase_of(kind: RequestType) -> &'static str {
         | RequestType::RitualOpen => "BX5",
         RequestType::CaptureState | RequestType::CredentialOffer => "BX6",
         RequestType::CanaryWatchlist | RequestType::CanarySighting => "BX7",
+        RequestType::ReplayOpen
+        | RequestType::IdentitySave
+        | RequestType::TagKnown
+        | RequestType::TagAdd => "BX9",
     }
 }
 
@@ -861,6 +879,10 @@ impl Handler for EngineBridge {
             RequestType::CredentialOffer => self.offer(&req).await,
             RequestType::CanaryWatchlist => self.watchlist(),
             RequestType::CanarySighting => self.sighting(&req).await,
+            RequestType::ReplayOpen => self.replay_open(&req).await,
+            RequestType::IdentitySave => self.identity_save(&req).await,
+            RequestType::TagKnown => self.tag_known().await,
+            RequestType::TagAdd => self.tag_add(&req).await,
             kind => Err(Failure {
                 code: ErrorCode::Internal,
                 message: format!("{} is not built in this HEXE yet", kind.as_str()),

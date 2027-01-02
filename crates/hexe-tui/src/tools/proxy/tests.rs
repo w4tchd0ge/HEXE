@@ -34,7 +34,6 @@ enum Call {
     Count(RequestId, HistoryQuery, Option<HistoryCursor>),
     Load(RequestId, HistoryId),
     Highlight(HistoryId, Option<Highlight>),
-    Comment(HistoryId, Option<String>),
     Delete(Vec<HistoryId>),
     /// U3: a facet read (only the lens list asks).
     Facets(RequestId, HistoryQuery),
@@ -94,9 +93,6 @@ impl HistoryApi for Fake {
     }
     fn set_highlight(&self, id: HistoryId, h: Option<Highlight>) {
         self.calls.borrow_mut().push(Call::Highlight(id, h));
-    }
-    fn set_comment(&self, id: HistoryId, c: Option<String>) {
-        self.calls.borrow_mut().push(Call::Comment(id, c));
     }
     fn delete(&self, ids: Vec<HistoryId>) {
         self.calls.borrow_mut().push(Call::Delete(ids));
@@ -175,6 +171,7 @@ fn row(id: i64) -> HistorySummary {
         listener_port: None,
         rewritten_by: None,
         wire: Default::default(),
+        tags: Vec::new(),
     }
 }
 
@@ -1127,30 +1124,36 @@ fn filter_typing_is_debounced_into_one_query() {
     assert_eq!(p.table.filter.text, "login");
 }
 
-/// UX B7 #4: the comment field saves on Enter and on blur, and Esc
-/// discards.
+/// A note is written in the app's window: the list asks for it with the
+/// row and what it says now, opens no field of its own, and shows what was
+/// saved.
 #[test]
-fn the_comment_field_saves_on_enter_and_blur_and_esc_discards() {
+fn a_note_asks_for_the_window_and_shows_what_was_saved() {
     let all = rows(5);
     let fake = Fake::default();
     let mut p = loaded(&all, &fake);
     act(&mut p, &fake, Action::ScrollTop);
     serve(&mut p, &fake, &all);
-    act(&mut p, &fake, Action::History(HistoryAction::Comment));
-    act(&mut p, &fake, key('a'));
-    act(&mut p, &fake, Action::Cancel);
-    assert!(fake.take().is_empty(), "Esc discards");
-    act(&mut p, &fake, Action::History(HistoryAction::Comment));
-    act(&mut p, &fake, key('b'));
-    act(&mut p, &fake, Action::FocusNext);
-    assert_eq!(fake.take(), [Call::Comment(HistoryId(1), Some("b".into()))]);
-    assert_eq!(
-        p.table
-            .selected_row()
-            .and_then(|r| r.comment.clone())
-            .as_deref(),
-        Some("b")
-    );
+    let asked = |p: &mut Proxy| {
+        let reqs = act(p, &fake, Action::History(HistoryAction::Comment));
+        let [AppRequest::NoteRow { target, note }] = reqs.as_slice() else {
+            panic!("{reqs:?}");
+        };
+        assert_eq!(target.ids, [HistoryId(1)]);
+        note.clone()
+    };
+    assert_eq!(asked(&mut p), "");
+    assert!(p.input.is_none() && fake.take().is_empty());
+    let saved = TagReply::Noted {
+        id: HistoryId(1),
+        note: Some("a\nb".into()),
+    };
+    let landed = EngineNotice::Tags {
+        request: fake.id(),
+        result: Ok(saved),
+    };
+    p.on_notice(&landed, Some(&fake), Instant::now());
+    assert_eq!(asked(&mut p), "a\nb");
 }
 
 /// UX B7 #3: `h` / `H` cycle the highlight both ways through none.
@@ -1263,7 +1266,7 @@ fn send_to_recast_carries_the_selected_request_and_its_target() {
 }
 
 #[test]
-fn highlight_comment_and_delete_go_to_the_engine() {
+fn highlight_and_delete_go_to_the_engine() {
     let all = rows(10);
     let fake = Fake::default();
     let mut p = loaded(&all, &fake);
@@ -1277,25 +1280,6 @@ fn highlight_comment_and_delete_go_to_the_engine() {
     assert_eq!(
         p.table.row(0).and_then(|r| r.highlight),
         Some(Highlight::Red)
-    );
-
-    act(&mut p, &fake, Action::History(HistoryAction::Comment));
-    assert_eq!(p.focus_chain()[0], Context::TextInput);
-    for c in "admin".chars() {
-        act(&mut p, &fake, key(c));
-    }
-    act(
-        &mut p,
-        &fake,
-        Action::Key(KeyChord::new(Mods::NONE, Key::Enter)),
-    );
-    assert_eq!(
-        fake.take(),
-        [Call::Comment(HistoryId(1), Some("admin".into()))]
-    );
-    assert_eq!(
-        p.table.row(0).and_then(|r| r.comment.clone()).as_deref(),
-        Some("admin")
     );
 
     // Delete asks first; cancelling does nothing.
@@ -2211,7 +2195,8 @@ fn the_row_menu_needs_a_row_and_highlights_with_a_check() {
     assert_eq!(m.item(&none).and_then(|i| i.checked), Some(false));
     // + 1: Send to Transmuter (QA-130); + 1: Columns and sort… (UX-01-02);
     // + 1: the peek (UX-03-02, every width); + 1: Save request (P-DE-9).
-    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1 + 1 + 1);
+    // + 1: Tag… (TAGS); + 2: Replay as… and its identity (BK 1.1).
+    assert_eq!(m.actions().len(), 5 + 2 + 10 + 2 + 1 + 1 + 1 + 1 + 1 + 2);
 }
 
 /// H3: Send to Scry from a history row takes the loaded record's

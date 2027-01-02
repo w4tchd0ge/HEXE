@@ -11,6 +11,10 @@
 //!  shop.localhost   112
 //!  22 more…
 //!
+//!  Tags                     there once something is tagged (TAGS)
+//! ▸pdf generator     3
+//!  edit tags…              every tag: show, rename, delete
+//!
 //!  Status                   checks: any of them
 //!  [ ] 2xx          132
 //!  [x] 5xx            1
@@ -63,6 +67,7 @@ use crate::shell::bars::{def, EntryDef, SidePage};
 use crate::shell::context_line::{Crumb, QuickChip};
 use crate::shell::lens::{Lens, LensView};
 use crate::shell::levels::Level;
+use crate::tags::TagCmd;
 use crate::theme::Theme;
 use crate::toast::ToastLevel;
 use crate::tools::logger::actions::{LoggerCmd, SourceChip};
@@ -88,6 +93,10 @@ pub(crate) const PAIR_FROM: u16 = 73;
 const HOSTS: usize = 8;
 /// Hosts always listed, whatever the room.
 const HOSTS_MIN: usize = 3;
+/// Tags listed; `n more…` opens the rest.
+const TAGS: usize = 5;
+/// Toast when a list has no row to tag.
+pub(crate) const NOTHING_TO_TAG: &str = "Nothing to tag · select a request first";
 /// Cells of a host's name kept in the tree and the menu.
 const HOST_CELLS: u16 = 64;
 
@@ -301,6 +310,100 @@ fn hosts(
     }
 }
 
+/// The tags group: the most used, a picked one that is not among them, and
+/// the way to all of them. `None` while nothing is tagged.
+fn tags(f: &HistoryFilter, counts: Option<&FacetCounts>, exact: bool) -> Option<Group> {
+    let counts = counts?;
+    let picked = f.tags();
+    let is_picked = |t: &str| {
+        let same = |p: &String| hexe_core::tag::normalise(p).is_ok_and(|p| p == t);
+        picked.iter().any(same)
+    };
+    let row = |tag: &str, n: Option<u64>| Row {
+        key: tag_key(tag),
+        label: crate::ui::ellipsize(&crate::ui::escape::escaped_text(tag), HOST_CELLS)
+            .trim_end()
+            .to_owned(),
+        untrusted: true,
+        count: n.filter(|_| exact).map(|n| RowCount { n, more: false }),
+        on: is_picked(tag),
+        kind: Kind::Pick,
+        action: Action::Tag(TagCmd::Pick(tag.into())),
+    };
+    let listed = counts.tags.get(..TAGS).unwrap_or(&counts.tags);
+    let mut rows: Vec<Row> = listed.iter().map(|t| row(&t.tag, Some(t.count))).collect();
+    let unlisted = |p: &String| {
+        let name = hexe_core::tag::normalise(p).ok()?;
+        (!p.contains('*') && !listed.iter().any(|t| t.tag == name)).then_some(name)
+    };
+    let extra: Vec<String> = picked.iter().filter_map(unlisted).take(TAGS).collect();
+    rows.extend(
+        extra
+            .iter()
+            .map(|t| row(t, Some(counts.tag(t).unwrap_or(0)))),
+    );
+    if rows.is_empty() {
+        return None;
+    }
+    let left = counts.tags.len().saturating_sub(listed.len());
+    rows.push(Row {
+        key: slot("tags-all"),
+        label: if left > 0 {
+            format!("{left} more…")
+        } else {
+            "edit tags…".to_owned()
+        },
+        untrusted: false,
+        count: None,
+        on: false,
+        kind: Kind::More,
+        action: Action::Tag(TagCmd::List),
+    });
+    Some(Group {
+        key: "tags",
+        label: "Tags",
+        total: None,
+        rows,
+    })
+}
+
+/// The key of `tag`'s row in the Tags group.
+pub(crate) fn tag_key(tag: &str) -> NodeKey {
+    NodeKey::Slot(format!("tag-{:016x}", host_key(tag)).into())
+}
+
+/// The one tag action that is the list's: its row on the page. The others
+/// are the app's, which a tool lets pass (false).
+pub(crate) fn tag_command(
+    cmd: &TagCmd,
+    table: &mut HistoryTable,
+    api: Option<&dyn HistoryApi>,
+) -> bool {
+    let TagCmd::Pick(tag) = cmd else {
+        return false;
+    };
+    table.edit_filter(|f| f.pick_tag(tag), api);
+    if table.filter.one_tag().is_some() {
+        table.tag_picks += 1;
+    }
+    true
+}
+
+/// A page's row that is the app's to run (`edit tags…`): handed to it.
+/// False: the view runs it itself.
+pub(crate) fn for_the_app(action: &Action, cx: &mut ToolCx) -> bool {
+    let apps = matches!(action, Action::Tag(c) if !matches!(c, TagCmd::Pick(_)));
+    if apps {
+        cx.request(AppRequest::Run(Box::new(action.clone())));
+    }
+    apps
+}
+
+/// The delete question's line about a row's tags; none without tags.
+pub(crate) fn tags_lost(tags: &[String]) -> Option<String> {
+    (!tags.is_empty()).then(|| format!("Its tags go with it: {}", crate::tags::brief(tags, 36)))
+}
+
 /// The groups after the hosts.
 fn checks(src: &Src, f: &HistoryFilter, counts: Option<&FacetCounts>) -> Vec<Group> {
     let mut out = Vec::new();
@@ -436,7 +539,10 @@ fn groups(src: &Src) -> Vec<Group> {
     let counts = t.facets().map(|f| &f.counts);
     // TRAFFICVIEW-7: another filter's numbers are no numbers.
     let exact = t.counts_exact();
-    let checks = checks(src, f, counts.filter(|_| exact));
+    let mut checks = checks(src, f, counts.filter(|_| exact));
+    if let Some(tags) = tags(f, counts, exact) {
+        checks.insert(0, tags);
+    }
     let room = if src.page.rows == 0 {
         HOSTS
     } else {
@@ -819,7 +925,7 @@ pub(crate) fn entry(
             }
             for (g, group) in groups.iter().enumerate() {
                 let gid = list_id.child(&slot(group.key));
-                let role = if group.key == "hosts" {
+                let role = if matches!(group.key, "hosts" | "tags") {
                     Role::List
                 } else {
                     Role::Group
@@ -1136,12 +1242,13 @@ pub(crate) fn chip_rows(t: FilterToggle, table: &HistoryTable) -> Option<String>
 /// the pair under the list has no header of its own; the note word is the
 /// selected row's comment once there is one. They give way first.
 pub(crate) fn word_chips(table: &HistoryTable) -> Vec<QuickChip> {
-    let words = crate::tools::peek::exchange_words();
+    let tags = table.selected_row().map(|r| r.tags.as_slice());
+    let words = crate::tools::peek::exchange_words(tags.unwrap_or_default());
     let note = table
         .selected_row()
         .and_then(|r| r.comment.as_deref())
-        .map(columns::clean)
-        .filter(|c| !c.trim().is_empty());
+        .map(columns::note_line)
+        .filter(|c| !c.is_empty());
     let chip = |(i, w): (usize, crate::shell::exchange_line::Word)| QuickChip {
         command: true,
         group: i == 0,

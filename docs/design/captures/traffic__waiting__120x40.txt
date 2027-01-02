@@ -2,7 +2,7 @@
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Waiting for you   1 new finding   1 payload called back   2 jobs stopped                                             ✕
- Traffic ▾                    │ / filter…                        → Recast → Ritual ● mark coupon appl…   19 of 20 flows
+ Traffic ▾                    │ / filter…                   → Recast → Ritual ● mark coupon appl… tag…   19 of 20 flows
  ← Places                     │   #▼ Method│Path                                              Status│ Size│Type│ Took│
  all  proxy  sockets          │   18 GET    /api/v1/orders                                       200  2299 json 57 ms  ▀
                               │   17 GET    /favicon.ico                                         404   182 html 44 ms  ▀

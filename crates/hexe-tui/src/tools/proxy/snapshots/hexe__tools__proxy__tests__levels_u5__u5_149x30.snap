@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0                                     0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 │ ◆ temporary 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ proxy ▾   /  2xx 3xx 4xx 5xx  static scope filters  20 │ #11              → Recast   → Ritual   ● mark   note… 
+ Traffic ▾                          │ proxy ▾   /  2xx 3xx 4xx 5xx  static scope filters  20 │ #11       → Recast   → Ritual   ● mark   note…   tag… 
  ◆ temporary                        │   #▲ Method│Path                          Status│ Size││─ Request ─────────────────── brief  raw  pretty  hex ─
                                     │    1 GET    /                                200   481 │  1 POST /api/v1/cart HTTP/1.1                         
 ▸ Traffic                        20 │    2 GET    /static/app.js                   200  3784 │  2 Host: 127.0.0.1:9000                               
@@ -31,4 +31,4 @@ expression: app.screen()
                                     │                                                        │                                                       
   Apprentice                      0 │                                                        │                                                       
   ○ off                             │                                                        │ 193 B · 0 ms │ / find                                 
- Traffic › 11/20 │ Intercept off   Enter open · ^R recast · M-I ritual · h mark · c note · / filter · F9 points · ^G go to · ^P palette · Space menu
+ Traffic › 11/20 │ Intercept off       Enter open · ^R recast · M-I ritual · h mark · c note · # tag · / filter · ^G go to · ^P palette · Space menu

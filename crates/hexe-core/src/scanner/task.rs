@@ -977,6 +977,10 @@ struct TaskRecord {
     /// The base request (base64), when kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     base: Option<String>,
+    /// The variables the user wrote in `base`, as `[start, end]`; a record
+    /// without them keeps every `{{name}}` of its base as text.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    base_vars: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     base_row: Option<i64>,
     point: InsertionPoint,
@@ -1058,6 +1062,12 @@ impl TaskRecord {
                 port: spec.target.port,
                 sni: spec.target.sni_override.clone(),
             },
+            base_vars: spec
+                .base
+                .as_ref()
+                .filter(|_| base.is_some())
+                .map(HttpMessage::variable_spans)
+                .unwrap_or_default(),
             base,
             base_row: spec.base_row,
             point: spec.point.clone(),
@@ -1142,7 +1152,8 @@ impl TaskRecord {
         let base = match self.base {
             Some(text) => {
                 let bytes = b64().decode(text.as_bytes()).ok()?;
-                (bytes.len() <= MAX_STORED_BASE).then(|| HttpMessage::request(bytes))
+                (bytes.len() <= MAX_STORED_BASE)
+                    .then(|| HttpMessage::request(bytes).with_variable_spans(&self.base_vars))
             }
             None => None,
         };

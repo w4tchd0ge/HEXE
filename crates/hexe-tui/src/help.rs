@@ -656,22 +656,33 @@ fn target_group(section: Section) -> Group {
     }
 }
 
-/// The entity graph's tag and note actions (EG5b, `entity-graph.md` §9
+/// The tag actions (TAGS) and the entity graph's tag and note actions (EG5b, `entity-graph.md` §9
 /// last-card/help row): each with its live keys in the focused chain,
 /// else the way to it without one (they have no default chord).
 fn graph_edit_group(src: &Source, section: Section) -> Group {
     use crate::entity_edit::GraphEditCmd;
+    use crate::tags::TagCmd;
     let km = src.labels.keymap;
-    let rows = GraphEditCmd::ALL
+    let tags = TagCmd::ALL.map(|cmd| {
+        let click = match cmd {
+            TagCmd::Edit => "click tag…",
+            _ => "click edit tags…",
+        };
+        (Action::Tag(cmd), click)
+    });
+    let edits = GraphEditCmd::ALL.map(|cmd| {
+        let click = match cmd {
+            GraphEditCmd::NoteEdit => "click Note",
+            GraphEditCmd::TagAdd | GraphEditCmd::TagRemove => "click Tags",
+        };
+        (Action::GraphEdit(cmd), click)
+    });
+    let rows = tags
         .into_iter()
-        .map(|cmd| {
-            let action = Action::GraphEdit(cmd);
+        .chain(edits)
+        .map(|(action, click)| {
             let live = km.bindings_for(&action, &src.chain);
             let elsewhere = km.elsewhere(&action, &src.chain);
-            let click = match cmd {
-                GraphEditCmd::NoteEdit => "click Note",
-                GraphEditCmd::TagAdd | GraphEditCmd::TagRemove => "click Tags",
-            };
             let aside = if live.is_empty() && elsewhere.is_empty() {
                 Some(format!("no key · {click} · palette"))
             } else {
@@ -946,6 +957,9 @@ pub fn groups(src: &Source) -> Vec<Group> {
     }
     if has(Context::Sitemap) {
         out.push(target_group(Section::Here));
+    }
+    let tags_here = has(Context::Sitemap) || has(Context::History) || has(Context::Recast);
+    if tags_here {
         out.push(graph_edit_group(src, Section::Here));
     }
     for level in chain_only().filter(|c| c.is_generic()) {
@@ -1047,6 +1061,8 @@ pub fn groups(src: &Source) -> Vec<Group> {
     }
     if !has(Context::Sitemap) {
         out.push(target_group(Section::Elsewhere));
+    }
+    if !tags_here {
         out.push(graph_edit_group(src, Section::Elsewhere));
     }
     out

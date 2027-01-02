@@ -25,6 +25,7 @@ const MAX_TITLE_CHARS: usize = 120;
 
 /// The exchange to pin.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(clippy::large_enum_variant)] // one at a time, moved once
 pub enum SourceExchange {
     /// A history row: the engine copies its full bytes from the store.
     History(HistoryId),

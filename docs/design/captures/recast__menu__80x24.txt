@@ -6,19 +6,19 @@
   2 H┃──────────────────────────────────────────────█
   3 U┃  ↦   Send to Recast                   Ctrl+R █
     x┃  ↦   Send to Ritual                    Alt+I █
-  4 A┃  ↦   Send to Transmuter          Alt+Shift+D █
-  5 C┃      Quick Cast…                             █
-  6 C┃      Selection                             ▸ █
-  7 C┃  ↦   Send to Scry                            █
-  8  ┃      Create finding from this          Alt+F █No response yet
-  9 {┃      Add as evidence to…                     █ter you send the request
-    L┃──────────────────────────────────────────────│
+  4 A┃      Replay as…                        Alt+Y █
+  5 C┃      New identity from this request…         █
+  6 C┃  ↦   Send to Transmuter          Alt+Shift+D █
+  7 C┃      Quick Cast…                             █
+  8  ┃      Selection                             ▸ █No response yet
+  9 {┃  ↦   Send to Scry                            │ter you send the request
+    L┃      Create finding from this          Alt+F │
+     ┃      Add as evidence to…                     │
+     ┃──────────────────────────────────────────────│
      ┃  −   Cut                    nothing selected │
      ┃  □   Copy                   nothing selected │
      ┃  ▣   Paste                            Ctrl+V │
      ┃      Select all                       Ctrl+A │
      ┃      Expand selection           Ctrl+Shift+↑ │
-     ┃  −   Delete line                      Ctrl+K │
-     ┃      Edit line                             ▸ │
- 245 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 14 more ┛
+ 245 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 17 more ┛
  Recast › Menu │ Intercept off               Enter run · Esc close · ^P palette

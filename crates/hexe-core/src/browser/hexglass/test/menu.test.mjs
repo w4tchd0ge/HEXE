@@ -60,7 +60,7 @@ test("Tab order is reading order and wraps; arrows move by column", () => {
   let at = 0;
   for (let i = 0; i < m.ROWS.length; i++) { ids.push(m.ROWS[at].id); at = m.moveFocus(at, "Tab"); }
   assert.deepEqual(ids, ["traffic", "held", "map", "findings", "signals", "jobs", "apprentice",
-    "recast", "ritual", "intercept", "scope", "capture", "watch", "settings"]);
+    "recast", "ritual", "replay", "login", "tag", "intercept", "scope", "capture", "watch", "settings"]);
   assert.equal(at, 0, "wraps");
   assert.equal(m.moveFocus(0, "Tab", true), m.ROWS.length - 1);
   const i = (id) => m.ROWS.findIndex((r) => r.id === id);

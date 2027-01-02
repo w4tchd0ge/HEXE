@@ -15,7 +15,6 @@ expression: app.screen()
  Status                       │                                     No traffic yet                                      
  [ ] 2xx                      │                                 [ Open HEXE's browser ]                                 
  [ ] 3xx                      │                           or point your own at 127.0.0.1:8080                           
- [ ] 4xx                      │                         certificate: http://127.0.0.1:8080/cert                         
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act · nothing selected   Find                     App                                        
 ▸ Traffic                  recast                   / filter                 modes…                                     
@@ -24,13 +23,14 @@ expression: app.screen()
   Findings                 z cast…      pick one    go to id…                extensions                                 
   Signals             0    d compare with…          jump to…                 , settings                                 
   Jobs                0    x transmute…             palette                  variables…                                 
-  Apprentice          0    v pipe…      pick one    last 5 minutes           hooks…                 ────────────────────
-  views…                   copy as…                 newest 500               projects…                                  
+  Apprentice          0    v pipe…      pick one    last 5 minutes           hooks…                                     
+  views…                   copy as…                 newest 500               projects…              ────────────────────
                            make a finding                                    ? keys                                     
                                                                              quit                                       
                                                                                                                         
                                                                              Traffic                                    
                                                                              peek                                       
+                                                                             tag…                                       
                                                                              mark response as A                         
                                                                              compare with A         selected            
                                                                                                     n Traffic           

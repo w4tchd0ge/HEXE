@@ -26,7 +26,7 @@
 //! typed by the user but also arrives from pivots and saved sessions.
 
 mod edit;
-mod lower;
+pub(super) mod lower;
 #[cfg(test)]
 mod tests;
 
@@ -101,6 +101,8 @@ pub enum Field {
     Mark,
     /// Rows with a comment (`yes`) or without (`no`).
     Note,
+    /// Rows with any of these tags (`*` stands for any text).
+    Tag,
 }
 
 /// What the completion menu and the help say about a field.
@@ -118,7 +120,7 @@ pub struct FieldInfo {
 
 impl Field {
     /// Every field, in completion order (the most used first).
-    pub const ALL: [Field; 16] = [
+    pub const ALL: [Field; 17] = [
         Self::Host,
         Self::Status,
         Self::Method,
@@ -130,6 +132,7 @@ impl Field {
         Self::Scope,
         Self::Params,
         Self::Source,
+        Self::Tag,
         Self::Mark,
         Self::Note,
         Self::Static,
@@ -161,6 +164,7 @@ impl Field {
             Self::Last => ("last", "count", "last:500"),
             Self::Mark => ("mark", "yes, no or colours", "mark:red"),
             Self::Note => ("note", "yes or no", "note:yes"),
+            Self::Tag => ("tag", "tags or *", "tag:\"pdf generator\""),
         };
         FieldInfo {
             field: self,
@@ -190,7 +194,7 @@ impl Field {
 
 /// Fields of later phases: a term naming one is an error (rather than a
 /// silent text search for `size:>10k`).
-pub const PLANNED_FIELDS: [&str; 15] = [
+pub const PLANNED_FIELDS: [&str; 14] = [
     "url",
     "ext",
     "size",
@@ -204,7 +208,6 @@ pub const PLANNED_FIELDS: [&str; 15] = [
     "req.body",
     "resp.body",
     "param",
-    "tag",
     "dedupe",
 ];
 

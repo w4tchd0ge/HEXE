@@ -29,7 +29,7 @@ expression: app.styled_at(depth)
     · 1-100 border
  [ ] 4xx                            │                                                              │                     No request selected
     · 1-100 border | 121-140 border b
- [ ] 5xx                            │        ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓     Select one in Traffic
+ [ ] 5xx                            │        ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 11 done ━┓     Select one in Traffic
     · 1-37 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 120-141 border
                                     │        ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃ Ctrl+R Recast · Alt+I Ritual
     · 36-37 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface | 116-122 border b | 123-131 border | 132-137 border b | 138-144 border
@@ -53,6 +53,8 @@ expression: app.styled_at(depth)
     · 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface | 115-160 border
                                     │        ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃
     · 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
+                                    │        ┃  [ ] Tag a request, then find it by its tag              [ Hint ]  ┃
+    · 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
                                     │        ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
     · 36-37 border | 45-48 border_focus@surface | 48-104 text@surface | 104-114 accent@surface | 114-115 border_focus@surface
                                     │        ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
@@ -65,8 +67,6 @@ expression: app.styled_at(depth)
     · 36-37 border | 45-115 border_focus@surface
                                     │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 36-37 border | 45-115 border_focus@surface
-                                    │                                                              │
-    · 36-100 border
                                     │                                                              │                    No response selected
     · 36-100 border | 120-140 border b
                                     │                                                              │                    Select one in Traffic

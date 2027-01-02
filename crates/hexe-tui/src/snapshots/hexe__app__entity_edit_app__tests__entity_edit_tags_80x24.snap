@@ -13,7 +13,7 @@ expression: app.screen()
         ┃   reviewed                                                   ┃        
         ┃ ──────────────────────────────────────────────────────────── ┃        
         ┃ Add: stag                                                    ┃        
-        ┃ a-z 0-9 - _ . : · starts with a letter · 3 of 256 tags       ┃        
+        ┃ free text · a comma between two · 3 of 256 tags              ┃        
         ┃                                                     [ Done ] ┃        
         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
                             CA file: not created yet                            
@@ -25,4 +25,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Traffic › Tags │ Intercept off                Enter add · Tab next · Esc close
+ Traffic › Tags │ Intercept off        Enter add & close · Tab next · Esc close

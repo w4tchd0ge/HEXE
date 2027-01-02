@@ -818,7 +818,11 @@ impl Find {
             return;
         };
         let n = edits.len();
-        match subject.editor.replace_selection(span, &bytes) {
+        match subject.editor.replace_selection_as(
+            span,
+            &bytes,
+            hexe_core::http::EditSource::Rewritten,
+        ) {
             EditorOutcome::Rejected(r) => {
                 self.note = Some((r.message().to_owned(), true));
                 return;

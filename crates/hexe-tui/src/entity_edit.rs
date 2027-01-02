@@ -1,5 +1,11 @@
-//! The tag and note dialogs (EG5b, spec `docs/ux/entity-graph.md` P5b):
-//! the app-level modal that edits one world entity's tags or note.
+//! The tag and note dialogs (EG5b, spec `docs/ux/entity-graph.md` P5b;
+//! TAGS, `docs/ux/proxy-history.md` §20): the app-level modal that edits
+//! the tags of a world entity or of history rows, an entity's note, or a
+//! tag itself everywhere.
+//!
+//! In the tags dialog `Enter` in the field adds and closes: type, `Enter`,
+//! back where you were. Names used before stand under the field ([`Suggest`]:
+//! `↓` picks, `Tab` completes); a comma adds several at once.
 //!
 //! The dialog only holds what is typed and what the engine last said; every
 //! change goes to the engine (`EngineHandle::graph().entity_tag_add`, …),
@@ -8,8 +14,9 @@
 //! runs ([`Tags::with`], [`Note::check_text`]): a refused tag shows its
 //! reason on the hint line, in `warn`. `Esc` closes with no change; a tag
 //! is saved when it is added (the tags dialog has `[ Done ]`, not Save),
-//! the note when `[ Save ]` is pressed (clearing it asks first, Cancel the
-//! default). A failed save keeps the dialog and the typed text.
+//! the note when `[ Save ]` is pressed or a click lands outside its window
+//! (clearing it asks first, Cancel the default; so does leaving with text
+//! that would be lost). A failed save keeps the dialog and the typed text.
 //!
 //! Keys (the dialog reads `[text_input]`, so letters type): `Tab` /
 //! `Shift+Tab` move between the field, the tag list and the buttons,
@@ -35,6 +42,7 @@ use crate::apprentice::prompt::PromptInput;
 use crate::engine::RequestId;
 use crate::keymap::chord::Key;
 use crate::keymap::Mods;
+use crate::tags::{Suggest, TagTarget};
 use crate::tools::recast::input::{InputOutcome, LineInput};
 
 /// The three edit actions (`graph.tag_add`, `graph.tag_remove`,
@@ -80,6 +88,20 @@ pub enum EditKind {
     Tags,
     /// The note: the text, the byte counter, `[ Save ]` `[ Cancel ]`.
     Note,
+    /// A tag itself, wherever it is set: its new name, `[ Rename ]`
+    /// `[ Cancel ]`; deleting it asks here too.
+    Name,
+}
+
+/// What a dialog edits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Subject {
+    /// A Map entity.
+    Entity(EntityRef),
+    /// History rows.
+    Rows(TagTarget),
+    /// A tag everywhere (as stored).
+    Name(String),
 }
 
 /// A click inside a dialog (its hit regions carry these). Runtime only,
@@ -96,10 +118,12 @@ pub enum EditClick {
     Done,
     /// `[ Save ]` (note).
     Save,
-    /// `[ Cancel ]` (note), and the clear question's Cancel.
+    /// `[ Cancel ]` (note), and a question's way back.
     Cancel,
-    /// The clear question's `[ Remove ]`.
+    /// A question's yes: `[ Remove ]`, `[ Delete ]`, `[ Discard ]`.
     ConfirmClear,
+    /// Add this suggestion.
+    Suggest(u16),
 }
 
 /// What has the keyboard.
@@ -124,7 +148,7 @@ pub enum Waiting {
     Add(String),
     /// A tag being removed.
     Remove(String),
-    /// The note being saved.
+    /// The note being saved, or the tag renamed or deleted.
     Save,
 }
 
@@ -135,8 +159,10 @@ pub enum Send {
     TagAdd(String),
     /// `entity_tag_remove`.
     TagRemove(String),
-    /// `entity_note_set` (empty removes the note).
+    /// `entity_note_set` / `note_row` (empty removes the note).
     NoteSet(String),
+    /// `retag`: the tag's new name, `None` deletes it.
+    Retag(Option<String>),
 }
 
 /// What the app runs next once no request is out ([`EditDialog::next_step`]).
@@ -170,7 +196,7 @@ pub const PASTE_LINES_MAX: usize = MAX_TAGS * 4;
 
 /// Chars kept of one pasted line: more than a tag may have, so a longer
 /// line is refused for its length and never cut into a valid tag.
-const PASTE_LINE_KEEP: usize = 64;
+const PASTE_LINE_KEEP: usize = 256;
 
 /// What feeding the dialog an action did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -187,7 +213,7 @@ pub enum Outcome {
 /// over the limit shows by how much (and Save is off) instead of being cut.
 pub const NOTE_FIELD_CAP: usize = MAX_NOTE_BYTES * 2;
 
-/// The counter turns `warn` past this share of the cap (spec: near the
+/// The counter shows, in `warn`, past this share of the cap (spec: near the
 /// limit).
 pub const NOTE_NEAR: usize = MAX_NOTE_BYTES / 10 * 9;
 
@@ -196,14 +222,27 @@ pub const NOTE_NEAR: usize = MAX_NOTE_BYTES / 10 * 9;
 pub struct EditDialog {
     /// Which dialog.
     pub kind: EditKind,
-    /// The entity it edits.
-    pub entity: EntityRef,
+    /// What it edits.
+    pub subject: Subject,
     /// The entity's title (raw; escaped when drawn), once loaded.
     pub title: String,
-    /// Its tags as stored (raw), once loaded.
+    /// Its tags as stored (raw), once loaded; of several rows, every tag
+    /// any of them has.
     pub tags: Vec<String>,
+    /// Those of [`Self::tags`] only some of the rows have, and how many.
+    pub partial: std::collections::BTreeMap<String, usize>,
+    /// The names to suggest.
+    pub suggest: Suggest,
+    /// `Enter` in the field was the last word: the dialog closes once what
+    /// was typed is saved.
+    pub leave: bool,
+    /// What it added so far, for the toast it leaves with.
+    pub added: Vec<String>,
     /// The note as stored, once loaded.
     pub saved_note: String,
+    /// The note as the field first held it (the field drops what it cannot
+    /// hold, a tab say): the same text now is a note not changed.
+    opened_note: String,
     /// The selected tag.
     pub sel: usize,
     /// What has the keyboard.
@@ -216,7 +255,9 @@ pub struct EditDialog {
     pub error: Option<String>,
     /// Saving an empty note asks first (`Remove the note?`).
     pub confirm_clear: bool,
-    /// The clear question's focused button: `[ Remove ]` when true.
+    /// Leaving a changed note asks first (`Discard what you typed?`).
+    pub confirm_discard: bool,
+    /// The question's focused button: its yes when true.
     pub clear_focus_remove: bool,
     /// The engine request in flight and what it is.
     pub waiting: Option<(RequestId, Waiting)>,
@@ -263,22 +304,88 @@ pub const QUEUE_PASTE_BYTES: usize = 1 << 20;
 impl EditDialog {
     /// A dialog on `entity`, waiting for its first load.
     pub fn new(cmd: GraphEditCmd, entity: EntityRef) -> Self {
+        let focus = if cmd == GraphEditCmd::TagRemove {
+            Focus::List
+        } else {
+            Focus::Field
+        };
+        Self::on(cmd.kind(), Subject::Entity(entity), focus)
+    }
+
+    /// The tags dialog on history rows, waiting for their tags.
+    pub fn for_rows(target: TagTarget) -> Self {
+        let title = target.title.clone();
         Self {
-            kind: cmd.kind(),
-            entity,
+            title,
+            ..Self::on(EditKind::Tags, Subject::Rows(target), Focus::Field)
+        }
+    }
+
+    /// The dialog on the tag `name` itself; `delete`: it opens on the
+    /// question.
+    pub fn for_name(name: &str, delete: bool) -> Self {
+        Self {
+            title: name.to_owned(),
+            add: LineInput::new(name),
+            loaded: true,
+            confirm_clear: delete,
+            ..Self::on(EditKind::Name, Subject::Name(name.to_owned()), Focus::Field)
+        }
+    }
+
+    /// The note dialog on one history row, which has `note` now.
+    pub fn for_row_note(target: TagTarget, note: &str) -> Self {
+        let title = target.title.clone();
+        let mut d = Self {
+            title,
+            loaded: true,
+            saved_note: note.to_owned(),
+            ..Self::on(EditKind::Note, Subject::Rows(target), Focus::Field)
+        };
+        d.open_note(note);
+        d
+    }
+
+    /// Fills the field with the stored `note`, the caret at its end, to type
+    /// on (the rows above say how many more there are).
+    fn open_note(&mut self, note: &str) {
+        // A note longer than the field takes is never cut by opening it.
+        self.note = PromptInput::with_cap(NOTE_FIELD_CAP.max(note.len()));
+        self.note.set(note);
+        self.opened_note = self.note.text().to_owned();
+    }
+
+    /// The note's text is not the one it opened with (white space alone is
+    /// no note).
+    fn note_changed(&self) -> bool {
+        let (now, then) = (self.note.text(), &self.opened_note);
+        self.loaded && now != then && !(self.note.is_blank() && then.trim().is_empty())
+    }
+
+    /// A question stands in the window's place.
+    pub fn asks(&self) -> bool {
+        self.confirm_clear || self.confirm_discard
+    }
+
+    fn on(kind: EditKind, subject: Subject, focus: Focus) -> Self {
+        Self {
+            kind,
+            subject,
+            partial: std::collections::BTreeMap::new(),
+            suggest: Suggest::default(),
+            leave: false,
+            added: Vec::new(),
             title: String::new(),
             tags: Vec::new(),
             saved_note: String::new(),
+            opened_note: String::new(),
             sel: 0,
-            focus: if cmd == GraphEditCmd::TagRemove {
-                Focus::List
-            } else {
-                Focus::Field
-            },
+            focus,
             add: LineInput::default(),
             note: PromptInput::with_cap(NOTE_FIELD_CAP),
             error: None,
             confirm_clear: false,
+            confirm_discard: false,
             clear_focus_remove: false,
             waiting: None,
             loaded: false,
@@ -344,7 +451,7 @@ impl EditDialog {
         self.error = None;
         let typed = std::mem::take(&mut self.add).text().to_owned();
         let mut run = PasteRun::default();
-        for (i, raw) in text.split(['\n', '\r']).enumerate() {
+        for (i, raw) in text.split(['\n', '\r', ',']).enumerate() {
             let joined;
             let line = if i == 0 && !typed.trim().is_empty() {
                 joined = format!("{typed}{raw}");
@@ -388,7 +495,7 @@ impl EditDialog {
         let run = self.pasted.take()?;
         if run.refused + run.unread > 0 {
             let mut report = format!(
-                "Not added: {} of {} lines",
+                "Not added: {} of {} tags",
                 grouped(run.refused + run.unread),
                 grouped(run.total)
             );
@@ -422,6 +529,7 @@ impl EditDialog {
         let word = match self.kind {
             EditKind::Tags => "Tags",
             EditKind::Note => "Note",
+            EditKind::Name => "Tag",
         };
         if self.title.is_empty() {
             word.to_owned()
@@ -443,10 +551,7 @@ impl EditDialog {
         self.tags = state.tags.clone();
         self.saved_note = state.note.clone();
         if first {
-            self.note.set(&state.note);
-            // Review item 8: a note opens at its top (the rows below say
-            // how many more there are).
-            self.note.caret_to_start();
+            self.open_note(&state.note);
             if self.tags.is_empty() && self.focus == Focus::List {
                 self.focus = Focus::Field;
             }
@@ -454,8 +559,13 @@ impl EditDialog {
         if let Some(t) = added {
             // The field clears; the new tag is selected.
             self.add = LineInput::default();
+            self.suggest.pick = None;
             if let Ok(t) = Tags::normalise_tag(&t) {
                 self.sel = self.tags.iter().position(|x| *x == t).unwrap_or(0);
+                // Used now: the first to be suggested next.
+                self.suggest.names.retain(|n| *n != t);
+                self.suggest.names.insert(0, t.clone());
+                self.added.push(t);
             }
         }
         if removed && self.tags.is_empty() {
@@ -464,6 +574,22 @@ impl EditDialog {
         self.sel = self.sel.min(self.tags.len().saturating_sub(1));
         self.waiting = None;
         self.error = None;
+    }
+
+    /// The rows' tags landed (after a load or a change).
+    pub fn rows_landed(&mut self, rows: &[hexe_core::history::tags::RowTags]) {
+        let mut counts = std::collections::BTreeMap::<String, usize>::new();
+        for tag in rows.iter().flat_map(|(_, tags)| tags) {
+            *counts.entry(tag.clone()).or_default() += 1;
+        }
+        let state = EditState {
+            title: self.title.clone(),
+            tags: counts.keys().cloned().collect(),
+            ..EditState::default()
+        };
+        counts.retain(|_, n| *n < rows.len());
+        self.partial = counts;
+        self.landed(&state);
     }
 
     /// The engine refused or failed: the reason shows, the text stays.
@@ -514,6 +640,7 @@ impl EditDialog {
         match self.kind {
             EditKind::Tags => "check the tag list",
             EditKind::Note => "check the note",
+            EditKind::Name => "check the name",
         }
     }
 
@@ -531,19 +658,73 @@ impl EditDialog {
         if let Some(e) = self.dropped_hint() {
             return (e, true);
         }
-        let typed = self.add.text();
-        if !typed.trim().is_empty() {
+        for typed in self.add.text().split(',').filter(|t| !t.trim().is_empty()) {
             if let Err(e) = self.check_tag(typed) {
                 return (e, true);
             }
         }
-        (
-            format!(
-                "a-z 0-9 - _ . : · starts with a letter · {} of {MAX_TAGS} tags",
-                self.tags.len()
+        let hint = match &self.subject {
+            Subject::Name(_) => self.name_hint(),
+            _ => format!(
+                "free text · a comma between two · {} of {} tags",
+                self.tags.len(),
+                self.most()
             ),
-            false,
-        )
+        };
+        (hint, false)
+    }
+
+    /// The rows it edits (1 for an entity).
+    pub fn rows(&self) -> usize {
+        match &self.subject {
+            Subject::Rows(t) => t.ids.len(),
+            _ => 1,
+        }
+    }
+
+    /// Most tags the subject takes.
+    fn most(&self) -> usize {
+        match &self.subject {
+            Subject::Rows(_) => hexe_core::history::tags::MAX_PER_ENTRY,
+            _ => MAX_TAGS,
+        }
+    }
+
+    /// What the rename will do.
+    fn name_hint(&self) -> String {
+        let to = Tags::normalise_tag(self.add.text()).unwrap_or_default();
+        if self.title != to && self.suggest.names.contains(&to) {
+            return "That tag exists · the two become one".to_owned();
+        }
+        "Changes it on every request and on the Map".to_owned()
+    }
+
+    /// The tags every subject has: the ones that need no adding.
+    fn have(&self) -> Vec<String> {
+        let all = self.tags.iter();
+        all.filter(|t| !self.partial.contains_key(*t))
+            .cloned()
+            .collect()
+    }
+
+    /// The suggestions under the field.
+    pub fn suggestions(&self) -> Vec<&str> {
+        self.suggest.list(self.add.text(), &self.have())
+    }
+
+    /// Rows kept for them.
+    pub fn suggestion_rows(&self) -> usize {
+        self.suggest.rows(&self.have())
+    }
+
+    /// True once the last add is saved and nothing else waits: the dialog
+    /// closes (`Enter` was its last key).
+    pub fn done(&self) -> bool {
+        self.leave
+            && self.waiting.is_none()
+            && self.queued.is_empty()
+            && self.pasted.is_none()
+            && self.error.is_none()
     }
 
     /// The engine's own check of a typed tag, against the tags shown.
@@ -552,14 +733,21 @@ impl EditDialog {
         // like, so the limit is the reason given (CQ-12: after a burst ran
         // into it the hint named the tag's length instead). A tag already
         // set still says so.
-        if self.tags.len() >= MAX_TAGS {
+        if self.kind == EditKind::Name {
+            return Tags::normalise_tag(typed).map_err(|e| e.to_string());
+        }
+        if self.tags.len() >= self.most() {
             let set = Tags::normalise_tag(typed).is_ok_and(|t| self.tags.contains(&t));
             if !set {
-                return Err(TagError::Full.to_string());
+                let full = match &self.subject {
+                    Subject::Rows(_) => TagError::EntryFull,
+                    _ => TagError::Full,
+                };
+                return Err(full.to_string());
             }
         }
         let current = Tags {
-            tags: self.tags.iter().cloned().collect(),
+            tags: self.have().into_iter().collect(),
         };
         current
             .with(typed)
@@ -567,7 +755,8 @@ impl EditDialog {
             .and_then(|_| Tags::normalise_tag(typed).map_err(|e| e.to_string()))
     }
 
-    /// The note's counter (`77 of 16 384 bytes`, or `812 bytes over the
+    /// The note's counter, empty until the note is near its limit
+    /// (`15 100 of 16 384 bytes`, or `812 bytes over the
     /// limit`) and whether it draws `warn`.
     pub fn note_counter(&self) -> (String, bool) {
         if let Some(e) = self.closing_hint() {
@@ -582,9 +771,10 @@ impl EditDialog {
         let n = self.note.len();
         match Note::check_text(self.note.text()) {
             Err(e) => (e.to_string(), true),
+            Ok(()) if n <= NOTE_NEAR => (String::new(), false),
             Ok(()) => (
                 format!("{} of {} bytes", grouped(n), grouped(MAX_NOTE_BYTES)),
-                n > NOTE_NEAR,
+                true,
             ),
         }
     }
@@ -604,12 +794,14 @@ impl EditDialog {
         match self.kind {
             EditKind::Tags if self.tags.is_empty() => vec![Focus::Field, Focus::Primary],
             EditKind::Tags => vec![Focus::Field, Focus::List, Focus::Primary],
-            EditKind::Note => vec![Focus::Field, Focus::Primary, Focus::Cancel],
+            EditKind::Note | EditKind::Name => {
+                vec![Focus::Field, Focus::Primary, Focus::Cancel]
+            }
         }
     }
 
     fn step(&mut self, forward: bool) {
-        if self.confirm_clear {
+        if self.asks() {
             self.clear_focus_remove = !self.clear_focus_remove;
             return;
         }
@@ -678,12 +870,15 @@ impl EditDialog {
                 return Outcome::Edited;
             }
         }
-        if self.confirm_clear {
-            return self.handle_clear(action);
+        if self.asks() {
+            return self.handle_question(action);
         }
         match action {
-            Action::Cancel => return Outcome::Close,
+            Action::Cancel => return self.leave_window(),
             Action::FocusNext => {
+                if self.complete() {
+                    return Outcome::Edited;
+                }
                 self.step(true);
                 return Outcome::Edited;
             }
@@ -706,8 +901,11 @@ impl EditDialog {
             Action::Key(chord) => {
                 let plain = chord.mods == Mods::NONE;
                 match chord.key {
-                    Key::Esc => return Outcome::Close,
+                    Key::Esc => return self.leave_window(),
                     Key::Tab if plain => {
+                        if self.complete() {
+                            return Outcome::Edited;
+                        }
                         self.step(true);
                         return Outcome::Edited;
                     }
@@ -716,6 +914,14 @@ impl EditDialog {
                         return Outcome::Edited;
                     }
                     Key::Up | Key::Down if plain && self.kind == EditKind::Tags => {
+                        let have = self.have();
+                        if self.focus == Focus::Field
+                            && self
+                                .suggest
+                                .step(chord.key == Key::Down, self.add.text(), &have)
+                        {
+                            return Outcome::Edited;
+                        }
                         if !self.tags.is_empty() {
                             self.focus = Focus::List;
                             self.sel = if chord.key == Key::Up {
@@ -726,7 +932,9 @@ impl EditDialog {
                         }
                         return Outcome::Edited;
                     }
-                    Key::Up | Key::Down if plain && self.focus == Focus::Field => {
+                    Key::Up | Key::Down
+                        if plain && self.kind == EditKind::Note && self.focus == Focus::Field =>
+                    {
                         self.note_line(chord.key == Key::Up);
                         return Outcome::Edited;
                     }
@@ -763,11 +971,12 @@ impl EditDialog {
             return Outcome::Edited;
         }
         match self.kind {
-            EditKind::Tags => match self.add.handle(action) {
+            EditKind::Tags | EditKind::Name => match self.add.handle(action) {
                 InputOutcome::Commit => self.enter(),
                 InputOutcome::Cancel => Outcome::Close,
                 InputOutcome::Edited => {
                     self.error = None;
+                    self.suggest.pick = None;
                     Outcome::Edited
                 }
                 InputOutcome::Ignored => Outcome::Edited,
@@ -781,17 +990,37 @@ impl EditDialog {
         }
     }
 
-    /// The clear question (`Remove the note?`, Cancel the default).
-    fn handle_clear(&mut self, action: &Action) -> Outcome {
+    /// The way out without saving; a changed note asks first.
+    fn leave_window(&mut self) -> Outcome {
+        // An emptied field holds nothing to lose: the note stays as it was.
+        if self.kind != EditKind::Note || self.note.is_blank() || !self.note_changed() {
+            return Outcome::Close;
+        }
+        self.confirm_discard = true;
+        self.clear_focus_remove = false;
+        Outcome::Edited
+    }
+
+    /// A click beside the window: a note is saved as with `[ Save ]`
+    /// (clearing it asks, a refusal keeps the window). The other windows,
+    /// and one that asks or waits, stay as they are.
+    pub fn click_outside(&mut self) -> Outcome {
+        if self.kind != EditKind::Note || self.asks() {
+            return Outcome::Edited;
+        }
+        match &self.waiting {
+            Some((_, Waiting::Load)) => Outcome::Close,
+            Some(_) => Outcome::Edited,
+            None => self.save(),
+        }
+    }
+
+    /// The question (`Remove the note?`, `Discard what you typed?`; the way
+    /// back is the default).
+    fn handle_question(&mut self, action: &Action) -> Outcome {
         match action {
-            Action::Cancel | Action::EntityEditClick(EditClick::Cancel) => {
-                self.confirm_clear = false;
-                Outcome::Edited
-            }
-            Action::Key(c) if c.key == Key::Esc => {
-                self.confirm_clear = false;
-                Outcome::Edited
-            }
+            Action::Cancel | Action::EntityEditClick(EditClick::Cancel) => self.clear_not(),
+            Action::Key(c) if c.key == Key::Esc => self.clear_not(),
             Action::EntityEditClick(EditClick::ConfirmClear) => self.clear_now(),
             Action::FocusNext | Action::FocusPrev => {
                 self.step(true);
@@ -811,13 +1040,29 @@ impl EditDialog {
         if self.clear_focus_remove {
             self.clear_now()
         } else {
-            self.confirm_clear = false;
-            Outcome::Edited
+            self.clear_not()
         }
     }
 
-    fn clear_now(&mut self) -> Outcome {
+    /// The question answered with no: back to the note; the tag's own
+    /// dialog was opened to ask it, so it closes.
+    fn clear_not(&mut self) -> Outcome {
         self.confirm_clear = false;
+        self.confirm_discard = false;
+        if self.kind == EditKind::Name {
+            return Outcome::Close;
+        }
+        Outcome::Edited
+    }
+
+    fn clear_now(&mut self) -> Outcome {
+        if std::mem::take(&mut self.confirm_discard) {
+            return Outcome::Close;
+        }
+        self.confirm_clear = false;
+        if self.kind == EditKind::Name {
+            return Outcome::Send(Send::Retag(None));
+        }
         Outcome::Send(Send::NoteSet(String::new()))
     }
 
@@ -836,8 +1081,14 @@ impl EditDialog {
                 self.focus = Focus::Field;
                 Outcome::Edited
             }
-            EditClick::Done | EditClick::Cancel => Outcome::Close,
+            EditClick::Done | EditClick::Cancel => self.leave_window(),
+            EditClick::Save if self.kind == EditKind::Name => self.rename(),
             EditClick::Save => self.save(),
+            EditClick::Suggest(i) => {
+                self.suggest.pick = Some(usize::from(i));
+                self.focus = Focus::Field;
+                self.add_typed()
+            }
             EditClick::ConfirmClear => Outcome::Edited,
         }
     }
@@ -848,8 +1099,35 @@ impl EditDialog {
             (EditKind::Tags, Focus::Field) => self.add_typed(),
             (EditKind::Tags, Focus::List) => self.remove_selected(),
             (EditKind::Tags, _) => Outcome::Close,
-            (EditKind::Note, Focus::Cancel) => Outcome::Close,
+            (EditKind::Note, Focus::Cancel) => self.leave_window(),
             (EditKind::Note, _) => self.save(),
+            (EditKind::Name, Focus::Cancel) => Outcome::Close,
+            (EditKind::Name, _) => self.rename(),
+        }
+    }
+
+    /// `Tab` in the field with something typed that a suggestion goes on
+    /// from: the field is completed and keeps the keyboard.
+    fn complete(&mut self) -> bool {
+        if self.kind != EditKind::Tags || self.focus != Focus::Field {
+            return false;
+        }
+        let done = self.suggest.complete(self.add.text(), &self.have());
+        let Some(text) = done else { return false };
+        self.add = LineInput::new(&text);
+        self.suggest.pick = None;
+        self.error = None;
+        true
+    }
+
+    fn rename(&mut self) -> Outcome {
+        match self.check_tag(self.add.text()) {
+            Ok(to) if to == self.title => Outcome::Close,
+            Ok(to) => Outcome::Send(Send::Retag(Some(to))),
+            Err(why) => {
+                self.error = Some(why);
+                Outcome::Edited
+            }
         }
     }
 
@@ -857,12 +1135,27 @@ impl EditDialog {
         if !self.loaded {
             return Outcome::Edited;
         }
-        let typed = self.add.text().to_owned();
+        let mut typed = self.add.text().to_owned();
+        if let Some(name) = self.suggest.picked(&typed, &self.have()) {
+            let head = typed.rfind(',').and_then(|at| typed.get(..=at));
+            typed = format!("{}{name}", head.unwrap_or_default());
+            self.add = LineInput::new(&typed);
+        }
+        self.suggest.pick = None;
         if typed.trim().is_empty() {
             return Outcome::Edited;
         }
+        if typed.contains(',') {
+            // Several at once: one after the other, as a pasted list.
+            self.add = LineInput::default();
+            self.leave = true;
+            return self.paste_lines(&typed);
+        }
         match self.check_tag(&typed) {
-            Ok(_) => Outcome::Send(Send::TagAdd(typed)),
+            Ok(_) => {
+                self.leave = true;
+                Outcome::Send(Send::TagAdd(typed))
+            }
             Err(e) => {
                 // CQ-12: a tag already set is on the entity, so the field
                 // clears and its row is selected. Left in the field, the
@@ -907,6 +1200,10 @@ impl EditDialog {
     }
 
     fn save(&mut self) -> Outcome {
+        // Not changed: whatever is stored stays as it is.
+        if self.loaded && !self.note_changed() {
+            return Outcome::Close;
+        }
         if !self.can_save() {
             if let Err(e) = Note::check_text(self.note.text()) {
                 self.error = Some(e.to_string());
@@ -914,19 +1211,17 @@ impl EditDialog {
             return Outcome::Edited;
         }
         let text = self.note.text().to_owned();
-        if text == self.saved_note {
-            return Outcome::Close;
-        }
         if text.trim().is_empty() && !self.saved_note.is_empty() {
             self.confirm_clear = true;
             self.clear_focus_remove = false;
             return Outcome::Edited;
         }
-        // A note of only white space is no note.
-        let text = if text.trim().is_empty() {
-            String::new()
-        } else {
-            text
+        // A note of only white space is no note; a request's has none around
+        // it, so its first line is the one the list shows.
+        let text = match &self.subject {
+            Subject::Rows(_) => text.trim().to_owned(),
+            _ if text.trim().is_empty() => String::new(),
+            _ => text,
         };
         Outcome::Send(Send::NoteSet(text))
     }

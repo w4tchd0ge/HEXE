@@ -57,6 +57,7 @@ pub mod template;
 
 pub use curl::to_curl;
 
+pub(crate) use engine::check_cast_scope;
 pub use engine::{
     with_length_fix, CastGate, RecastEngine, RecastEvent, SendError, SendHandle, SendOutcome,
     SendSummary, HELD_EXCLUDED,

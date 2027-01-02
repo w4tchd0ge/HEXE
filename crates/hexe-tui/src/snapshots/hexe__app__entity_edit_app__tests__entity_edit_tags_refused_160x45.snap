@@ -23,8 +23,8 @@ expression: app.screen()
  [ ] with a note                    │           ┃   prod                                                       ┃                                                
                                     │           ┃   reviewed                                                   ┃                                                
  Hide                               │           ┃ ──────────────────────────────────────────────────────────── ┃                                                
- [ ] static                         │           ┃ Add: stag x                                                  ┃                                                
- [ ] out of scope                               ┃ A tag holds only a-z 0-9 - _ . :                             ┃                                                
+ [ ] static                         │           ┃ Add: stag\u{202e}x                                           ┃                                                
+ [ ] out of scope                               ┃ A tag holds no comma, control or invisible character         ┃                                                
                                     ‹           ┃                                                     [ Done ] ┃                                                
                                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────────────────────────────────
                                     │                   CA file: not created yet                   │                                                            
@@ -46,4 +46,4 @@ expression: app.screen()
                                     │                                                              │                                                            
   Apprentice                      0 │                                                              │                                                            
   ○ off                             │                                                              │                                                            
- Traffic › Tags │ Intercept off                                                                                                Enter add · Tab next · Esc close
+ Traffic › Tags │ Intercept off                                                                                        Enter add & close · Tab next · Esc close

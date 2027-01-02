@@ -24,7 +24,7 @@ expression: app.screen()
                                     │           ┃   reviewed                                                   ┃                                                
  Hide                               │           ┃ ──────────────────────────────────────────────────────────── ┃                                                
  [ ] static                         │           ┃ Add: stag                                                    ┃                                                
- [ ] out of scope                               ┃ a-z 0-9 - _ . : · starts with a letter · 3 of 256 tags       ┃                                                
+ [ ] out of scope                               ┃ free text · a comma between two · 3 of 256 tags              ┃                                                
                                     ‹           ┃                                                     [ Done ] ┃                                                
                                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛────────────────────────────────────────────────
                                     │                   CA file: not created yet                   │                                                            
@@ -46,4 +46,4 @@ expression: app.screen()
                                     │                                                              │                                                            
   Apprentice                      0 │                                                              │                                                            
   ○ off                             │                                                              │                                                            
- Traffic › Tags │ Intercept off                                                                                                Enter add · Tab next · Esc close
+ Traffic › Tags │ Intercept off                                                                                        Enter add & close · Tab next · Esc close

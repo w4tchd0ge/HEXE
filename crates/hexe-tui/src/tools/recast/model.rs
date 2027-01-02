@@ -133,12 +133,17 @@ pub(crate) struct RequestLook<'a> {
     pub hold: Option<Vec<String>>,
     /// The status line's cue is advice (what to do about a withheld name).
     pub advice: bool,
-    /// The length cue goes on the rule.
+    /// The length cue (or the note for recorded names) goes on the rule.
     pub length_note: bool,
     /// The brief view's fold list and scroll, when it is shown.
     pub brief: Option<(&'a hexe_core::http::brief::FoldList, usize)>,
     /// The withheld note's forms (a click on them opens Variables…).
     pub withheld: Option<Vec<String>>,
+    /// The note for names that came with the request (a click on it makes
+    /// one a variable).
+    pub plain: Option<Vec<String>>,
+    /// That note is the one on the rule.
+    pub plain_note: bool,
 }
 
 /// The response pane: the lens rule over a settled response, else the
@@ -504,7 +509,8 @@ fn request_look<'a>(
     }
     titles.push("Request".to_owned());
     titles.dedup();
-    let sent = sent_caveats(tab);
+    let plain = super::vars::plain_caveats(&ui.plain);
+    let sent = sent_caveats(tab, plain.as_deref());
     let mut advice = false;
     let mut hold = None;
     let mut status_forms = None;
@@ -544,11 +550,19 @@ fn request_look<'a>(
             var
         }
     };
+    // The names that came with the request, when nothing else is said.
+    let own = plain.clone().filter(|_| caveats.is_empty());
+    let own_note = own.is_some();
+    let (caveats, status_forms) = match own {
+        Some(forms) => (forms, None),
+        None => (caveats, status_forms),
+    };
     // QA-2759: the length cue on the request's own rule, focused or not,
     // naming the switch that keeps the length as written where it fits.
-    let length_note = sent.is_none()
-        && super::vars::caret_caveats(&ui.vars, ui.request.cursor()).is_empty()
-        && super::shown_mismatch(ui.request.message()).is_some();
+    let length_note = own_note
+        || sent.is_none()
+            && super::vars::caret_caveats(&ui.vars, ui.request.cursor()).is_empty()
+            && super::shown_mismatch(ui.request.message()).is_some();
     let withheld = tab
         .shown_item()
         .filter(|i| !i.withheld.is_empty())
@@ -569,6 +583,11 @@ fn request_look<'a>(
         length_note,
         brief: r.brief_shown().then(|| (r.fold(), r.req_scroll())),
         withheld,
+        plain: plain.map(|mut forms| {
+            forms.push(PLAIN_TAG.to_owned());
+            forms
+        }),
+        plain_note: own_note,
     }
 }
 
@@ -941,9 +960,21 @@ pub(crate) fn attempts(r: &Recast) -> Vec<crate::ui::roles::toolbar::Cell> {
 /// downgraded to HTTP/1.1 (QA-197, the pane shows the sent bytes), or one
 /// whose `{{name}}` placeholders the variable store filled (QA-2439: the
 /// pane keeps the placeholders; the bytes sent are the history row's).
-fn sent_caveats(tab: &RecastTab) -> Option<Vec<String>> {
+///
+/// `plain`: the note for `{{name}}`s that came with the request; it comes
+/// after the attempt's own notes.
+fn sent_caveats(tab: &RecastTab, plain: Option<&[String]>) -> Option<Vec<String>> {
     let item = tab.shown_item()?;
-    let other = other_sent_caveats(item);
+    let mut other = other_sent_caveats(item);
+    if let (Some((forms, short)), Some(p)) = (other.as_mut(), plain.and_then(<[_]>::last)) {
+        let with: Vec<String> = forms.iter().map(|f| format!("{f} · {p}")).collect();
+        forms.splice(0..0, with);
+        *short = format!("{short} · {p}");
+    } else if let Some(p) = plain.and_then(<[_]>::last) {
+        if !item.withheld.is_empty() {
+            other = Some((Vec::new(), p.clone()));
+        }
+    }
     // QA-2431: a placeholder left as typed went out as `{{name}}`; said
     // first (the request on the wire is not what the user may expect), with
     // the attempt's other notes after it when they fit.
@@ -1137,6 +1168,9 @@ pub(super) fn withheld_detail(
 
 /// The rule title's tag for a cast that left a `{{name}}` as typed.
 pub(crate) const WITHHELD_TAG: &str = "not filled";
+
+/// The title of a rule too narrow for the note on recorded names.
+pub(super) const PLAIN_TAG: &str = "names as text";
 
 /// The short form of [`sent_caveats`] (the notes' own word, `applied`) a narrow request rule's title
 /// carries when no note fits beside it (QA-2452).

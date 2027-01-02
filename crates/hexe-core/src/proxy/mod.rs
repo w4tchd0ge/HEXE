@@ -72,6 +72,8 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
 
+pub(crate) use session::safe_to_repeat;
+
 pub use counters::{Counted, ProxyCounters};
 pub use events::{
     ExchangeId, ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange, WireFacts,

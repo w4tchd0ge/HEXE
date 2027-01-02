@@ -69,7 +69,7 @@ fn the_tags_dialog_at_80x24_and_160x45() {
         for want in [
             "Tags · shop.acme.test",
             "Add: stag",
-            "a-z 0-9 - _ . : · starts with a letter · 3 of 256 tags",
+            "free text · a comma between two · 3 of 256 tags",
             "[ Done ]",
             "[ Remove ]",
             "login-flow",
@@ -78,9 +78,10 @@ fn the_tags_dialog_at_80x24_and_160x45() {
         }
         assert_screen!(a, "entity_edit_tags");
         // A bad tag says why on the hint line, live.
-        a.type_text(" x");
+        a.type_text("\u{202e}x");
         assert!(
-            a.screen().contains("A tag holds only a-z 0-9 - _ . :"),
+            a.screen()
+                .contains("A tag holds no comma, control or invisible character"),
             "{}",
             a.screen()
         );
@@ -103,7 +104,6 @@ fn the_note_dialog_at_80x24_and_160x45() {
             "Note · shop.acme.test",
             "Staging copy of prod.",
             "ask Sam before running ffuf.",
-            "77 of 16 384 bytes",
             "[ Save ]",
             "[ Cancel ]",
         ] {
@@ -158,6 +158,13 @@ fn keys_and_clicks_drive_the_dialog_and_esc_closes() {
     let mut a = shown(GraphEditCmd::NoteEdit, 80, 24, &[], "x");
     click_on(&mut a, EditClick::Cancel);
     assert!(a.state.overlay.is_none());
+    // A click outside the note saves it: here no engine takes it, and the
+    // window stays with the text and the reason.
+    let mut a = shown(GraphEditCmd::NoteEdit, 80, 24, &[], "x");
+    a.type_text("y");
+    a.click(0, 0);
+    assert_eq!(dialog(&a).note.text(), "xy");
+    assert!(dialog(&a).error.is_some(), "{}", a.screen());
 }
 
 /// Review regression: through the real keymap `Enter` arrives as
@@ -309,19 +316,18 @@ fn the_tag_caret_follows_the_escaped_text() {
     }
 }
 
-/// Review item 8: a long note opens at its top, with how many rows are
-/// below; the caret is on the first row.
+/// A long note opens at its end, the caret on the last row, with how many
+/// rows are above.
 #[test]
-fn a_long_note_opens_at_its_top_with_a_marker_below() {
+fn a_long_note_opens_at_its_end_with_a_marker_above() {
     let text: String = (1..=14).map(|i| format!("line {i}\n")).collect();
     let mut a = shown(GraphEditCmd::NoteEdit, 80, 24, &[], text.trim_end());
     let s = a.screen();
-    assert!(s.contains("line 1 "), "{s}");
-    assert!(!s.contains("line 14"), "{s}");
-    assert!(s.contains("more lines"), "{s}");
-    assert_eq!(dialog(&a).note.cursor(), 0);
-    let first = s.lines().position(|l| l.contains("line 1 ")).unwrap_or(0);
-    assert_eq!(a.cursor().map(|c| c.1), u16::try_from(first).ok(), "{s}");
+    assert!(s.contains("line 14"), "{s}");
+    assert!(!s.contains("line 1 "), "{s}");
+    assert!(s.contains("6 lines above"), "{s}");
+    let last = s.lines().position(|l| l.contains("line 14")).unwrap_or(0);
+    assert_eq!(a.cursor().map(|c| c.1), u16::try_from(last).ok(), "{s}");
 }
 
 /// Review item 7: adding or removing a tag keeps the dialog's top row
@@ -665,10 +671,10 @@ mod engine {
         app.paste("p6\nle\tft\np1\n\u{1b}[31mred\np7\n");
         idle(&mut app, &mut rig).await;
         let d = dialog(&app);
-        assert_eq!(d.tags, ["p1", "p2", "p3", "p4", "p5", "p6", "p7"]);
+        assert_eq!(d.tags, ["le ft", "p1", "p2", "p3", "p4", "p5", "p6", "p7"]);
         assert!(d.tags.iter().all(|t| !t.chars().any(char::is_control)));
         let screen = app.screen();
-        assert!(screen.contains("Not added: 3 of 5 lines"), "{screen}");
+        assert!(screen.contains("Not added: 2 of 5 tags"), "{screen}");
         rig.shutdown(Duration::from_secs(3)).await;
     }
 }

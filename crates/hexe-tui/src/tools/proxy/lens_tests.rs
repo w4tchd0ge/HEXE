@@ -96,7 +96,13 @@ pub(super) fn facets_of(rows: &[HistorySummary]) -> hexe_core::history::HistoryF
     for r in rows {
         b.push_summary(r);
     }
-    b.finish(true, rows.last().map(|r| r.id))
+    let mut f = b.finish(true, rows.last().map(|r| r.id));
+    let mut tags = std::collections::BTreeMap::<String, u64>::new();
+    for t in rows.iter().flat_map(|r| &r.tags) {
+        *tags.entry(t.clone()).or_default() += 1;
+    }
+    f.counts.set_tags(tags);
+    f
 }
 
 /// A Proxy over `all` with row index `sel` selected and the facets read.

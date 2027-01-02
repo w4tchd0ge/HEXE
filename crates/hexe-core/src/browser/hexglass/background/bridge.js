@@ -87,7 +87,7 @@ export function statusOf(body) {
 export function bridgeError(body) {
   const b = body && typeof body === "object" ? body : {};
   const code = typeof b.code === "string" ? b.code : "error";
-  return Object.assign(new Error(String(b.message ?? code)), { code });
+  return Object.assign(new Error(String(b.message ?? code)), { code, field: String((b.detail && b.detail.field) ?? "") });
 }
 
 /** The popup's hint while not connected: HEXE's own way to open this browser. */

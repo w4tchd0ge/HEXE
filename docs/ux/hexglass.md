@@ -1,4 +1,4 @@
-# Hexglass: shortcuts and the HEXE menu (BX3), scope and intercept from the browser (BX4), send to HEXE (BX5), capture state (BX6), canary sightings and Oracle pairing (BX7)
+# Hexglass: shortcuts and the HEXE menu (BX3), scope and intercept from the browser (BX4), send to HEXE (BX5), capture state (BX6), canary sightings and Oracle pairing (BX7), logins, Replay as and tags (BX9)
 
 Owner: ux-engineer. Design: `docs/design/hexglass.md` rev. 3 (§7 is binding, §13 confirmed).
 Mirrors `docs/ux/shell.md` L20 (`shell.go_menu`). Lens shell only (rule 11). Keys are never
@@ -40,12 +40,17 @@ worker), `canary.watchlist`, `canary.sighting`, `event.canary_changed`, the sigh
 payload (`canary.toml` `oast`), the self-trigger guard and the one finding draft the user makes
 from a paired sighting. **A sighting reports; nothing sends, and no finding is filed on its own.**
 
+**Scope of BX9** (§11; user request 2026-12-30). Live, on in-scope pages: *Replay as…* `y` opens
+HEXE's Replay-as view on the page's own request, *Save login as…* `l` keeps the page's session as
+a named Replay-as identity, *Tag…* `g` tags the page's exchange; the same three in the context
+menu. **Nothing is sent, and no identity or value ever comes back to the browser.**
+
 ## 1. The popup = the HEXE menu
 
 ### 1.1 Layout (real size)
 
 One page, `menu.html`, monospace 13px, width `78ch` (about 620 px, under Chrome's 800 px cap),
-height by content (about 250 px, under the 600 px cap). Opened as a tab it stacks to one column
+height by content (about 350 px, under the 600 px cap). Opened as a tab it stacks to one column
 below 60ch. Colours are HEXE's tokens (§1.6); the card has a rounded `border` frame, and `accent`
 borders while it is the only thing focused (always).
 
@@ -54,11 +59,14 @@ borders while it is the only thing focused (always).
 │ Lenses                       │ This page                                        │
 │ ▸ Traffic  this page      t  │   Recast             this page                r  │
 │   Held     2              h  │   Ritual             this page                i  │
-│   Map      this host      m  │   Intercept          on · off forwards 2      n  │
-│   Findings 3              f  │   Add to scope       asks in HEXE             d  │
-│   Signals  1              s  │   Capture state…     keys and digests         p  │
-│   Jobs     0              j  │   Watch canaries     off                      w  │
-│   Apprentice 2            a  │   Settings                                    e  │
+│   Map      this host      m  │   Replay as…         this page                y  │
+│   Findings 3              f  │   Save login as…     an identity in HEXE      l  │
+│   Signals  1              s  │   Tag…               this page                g  │
+│   Jobs     0              j  │   Intercept          on · off forwards 2      n  │
+│   Apprentice 2            a  │   Add to scope       asks in HEXE             d  │
+│                              │   Capture state…     keys and digests         p  │
+│                              │   Watch canaries     off                      w  │
+│                              │   Settings                                    e  │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
 │ Alt+G menu · Alt+T intercept · Alt+R Recast · Alt+A scope        letter · Esc   │
 └─────────────────────────────────────────────────────────────────────────────────┘
@@ -151,7 +159,9 @@ the fix) · for Recast and Ritual (BX5, §8.2): `refused · not recorded` (the l
 page: there is no row) · `out of scope` (excluded, or out of a non-empty scope) · `not recorded
 · reload the page` (HEXE has no row in the window: a cached or restored page made no request) ·
 `out of scope` (Capture, BX6: any page that is not `in scope` by `scope.check`, an empty
-scope included; adding the host is the fix) · `out of scope`, `no canaries` (Watch, BX7, §10.1; a watched site can always be switched off). **Intercept is HEXE-wide, not a page row** (BX4): it works on `http://hexe/` and
+scope included; adding the host is the fix) · for Replay as and Tag (BX9): the reasons of Recast, and `out of scope` for any page that is not
+`in scope`; for Save login `out of scope` only (it needs no recorded request)
+· `out of scope`, `no canaries` (Watch, BX7, §10.1; a watched site can always be switched off). **Intercept is HEXE-wide, not a page row** (BX4): it works on `http://hexe/` and
 on non-web pages too. Lens rows and Settings are never disabled by the page.
 
 ### 1.6 Look
@@ -186,6 +196,9 @@ letters; they are not runnable in the TUI (§3.3).
 | Intercept `n` | `intercept.set {on: !now}` | `ToggleIntercept` (the `Ctrl+T` path, §5.1) | 4 |
 | Add to scope `d` | the D9 choice, then `scope.add_host {host, subdomains}` | `AppRequest::IncludeHostFromBrowser` (Target's confirm + undo, §5.3) | 4 |
 | Capture `p` | the §9.2 choice, then `capture.state {origin, page_url, values, cookies, storage, endpoints}` or `credential.offer {origin, from, name, value}` | none for a capture (the engine records; the app toasts and the Map reloads); `AppRequest::CredentialFromBrowser` for a credential (Target › Credentials, the add form prefilled, §9.5) | 6 |
+| Replay as `y` | `replay.open {history_id}` | `AppRequest::ReplayAs` with `from` (Send and its question stay in HEXE) | 9 |
+| Save login `l` | the §11.2 field, then `identity.save` | none (the engine keeps the identity; the app toasts) | 9 |
+| Tag `g` | `tag.known` for the suggestions, the §11.3 field, then `tag.add {history_id, tag}` | none (the store tags the row, every list follows; the app toasts) | 9 |
 | Watch `w` | the worker's own switch for the site (§10.1): registers or unregisters the content scripts; `canary.watchlist` on turning on | none (nothing in HEXE changes; sightings arrive as `canary.sighting`) | 7 |
 
 ### 1.8 The toolbar badge (BX4, D14)
@@ -265,6 +278,7 @@ them); `config.toml`'s `[browser]` table is another file. Both appear in the hel
 "glass.row.recast" = "r"    "glass.row.ritual" = "i"  "glass.row.intercept" = "n"
 "glass.row.scope" = "d"     "glass.row.capture" = "p" "glass.row.watch" = "w"
 "glass.row.settings" = "e"
+"glass.row.replay" = "y"    "glass.row.login" = "l"   "glass.row.tag" = "g"   # BX9, user decision 2026-12-31
 ```
 
 ### 3.2 Lint
@@ -335,10 +349,12 @@ with the reason in the title, not hidden, so the right-click always explains its
 | `Capture state` | page, frame | BX6 (§9): keys and digests of the clicked frame's document; badge `✓` 2 s on `recorded`, `!` on an error (out of scope included) |
 | `Capture values` | page, frame | BX6: the same with the values (the second explicit choice, D4); badge `✓` / `!` |
 | `Save as credential` | page, frame | BX6 (§9.5): the page's best token to HEXE's credential form, which asks; badge `?` 2 s while HEXE asks, `!` when the page has no token or on an error |
+| `Replay as…` | page, frame | BX9 (§11): the clicked page's (frame's) own request in HEXE's Replay-as view; badge `✓` / `!` |
+| `Save login as…`, `Tag…` | page, frame | BX9: opens the menu on the field, for the clicked frame's document (the field names its host); badge `!` where the menu cannot open |
 
 On `http://hexe/` or a non-http(s) page the parent shows one disabled child `HEXE's page` /
 `not a web page`. While the bridge is down every child reads `not connected`. The three capture
-children follow the active tab's `scope.check` (asked again when the tab, its URL or the scope
+children and BX9's three follow the active tab's `scope.check` (asked again when the tab, its URL or the scope
 generation changes): anything but `in` disables them as `Capture state · out of scope`. A frame
 of another origin is checked by HEXE when the item runs: `out_of_scope`, badge `!`.
 
@@ -739,7 +755,7 @@ Hardening (BX6 review, 2026-12-19):
 - **Only the checked document is read.** The worker asks `scope.check` on the frame's URL,
   then reads that frame's document (by `documentId` where the browser has one, else the frame
   id); **what the reader returns must be on the origin that was checked**, else nothing is
-  sent and the footer says `! the page changed while reading · try again` (`navigated`).
+  sent and the footer says `! the page changed · open the menu again` (`navigated`).
   The body's `page_url` is the URL actually read, and HEXE checks the scope on it again.
 - **Frame budget.** The serialized body stays under 896 KiB (HEXE takes frames of 1 MiB):
   endpoints are dropped from the end first, then values (marked `value_omitted`); the footer
@@ -878,7 +894,7 @@ HEXE · save it there`. The store and the world never hold a value that came thi
 | `out_of_scope` | `! out of scope · add the host first`; badge `!` | — |
 | `busy` (credential only) | `! HEXE is busy · close its dialog first` | — |
 | the page could not be read (a `chrome://` frame, a crashed tab) | `! could not read this page`; badge `!` | — |
-| the frame navigated off the checked origin while it was read | `! the page changed while reading · try again`; badge `!` | — |
+| the frame navigated off the checked origin while it was read | `! the page changed · open the menu again`; badge `!` | — |
 | the body would be over 1 MiB even without endpoints and values | `! too much to capture · try Keys and digests`; badge `!` | — |
 | endpoints, values or broken strings left out | `Captured · … · 40 endpoints left out (size)` (` · 3 values left out (size)`, ` · 2 broken strings fixed or skipped`) | as `recorded` |
 
@@ -1210,6 +1226,125 @@ reply", no target send); through the whole app: the toast, the `browser DOM` vie
 detail (insta 80×24 and 200×60), `Show page in Traffic`, the pair field, `{findings.create_from}`
 refused or drafting one finding. Manual: design §12 BX7.
 
+## 11. Logins, Replay as and tags (BX9)
+
+**Rule: the browser names things, HEXE keeps them, the user sends in HEXE.** Browse as admin,
+`Alt+G`, `l`, `admin`, `Enter`; log in as someone else and do it again; on the page that matters
+`Alt+G`, `y` and confirm in HEXE (`docs/ux/replay-as.md`). All three rows need a page that is
+`in scope` (strict: an empty scope holds nothing), checked by the worker and again by HEXE.
+
+### 11.1 Replay as…
+
+`replay.open {history_id, origin}` with the row `history.find` gave (§8.1). HEXE checks that the row is this
+browser's, on that origin and in scope, then opens the Replay-as view on it with `from HEXE's browser` in its title.
+**It sends nothing**: ticking, Send and the question are HEXE's. Footer: `Opened in HEXE · Replay as ·
+shop.example · not sent`. `busy` under anything `Esc` would close first (§2.3), and while a replay is being sent.
+
+### 11.2 Save login as…
+
+The row opens one field in place of the two columns:
+
+```
+┌ HEXE · acme · shop.example · in scope · Intercept off ─────────────────────────┐
+│ Save login as · shop.example                                                   │
+│ ▸ admin█                                                                       │
+│   A name for who you are logged in as                                          │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ Enter saves · Esc back                                                         │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- `Enter` is the explicit act: only then the worker reads the page, through BX6's `runCapture`
+  (scope asked first, one document, the origin checked again after the read, §9.1), and only while
+  the field's document is still there (§11.4).
+- **What makes the login.** Every cookie that page itself sends to its URL (`HttpOnly` too), and
+  a token the page keeps in its storage **if a request of this browser to that origin carried it**:
+  HEXE looks through the heads of the newest 50 rows (64 KiB each at most, no body) and takes the
+  header it stood in (`Authorization`, `X-Auth-Token`), as it was sent, when its value is the token
+  alone or after one known scheme (`Bearer`, `Token`, `JWT`, `ApiKey`, `Basic`, `Session`). A page
+  writes its own requests, so a value with anything more is not taken, and never a header that
+  changes the method, the path, the host or the way of a request (`X-HTTP-Method-Override`,
+  `X-Original-URL`, `X-Forwarded-…`, `Proxy-…`). A token no request carried is not guessed into a header; the
+  answer counts it. The worker offers only what looks like one (a JWT, or named like a token, also
+  inside a JSON value, 16 characters or more), and HEXE never takes a header a browser writes itself
+  (`User-Agent`, `Accept…`, `Sec-…`). All cookies, not only those that look like a session: what is left out would
+  silently stay the original's.
+- **Partitioned cookies** (CHIPS) are asked for with the document's own partition; cookies of other
+  partitions are other pages' and are neither saved nor counted. In a cross-site frame only
+  `SameSite=None` cookies are the page's own; the others are counted as not saved. Where the browser
+  does not tell the partition, those of the tab's site are counted as not saved. Known limit: when
+  the browser blocks third-party cookies, an unpartitioned `SameSite=None` cookie set on an earlier
+  top-level visit is still saved from a frame that does not get it. **The field says so** when it
+  opens on a frame inside another site's page, and only then: `In another site's page · may save a
+  cookie not sent here` under its hint. The worker asks the browser for the frame's
+  partition (`hasCrossSiteAncestor`); where it is not told, nothing is said.
+- **A cookie's path** other than `/` stays with it (`cookie_paths`, `docs/CONFIG.md`): it goes only to
+  requests under it, and elsewhere the request's own cookie of that name is still taken out. Of two
+  cookies of one name the one with the longer path is kept and the other counted.
+- `identity.save {origin, page_url, name, replace, cookies: [{name, value, path?}], tokens: [value]}` →
+  `ok {name, cookies, headers, replaced, unused_tokens, skipped}`: counts, never a value or a
+  cookie's name. Caps: name 1–32 characters, 64 cookies of 4 KiB, 16 tokens of 4 KiB, 256 KiB in all.
+  A cookie an identity cannot carry (a name HTTP does not allow, a `{{variable}}`) is counted in
+  `skipped`. Nothing to save: `error bad_body {field: "cookies"}`; the worker already says `! no
+  login on this page` (`no_login`).
+- The identity is bound to the page's origin, so to its `Host` as well (`replay-as.md` §4).
+- **A name that exists asks.** Without `replace`, HEXE answers `error exists` and changes nothing; the
+  field says `! admin exists for shop.example · Enter replaces it`. Editing the name takes the question
+  back, and the yes counts once, for that name on that origin: the worker and HEXE both check it. Replacing keeps the old identity's `Also remove` names, and where the old one was
+  for more origins it stays for those: a new session goes to its own origin only.
+- Footer when done: `Saved admin for shop.example · 3 cookies · 1 header` (`Replaced …`; ` · 1 token no request
+  carried`; ` · 2 cookies not saved`). It stays 1.5 s, longer than
+  other results. HEXE toasts `From the browser · login admin · shop.example`.
+- **Nothing comes back.** No verb lists identities. The one thing the browser can learn is that the
+  name the user just typed is taken for that origin.
+
+### 11.3 Tag…
+
+The same field, titled `Tag · shop.example`, with up to five names
+used before under it (`tag.known {}` → `ok {tags: [≤256]}`, most recent first, asked when the field
+opens). As in HEXE's own tag field: typing narrows them, `Down`/`Up` pick, `Tab` completes, a click
+or `Enter` takes the picked one, a comma makes two tags. `tag.add {history_id, tag, origin}` → `ok {tags}`
+(the exchange's tags now); the rules are the store's (`docs/ux/proxy-history.md` §20), a refusal is
+`bad_body tag` and its text stands in the footer. Footer: `Tagged shop.example · pdf generator`. HEXE toasts
+`From the browser · #12 tagged pdf generator`.
+
+### 11.4 The field
+
+It replaces the columns as the choices do (§5.2) and works like HEXE's small windows: one line, the
+keys on it at once, what it does under it, `Enter` done, `Esc` back to the menu (not out of it).
+Letters typed there never run a row, so the footer's
+shortcut line gives way to the field's own keys. No motion (§1.6). A push from HEXE redraws the header and
+leaves the field and its caret alone.
+
+**One document (the pin).** When the menu learns its page, or a context item is clicked, the worker
+notes the tab, the frame, the document (`documentId`), the origin and the Host. The field's title
+names that Host (with a port that is not the scheme's own), and so do the question and the result.
+Every `login` and `row` message carries the pin; the worker looks at the frame again and answers
+`navigated` (`! the page changed · open the menu again`) when any of the five differs: nothing is
+read, saved, tagged or opened, on the same site either. HEXE checks the row's origin once more.
+
+### 11.5 What a page cannot do (R3-1)
+
+- `replay.open`, `identity.save`, `tag.add` and `tag.known` leave the worker only from the popup's
+  port or a context-menu click; the `Gate` drops and counts them from a page or a content script.
+- The page cannot see any of it: the storage is read in the isolated world, the cookies through
+  `chrome.cookies`, and nothing is written to the page. Tag names go to the popup only.
+- HEXE treats every body as untrusted: types, caps, scope on `page_url`, the row checked to be this
+  browser's. `sends_to_target()` stays false for all four.
+- No new permission.
+
+### 11.6 Tests
+
+`node --test`: the login body (all cookies, tokens only as candidates, caps, nothing without the
+name), `navigated` and `out_of_scope` send nothing, the reasons, the suggestions and completion like
+HEXE's, the texts, the context items, the `Gate`; a page that moved while the field was open, a yes
+for another name or site, partitioned and cross-site cookies, the note on a cross-site frame. Rust: only heads are read; a planted
+header is refused; a cookie's path is kept and obeyed; a row of another origin is refused; every bad body; scope strict and by page;
+`exists` changes nothing and `replace` keeps `Also remove`; a token becomes the header it was seen
+in, else is counted; **no answer or log holds a value or another identity's name**; a row of
+another listener is refused; `busy`; through the app: the view opens and nothing is sent, the tag
+shows on the row. Manual: two logins on a loopback shop.
+
 ## Open questions (answered 2026-12-13: the recommendations are taken)
 
 1. **Traffic row label before BX5**: `this host` (truthful) vs the design's `this page`.
@@ -1225,4 +1360,4 @@ refused or drafting one finding. Manual: design §12 BX7.
 - Live tip:       the first `From the browser` jump → "HEXE's browser moved you here · it sent nothing · {glass.menu} in the browser lists every jump" (once, `tip.dismiss_forever` applies). BX4 adds none: the scope question explains itself (`HEXE's browser asks to add …`), and the intercept change is the same switch `Ctrl+T`'s tutorial step already teaches, named by its toast. BX6 adds none: the capture toast says `From the browser · captured · …`, and the `browser-jump` tip's "it sent nothing" holds for a capture too (it records, it sends nothing)
 - Practice:       none · a practice task would need a running Chromium (not always installable); the existing practice task "open HEXE's browser and add a refused host" stays the browser's only one
 - Last card/help: glass.menu — opens the HEXE menu inside HEXE's browser (never a hard-coded key; the row reads its chord from the `[browser]` context and shows `in the browser`)
-- Data and test:  the steps are in the tutorial data and the tutorial test passes (the tip's trigger and the last-card row are added in BX3; a headless test fires `AppRequest::GoLens` with a context and expects the tip once). BX4 adds no step, tip, practice task or last-card row (the `glass.menu` row already leads to Intercept and Add to scope), so the tutorial data is unchanged and the tutorial test stays green. BX5 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the preloaded tab's `From the browser` line and the toast explain it; Recast's own first visit still applies), Live tip `none` (the BX3 `browser-jump` tip already says the browser sends nothing, and the toast says `not sent`), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Recast and Ritual); the tutorial test stays green. BX6 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the choice in the popup names what each sends; the credential form is Target's own), Live tip `none` (see above), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Capture); the tutorial data is unchanged and the tutorial test stays green. BX7 adds none either: Main tutorial `none` (no browser in the tutorial, and a sighting needs a page that runs a hooked sink), First visit `none` (Signals › canary's own first visit stands; the `browser DOM` view is one more entry of the `{canary.hits.source}` cycle and titles itself `Hits · browser DOM`), Live tip `none` (the sighting toast says `From the browser · canary seen · …`; the `Oracle` line in the detail says what `{findings.create_from}` will do or why not), Practice `none` (needs a running Chromium and an Oracle backend), Last card `none` (`canary.pair` is in the palette and the row menu; the `glass.menu` row leads to Watch); the tutorial data is unchanged and the tutorial test stays green
+- Data and test:  the steps are in the tutorial data and the tutorial test passes (the tip's trigger and the last-card row are added in BX3; a headless test fires `AppRequest::GoLens` with a context and expects the tip once). BX4 adds no step, tip, practice task or last-card row (the `glass.menu` row already leads to Intercept and Add to scope), so the tutorial data is unchanged and the tutorial test stays green. BX5 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the preloaded tab's `From the browser` line and the toast explain it; Recast's own first visit still applies), Live tip `none` (the BX3 `browser-jump` tip already says the browser sends nothing, and the toast says `not sent`), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Recast and Ritual); the tutorial test stays green. BX6 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the choice in the popup names what each sends; the credential form is Target's own), Live tip `none` (see above), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Capture); the tutorial data is unchanged and the tutorial test stays green. BX7 adds none either: Main tutorial `none` (no browser in the tutorial, and a sighting needs a page that runs a hooked sink), First visit `none` (Signals › canary's own first visit stands; the `browser DOM` view is one more entry of the `{canary.hits.source}` cycle and titles itself `Hits · browser DOM`), Live tip `none` (the sighting toast says `From the browser · canary seen · …`; the `Oracle` line in the detail says what `{findings.create_from}` will do or why not), Practice `none` (needs a running Chromium and an Oracle backend), Last card `none` (`canary.pair` is in the palette and the row menu; the `glass.menu` row leads to Watch); the tutorial data is unchanged and the tutorial test stays green. BX9 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (each field says what Enter does), Live tip `none` (the toasts name what was kept, and `it sent nothing` still holds), Practice `none` (needs a running Chromium and two logins), Last card `none` (the `glass.menu` row leads to all three); the tutorial data is unchanged and the tutorial test stays green

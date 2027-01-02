@@ -5,7 +5,7 @@
 
 export const CONTROL_TYPES = Object.freeze([
   "scope.add_host", "intercept.set", "hexe.go", "traffic.show", "recast.open", "ritual.open", "capture.state",
-  "credential.offer",
+  "credential.offer", "replay.open", "identity.save", "tag.add",
 ]);
 
 /** What a content script may relay: data only, never a verb (R3-1). BX6 reads the page
@@ -32,11 +32,16 @@ function isOwnPage(url, extensionId) {
 
 /** The verbs the popup may ask the worker to send on its port (`call`): its rows'
  * verbs and the page's reads (scope check, history lookup). Anything else on the
- * port is dropped. */
+ * port is dropped. `identity.save` is not here: the popup names the login, the worker
+ * reads the page and sends it (BX9). */
 export const POPUP_VERBS = Object.freeze([
   "hexe.go", "intercept.set", "scope.add_host", "scope.check",
-  "history.find", "traffic.show", "recast.open", "ritual.open",
+  "history.find", "traffic.show", "recast.open", "ritual.open", "tag.known",
 ]);
+
+/** The verbs about one document's row: the popup asks for them with the document it
+ * was opened on (a `row` message), and the worker checks that it is still there. */
+export const PINNED_VERBS = Object.freeze(["replay.open", "tag.add"]);
 
 /**
  * The worker's door for runtime messages and ports: `admit` says whether a message

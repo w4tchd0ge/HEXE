@@ -64,6 +64,8 @@ pub enum Send {
     Follow,
     /// A quick scan.
     Scan,
+    /// A replay as several identities.
+    Replay,
 }
 
 /// The question about `host` (`host[:port]`), `Cancel` the default.
@@ -76,6 +78,7 @@ pub fn ask(purpose: Purpose, host: &str, send: Send) -> Dialog {
     let once = match send {
         Send::Cast => "Send once casts this request; the next cast asks again.",
         Send::Follow => "Send once follows this one redirect; the next one asks again.",
+        Send::Replay => "Send once goes on to the question about these requests.",
         Send::Scan => "Send once runs this scan, held to this one host.",
     };
     let mut lines = vec![

@@ -462,6 +462,7 @@ fn summary(id: i64, status: u16) -> HistorySummary {
         listener_port: None,
         rewritten_by: None,
         wire: Default::default(),
+        tags: Vec::new(),
     }
 }
 

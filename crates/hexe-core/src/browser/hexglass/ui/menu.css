@@ -35,6 +35,15 @@ footer p { margin: 2px 0; }
 #result.warn { color: var(--warn); }
 #dropped { color: var(--text_disabled); }
 #choices button.row { grid-template-columns: 2ch 3ch auto 1fr; }
+/* BX9: the one-line field, like HEXE's own small windows (§11.4). */
+#field .line { display: grid; grid-template-columns: 2ch 1fr; align-items: center; margin: 4px 2px; }
+#field .marker { color: var(--accent); }
+#text { font: inherit; color: var(--text); background: var(--bg); border: 0; border-bottom: 1px solid var(--accent); padding: 3px 1ch; min-width: 0; outline: none; caret-color: var(--accent); }
+#text:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+#text:read-only { color: var(--text_muted); }
+#field .hint { padding-left: calc(2ch + 2px); }
+#suggest button.row { grid-template-columns: 2ch 1fr; }
+#suggest button.row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 60ch) { #cols { grid-template-columns: 1fr; } #cols > section + section { border-left: 0; padding-left: 0; } }
 @media (forced-colors: active) {
   :root { --bg: Canvas; --surface: Canvas; --text: CanvasText; --text_muted: CanvasText; --text_disabled: GrayText; --accent: Highlight; --border: CanvasText; --ok: CanvasText; --warn: CanvasText; --selection: Canvas; }

@@ -13,6 +13,13 @@
       <h2 id="h-choose">Add to scope · HEXE asks you to confirm</h2>
       <div id="choices" role="menu" aria-labelledby="h-choose"></div>
     </section>
+    <section id="field" aria-labelledby="h-field" hidden>
+      <h2 id="h-field">Tag</h2>
+      <p class="line"><span class="marker">▸</span><input id="text" type="text" aria-labelledby="h-field" aria-describedby="field-hint field-note" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
+      <div id="suggest" role="listbox" aria-label="Tags used before"></div>
+      <p id="field-hint" class="hint"></p>
+      <p id="field-note" class="hint" hidden></p>
+    </section>
     <div id="cols">
       <section aria-labelledby="h-lenses">
         <h2 id="h-lenses">Lenses</h2>
@@ -24,7 +31,7 @@
       </section>
     </div>
     <footer>
-      <p class="keys"><span id="keys"></span><span class="right">letter · Esc</span></p>
+      <p id="keyline" class="keys"><span id="keys"></span><span class="right">letter · Esc</span></p>
       <p id="result" aria-live="polite"></p>
       <p id="dropped" class="note" hidden></p>
     </footer>

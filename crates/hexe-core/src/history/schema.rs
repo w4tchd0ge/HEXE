@@ -450,6 +450,7 @@ pub(crate) fn migrate_with(
         // still takes its original along, foreign keys being on).
         tx.execute_batch(REWRITES)?;
         tx.execute_batch(WIRE_FACTS)?;
+        tx.execute_batch(super::tags::TAGS)?;
         tx.pragma_update(None, "application_id", APPLICATION_ID)?;
         tx.commit()?;
         Ok(rewritten)

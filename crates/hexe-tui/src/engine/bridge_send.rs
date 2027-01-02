@@ -8,6 +8,8 @@
 //!   A URL the listener refuses is `not_recorded` with its `why` (the popup's
 //!   `refused · not recorded`); one outside the scope is `out_of_scope`.
 //! - **`traffic.show {history_id}`** selects that row in Traffic.
+//! - **`replay.open {history_id}`** opens the Replay-as view on that row
+//!   (BX9); the user ticks, sends and confirms there.
 //! - **`recast.open` / `ritual.open`** take exactly one of `{history_id}`
 //!   (the **exact wire bytes** of this browser's row, rule 2), `{link}` (a
 //!   GET built by `recast::template`, carrying the session headers of the
@@ -33,10 +35,11 @@ use hexe_core::history::{
 use hexe_core::http::HttpMessage;
 use hexe_core::net::Target;
 use hexe_core::recast::template::{build, load_rows, TemplateMode, TemplatePick, UrlSpot};
-use hexe_core::scope::UrlParts;
+use hexe_core::scope::{ScopeStatus, UrlParts};
 use serde_json::{json, Value};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::capture::out_of_scope;
 use super::{bad, classify, EngineBridge, OnceReply};
 use crate::engine::notice::EngineNotice;
 
@@ -156,6 +159,8 @@ pub struct Prepared {
 pub enum SendWhat {
     /// Select this row in Traffic.
     Traffic(HistoryId),
+    /// Open the Replay-as view on this row (never sent).
+    Replay(HistoryId),
     /// Open a preloaded tab (never sent).
     Open {
         /// Recast or Ritual.
@@ -168,7 +173,7 @@ pub enum SendWhat {
 /// What the UI answered a [`SendAsk`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SendAnswer {
-    /// Shown: the place (`Traffic`, `Recast`, `Ritual`).
+    /// Shown: the place (`Traffic`, `Recast`, `Ritual`, `Replay as`).
     Opened(&'static str),
     /// A dialog, menu or prompt is open: nothing opened.
     Busy,
@@ -190,7 +195,7 @@ fn epoch_ms(t: SystemTime) -> u64 {
 }
 
 /// A history id from the body (`1..2^53`).
-fn parse_id(req: &Request) -> Result<Option<HistoryId>, Failure> {
+pub(super) fn parse_id(req: &Request) -> Result<Option<HistoryId>, Failure> {
     match req.body.get("history_id") {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Number(n)) => n
@@ -233,16 +238,9 @@ fn body_err(e: TemplateBodyError) -> Failure {
     }
 }
 
-fn out_of_scope() -> Failure {
-    Failure::new(
-        ErrorCode::OutOfScope,
-        "out of scope · add the host in HEXE first",
-    )
-}
-
 impl EngineBridge {
     /// The history, or `no_project`.
-    fn history(&self) -> Result<&HistoryStore, Failure> {
+    pub(super) fn history(&self) -> Result<&HistoryStore, Failure> {
         self.need_project()?;
         self.handle
             .inner
@@ -252,7 +250,7 @@ impl EngineBridge {
     }
 
     /// The live managed listener's port (this browser's rows carry it).
-    fn browser_port(&self) -> Option<u16> {
+    pub(super) fn browser_port(&self) -> Option<u16> {
         self.handle
             .inner
             .browser
@@ -271,6 +269,35 @@ impl EngineBridge {
         } else {
             Err(out_of_scope())
         }
+    }
+
+    /// `out_of_scope` unless a rule holds the URL: an empty scope holds
+    /// nothing here (what reads or acts on a page, as `capture.state`).
+    pub(super) fn need_in_scope(&self, url: &UrlParts<'_>) -> Result<(), Failure> {
+        if self.handle.scope().get().url_status(url) == ScopeStatus::InScope {
+            Ok(())
+        } else {
+            Err(out_of_scope())
+        }
+    }
+
+    /// The row `history_id` names, in scope by a rule and on the `origin`
+    /// of the page the user acted on (BX9): a page that changed in between
+    /// has another one.
+    pub(super) async fn strict_row(&self, req: &Request) -> Result<HistoryId, Failure> {
+        let id =
+            parse_id(req)?.ok_or_else(|| bad("history_id", "history_id must be a row number"))?;
+        let origin = req.body.get("origin").and_then(Value::as_str);
+        let origin = origin
+            .and_then(origin_of)
+            .ok_or_else(|| bad("origin", "origin must be an http(s) origin"))?;
+        let s = self.browser_row(id).await?.summary;
+        let own = Target::new(s.scheme, s.host.clone(), s.port).to_string();
+        if !own.eq_ignore_ascii_case(&origin) {
+            return Err(bad("origin", "the request is not on this origin"));
+        }
+        self.need_in_scope(&UrlParts::new(s.scheme, &s.host, s.port, &s.url))?;
+        Ok(id)
     }
 
     /// A row of this browser that the browser may name: it exists, it came
@@ -417,6 +444,12 @@ impl EngineBridge {
             parse_id(req)?.ok_or_else(|| bad("history_id", "history_id must be a row number"))?;
         self.browser_row(id).await?;
         self.ask_send(SendWhat::Traffic(id)).await
+    }
+
+    /// `replay.open`: the Replay-as view on the row, never sent.
+    pub(super) async fn replay_open(&self, req: &Request) -> Result<Answer, Failure> {
+        let id = self.strict_row(req).await?;
+        self.ask_send(SendWhat::Replay(id)).await
     }
 
     /// `recast.open` / `ritual.open`: a preloaded tab, never sent.

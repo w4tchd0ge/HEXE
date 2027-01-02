@@ -25,8 +25,6 @@ fn the_chain_is_the_pane_chain_in_every_state() {
     check(&p, "list");
     p.input = Some(Input::Filter(LineInput::with_text("get")));
     check(&p, "filter typed");
-    p.input = Some(Input::Comment(HistoryId(4), LineInput::default()));
-    check(&p, "comment typed");
     p.input = None;
     p.traffic.peek.open();
     check(&p, "peek open");

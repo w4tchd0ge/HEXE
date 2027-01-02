@@ -12,6 +12,34 @@ sent), and a scan fills it into the request it scans. Values live in two
 plain files, `variables.toml` beside `config.toml` (global) and in the
 project directory (project).
 
+## Only what the user wrote is a variable (QA-CAP-3)
+
+A page can make the browser send `{{password}}`, and an answer can put it in
+a cookie or a redirect. Those are plain bytes: a `{{name}}` is a variable only
+when **the user wrote every byte of it**.
+
+- **The user's:** typed, pasted, or put in with an external editor or find and
+  replace; a pasted whole request or curl command. It stays the user's in the
+  attempt, a duplicate, a group, a scan, Replay as and after a restart.
+- **Text:** everything opened from Traffic, the Map, Hexglass, Held, the
+  Logger, the Scanner, Ritual, a plugin or the Apprentice; cookies of a
+  group's jar; the `Location` of a redirect; a request template built from an
+  API description; what a decode, a recipe or another body format makes of
+  recorded text. Undo and moving a line in vim mode keep it text. It is sent
+  byte for byte.
+- **How HEXE knows:** a request carries the spans the user wrote
+  (`hexe_core::http::HttpMessage::typed_spans`). Nothing is written until an
+  editor or a paste says so, so a new source of requests is text by itself.
+  `recast.json` (version 3, written only when a request has a variable) and a
+  scan task keep the variables' places. A file from before has none, so every
+  `{{name}}` in it is text until the user says otherwise.
+- **The note:** `{{password}} came with the request · sent as text` on the
+  request's rule (`+2` for more names; after the notes of an attempt; the
+  length cue goes first; a rule with no room says `names as text`, and
+  `pretty` gives way to it). A click on it, the request menu and the palette run
+  `recast.make_variable` (unbound): the name at the caret, else the first,
+  becomes a variable. No byte changes, and undo takes it back.
+
 ## The three fill rules
 
 1. **`[vars]` fill in-scope hosts only.** The project scope is read strictly:
@@ -141,6 +169,7 @@ The first cast of a session that leaves a name as typed toasts once (warning,
 
 A click on the withheld note (the border note, the rule note, or the rule's
 `vars not filled` title) runs `vars.show`, the same action as the palette row.
+A click on the note for a recorded name runs `recast.make_variable`.
 In Variables… the buttons are click targets and the wheel scrolls the rows.
 The status-line detail is text only.
 

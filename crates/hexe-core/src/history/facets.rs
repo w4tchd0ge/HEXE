@@ -86,6 +86,15 @@ pub struct HostCount {
     pub count: u64,
 }
 
+/// Rows that carry one tag.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TagCount {
+    /// The tag (the user's text).
+    pub tag: String,
+    /// Its rows.
+    pub count: u64,
+}
+
 /// A count that may be a lower bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct RowCount {
@@ -116,6 +125,9 @@ pub struct FacetCounts {
     pub noted: u64,
     /// The mark and note counts are lower bounds.
     pub marks_more: bool,
+    /// The tags of the matching rows, most rows first (never cut: the
+    /// count starts from the tagged rows, whatever the size of the rest).
+    pub tags: Vec<TagCount>,
     /// Rows the view's hide list leaves out ([`super::HistoryQuery::hide`]); `None` while it hides nothing or the
     /// number is not known.
     pub hidden_assets: Option<RowCount>,
@@ -140,6 +152,23 @@ impl FacetCounts {
             .iter()
             .find(|h| h.host.eq_ignore_ascii_case(host))
             .map(|h| h.count)
+    }
+}
+
+impl FacetCounts {
+    /// Fills [`Self::tags`]: most rows first, then by name.
+    pub fn set_tags(&mut self, counts: impl IntoIterator<Item = (String, u64)>) {
+        self.tags = counts
+            .into_iter()
+            .map(|(tag, count)| TagCount { tag, count })
+            .collect();
+        self.tags
+            .sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.tag.cmp(&b.tag)));
+    }
+
+    /// Rows that carry `tag`.
+    pub fn tag(&self, tag: &str) -> Option<u64> {
+        self.tags.iter().find(|t| t.tag == tag).map(|t| t.count)
     }
 }
 

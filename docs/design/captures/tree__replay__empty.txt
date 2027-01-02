@@ -1,0 +1,3 @@
+Lens(replay) "Replay as" ctx=replay #replay
+  Region "Replay as" = «» #request
+  Status "No request chosen" [focusable, focused] ctx=list #empty

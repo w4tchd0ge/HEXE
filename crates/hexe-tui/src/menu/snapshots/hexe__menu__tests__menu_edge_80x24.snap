@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/menu/tests.rs
-assertion_line: 941
 expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -25,5 +24,5 @@ expression: app.screen()
                                       ┃  □   Copy as curl command              │
                                       ┃  □   Copy as HTTP request              │
                                       ┃      Save request to file…             │
- 54 B │ / find                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 8 more ┛
+ 54 B │ / find                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

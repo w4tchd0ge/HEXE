@@ -210,6 +210,20 @@ fn send_compare(app: &mut App, text: &str, label: &str) {
     }));
 }
 
+fn replay_empty(app: &mut App) {
+    app.act(Action::SelectTab(ToolId::Replay.tab()));
+}
+
+fn replay_answers(app: &mut App) {
+    app.install(Box::new(crate::tools::replay::tests::answered()));
+    replay_empty(app);
+}
+
+fn replay_form(app: &mut App) {
+    app.install(Box::new(crate::tools::replay::tests::with_form()));
+    replay_empty(app);
+}
+
 fn scry_empty(app: &mut App) {
     app.act(Action::SelectTab(ToolId::Scry.tab()));
 }
@@ -313,6 +327,9 @@ pub fn scenarios() -> Vec<Scenario> {
         ),
         sc("scry", "empty", "scry", scry_empty),
         sc("scry", "two-items", "scry", scry_two),
+        sc("replay", "empty", "replay", replay_empty),
+        sc("replay", "answers", "replay", replay_answers),
+        sc("replay", "new-identity", "replay", replay_form),
     ]
 }
 

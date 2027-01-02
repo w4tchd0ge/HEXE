@@ -48,6 +48,7 @@ pub mod notice;
 pub mod reorder;
 pub mod rule;
 pub mod table;
+pub mod table_state;
 pub mod tablist;
 pub mod toolbar;
 

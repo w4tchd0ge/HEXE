@@ -20,8 +20,6 @@ pub trait HistoryApi {
     fn load(&self, id: HistoryId) -> RequestId;
     /// Sets or clears a highlight (fire and forget).
     fn set_highlight(&self, id: HistoryId, highlight: Option<Highlight>);
-    /// Sets or clears a comment (fire and forget).
-    fn set_comment(&self, id: HistoryId, comment: Option<String>);
     /// Deletes rows (fire and forget; a `HistoryChanged` notice follows).
     fn delete(&self, ids: Vec<HistoryId>);
     /// True while no scope rule is enabled, so the `scope` chip keeps
@@ -53,10 +51,6 @@ impl HistoryApi for EngineHandle {
 
     fn set_highlight(&self, id: HistoryId, highlight: Option<Highlight>) {
         self.set_history_highlight(id, highlight);
-    }
-
-    fn set_comment(&self, id: HistoryId, comment: Option<String>) {
-        self.set_history_comment(id, comment);
     }
 
     fn delete(&self, ids: Vec<HistoryId>) {

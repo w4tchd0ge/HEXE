@@ -222,6 +222,9 @@ pub enum EngineNotice {
     /// A row's mark or note was stored (here or by an agent): lists read
     /// their counts again, and themselves when their filter may name it.
     HistoryAnnotated,
+    /// Rows got other tags (TAGS), here or by a rename: each with the tags
+    /// it has now; empty when there are too many to name (read again).
+    HistoryTagged(Vec<hexe_core::history::tags::RowTags>),
     /// The history changed in bulk (rows deleted, cleared, or the fan-out
     /// lost track); tools listing rows should re-query.
     HistoryChanged {
@@ -326,6 +329,9 @@ pub enum EngineNotice {
     /// The variable store changed or was (re)loaded (P0.2); read it with
     /// [`EngineHandle::vars`](super::EngineHandle::vars).
     VarsChanged,
+    /// Replay-as (BK 1.1): the identities changed, the requests are ready,
+    /// or one was answered.
+    Replay(Box<super::replay::ReplayNotice>),
     /// The hooks were toggled or (re)loaded (P0.3); read them with
     /// [`EngineHandle::hooks`](super::EngineHandle::hooks).
     HooksChanged,
@@ -804,6 +810,13 @@ pub enum EngineNotice {
         /// What it produced.
         result: Result<super::rtree::RtreeReply, String>,
     },
+    /// Reply to a tag call ([`super::tags`]), or the error text.
+    Tags {
+        /// The request this answers.
+        request: RequestId,
+        /// What it produced.
+        result: Result<super::tags::TagReply, String>,
+    },
     /// Reply to an entity-graph call of [`GraphApi`](super::graph::GraphApi)
     /// (EG5: the world read API, `entity_*`), or the error text (worded for
     /// a toast).
@@ -1032,6 +1045,9 @@ pub enum EngineNotice {
     /// and the Map reads its extras and card again. Delivered, not
     /// coalesced; nothing to answer.
     BrowserCaptured(Box<super::bridge::Captured>),
+    /// HEXE kept a login or a tag for Hexglass (`identity.save`, `tag.add`,
+    /// BX9): the app toasts. Delivered, not coalesced; nothing to answer.
+    BrowserKept(Box<super::bridge::Kept>),
     /// Hexglass offers a token for a credential (`credential.offer`, BX6):
     /// Target opens its add form prefilled (or the app answers `busy`).
     BrowserCredential(Box<super::bridge::CredAsk>),

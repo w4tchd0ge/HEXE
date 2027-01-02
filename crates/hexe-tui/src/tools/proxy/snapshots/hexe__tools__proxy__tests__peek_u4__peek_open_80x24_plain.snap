@@ -13,7 +13,7 @@ expression: screen
    16 DELETE /api/v1/users/42                              200   266 json  0 ms#
    17 GET    /favicon.ico                                  404   182 html  0 ms#
    18 GET    /api/v1/orders                                200  2299 json  0 ms|
-─ #11 · 127.0.0.1:9000 ───── → Recast   → Ritual   ● mark   note…   brief  raw ─
+─ #11 ─────────────── → Recast   → Ritual   ● mark   note…   tag…   brief  raw ─
  POST /api/v1/cart HTTP/1.1                                                     
  Host: 127.0.0.1:9000                                                           
  Cookie: sid=c0ffee1234                                                         

@@ -63,8 +63,8 @@ use super::world::{
 pub use card::location_label;
 pub use digest::{CanaryDigest, EntityDigest, DIGEST_ROWS};
 pub use edit::{
-    edit_state, edit_state_for, editable_kind, plan_edit, ref_may_edit, EditBlock, EditPart,
-    EditRefused, EditState, EntityEdit,
+    edit_state, edit_state_for, editable_kind, plan_edit, plan_retag, ref_may_edit, tag_names,
+    tagged_entities, EditBlock, EditPart, EditRefused, EditState, EntityEdit,
 };
 pub use entity_ref::{EntityRef, RefError};
 pub use model::{

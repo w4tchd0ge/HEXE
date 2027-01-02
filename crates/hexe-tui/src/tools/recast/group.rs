@@ -268,7 +268,7 @@ pub(crate) fn members_problem(
     current: TabId,
 ) -> Option<(TabId, String)> {
     let p = capture_problem(mode, members, current, |tab| {
-        set.tab(tab).map(|t| t.cast_template().as_bytes())
+        set.tab(tab).map(|t| t.cast_template())
     })?;
     let title = set
         .tab(p.tab)

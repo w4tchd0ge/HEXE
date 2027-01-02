@@ -1,7 +1,7 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC   → Recast ^R   → Ritual M-I   ● mark h   coupon applied tw… c
+ Traffic ▾                          │ / filter…                                     19 of 20 flows │ #11 · 127.0.0.1:9000 · 13:41:17 UTC    → Recast   → Ritual   ● mark   coupon applied twice?   tag…
  ← Places                           │   #▼ Method│Path                           Status│ Size│Type││─ Request ──────────────────────────────────────────────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 html │  1 POST /api/v1/cart HTTP/1.1
                                     │   19 GET    /account                          200   441 html │  2 Host: 127.0.0.1:9000
@@ -23,21 +23,21 @@
  [x] assets                         │  ┃  ↦ Send to Scry (response)          ┃      200  3784 js   │
  [ ] static                         │  ┃    Create finding from this   Alt+F ┃      200   481 html │
  [ ] out of scope                   │  ┃    Add as evidence to…              ┃                     │
+                                    │  ┃    Replay as…                 Alt+Y ┃                     │
+                                    │  ┃    New identity from this request…  ┃                     │
                                     │  ┃─────────────────────────────────────┃                     │
                                     │  ┃  □ Copy URL                         ┃                     │
-                                    │  ┃  □ Copy as curl command             ┃                     │
-                                    │  ┃  □ Copy as HTTP request             ┃                     │
-                                       ┃    Save request to file…            ┃                     │
-                                    ‹  ┃─────────────────────────────────────┃                     │ 245 B │ / find
-                                       ┃    Highlight                      ▸ ┃                     │─ Response ───────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
-                                    │  ┃    Comment…                       c ┃                     │  1 HTTP/1.1 201 Created
-                                    │  ┃  − Delete…                      Del ┃                     │  2 Server: shopd/2.4
-                                    │  ┃─────────────────────────────────────┃                     │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-                                    │  ┃    Columns and sort…       Shift+F6 ┃                     │  4 Content-Type: application/json
-                                    │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     │  5 Content-Length: 24
-                                    │                                                              │  6
-                                    │                                                              │  7 {"ok": true, "items": 3}
-                                    │                                                              │
+                                       ┃  □ Copy as curl command             ┃                     │
+                                    ‹  ┃  □ Copy as HTTP request             ┃                     │ 245 B │ / find
+                                       ┃    Save request to file…            ┃                     │─ Response ───────────────────────────────────────────────────── raw  decoded  pretty  hex  render ─
+                                    │  ┃─────────────────────────────────────┃                     │  1 HTTP/1.1 201 Created
+                                    │  ┃    Highlight                      ▸ ┃                     │  2 Server: shopd/2.4
+                                    │  ┃    Comment…                       c ┃                     │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+                                    │  ┃    Tag…                           # ┃                     │  4 Content-Type: application/json
+                                    │  ┃  − Delete…                      Del ┃                     │  5 Content-Length: 24
+                                    │  ┃─────────────────────────────────────┃                     │  6
+                                    │  ┃    Columns and sort…       Shift+F6 ┃                     │  7 {"ok": true, "items": 3}
+                                    │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     │
                                     │                                                              │
                                     │                                                              │
                                     │                                                              │

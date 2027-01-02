@@ -232,6 +232,15 @@ scry	empty	200x60	scry	ok
 scry	two-items	80x24	scry	ok	
 scry	two-items	120x40	scry	ok	
 scry	two-items	200x60	scry	ok	
+replay	empty	80x24	replay	ok	
+replay	empty	120x40	replay	ok	
+replay	empty	200x60	replay	ok	
+replay	answers	80x24	replay	ok	
+replay	answers	120x40	replay	ok	
+replay	answers	200x60	replay	ok	
+replay	new-identity	80x24	replay	ok	
+replay	new-identity	120x40	replay	ok	
+replay	new-identity	200x60	replay	ok	
 map	empty	80x24	map-surface	ok	
 map	empty	120x40	map-surface	ok	
 map	empty	200x60	map-surface	ok	

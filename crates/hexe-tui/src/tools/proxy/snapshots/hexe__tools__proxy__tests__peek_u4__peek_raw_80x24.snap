@@ -13,7 +13,7 @@ expression: screen
    12 GET    /api/v1/export?fmt=csv&from=2026-01-01      500   264 text  0 ms  ▀
    13 GET    /admin                                      401   216 html  0 ms  ▀
    14 GET    /search?q=%3Cscript%3E&sort=price           200  2852 html  0 ms  ▀
-─ #11 · 127.0.0.1:9000 ───── → Recast   → Ritual   ● mark   note…   brief  raw ─
+─ #11 ─────────────── → Recast   → Ritual   ● mark   note…   tag…   brief  raw ─
  POST /api/v1/cart HTTP/1.1                                                   █ 
  Host: 127.0.0.1:9000                                                         █ 
  User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                    │ 

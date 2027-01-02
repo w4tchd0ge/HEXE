@@ -74,7 +74,11 @@ async fn status_carries_the_menu_and_the_capabilities() {
             "capture.state",
             "credential.offer",
             "canary.watchlist",
-            "canary.sighting"
+            "canary.sighting",
+            "replay.open",
+            "identity.save",
+            "tag.known",
+            "tag.add"
         ]
     );
 }
@@ -288,6 +292,8 @@ async fn every_type_gets_a_reply() {
             RequestType::Status => assert_eq!(got.unwrap().1["project"], "demo"),
             // BX7: the watchlist needs no body.
             RequestType::CanaryWatchlist => assert_eq!(got.unwrap().1["ids"], json!([])),
+            // BX9: the known tags need no body either.
+            RequestType::TagKnown => assert_eq!(got.unwrap().1["tags"], json!([])),
             RequestType::HexeGo
             | RequestType::ScopeCheck
             | RequestType::ScopeAddHost
@@ -298,6 +304,9 @@ async fn every_type_gets_a_reply() {
             | RequestType::RitualOpen
             | RequestType::CaptureState
             | RequestType::CredentialOffer
+            | RequestType::ReplayOpen
+            | RequestType::IdentitySave
+            | RequestType::TagAdd
             | RequestType::CanarySighting => {
                 let f = got.unwrap_err();
                 assert_eq!(f.code, ErrorCode::BadBody, "{}", kind.as_str());
@@ -770,7 +779,7 @@ use std::time::SystemTime;
 
 /// A live managed listener for `handle` (this browser's rows carry its
 /// port); `block` refuses out-of-scope hosts.
-async fn live_listener(
+pub(super) async fn live_listener(
     handle: &EngineHandle,
     block: bool,
 ) -> (Arc<ManagedListener>, tempfile::TempDir) {
@@ -812,7 +821,7 @@ async fn live_listener(
 
 /// A history row `raw` to `https://shop.example`, from `source` through
 /// `port`, started `ago` before now.
-fn row(raw: &str, source: ToolSource, port: Option<u16>, ago: Duration) -> NewEntry {
+pub(super) fn row(raw: &str, source: ToolSource, port: Option<u16>, ago: Duration) -> NewEntry {
     let mut e = NewEntry::new(
         source,
         Target::new(Scheme::Https, "shop.example", 443),
@@ -824,7 +833,7 @@ fn row(raw: &str, source: ToolSource, port: Option<u16>, ago: Duration) -> NewEn
     e
 }
 
-async fn insert(handle: &EngineHandle, rows: Vec<NewEntry>) -> Vec<HistoryId> {
+pub(super) async fn insert(handle: &EngineHandle, rows: Vec<NewEntry>) -> Vec<HistoryId> {
     let h = handle.history().unwrap();
     h.insert(rows).await.unwrap().iter().map(|s| s.id).collect()
 }
@@ -849,7 +858,7 @@ fn now_ms() -> u64 {
 }
 
 /// Answers the next `BrowserSend` with `answer`; returns what it asked.
-async fn answer_send(rig: &mut RealEngine, answer: SendAnswer) -> SendWhat {
+pub(super) async fn answer_send(rig: &mut RealEngine, answer: SendAnswer) -> SendWhat {
     loop {
         let n = tokio::time::timeout(crate::testkit::engine::WAIT, rig.rx.recv())
             .await

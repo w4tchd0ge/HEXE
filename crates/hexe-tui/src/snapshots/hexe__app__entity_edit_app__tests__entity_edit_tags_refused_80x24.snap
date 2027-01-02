@@ -12,8 +12,8 @@ expression: app.screen()
         ┃   prod                                                       ┃        
         ┃   reviewed                                                   ┃        
         ┃ ──────────────────────────────────────────────────────────── ┃        
-        ┃ Add: stag x                                                  ┃        
-        ┃ A tag holds only a-z 0-9 - _ . :                             ┃        
+        ┃ Add: stag\u{202e}x                                           ┃        
+        ┃ A tag holds no comma, control or invisible character         ┃        
         ┃                                                     [ Done ] ┃        
         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        
                             CA file: not created yet                            
@@ -25,4 +25,4 @@ expression: app.screen()
                                                                                 
                                                                                 
                                                                                 
- Traffic › Tags │ Intercept off                Enter add · Tab next · Esc close
+ Traffic › Tags │ Intercept off        Enter add & close · Tab next · Esc close

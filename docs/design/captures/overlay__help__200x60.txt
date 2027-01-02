@@ -1,14 +1,14 @@
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾                          │ / filter…   ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   → Ritual M-I   ● mark h   coupon applied tw… c
+ Traffic ▾                          │ / filter…   ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ → Ritual   ● mark   coupon applied twice?   tag…
  ← Places                           │   #▼ Method│┃› Type to filter keys and actions                                                                 ┃──────────────────────── brief  raw  pretty  hex ─
  all  proxy  sockets                │   20 GET    ┃ Here: global > proxy > history > list                                                            ┃
                                     │   19 GET    ┃                                                                                                  ┃
  Hosts                            1 │   18 GET    ┃ Traffic · Traffic list                                                                           █refox/131.0
 ▸all                                │   17 GET    ┃   Open Space menu ········································································ Space █
  127.0.0.1                       19 │   16 DELETE ┃   Peek / close peek ·········································································· v █
-                                    │   15 PUT    ┃   Sort history by next column ································································ s █
+                                    │   15 PUT    ┃   Sort history by next column ································································ s │
  Status                             │   14 GET    ┃   Reverse history sort order ··························································· Shift+S │
  [ ] 2xx                         13 │   13 GET    ┃   Highlight history item (next colour) ······················································· h │
  [ ] 3xx                          1 │ ● 12 GET    ┃   Highlight history item (previous colour) ············································· Shift+H │
@@ -28,33 +28,33 @@
                                     │             ┃   Page up ················································································· PgUp │
                                     │             ┃   Page down ··············································································· PgDn │
                                                   ┃   Pivot (next actions) ······································································· . │
-                                    ‹             ┃   Search or filter ··········································································· / │
-                                                  ┃                                                                                                  │────────────── raw  decoded  pretty  hex  render ─
+                                    ‹             ┃   Tag… ······················································································· # │
+                                                  ┃   Search or filter ··········································································· / │────────────── raw  decoded  pretty  hex  render ─
+                                    │             ┃                                                                                                  │
                                     │             ┃ History table (mouse)                                                                            │
                                     │             ┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     │
                                     │             ┃   Sort by a column, again to reverse ·············································· Click header │
                                     │             ┃   Turn a filter chip on or off ······················································ Click chip │
                                     │             ┃   Jump to the newest items ························································· Click N new │
                                     │             ┃                                                                                                  │
+                                    │             ┃ Tags and notes                                                                                   │
+                                    │             ┃   Tag… ······················································································· # │
+                                    │             ┃   Tags of this project…                                                                          │
+                                    │             ┃   ↳ no key · click edit tags… · palette                                                          │
+                                    │             ┃   Rename a tag…                                                                                  │
+                                    │             ┃   ↳ no key · click edit tags… · palette                                                          │
+                                    │             ┃   Delete a tag…                                                                                  │
+                                    │             ┃   ↳ no key · click edit tags… · palette                                                          │
+                                    │             ┃   Add a tag…                                                                                     │
+                                    │             ┃   ↳ no key · click Tags · palette                                                                │
+                                    │             ┃   Remove a tag…                                                                                  │
+                                    │             ┃   ↳ no key · click Tags · palette                                                                │
+                                    │             ┃   Edit the note…                                                                                 │
+                                    │             ┃   ↳ no key · click Note · palette                                                                │
+                                    │             ┃                                                                                                  │
                                     │             ┃ Global · Application                                                                             │
                                     │             ┃   Quit hexe ············································································· Ctrl+Q │
                                     │             ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) │
-                                    │             ┃   Show keyboard shortcuts ································································ ?  F1 │
-                                    │             ┃   Redraw the screen ······················································· Ctrl+Shift+L (kitty) │
-                                    │             ┃                                                                                                  │
-                                    │             ┃ Global · Navigation                                                                              │
-                                    │             ┃   Jump to a label ········································································ Alt+J │
-                                    │             ┃   Focus next pane ·········································································· Tab │
-                                    │             ┃   Focus previous pane ································································ Shift+Tab │
-                                    │             ┃   Grow focused pane ·································································· Shift+F11 │
-                                    │             ┃   Shrink focused pane ································································· Ctrl+F11 │
-                                    │             ┃   Toggle split orientation ······················································ Ctrl+Shift+F11 │
-                                    │             ┃   Next tool ··················································· Alt+.  Ctrl+PgDn  Ctrl+. (kitty) │
-                                    │             ┃   Previous tool ··············································· Alt+,  Ctrl+PgUp  Ctrl+, (kitty) │
-                                    │             ┃   Open view menu ········································································· Alt+V │
-                                    │             ┃   Columns and sort… ··································································· Shift+F6 │
-                                    │             ┃   Open navigation menu ············································ Ctrl+G  Ctrl+Shift+G (kitty) │
-                                    │             ┃   Open mode menu ············································································ F8 │
-  Apprentice                      0 │             ┃   Open Space menu ········································································ Alt+; │
-  ○ off                             │             ┗ ↓ 682 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+  Apprentice                      0 │             ┃   Show keyboard shortcuts ································································ ?  F1 │
+  ○ off                             │             ┗ ↓ 697 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off                                                                                                                                    Esc close · ^P palette

@@ -299,6 +299,7 @@ pub fn space_rows(
             (Action::View(ViewCmd::Decoded), "view: decoded"),
         ]);
     }
+    rows.push((Action::Tag(crate::tags::TagCmd::Edit), "tag…"));
     rows.extend_from_slice(more);
     rows
 }
@@ -314,6 +315,10 @@ const HINT_NOTE: crate::tools::Hint = crate::tools::Hint::new(
     "note",
 );
 
+/// `tag`: the selected row's tags (TAGS).
+const HINT_TAG: crate::tools::Hint =
+    crate::tools::Hint::new(Action::Tag(crate::tags::TagCmd::Edit), "tag");
+
 /// The lens Traffic list's hints (shell.md L12, mock 3: `Enter open ·
 /// v peek · ^R recast`).
 pub const LIST_HINTS: &[crate::tools::Hint] = &[
@@ -325,6 +330,7 @@ pub const LIST_HINTS: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::SendToRitual, "ritual"),
     HINT_MARK,
     HINT_NOTE,
+    HINT_TAG,
     crate::tools::HINT_FILTER,
     crate::tools::HINT_PIVOT,
 ];
@@ -339,6 +345,7 @@ pub const LIST_HINTS_PEEKING: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::SendToRitual, "ritual"),
     HINT_MARK,
     HINT_NOTE,
+    HINT_TAG,
     crate::tools::HINT_FILTER,
     crate::tools::HINT_PIVOT,
 ];
@@ -770,8 +777,8 @@ pub fn exchange_line(
         comment: summary
             .comment
             .as_deref()
-            .map(columns::clean)
-            .filter(|c| !c.trim().is_empty()),
+            .map(columns::note_line)
+            .filter(|c| !c.is_empty()),
         words: Vec::new(),
         chip: None,
         back: None,
@@ -794,15 +801,20 @@ fn from_text(s: &HistorySummary) -> String {
 }
 
 /// What can be done with the shown exchange, as words on its header
-/// (Traffic): each runs the action its key runs.
-pub fn exchange_words() -> Vec<crate::shell::exchange_line::Word> {
+/// (Traffic): each runs the action its key runs. The tag word reads the
+/// exchange's `tags` once it has some (TAGS).
+pub fn exchange_words(tags: &[String]) -> Vec<crate::shell::exchange_line::Word> {
     use crate::shell::exchange_line::Word;
     use crate::tools::proxy::actions::HistoryAction;
     [
-        ("→ Recast", Action::SendToRecast),
-        ("→ Ritual", Action::SendToRitual),
-        ("● mark", Action::History(HistoryAction::HighlightNext)),
-        ("note…", Action::History(HistoryAction::Comment)),
+        ("→ Recast".into(), Action::SendToRecast),
+        ("→ Ritual".into(), Action::SendToRitual),
+        (
+            "● mark".into(),
+            Action::History(HistoryAction::HighlightNext),
+        ),
+        ("note…".into(), Action::History(HistoryAction::Comment)),
+        (tag_word(tags), Action::Tag(crate::tags::TagCmd::Edit)),
     ]
     .map(|(label, action)| Word {
         label,
@@ -810,6 +822,18 @@ pub fn exchange_words() -> Vec<crate::shell::exchange_line::Word> {
         action,
     })
     .to_vec()
+}
+
+/// Cells of the tags on the exchange's tag word.
+const TAG_WORD: u16 = 20;
+
+/// `tag…`, or the exchange's tags.
+fn tag_word(tags: &[String]) -> std::borrow::Cow<'static, str> {
+    if tags.is_empty() {
+        "tag…".into()
+    } else {
+        crate::tags::brief(tags, TAG_WORD).into()
+    }
 }
 
 /// The exchange header for the shown record (`summary`), or, before one
@@ -871,6 +895,7 @@ pub const LIST_HINTS_WIDE: &[crate::tools::Hint] = &[
     crate::tools::Hint::new(Action::SendToRitual, "ritual"),
     HINT_MARK,
     HINT_NOTE,
+    HINT_TAG,
     crate::tools::HINT_FILTER,
     crate::tools::Hint::new(
         Action::Insertion(crate::tools::insertion::InsertionCmd::Toggle),
@@ -1553,13 +1578,18 @@ pub fn draw_rule(
             .saturating_add(1)
             <= width
     };
-    let words = exchange_words();
+    let words = exchange_words(&sum.tags);
     let note = sum
         .comment
         .as_deref()
-        .map(columns::clean)
-        .filter(|c| !c.trim().is_empty());
-    let words_w = crate::shell::exchange_line::words_width(&words, false, note.as_deref());
+        .map(columns::note_line)
+        .filter(|c| !c.is_empty());
+    let words_w = crate::shell::exchange_line::words_width(
+        &words,
+        false,
+        note.as_deref(),
+        crate::shell::exchange_line::WORD_GAP,
+    );
     let full = metas.first().map_or(&[][..], Vec::as_slice);
     // The status goes only with the words (line 1 is off screen then).
     let least: &[String] = if status_shown {
@@ -1603,7 +1633,7 @@ pub fn draw_rule(
         }
         crate::shell::exchange_line::draw_words(
             &words,
-            false,
+            (false, crate::shell::exchange_line::WORD_GAP),
             note.as_deref(),
             at,
             buf,
@@ -1635,8 +1665,8 @@ pub fn draw_rule(
     frame.render_widget(block, rect);
     draw_switch_on_rule(peek, meta, rect, frame, hits, theme);
     if let Some(c) = sum.comment.as_deref() {
-        let text = columns::clean(c);
-        if !text.trim().is_empty() {
+        let text = columns::note_line(c);
+        if !text.is_empty() {
             let line = Line::from(Span::styled(text, theme.muted()));
             crate::tools::border::draw_in_rule(&line, rect, frame.buffer_mut());
         }

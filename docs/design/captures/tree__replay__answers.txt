@@ -1,0 +1,41 @@
+Lens(replay) "Replay as" {replay.send "Replay as: send the ticked identities…" secondary, replay.open "Replay as: open the answer in Recast" secondary, replay.compare "Replay as: compare in Scry" secondary, replay.identity_new "Replay as: new identity…" secondary, replay.reveal "Replay as: show or mask credentials" secondary, replay.toggle "Replay as: tick or untick the identity" secondary, replay.mark "Replay as: mark the row to compare" secondary, replay.identity_delete "Replay as: delete the identity…" secondary} ctx=replay #replay
+  Region "Replay as" = «GET /admin/export · https://shop.test» #request
+  Table "Identities" [focusable] ctx=list count=4@0 #identities
+    Row "Columns" #header
+      ColumnHeader "Identity" {mouse.table_sort "Sort by this column" primary} #identity
+      ColumnHeader "Status" {mouse.table_sort "Sort by this column" primary} #status
+      ColumnHeader "Length" {mouse.table_sort "Sort by this column" primary} #length
+      ColumnHeader "Time" {mouse.table_sort "Sort by this column" primary} #time
+      ColumnHeader "Compared with original" {mouse.table_sort "Sort by this column" primary} #compared
+    Row "original" {replay.mark "Replay as: mark the row to compare" secondary} #original
+      Cell "Identity" = "original" #identity
+      Cell "Status" = "200" #status
+      Cell "Length" = "12" #length
+      Cell "Time" = "41 ms" #time
+      Cell "Compared with original" = "as recorded" #compared
+    Row "admin" = "ticked" {replay.open "Replay as: open the answer in Recast" primary, replay.toggle "Replay as: tick or untick the identity" secondary} #as-1
+      Cell "Identity" = "admin" #identity
+      Cell "Status" = "200" #status
+      Cell "Length" = "12" #length
+      Cell "Time" = "20 ms" #time
+      Cell "Compared with original" = "same as original" #compared
+    Row "user" = "ticked" [focusable, focused, selected] {replay.open "Replay as: open the answer in Recast" primary, replay.toggle "Replay as: tick or untick the identity" secondary} #as-2
+      Cell "Identity" = "user" #identity
+      Cell "Status" = "200" #status
+      Cell "Length" = "12" #length
+      Cell "Time" = "27 ms" #time
+      Cell "Compared with original" = "same as original" #compared
+    Row "logged out" = "ticked" {replay.open "Replay as: open the answer in Recast" primary, replay.toggle "Replay as: tick or untick the identity" secondary} #as-3
+      Cell "Identity" = "logged out" #identity
+      Cell "Status" = "302" #status
+      Cell "Length" = "0" #length
+      Cell "Time" = "34 ms" #time
+      Cell "Compared with original" = "differs · status, body (0% alike)" #compared
+  Toolbar "Actions" ctx=list #verbs
+    Button "Send 3…" [focusable] {replay.send "Replay as: send the ticked identities…" primary} #send
+    Button "Open in Recast" [focusable] {replay.open "Replay as: open the answer in Recast" secondary} #open
+    Button "Compare" [focusable] {replay.compare "Replay as: compare in Scry" secondary} #compare
+    Button "New identity…" [focusable] {replay.identity_new "Replay as: new identity…" secondary} #new
+    Button "Show credentials" [focusable] {replay.reveal "Replay as: show or mask credentials" secondary} #reveal
+  Document "Request" = "Request · sent as user" — «sets cookie session · keeps cookie theme\x0AHEXE lists what it recognises · the request itself is the reference» [focusable, read-only] ctx=editor #sent
+  Document "Answer" = "Answer · as user" — «» [focusable, read-only] ctx=editor #answer

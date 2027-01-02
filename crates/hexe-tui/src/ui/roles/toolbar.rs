@@ -321,10 +321,23 @@ pub fn draw(
                     (_, Weight::Flat) => plain,
                     _ => theme.button(tone == Tone::Danger, false),
                 };
+                // The keys are on it (a bar that is a stop of `Tab`).
+                let style = if n.state.contains(NodeState::FOCUSED) {
+                    style.add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
+                } else {
+                    style
+                };
                 Line::from(Span::styled(label.clone(), style))
             }
         };
         frame.render_widget(Paragraph::new(line), rect);
+        // The focus marker, in the gap before it (there is always a cell):
+        // the primary button is filled either way.
+        if n.state.contains(NodeState::FOCUSED) && x > 0 {
+            let at = Rect::new(rect.x - 1, rect.y, 1, 1);
+            let cue = Span::styled("▸", theme.accented());
+            frame.render_widget(Paragraph::new(cue), at);
+        }
         // Mouse → node (ST3, §9): the press runs what the node offers.
         let spot = hints.get(&n.id).is_some_and(|h| h.spot);
         let gesture = match hint.and_then(|h| h.press.clone()) {

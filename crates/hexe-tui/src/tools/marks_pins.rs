@@ -72,7 +72,7 @@ fn all_answers(app: &App) -> Vec<String> {
 #[tokio::test]
 async fn every_tab_answers_the_marks_questions_as_before_under_the_lens() {
     let got = all_answers(&app());
-    let want: [&str; 15] = [
+    let want: [&str; 16] = [
         r#"Proxy supported=true count=0 advances=false row0=false menu=None bench=0"#,
         r#"Recast supported=true count=0 advances=true row0=false menu=None bench=1"#,
         r#"Ritual supported=false count=0 advances=false row0=false menu=None bench=0"#,
@@ -87,6 +87,7 @@ async fn every_tab_answers_the_marks_questions_as_before_under_the_lens() {
         r#"Extensions supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Settings supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"Apprentice supported=false count=0 advances=false row0=false menu=None bench=0"#,
+        r#"Replay as supported=false count=0 advances=false row0=false menu=None bench=0"#,
         r#"host-notes: Host notes supported=false count=0 advances=false row0=false menu=None bench=0"#,
     ];
     assert_eq!(got, want, "\n{}\n", got.join("\n"));

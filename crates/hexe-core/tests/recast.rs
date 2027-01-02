@@ -896,7 +896,7 @@ async fn variables_are_substituted_on_send_and_the_draft_keeps_them() {
     let raw = b"GET /me?x={{7*7}} HTTP/1.1\r\nHost: {{target.authority}}\r\n\
                 Referer: {{base}}/login\r\nAuthorization: Bearer {{token}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let sent = format!(
         "GET /me?x={{{{7*7}}}} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n\
@@ -945,7 +945,7 @@ async fn a_variable_that_would_split_a_header_is_refused_unsent() {
     let engine = RecastEngine::new(client()).with_vars(scoped(store, &[origin.target()]));
     let raw = b"GET / HTTP/1.1\r\nHost: x\r\nX-A: {{evil}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let Err(err) = engine.send(&mut set, id) else {
         panic!("the send was not refused");
     };
@@ -972,7 +972,7 @@ async fn the_shown_attempt_keeps_its_placeholders_after_a_cast() {
     let raw: &[u8] = b"GET /api/{{tok}} HTTP/1.1\r\nHost: x\r\n\r\n";
     let sent: &[u8] = b"GET /api/SECRET HTTP/1.1\r\nHost: x\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     finish(&mut set, id, &out);
     let tab = set.tab(id).unwrap();
@@ -1009,7 +1009,7 @@ async fn the_shown_attempt_keeps_its_placeholders_after_a_cast() {
     let mut edited = raw.to_vec();
     edited.splice(4..4, b"x".iter().copied());
     let tab = set.tab_mut(id).unwrap();
-    tab.set_request(HttpMessage::request(edited.clone()));
+    tab.set_request(HttpMessage::request(edited.clone()).typed());
     assert_eq!(tab.draft().as_bytes(), edited.as_slice());
     assert!(tab.draft().as_bytes().windows(7).any(|w| w == b"{{tok}}"));
 }
@@ -1026,7 +1026,7 @@ async fn a_cast_without_variables_records_no_written_copy() {
     ));
     let raw: &[u8] = b"GET /api/{{tok}} HTTP/1.1\r\nHost: x\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     finish(&mut set, id, &out);
     let tab = set.tab(id).unwrap();
@@ -1068,7 +1068,7 @@ async fn untargeted_variables_fill_only_in_scope_and_target_tables_only_their_or
     let raw = b"GET /x HTTP/1.1\r\nHost: x\r\nX-Base: {{base}}\r\n\
                 X-Tok: {{tok}}\r\nX-Btok: {{btok}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let ia = set.open_message(HttpMessage::request(raw.to_vec()), a.target());
+    let ia = set.open_message(HttpMessage::request(raw.to_vec()).typed(), a.target());
     let out = engine.send(&mut set, ia).unwrap().wait().await;
     let seen = &a.seen()[0];
     assert!(
@@ -1086,7 +1086,7 @@ async fn untargeted_variables_fill_only_in_scope_and_target_tables_only_their_or
     );
     finish(&mut set, ia, &out);
 
-    let ib = set.open_message(HttpMessage::request(raw.to_vec()), b.target());
+    let ib = set.open_message(HttpMessage::request(raw.to_vec()).typed(), b.target());
     let out = engine.send(&mut set, ib).unwrap().wait().await;
     let seen = &b.seen()[0];
     assert!(has(seen, "X-Base: {{base}}\r\n"), "out of scope: as typed");
@@ -1121,7 +1121,7 @@ async fn an_undefined_placeholder_is_sent_as_typed_and_named() {
     let engine = RecastEngine::new(client()).with_vars(scoped(vars, &[a.target()]));
     let raw = b"GET /x HTTP/1.1\r\nHost: x\r\nX-Foo: {{foo}}\r\nX-Tok: {{tok}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let ia = set.open_message(HttpMessage::request(raw.to_vec()), a.target());
+    let ia = set.open_message(HttpMessage::request(raw.to_vec()).typed(), a.target());
     let out = engine.send(&mut set, ia).unwrap().wait().await;
     let seen = &a.seen()[0];
     assert!(has(seen, "X-Foo: {{foo}}\r\n"), "sent as typed");
@@ -1135,7 +1135,7 @@ async fn an_undefined_placeholder_is_sent_as_typed_and_named() {
     finish(&mut set, ia, &out);
     // With no variable store at all, the same.
     let bare = RecastEngine::new(client());
-    let ib = set.open_message(HttpMessage::request(raw.to_vec()), b.target());
+    let ib = set.open_message(HttpMessage::request(raw.to_vec()).typed(), b.target());
     let out = bare.send(&mut set, ib).unwrap().wait().await;
     let item = out.item().unwrap();
     assert_eq!(item.withheld, ["foo", "tok"]);
@@ -1157,7 +1157,8 @@ async fn with_no_include_rule_no_untargeted_variable_is_filled() {
     let id = set.open_message(
         HttpMessage::request(
             b"GET /{{base}} HTTP/1.1\r\nHost: x\r\nX-Tok: {{tok}}\r\n\r\n".to_vec(),
-        ),
+        )
+        .typed(),
         a.target(),
     );
     let out = engine.send(&mut set, id).unwrap().wait().await;
@@ -1198,7 +1199,7 @@ async fn an_auto_followed_hop_to_another_origin_is_filled_again_for_it() {
     let vars = two_origin_store(&a.target(), &b.target());
     let engine = RecastEngine::new(client()).with_vars(scoped(vars, &[a.target()]));
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(HOP_REQ.to_vec()), a.target());
+    let id = set.open_message(HttpMessage::request(HOP_REQ.to_vec()).typed(), a.target());
     set.tab_mut(id).unwrap().options_mut().follow_redirects = RedirectPolicy::Always;
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let item = out.item().unwrap();
@@ -1219,7 +1220,7 @@ async fn an_auto_followed_hop_to_another_origin_is_filled_again_for_it() {
 
     // Same origin: as before, the values filled for A stay.
     let same = b"GET /same HTTP/1.1\r\nHost: x\r\nX-Tok: {{tok}}\r\n\r\n";
-    let id = set.open_message(HttpMessage::request(same.to_vec()), a.target());
+    let id = set.open_message(HttpMessage::request(same.to_vec()).typed(), a.target());
     set.tab_mut(id).unwrap().options_mut().follow_redirects = RedirectPolicy::Always;
     let out = engine.send(&mut set, id).unwrap().wait().await;
     assert_eq!(out.item().unwrap().redirects.len(), 1, "{out:?}");
@@ -1239,7 +1240,7 @@ async fn a_hand_followed_hop_to_another_origin_is_filled_again_for_it() {
     let vars = two_origin_store(&a.target(), &b.target());
     let engine = RecastEngine::new(client()).with_vars(scoped(vars, &[a.target()]));
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(HOP_REQ.to_vec()), a.target());
+    let id = set.open_message(HttpMessage::request(HOP_REQ.to_vec()).typed(), a.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     finish(&mut set, id, &out);
     let h = engine
@@ -1257,7 +1258,7 @@ async fn a_hand_followed_hop_to_another_origin_is_filled_again_for_it() {
     assert!(has(&shown, "X-Btok: {{btok}}\r\n"), "{shown:?}");
 
     let same = b"GET /same HTTP/1.1\r\nHost: x\r\nX-Tok: {{tok}}\r\n\r\n";
-    let id = set.open_message(HttpMessage::request(same.to_vec()), a.target());
+    let id = set.open_message(HttpMessage::request(same.to_vec()).typed(), a.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     finish(&mut set, id, &out);
     engine
@@ -1301,7 +1302,7 @@ async fn a_hand_followed_chain_a_a_b_never_carries_as_values_to_b() {
     let raw = b"GET /same2 HTTP/1.1\r\nHost: x\r\nX-Base: {{base}}\r\n\
                 X-Tok: {{tok}}\r\nX-Btok: {{btok}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), a.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), a.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     finish(&mut set, id, &out);
     // A → A by hand: A's values, as before.
@@ -1368,7 +1369,7 @@ async fn a_path_placeholder_that_leaves_the_scope_sends_no_untargeted_value() {
     let raw: &[u8] = b"GET /app/{{p}} HTTP/1.1\r\nHost: x\r\nX-Secret: {{secret}}\r\n\r\n";
     let engine = RecastEngine::new(client()).with_vars(app_scoped(&origin.target(), "../admin"));
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let seen = &origin.seen()[0];
     assert!(!has(seen, "S3CRET"), "{}", String::from_utf8_lossy(seen));
@@ -1380,7 +1381,7 @@ async fn a_path_placeholder_that_leaves_the_scope_sends_no_untargeted_value() {
 
     // A value that stays under `/app` fills as before.
     let engine = RecastEngine::new(client()).with_vars(app_scoped(&origin.target(), "users"));
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let seen = origin.seen();
     let seen = seen.last().unwrap();
@@ -1411,7 +1412,7 @@ async fn a_hook_that_moves_the_request_out_of_scope_sends_no_untargeted_value() 
         .with_hooks(hooks);
     let raw: &[u8] = b"GET /app/{{p}} HTTP/1.1\r\nHost: x\r\nX-Secret: {{secret}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let seen = &origin.seen()[0];
     assert!(seen.starts_with(b"GET /admin/"), "{seen:?}");
@@ -1442,7 +1443,7 @@ async fn a_same_origin_hop_out_of_a_path_limited_scope_drops_the_untargeted_valu
     let engine = RecastEngine::new(client()).with_vars(app_scoped(&origin.target(), "x"));
     let raw: &[u8] = b"GET /app/go HTTP/1.1\r\nHost: x\r\nX-Secret: {{secret}}\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     set.tab_mut(id).unwrap().options_mut().follow_redirects = RedirectPolicy::Always;
     let out = engine.send(&mut set, id).unwrap().wait().await;
     let item = out.item().unwrap();
@@ -1456,7 +1457,7 @@ async fn a_same_origin_hop_out_of_a_path_limited_scope_drops_the_untargeted_valu
     assert_eq!(item.withheld, ["secret"]);
 
     // By hand.
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let out = engine.send(&mut set, id).unwrap().wait().await;
     finish(&mut set, id, &out);
     let out = engine
@@ -1490,7 +1491,7 @@ async fn out_of_scope_cast_needs_the_accepted_target() {
     let engine = RecastEngine::new(client()).with_scope(scope_elsewhere());
     let raw = b"GET / HTTP/1.1\r\nHost: x\r\n\r\n";
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
 
     // No acceptance: refused, nothing sent, the tab not left sending.
     let Err(err) = engine.send(&mut set, id) else {
@@ -1528,7 +1529,7 @@ async fn an_excluded_cast_is_refused_while_enforced() {
     let excluded = Scope::new().exclude(ScopeRule::host("127.0.0.1").unwrap());
     let engine = RecastEngine::new(client()).with_scope(SharedScope::new(excluded));
     let mut set = RecastSet::new();
-    let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+    let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
     let target = origin.target();
     for gate in [CastGate::Enforced(None), CastGate::Enforced(Some(&target))] {
         assert!(matches!(
@@ -1564,7 +1565,7 @@ async fn in_scope_cast_needs_no_acceptance() {
         RecastEngine::new(client()),
     ] {
         let mut set = RecastSet::new();
-        let id = set.open_message(HttpMessage::request(raw.to_vec()), origin.target());
+        let id = set.open_message(HttpMessage::request(raw.to_vec()).typed(), origin.target());
         let out = engine.send(&mut set, id).unwrap().wait().await;
         assert!(out.item().is_some(), "{out:?}");
     }

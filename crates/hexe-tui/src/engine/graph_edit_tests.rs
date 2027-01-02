@@ -98,10 +98,10 @@ async fn tags_and_a_note_are_applied_announced_and_survive_a_restart() {
         .await
         .unwrap_err();
     assert_eq!(e, "Tag already set");
-    let e = answer(&mut rig, g.entity_tag_add(host(), "has space".into()))
+    let e = answer(&mut rig, g.entity_tag_add(host(), "a,b".into()))
         .await
         .unwrap_err();
-    assert_eq!(e, "A tag holds only a-z 0-9 - _ . :");
+    assert_eq!(e, "A tag holds no comma, control or invisible character");
     let s = answer(&mut rig, g.entity_tag_remove(host(), "keep".into()))
         .await
         .unwrap();

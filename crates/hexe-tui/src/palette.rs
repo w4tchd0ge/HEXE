@@ -64,6 +64,14 @@ fn display_category(action: &Action, home: Option<Category>) -> Category {
     }
 }
 
+/// `Recast · Request: Title`; a title that names the view already keeps it
+/// once (`Replay as: send …`).
+fn node_label(node: &str, title: &str) -> String {
+    let view = node.split(" · ").next().unwrap_or(node);
+    let own = title.strip_prefix(view).and_then(|t| t.strip_prefix(": "));
+    format!("{node}: {}", own.unwrap_or(title))
+}
+
 /// One visible palette row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
@@ -95,6 +103,7 @@ fn keywords(action: &Action) -> &'static [&'static str] {
         // C5 UX #2: the copy says "cast"; habit says "send".
         Action::RecastAutoContentLength => &["fix content-length on send"],
         // K1: the words people look for.
+        Action::RecastMakeVariable => &["placeholder template recorded text fill"],
         Action::RecastMethodMenu => &["get post put patch delete head options verb"],
         // P-DE-9: what people call taking a request to another tool.
         Action::CopyAsCurl | Action::CopyAsHttp => &["export request"],
@@ -178,6 +187,10 @@ pub struct Palette {
     /// (`Recast · Request`) and the action ids its rows are (the node's
     /// own actions and its context's bindings, each id in one group).
     pub nodes: Vec<(String, Vec<String>)>,
+    /// The actions the open view's own node offers, by id: with a query
+    /// they lead their match tier (`send` over Replay as finds its Send
+    /// before the many `Send to …`).
+    pub view: BTreeSet<String>,
 }
 
 /// One plugin command row of the palette (PC3, `plugin-views.md` §12.2),
@@ -357,6 +370,12 @@ impl Palette {
         self
     }
 
+    /// The actions the open view's own node offers (see [`Palette::view`]).
+    pub fn with_view(mut self, ids: BTreeSet<String>) -> Self {
+        self.view = ids;
+        self
+    }
+
     /// The node group `action`'s row is in, by index, and its title.
     fn node_of(&self, action: &Action) -> Option<(usize, &str)> {
         let id = action.id();
@@ -420,7 +439,7 @@ impl Palette {
                 };
                 let label = own
                     .or_else(|| self.titled(&action))
-                    .or_else(|| node.map(|(_, title)| format!("{title}: {}", action.title())))
+                    .or_else(|| node.map(|(_, title)| node_label(title, action.title())))
                     .unwrap_or_else(|| row_label_in(&action, self.home));
                 // A keyword match ranks like a title match but highlights
                 // nothing (the word is not on the row).
@@ -448,10 +467,16 @@ impl Palette {
                     .iter()
                     .find(|(kept, _)| *kept == action)
                     .map(|(_, twin)| twin.clone());
-                let bound = self.binding_tier(&action, also.as_ref());
+                // What the open view itself does comes before what is bound
+                // here: most of it has no key, and it is why one looks.
+                let bound = if !empty && self.view.contains(action.id()) {
+                    0
+                } else {
+                    self.binding_tier(&action, also.as_ref()) + 1
+                };
                 // Empty query: as before, only "bound here or not" counts.
                 let (tier, bound) = if empty {
-                    (0, u8::from(bound > 0))
+                    (0, u8::from(bound > 1))
                 } else {
                     (tier, bound)
                 };

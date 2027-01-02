@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- Traffic ▾               │ / filter…                      → Recast → Ritual ● mark note…   20 flows 
+ Traffic ▾               │ / filter…                 → Recast → Ritual ● mark note… tag…   20 flows 
  ← Places                │   #▲ Method│Path                               Status│ Size│Type│ Took│  
  all  proxy  sockets     │    1 POST   /login?next=/account                  302  1037 html 31 ms  ▀
                          │    2 GET    /api/v1/users/42                      200  1074 html 32 ms  ▀

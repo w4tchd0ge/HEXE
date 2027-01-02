@@ -9,11 +9,10 @@ expression: app.screen()
  ← Places                     │        ▶ Cast         GET ▾  redirects off  → Ritual       Group…  Cast Settings  + New 
                               │─ Request ───────── brief  raw  pretty  hex ─│─ Response ────────────────────────────────
  / search tabs                │  1 GET /a?q=1 HTTP/1.1                      │                                           
- 1 tab · a.test               │  2 Host: a.test                             │                                           
-▸ 1 GET    /a?q=1             │  3 Cookie: sid=abc                          │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                              │  4                                          │ ┃  ↦   Send to Recast             Ctrl+R ┃
-                              │  5                                          │ ┃  ↦   Send to Ritual              Alt+I ┃
-                              │                                             │ ┃  ↦   Send to Transmuter          empty ┃
+ 1 tab · a.test               │  2 Host: a.test                             │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+▸ 1 GET    /a?q=1             │  3 Cookie: sid=abc                          │ ┃  ↦   Send to Recast             Ctrl+R ┃
+                              │  4                                          │ ┃  ↦   Send to Ritual              Alt+I ┃
+                              │  5                                          │ ┃  ↦   Send to Transmuter          empty ┃
                               │                                             │ ┃      Selection                       ▸ ┃
                               │                                             │ ┃  ↦   Send to Scry                empty ┃
                               │                                             │ ┃      Create finding from this    Alt+F ┃
@@ -21,10 +20,10 @@ expression: app.screen()
                               │                                             │ ┃────────────────────────────────────────┃
                               │                                             │ ┃  −   Cut                     read-only ┃
                               │                                             │ ┃  □   Copy             nothing selected ┃
-                                                                            │ ┃  ▣   Paste                   read-only ┃
-                              ‹                                             │ ┃      Select all                 Ctrl+A ┃
-                                                                            │ ┃      Expand selection     Ctrl+Shift+↑ ┃
-                              │                                             │ ┃  −   Delete line             read-only ┃
+                              │                                             │ ┃  ▣   Paste                   read-only ┃
+                                                                            │ ┃      Select all                 Ctrl+A ┃
+                              ‹                                             │ ┃      Expand selection     Ctrl+Shift+↑ ┃
+                                                                            │ ┃  −   Delete line             read-only ┃
                               │                                             │ ┃      Convert selection       read-only ┃
                               │                                             │ ┃      Insert Oracle payload   read-only ┃
                               │                                             │ ┃────────────────────────────────────────┃
@@ -39,6 +38,7 @@ expression: app.screen()
                               │                                             │ ┃    ✓ Line numbers                Alt+L ┃
                               │                                             │ ┃────────────────────────────────────────┃
                               │                                             │ ┃      Mark response as A    no response ┃
-  Apprentice                0 │                                             │ ┃      Compare with A        no anchor A ┃
+                              │                                             │ ┃      Compare with A        no anchor A ┃
+  Apprentice                0 │                                             │ ┃      Tag this attempt…    not cast yet ┃
   ○ off                       │ 54 B │ / find                               │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

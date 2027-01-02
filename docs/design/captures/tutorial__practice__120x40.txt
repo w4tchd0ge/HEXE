@@ -10,7 +10,7 @@
                               │
  Status                       │                                     No traffic yet
  [ ] 2xx                      │                                 [ Open HEXE's browser ]
- [ ] 3xx                 ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓
+ [ ] 3xx                 ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 11 done ━┓
  [ ] 4xx                 ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
  [ ] 5xx                 ┃                                                                    ┃
                          ┃▸ [ ] Find the request that redirects                     [ Hint ]  ┃
@@ -21,13 +21,13 @@
  Hide                    ┃  [ ] Find a path nobody has requested yet                [ Hint ]  ┃
  [ ] static              ┃  [ ] Make a withheld variable fill                       [ Hint ]  ┃
  [ ] out of scope        ┃  [ ] Tag a host you will come back to                    [ Hint ]  ┃─────────────────────────
+                         ┃  [ ] Tag a request, then find it by its tag              [ Hint ]  ┃
                          ┃  [ ] Turn the prefs cookie dark with a recipe            [ Hint ]  ┃
                          ┃  [ ] Find a passive issue in the demo shop               [ Hint ]  ┃
                          ┃                                                                    ┃
                          ┃  [ Close ]                                                         ┃
                          ┃                                                                    ┃
                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                              │             No request selected            │
                               │            Select one in Traffic           │            No response selected
                               │        Ctrl+R Recast · Alt+I Ritual        │            Select one in Traffic
                               │                                            │

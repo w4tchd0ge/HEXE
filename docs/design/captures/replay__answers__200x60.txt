@@ -1,0 +1,60 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+ Replay as ▾                        │
+ ◆                                  │━ ▸ Replay as · GET /admin/export · https://shop.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                    │   Identity            │  Status│   Length│   Time│Compared with original
+  Traffic                         – │  original                  200        12   41 ms as recorded
+  Held                            0 │  [x] admin                 200        12   20 ms same as original
+  Map                             0 │▸ [x] user                  200        12   27 ms same as original
+  Findings                        – │  [x] logged out            302         0   34 ms differs · status, body (0% alike)
+  Signals                         0 │ [ Send 3… ]  Open in Recast  Compare  New identity…  Show credentials
+  Jobs                            0 │─ Request · sent as user ────────────────────────────────────────────────────────│─ Answer · as user ──────────────────────────────────────────────────────────────
+                                    │ sets cookie session · keeps cookie theme                                        │ HTTP/1.1 200 OK
+  Bench                             │ HEXE lists what it recognises · the request itself is the reference             │ Content-Length: 12
+  Recast                          0 │ GET /admin/export HTTP/1.1                                                      │
+  Ritual                          0 │ Host: shop.test                                                                 │ all invoices
+  Scanner                         0 │ Accept: */*                                                                     │
+                                    │ Cookie: theme=••• (4 B); session=••• (11 B)                                     │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                                                                                                      │
+                                    ‹                                                                                 │
+                                                                                                                      │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+                                    │                                                                                 │
+  Apprentice                      0 │                                                                                 │
+  ○ off                             │                                                                                 │
+ Replay as › Identities │ Intercept off                                                            Enter tick or open · ^Space send · Tab more · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

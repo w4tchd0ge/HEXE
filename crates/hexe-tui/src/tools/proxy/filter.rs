@@ -287,6 +287,33 @@ impl HistoryFilter {
         !q.hosts.is_empty() || !q.host_globs.is_empty()
     }
 
+    /// The tags the filter keeps, as typed (`tag:` terms; TAGS).
+    pub fn tags(&self) -> Vec<String> {
+        lang::term_values(self.applied_text(), Field::Tag).unwrap_or_default()
+    }
+
+    /// The tag it is filtered by, when it is one.
+    pub fn one_tag(&self) -> Option<String> {
+        match self.tags().as_slice() {
+            [one] if !one.contains('*') => hexe_core::tag::normalise(one).ok(),
+            _ => None,
+        }
+    }
+
+    /// Keeps only rows with `tag`, in place of any other plain `tag:`
+    /// term; every row again when it is the one kept already.
+    pub fn pick_tag(&mut self, tag: &str) {
+        let only = self.one_tag().as_deref() == Some(tag);
+        self.edit(|t| {
+            let rest = lang::remove_values(t, Field::Tag, |_| true)?;
+            if only {
+                Some(rest)
+            } else {
+                lang::add_value(&rest, Field::Tag, tag)
+            }
+        });
+    }
+
     /// The MIME preset the text names (`All` without a `mime:` term;
     /// `None`: a term with another value).
     pub fn mime(&self) -> Option<MimePreset> {

@@ -105,6 +105,8 @@ mod method;
 pub(crate) mod model;
 #[cfg(test)]
 mod points_tests;
+#[cfg(test)]
+mod recorded_tests;
 pub(crate) mod render;
 mod settings;
 pub(crate) mod tabs;
@@ -365,7 +367,11 @@ struct TabUi {
     /// Q3: the request's `{{name}}` placeholders (lens shell, group member).
     vars: Vec<vars::VarMark>,
     /// Q3: the buffer and group state `vars` was computed for.
-    vars_key: Option<((usize, usize), String)>,
+    vars_key: Option<(vars::Ident, String)>,
+    /// The `{{name}}`s that came with the request and are sent as text.
+    plain: Vec<String>,
+    /// What `plain` was computed for.
+    plain_key: Option<vars::Ident>,
 }
 
 /// How message hosts show their editors: wrapped (a 38-cell pane at 80
@@ -409,6 +415,8 @@ impl TabUi {
             marks_job: None,
             vars: Vec::new(),
             vars_key: None,
+            plain: Vec::new(),
+            plain_key: None,
         };
         ui.refresh(tab);
         ui
@@ -428,7 +436,8 @@ impl TabUi {
         if !tab.is_sending() {
             self.cancelling = false;
         }
-        if !same_bytes(self.request.message(), tab.request()) {
+        let (shown, now) = (self.request.message(), tab.request());
+        if !same_bytes(shown, now) || shown.typed_spans() != now.typed_spans() {
             self.request.set_message(tab.request().clone());
         }
         let empty = HttpMessage::response(Vec::new());
@@ -968,6 +977,12 @@ impl Recast {
         if matches!(event, RecastEvent::Completed { .. }) {
             self.schedule_name(id, cx);
         }
+        if matches!(
+            event,
+            RecastEvent::Completed { .. } | RecastEvent::Failed { .. }
+        ) {
+            self.tag_cast(id, cx);
+        }
         match event {
             // The Response pane of the tab on screen already says why; a
             // toast would repeat it and push the hints off for 8 s. Recast
@@ -989,6 +1004,18 @@ impl Recast {
                 );
             }
             _ => {}
+        }
+    }
+
+    /// The newest attempt of tab `id` carries the tab's tags (TAGS): those
+    /// of the request it was opened from.
+    fn tag_cast(&self, id: TabId, cx: &mut ToolCx) {
+        let Some(tab) = self.set.tab(id).filter(|t| !t.tags().is_empty()) else {
+            return;
+        };
+        let rows = tab.last_item().map(rows_of).unwrap_or_default();
+        if let (Some(engine), false) = (cx.engine(), rows.is_empty()) {
+            engine.tag_rows(rows, tab.tags().to_vec());
         }
     }
 
@@ -1225,6 +1252,45 @@ impl Recast {
 
     /// Ctrl+I (F2): the shown request goes to a new Ritual tab, the
     /// request editor's selection as its insertion point. Never sends.
+    /// Replay as… of the active tab's request (BK 1.1), with the answer
+    /// shown when it answered exactly this request.
+    fn replay_as(&self, identity: bool, cx: &mut ToolCx) {
+        let Some(tab) = self.set.active() else {
+            cx.toast_keys(NOTHING_TO_SEND, ToastLevel::Info);
+            return;
+        };
+        let Some(target) = tab.target().cloned() else {
+            cx.toast("Set the target first · it names the host", ToastLevel::Info);
+            return;
+        };
+        let request = tab.request().clone();
+        let answered = tab.response_item().filter(|i| {
+            let is = |m: &HttpMessage| m.as_bytes() == request.as_bytes();
+            i.target == target
+                && i.response_not_kept.is_none()
+                && (is(&i.request) || i.written.as_ref().is_some_and(is))
+        });
+        let source = crate::engine::replay::ReplaySource::Message {
+            answer: answered.and_then(|i| i.response.clone()),
+            cut: answered.is_some_and(|i| i.response_truncated),
+            elapsed: answered.map(|i| i.elapsed),
+            row: answered.and_then(|i| {
+                i.history_rows
+                    .first()
+                    .copied()
+                    .map(hexe_core::history::HistoryId)
+            }),
+            sent: answered.and_then(|i| i.written.as_ref().map(|_| i.request.clone())),
+            request,
+            target,
+        };
+        cx.request(AppRequest::ReplayAs {
+            source: Box::new(source),
+            identity,
+            from: None,
+        });
+    }
+
     fn send_to_ritual(&mut self, cx: &mut ToolCx) {
         let Some((tab, ui)) = self.active_ui() else {
             cx.toast_keys(NOTHING_TO_SEND, ToastLevel::Info);
@@ -2195,6 +2261,13 @@ impl ToolView for Recast {
                         .into(),
                 ]);
             }
+            if let Some(first) = ui.plain.first() {
+                entries.push(
+                    Item::new(Action::RecastMakeVariable)
+                        .note(format!("{{{{{}}}}}", display_text(first, 16)))
+                        .into(),
+                );
+            }
             // K1: the method picker, the request's own method beside it.
             if let Some(method) = self.method() {
                 let shown = crate::ui::escape::escaped_text(&String::from_utf8_lossy(method));
@@ -2216,6 +2289,9 @@ impl ToolView for Recast {
         if pane == REQUEST {
             let on = self.req_view == super::peek::MsgView::Pretty;
             super::decoded::add_pretty(&mut entries, on);
+        }
+        if pane == REQUEST {
+            menu::add_replay(&mut entries);
         }
         menu::add_save_request(&mut entries, None);
         // E7: this side's parts, to a file.
@@ -2247,6 +2323,14 @@ impl ToolView for Recast {
                     .into(),
             );
         }
+        // TAGS: the attempt shown, wherever the click was.
+        let why = crate::tools::Sources::no_tag_target(self);
+        entries.push(
+            Item::new(Action::Tag(crate::tags::TagCmd::Edit))
+                .label("Tag this attempt…")
+                .enabled_if(why.is_none(), "not cast yet")
+                .into(),
+        );
         // Q4 (recast.md §D.2): the selection's Cast Settings verbs.
         if editor.selection().is_some() {
             use crate::action::CastSettingsCmd as Cs;
@@ -2399,6 +2483,7 @@ impl ToolView for Recast {
         if matches!(
             request,
             AppRequest::SendToRecast { .. }
+                | AppRequest::OpenExchange(_)
                 | AppRequest::SendToRecastAs { .. }
                 | AppRequest::SendFromBrowser {
                     tool: crate::engine::bridge::SendTool::Recast,
@@ -2413,6 +2498,15 @@ impl ToolView for Recast {
                 self.panes.set_focus(REQUEST);
                 self.arm_tick(cx.now());
                 cx.toast_keys(sent_toast(id), ToastLevel::Success);
+                true
+            }
+            AppRequest::OpenExchange(x) => {
+                let mut tab = RecastTab::from_message(x.request.clone(), x.target.clone())
+                    .with_answer(x.at, x.response.clone(), x.elapsed, x.row);
+                tab.rename(Some(x.title.clone()));
+                self.open(tab);
+                self.panes.set_focus(REQUEST);
+                self.arm_tick(cx.now());
                 true
             }
             AppRequest::SendFromBrowser { tool, prepared } => {
@@ -2445,6 +2539,29 @@ impl ToolView for Recast {
                 self.panes.set_focus(REQUEST);
                 self.arm_tick(cx.now());
                 cx.toast(format!("Recast #{} · {caution}", id.0), ToastLevel::Info);
+                true
+            }
+            // TAGS: the tab just opened is active.
+            AppRequest::OriginTags(tags) => {
+                let id = self.set.active_id();
+                if let Some(tab) = id.and_then(|id| self.set.tab_mut(id)) {
+                    tab.set_tags(tags.clone());
+                }
+                true
+            }
+            AppRequest::Retagged { from, to } => {
+                let ids: Vec<TabId> = self.set.tabs().iter().map(RecastTab::id).collect();
+                for id in ids {
+                    let Some(tab) = self.set.tab_mut(id) else {
+                        continue;
+                    };
+                    if tab.tags().contains(from) {
+                        let mut tags = tab.tags().to_vec();
+                        tags.retain(|t| t != from);
+                        tags.extend(to.clone());
+                        tab.set_tags(tags);
+                    }
+                }
                 true
             }
             _ => false,
@@ -2531,6 +2648,12 @@ impl Recast {
     }
 }
 
+/// The history rows of an attempt: one per exchange, redirects included.
+fn rows_of(item: &hexe_core::recast::HistoryItem) -> Vec<hexe_core::history::HistoryId> {
+    let rows = item.history_rows.iter().copied();
+    rows.map(hexe_core::history::HistoryId).collect()
+}
+
 impl crate::tools::Sources for Recast {
     fn render_source(&self) -> Option<crate::render_view::RenderSource> {
         if self.modal.is_some() || self.target_edit.is_some() || self.panes.focus() != RESPONSE {
@@ -2550,6 +2673,33 @@ impl crate::tools::Sources for Recast {
         let span = ui.request.selection()?;
         hexe_core::graph::node_for_selection(ui.request.message(), span)
             .map(hexe_core::graph::view::EntityRef::from_node)
+    }
+
+    fn tag_target(&self) -> Option<crate::tags::TagTarget> {
+        if self.modal.is_some() || self.target_edit.is_some() {
+            return None;
+        }
+        let tab = self.set.active()?;
+        let ids = rows_of(tab.response_item()?);
+        (!ids.is_empty()).then(|| crate::tags::TagTarget {
+            ids,
+            title: format!("Recast {}", tab.title()),
+        })
+    }
+
+    fn no_tag_target(&self) -> Option<&'static str> {
+        if self.tag_target().is_some() {
+            return None;
+        }
+        // A param or a cookie selected in the request is the Map's to tag.
+        if self.graph_node().is_some() {
+            return None;
+        }
+        Some(match self.set.active() {
+            None => "No request here · open a tab first",
+            Some(t) if t.response_item().is_none() => "Cast it first · a sent request takes tags",
+            Some(_) => "This attempt is not in the history · cast it again",
+        })
     }
 
     fn graph_selection(&self) -> Option<super::GraphSelection> {
@@ -2974,6 +3124,7 @@ impl crate::tools::LensData for Recast {
     fn space_tool_rows(&self) -> Vec<(Action, &'static str)> {
         // UX-03-08 #5: the tab menu (rename, duplicate, close…) first.
         let mut rows = vec![(Action::RecastTabMenu, "tab…")];
+        rows.push((Action::Tag(crate::tags::TagCmd::Edit), "tag…"));
         rows.extend_from_slice(&crate::tools::SCRY_SPACE_ROWS);
         rows
     }
@@ -3798,6 +3949,10 @@ impl Recast {
                 self.pick_template(*pick, cx);
                 Handled::Yes
             }
+            Action::Replay(cmd) if cmd.is_from_elsewhere() => {
+                self.replay_as(*cmd == crate::action::ReplayCmd::IdentityFrom, cx);
+                Handled::Yes
+            }
             Action::SendToRitual => {
                 self.send_to_ritual(cx);
                 Handled::Yes
@@ -3825,6 +3980,10 @@ impl Recast {
             // Only the request is editable, whichever pane has focus.
             Action::FixContentLength if self.set.active().is_some() => {
                 self.route_editor(REQUEST, action, cx)
+            }
+            Action::RecastMakeVariable if self.set.active().is_some() => {
+                self.make_variable(cx);
+                Handled::Yes
             }
             // The empty tool: a whole request or a curl command is an import
             // the user asked for and opens as an item; any other text

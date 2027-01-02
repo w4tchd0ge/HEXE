@@ -406,9 +406,12 @@ fn every_letter_maps_to_one_row_and_every_row_is_a_palette_action() {
                 "{kind:?} {}: not a palette action",
                 row.name
             );
-            let key = row
-                .key
-                .unwrap_or_else(|| panic!("{kind:?} {}: no key", row.name));
+            let Some(key) = row.key else {
+                // The one row without a letter (user decision 2026-12-30).
+                let replay = Action::Replay(crate::action::ReplayCmd::Show);
+                assert_eq!(row.action, replay, "{kind:?} {}: no key", row.name);
+                continue;
+            };
             assert!(!keys.contains(&key), "{kind:?}: {key} twice");
             keys.push(key);
             // A default letter is a letter of the name, or a digit cell;

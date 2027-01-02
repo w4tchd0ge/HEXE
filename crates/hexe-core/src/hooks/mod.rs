@@ -26,7 +26,7 @@
 //! on = "pre-send"
 //! host = "api.example.com"            # optional: exact, or "*.example.com"
 //! tools = ["recast", "scanner"]       # optional: history source tags
-//! set_header = { name = "X-Pentest", value = "elisa" }
+//! set_header = { name = "X-Pentest", value = "alice" }
 //!
 //! [[hook]]
 //! id = "stack-trace"

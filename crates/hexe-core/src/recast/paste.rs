@@ -96,9 +96,15 @@ pub enum PasteError {
 
 /// Parses pasted text: a raw HTTP request, or a curl command (bash, `$'…'`
 /// quoting, Windows `^` continuations; "Copy as cURL" from Chrome
-/// and Firefox).
+/// and Firefox). The user pasted it, so its `{{name}}`s are variables
+/// ([`HttpMessage::typed`]).
 pub fn parse_pasted(input: impl AsRef<[u8]>) -> Result<Pasted, PasteError> {
-    let input = input.as_ref();
+    let mut pasted = parse(input.as_ref())?;
+    pasted.request = pasted.request.typed();
+    Ok(pasted)
+}
+
+fn parse(input: &[u8]) -> Result<Pasted, PasteError> {
     let input = input.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(input);
     let trimmed = input.trim_ascii_start();
     if trimmed.is_empty() {

@@ -41,6 +41,8 @@ type LensRow = (
     Action,
 );
 
+const REPLAY: Action = Action::Replay(crate::action::ReplayCmd::Show);
+
 fn tab(t: ToolId) -> Action {
     Action::SelectTab(t.tab())
 }
@@ -48,7 +50,7 @@ fn tab(t: ToolId) -> Action {
 #[test]
 fn tab_metadata_is_pinned() {
     use ToolId as T;
-    let want: [TabRow; 14] = [
+    let want: [TabRow; 15] = [
         (
             T::Proxy,
             "Proxy",
@@ -146,6 +148,13 @@ fn tab_metadata_is_pinned() {
             "apprentice",
             Some(Category::Apprentice),
             Some(Context::ApprenticeInbox),
+        ),
+        (
+            T::Replay,
+            "Replay as",
+            "replay",
+            None,
+            Some(Context::Replay),
         ),
     ];
     let tabs = all_tools();
@@ -336,6 +345,7 @@ fn the_places_are_pinned() {
             "Go to Transmuter".to_owned(),
         ),
         (T::Scry, tab(T::Scry), "Go to Scry".to_owned()),
+        (T::Replay, REPLAY, "Go to Replay as".to_owned()),
         (
             T::Extensions,
             tab(T::Extensions),
@@ -372,6 +382,7 @@ fn the_menu_rows_are_pinned() {
             (tab(T::Ritual), "Ritual"),
             (tab(T::Transmuter), "Transmuter"),
             (tab(T::Scry), "Scry"),
+            (REPLAY, "Replay as"),
             (Action::Settings(SettingsCmd::Show), "Settings"),
             (Action::Shell(ShellCmd::Extensions), "Extensions"),
         ]
@@ -484,6 +495,7 @@ fn the_quick_menu_counts_are_pinned() {
         row("tab.select.4", "Ritual", PLAIN),
         row("tab.select.7", "Transmuter", PLAIN),
         row("tab.select.8", "Scry", PLAIN),
+        row("replay.show", "Replay as", PLAIN),
         row("browser.launch", "HEXE's browser", PLAIN),
         // The session's messages lead the app's own pages.
         row("messages.show", "Messages", PLAIN),
@@ -586,7 +598,7 @@ fn the_toast_slot_placeholders_are_pinned() {
 fn the_registered_entries_are_pinned() {
     use Category as C;
     use Context as X;
-    let want: [(&str, &str, Option<Context>, Option<Category>); 14] = [
+    let want: [(&str, &str, Option<Context>, Option<Category>); 15] = [
         ("Proxy", "proxy", Some(X::Proxy), Some(C::Proxy)),
         ("Recast", "recast", Some(X::Recast), Some(C::Recast)),
         ("Ritual", "ritual", Some(X::Ritual), Some(C::Ritual)),
@@ -611,6 +623,7 @@ fn the_registered_entries_are_pinned() {
             Some(X::ApprenticeInbox),
             Some(C::Apprentice),
         ),
+        ("Replay as", "replay", Some(X::Replay), None),
     ];
     let tabs = all_tools();
     let last = want.len() + FIRST_BUILTIN_SLOT;

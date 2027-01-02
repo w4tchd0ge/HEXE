@@ -39,6 +39,8 @@ pub struct HttpMessage {
     decoded_body: bool,
     /// Only the first bytes of a longer message ([`Self::first_bytes`]).
     cut: bool,
+    /// What the user wrote ([`typed`](super::typed)); nothing by default.
+    pub(super) typed: Vec<Span>,
 }
 
 impl fmt::Debug for HttpMessage {
@@ -74,6 +76,7 @@ impl HttpMessage {
             body_tokens: OnceLock::new(),
             decoded_body: false,
             cut: false,
+            typed: Vec::new(),
         }
     }
 
@@ -507,6 +510,9 @@ impl HttpMessage {
                 return Err(HttpError::OverlappingEdits { span: *s });
             }
             prev_end = s.end;
+        }
+        if !self.typed.is_empty() {
+            self.typed = super::typed::shift(&self.typed, &edits);
         }
         // Fast path (QA-940): a single edit that ends at the buffer's end
         // on a uniquely-owned buffer is applied in place, reusing the

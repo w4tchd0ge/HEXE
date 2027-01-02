@@ -29,6 +29,10 @@
 //!   same notice); `credential.offer` opens Target › Credentials' add form
 //!   prefilled ([`AppState::browser_credential`]), refused `busy` under the
 //!   same rule. Nothing is saved until the operator saves the form.
+//! - **Logins, Replay as and tags** (BX9): `replay.open` opens the Replay-as
+//!   view on the row and **never sends**, `busy` also while a replay runs;
+//!   what `identity.save` and `tag.add` kept is toasted
+//!   ([`AppState::browser_kept`]).
 
 use super::*;
 use crate::engine::bridge::{
@@ -204,7 +208,33 @@ impl AppState {
             ask.reply.send(SendAnswer::Busy);
             return;
         }
+        // The view keeps what it has under way: a run, or a new identity's
+        // form (BX9).
+        let under_way = |m: &dyn crate::tools::Modal| m.modal_open() || !m.held().is_empty();
+        let replay = self.tools.get(ToolId::Replay.index());
+        if matches!(ask.what, SendWhat::Replay(_))
+            && replay.and_then(|t| t.modal()).is_some_and(under_way)
+        {
+            tracing::info!("Hexglass: Replay as has something under way: busy");
+            ask.reply.send(SendAnswer::Busy);
+            return;
+        }
         let place = match &ask.what {
+            SendWhat::Replay(id) => {
+                self.run_requests(
+                    vec![AppRequest::ReplayAs {
+                        source: Box::new(crate::engine::replay::ReplaySource::Row(*id)),
+                        identity: false,
+                        from: Some("HEXE's browser".to_owned()),
+                    }],
+                    0,
+                );
+                self.toast(
+                    format!("From the browser · Replay as › {id} · not sent"),
+                    ToastLevel::Info,
+                );
+                "Replay as"
+            }
             SendWhat::Traffic(id) => {
                 self.run_requests(
                     vec![AppRequest::ShowInTraffic {
@@ -252,6 +282,12 @@ impl AppState {
             crate::glass::capture_toast(&c.host, &c.recorded),
             ToastLevel::Info,
         );
+        self.dirty = true;
+    }
+
+    /// A login or tags HEXE kept for the browser (BX9). Nothing moves.
+    pub(crate) fn browser_kept(&mut self, kept: &crate::engine::bridge::Kept) {
+        self.toast(crate::glass::kept_toast(kept), ToastLevel::Info);
         self.dirty = true;
     }
 

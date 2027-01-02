@@ -353,6 +353,14 @@ impl View {
         groups.into_iter().map(|(_, g)| g).collect()
     }
 
+    /// What the view's own node offers while the keys are in it, by id.
+    pub fn own_actions(&self) -> std::collections::BTreeSet<String> {
+        let path = self.focus();
+        let view = path.get(1).filter(|n| matches!(n.role, Role::Lens(_)));
+        let all = view.into_iter().flat_map(|n| &n.actions);
+        all.map(|a| a.name.as_str().to_owned()).collect()
+    }
+
     /// The entity of the deepest node on the focus path that stands for
     /// one (ST6.4, §6): what a pivot from here is about.
     pub fn focus_entity(&self) -> Option<hexe_core::graph::view::EntityRef> {

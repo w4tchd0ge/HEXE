@@ -628,6 +628,74 @@ mod app {
         rx.try_recv().unwrap_or_else(|e| panic!("no answer: {e}"))
     }
 
+    /// BX9: the page's request opens in Replay as, and nothing is sent;
+    /// `busy` while the view has a new identity's form open, wherever the
+    /// user is.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_page_opens_replay_as_and_sends_nothing() {
+        let mut rig = RealEngine::start().await;
+        let engine = rig.engine.handle();
+        let history = engine.history().unwrap();
+        let row = hexe_core::history::NewEntry::new(
+            hexe_core::history::ToolSource::Proxy,
+            Target::new(Scheme::Https, "shop.example", 443),
+            HttpMessage::request(PAGE.as_bytes().to_vec()),
+            None,
+        );
+        let id = history.insert(vec![row]).await.unwrap()[0].id;
+        let mut app = App::sized(120, 30);
+        app.lens();
+        app.attach(&rig);
+        app.settle();
+        let answer = send(&mut app, SendWhat::Replay(id));
+        assert_eq!(answer, SendAnswer::Opened("Replay as"));
+        assert_eq!(
+            app.toast(),
+            format!("From the browser · Replay as › {id} · not sent")
+        );
+        let ready = |n: &EngineNotice| matches!(n, EngineNotice::Replay(_));
+        let n = rig.wait_for("the request", ready).await;
+        app.notice(n);
+        app.settle();
+        app.find_text("GET /cart?item=7");
+        app.find_text("from HEXE's browser");
+        assert!(!app.screen().contains("sid=abc"), "masked");
+        let all = hexe_core::history::HistoryQuery::default();
+        assert_eq!(history.count(all).await.unwrap(), 1, "nothing was sent");
+
+        app.act(Action::from_id("replay.identity_new").unwrap());
+        app.settle();
+        app.act(crate::shell::lens::Lens::Traffic.go_action());
+        app.settle();
+        assert_eq!(send(&mut app, SendWhat::Replay(id)), SendAnswer::Busy);
+    }
+
+    /// BX9: what HEXE kept is toasted by name; nothing moves.
+    #[test]
+    fn a_kept_login_or_tag_is_toasted() {
+        use crate::engine::bridge::Kept;
+        let mut app = App::sized(100, 30);
+        app.lens();
+        app.settle();
+        let before = app.state.active;
+        let mut said = |k: Kept| {
+            app.notice(EngineNotice::BrowserKept(Box::new(k)));
+            app.settle();
+            assert_eq!(app.state.active, before);
+            app.toast()
+        };
+        let login = said(Kept::Login {
+            name: "admin".into(),
+            host: "shop.example".into(),
+        });
+        assert_eq!(login, "From the browser · login admin · shop.example");
+        let tagged = said(Kept::Tagged {
+            id: HistoryId(12),
+            tags: vec!["pdf generator".into()],
+        });
+        assert_eq!(tagged, "From the browser · #12 tagged pdf generator");
+    }
+
     /// §8.2: the page's request opens a preloaded Recast tab, byte-exact,
     /// with its `From the browser` line; nothing is sent (history does not
     /// grow).

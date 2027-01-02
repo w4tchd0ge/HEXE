@@ -4,7 +4,7 @@ expression: app.screen()
 ---
  intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Settings ▾ / filter…                                                           
-─ Sections ─────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━ ↓ 70 more ━
+─ Sections ─────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━ ↓ 71 more ━
    Proxy           █│   Context               ‹ Recast ›   [recast] · inherits…█
    Upstream proxy  █│   Search                / an action's title, id or key   █
    Scope           █│   keymap.toml · 1 override · 0 warnings                  █

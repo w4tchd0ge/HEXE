@@ -409,7 +409,7 @@ pub struct HistoryQuery {
     /// The rows the query is over (the whole history by default); the
     /// filters below narrow it.
     pub base: HistoryBase,
-    /// Case-insensitive substring over URL, host and headers.
+    /// Case-insensitive substring over URL, host, headers and tags.
     pub text: Option<String>,
     /// Also search raw request/response bytes (slower: a full scan).
     pub search_bodies: bool,
@@ -467,6 +467,9 @@ pub struct HistoryQuery {
     pub marked: Option<bool>,
     /// Only rows with a comment (`Some(true)`) or without (`note:yes`).
     pub noted: Option<bool>,
+    /// Only rows with one of these tags (as stored; `*` stands for any
+    /// text, so `*` alone is "tagged at all"; empty: any row).
+    pub tags: Vec<String>,
     /// Lineage edge (§3/§4, M9 graph): only rows whose `parent_id` equals
     /// this id — i.e. the resends/mutations of one transaction. Uses the
     /// `entries_parent_id` index.
@@ -527,6 +530,7 @@ impl Default for HistoryQuery {
             highlights: Vec::new(),
             marked: None,
             noted: None,
+            tags: Vec::new(),
             parent_id: None,
             origin_ref: None,
             session_id: None,
@@ -603,6 +607,17 @@ impl HistoryQuery {
             add(CountGroup::Scope, |q| q.in_scope_only = false);
         }
         out
+    }
+
+    /// This query without its tag terms, for the counts of the tag group
+    /// (a tag of a nested filter stays, as a host of one does).
+    pub(crate) fn without_tags(&self) -> Self {
+        Self {
+            tags: Vec::new(),
+            after: None,
+            offset: 0,
+            ..self.clone()
+        }
     }
 
     /// Compiles the filters (without cursor, order or paging).
@@ -685,6 +700,12 @@ impl HistoryQuery {
                 ));
                 params.push(Value::Text(text.to_owned()));
             }
+            // The user's own names count as text: a word finds its tag.
+            alts.push(format!(
+                "e.id IN (SELECT x.entry_id FROM tags t JOIN entry_tags x ON x.tag_id = t.id \
+                 WHERE {ICONTAINS}(t.name, ?))"
+            ));
+            params.push(Value::Text(text.to_lowercase()));
             // The heads (and with `search_bodies` the whole messages) are
             // pieces: the store works out the matching rows before the
             // statement (`textsearch`), and the statement tests membership.
@@ -824,6 +845,25 @@ impl HistoryQuery {
         }
         if let Some(on) = self.noted {
             conds.push(format!("{NOTED} = {}", u8::from(on)));
+        }
+        if !self.tags.is_empty() {
+            let mut alts: Vec<&str> = Vec::new();
+            for tag in &self.tags {
+                if tag.contains('*') {
+                    alts.push("t.name LIKE ? ESCAPE '\\'");
+                    params.push(Value::Text(super::filter_lang::lower::like_pattern(tag)));
+                } else {
+                    alts.push("t.name = ?");
+                    params.push(Value::Text(tag.clone()));
+                }
+            }
+            // Uncorrelated: worked out once per statement, so a page over
+            // 100 000 rows costs one membership test a row.
+            conds.push(format!(
+                "e.id IN (SELECT x.entry_id FROM tags t JOIN entry_tags x ON x.tag_id = t.id \
+                 WHERE {})",
+                alts.join(" OR ")
+            ));
         }
         if let Some(parent) = self.parent_id {
             conds.push("e.parent_id = ?".into());

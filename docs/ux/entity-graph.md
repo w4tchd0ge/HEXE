@@ -610,7 +610,10 @@ host, service, endpoint, param (cookie params included). **Not** findings
 
 Interaction: a small modal dialog (`surface`, `border_focus` frame, bold
 accent title, screen dimmed, like the quick menus); `Esc` cancels with no
-change; the dialog never shows a secret (it does not read the entity's
+change, and asks `Discard your changes?` first when a note was changed; a click
+outside a **note** saves it (user decision 2026-12-31, the same window as
+Traffic's, `proxy-history.md` §5; the status line is not outside), and does
+nothing to the tags window or to a question; the dialog never shows a secret (it does not read the entity's
 values).
 
 ```text
@@ -620,7 +623,7 @@ values).
 ┃   reviewed                                                   ┃
 ┃ ──────────────────────────────────────────────────────────── ┃
 ┃ Add: stag                                                    ┃
-┃ a-z 0-9 - _ . : · starts with a letter · 3 of 256 tags       ┃
+┃ free text · a comma between two · 3 of 256 tags              ┃
 ┃                                                     [ Done ] ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
@@ -630,15 +633,18 @@ values).
 ┃ Staging copy of prod. Login rate limit is 5/min;             ┃
 ┃ ask Sam before running ffuf.                                 ┃
 ┃                                                              ┃
-┃ 77 of 16 384 bytes                      [ Save ]  [ Cancel ] ┃
+┃                                         [ Save ]  [ Cancel ] ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
 
 Validation (shown on the dialog's hint line, `warn`, nothing is saved until
-it passes): a tag is 1 to 32 characters, starts with a letter, then letters,
-digits and `- _ . :`; compared **case-insensitively** and stored lowercase
-(question 6); `Tag already set`; `256 tags is the limit`; the note is up to
-16 384 bytes (the counter turns `warn` near the limit; over it `Save` is
+it passes): *(TAGS, 2026-12-30: one kind of tag for the Map and for requests,
+`proxy-history.md` §20)* a tag is 1 to 64 characters of free text without a comma,
+control or invisible character; compared **case-insensitively** and stored
+lowercase (question 6); `Enter` adds and closes, and names used before are
+suggested under the field; `Tag already set`; `256 tags is the limit`; the note is up to
+16 384 bytes (a counter in `warn`, `15 100 of 16 384 bytes`, shows only from 90 % of it;
+the note opens with the caret at its end; both 2026-12-31; over the limit `Save` is
 disabled with `812 bytes over the limit`). A tag already on the entity that
 breaks the rule (written by a plugin) shows escaped, can be removed, not
 edited. Saving is off the UI thread through the overlay writer; on failure a
@@ -657,14 +663,14 @@ that row; any other refusal keeps the text. At 256 tags the hint is `256 tags
 is the limit` whatever is typed. A paste with line breaks into `Add:` is one
 tag per non-empty line (what was typed joins the first line; at most 1 024
 lines are read), each through the same checks; when lines were refused the
-hint reads `Not added: 2 of 5 lines · <first line>: <reason>` (and `· 50
+hint reads `Not added: 2 of 5 tags · <first line>: <reason>` (and `· 50
 more lines past the 1 024 limit` for a longer paste). A line with a
 control character is refused, never joined. **Closing over typed input
 (QA-CQ3-T3).** `Esc`, `[ Done ]` or `[ Cancel ]` pressed while typed input
 still waits to be saved does not drop it: the dialog reads `Saving what you
 typed · closes when done · Esc closes now`, runs what was typed, then
 closes. A tag refused on the way keeps the dialog open with the reason, and
-what was typed behind it is dropped and counted (`A tag is 1 to 32
+what was typed behind it is dropped and counted (`A tag is 1 to 64
 characters · 9 typed keys lost · check the tag list`), never typed onto the
 refused text (QA-CQ3-T5).
 Pressed again it closes at once and a toast says `Closed · N typed keys not
@@ -955,7 +961,7 @@ Each is checkable by keyboard and by mouse unless it says otherwise.
 
 **P5b (if accepted)**
 20. `graph.tag_add` (menu row `Tags…`, palette, click on the row) opens the dialog; a tag with a space, one over 32 characters, a duplicate and the 257th each refuse with a visible reason and save nothing; `Esc` changes nothing.
-21. The note dialog counts bytes, refuses over 16 384, asks before clearing, and a failed save keeps the text and says why.
+21. The note dialog counts bytes near its limit, refuses over 16 384, asks before clearing, and a failed save keeps the text and says why.
 22. Every dialog control works by click as well as keyboard.
 
 **P6**

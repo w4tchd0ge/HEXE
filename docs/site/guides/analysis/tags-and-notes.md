@@ -23,10 +23,10 @@ Tags and notes work on any entity of the Map: a host, service, endpoint, paramet
 4. Click `[ Done ]` (or press <kbd>Esc</kbd>) to close the dialog.
 5. Run `Edit the note…` from the command palette, or click `Note` on the card. Type the note. <kbd>Enter</kbd> starts a new line.
 
-   ![The Note dialog for 127.0.0.1 with the text Demo shop. Admin panel answers 401., the counter 35 of 16 384 bytes, and the Save and Cancel buttons.](../../assets/shots/an-tags-2.svg)
+   ![The Note dialog for 127.0.0.1 with the text Demo shop. Admin panel answers 401. and the Save and Cancel buttons.](../../assets/shots/an-tags-2.svg)
    *A note is plain text, up to 16 KiB.*
 
-6. Click `[ Save ]`, or press <kbd>Tab</kbd> to reach it and <kbd>Enter</kbd>. <kbd>Esc</kbd> closes without saving.
+6. Click `[ Save ]`, or press <kbd>Tab</kbd> to reach it and <kbd>Enter</kbd>. Clicking outside the window saves too. <kbd>Esc</kbd> closes without saving; if you changed something, HEXE asks first.
 
 In both dialogs <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> move between the field, the list and the buttons; the arrow keys move in the list. If a save fails, the dialog stays open with your text.
 

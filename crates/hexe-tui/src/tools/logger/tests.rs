@@ -74,9 +74,6 @@ impl HistoryApi for Fake {
     fn set_highlight(&self, _id: HistoryId, _h: Option<Highlight>) {
         self.push(Call::Other);
     }
-    fn set_comment(&self, _id: HistoryId, _c: Option<String>) {
-        self.push(Call::Other);
-    }
     fn delete(&self, ids: Vec<HistoryId>) {
         self.push(Call::Delete(ids));
     }
@@ -133,6 +130,7 @@ pub(crate) fn row(id: i64) -> HistorySummary {
         listener_port: None,
         rewritten_by: None,
         wire: Default::default(),
+        tags: Vec::new(),
     }
 }
 

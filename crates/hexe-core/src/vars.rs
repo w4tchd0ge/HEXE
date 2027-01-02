@@ -45,7 +45,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::http::HttpMessage;
 use crate::net::Target;
-use crate::send::{placeholders, Vars};
+use crate::send::{placeholders, Placeholder, Vars};
 
 /// Largest variables file read.
 pub const MAX_FILE: usize = 256 * 1024;
@@ -142,6 +142,12 @@ fn normalise_key(key: &str) -> Result<String, VarError> {
     } else {
         format!("{scheme}://{host}:{port}")
     })
+}
+
+/// An origin as [`target_key`] prints it, from text as a file has it;
+/// `None` when it is not `scheme://host[:port]`.
+pub(crate) fn normalise_origin(text: &str) -> Option<String> {
+    normalise_key(text).ok()
 }
 
 /// One variables file: the scope-wide variables and the per-target ones.
@@ -486,8 +492,18 @@ pub enum WithheldWhy {
 /// like a variable (`[A-Za-z_][A-Za-z0-9_.-]*`) count: a template probe
 /// such as `{{7*7}}` is payload text, not a missing variable.
 pub fn undefined_in(bytes: &[u8], left: &[String]) -> Vec<String> {
+    undefined(placeholders(bytes), left)
+}
+
+/// [`undefined_in`] over a request: only names the user wrote
+/// ([`HttpMessage::variables`]); one that came with the request is text.
+pub fn undefined_in_request(request: &HttpMessage, left: &[String]) -> Vec<String> {
+    undefined(request.variables(), left)
+}
+
+fn undefined(found: Vec<Placeholder<'_>>, left: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for p in placeholders(bytes) {
+    for p in found {
         if looks_like_a_name(p.name)
             && !left.iter().any(|l| l == p.name)
             && !out.iter().any(|o| o == p.name)
@@ -499,7 +515,7 @@ pub fn undefined_in(bytes: &[u8], left: &[String]) -> Vec<String> {
 }
 
 /// True for `[A-Za-z_][A-Za-z0-9_.-]*`: what a variable name looks like.
-fn looks_like_a_name(name: &str) -> bool {
+pub(crate) fn looks_like_a_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars
         .next()
@@ -512,15 +528,15 @@ fn has(sorted: &[String], name: &str) -> bool {
 }
 
 impl Resolved {
-    /// The withheld names `bytes` use as `{{name}}`, in first-use order,
+    /// The withheld names `request` uses as `{{name}}`, in first-use order,
     /// each once: the placeholders a send leaves as typed because of the
     /// scope.
-    pub fn withheld_in(&self, bytes: &[u8]) -> Vec<String> {
+    pub fn withheld_in(&self, request: &HttpMessage) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         if self.withheld.is_empty() {
             return out;
         }
-        for p in placeholders(bytes) {
+        for p in request.variables() {
             if has(&self.withheld, p.name) && !out.iter().any(|o| o == p.name) {
                 out.push(p.name.to_owned());
             }
@@ -528,17 +544,17 @@ impl Resolved {
         out
     }
 
-    /// Every `{{name}}` of `bytes` a send leaves as typed although the user
+    /// Every `{{name}}` of `request` a send leaves as typed although the user
     /// defined it: withheld by the scope, or bound only in another origin's
     /// table (shown on the Recast request border). In first-use order, each
     /// once, with why (the scope's reason when any name is the scope's).
-    pub fn left_in(&self, bytes: &[u8]) -> (Vec<String>, Option<WithheldWhy>) {
+    pub fn left_in(&self, request: &HttpMessage) -> (Vec<String>, Option<WithheldWhy>) {
         let mut out: Vec<String> = Vec::new();
         if self.withheld.is_empty() && self.elsewhere.is_empty() {
             return (out, None);
         }
         let mut by_scope = false;
-        for p in placeholders(bytes) {
+        for p in request.variables() {
             let scope = has(&self.withheld, p.name);
             if (scope || has(&self.elsewhere, p.name)) && !out.iter().any(|o| o == p.name) {
                 by_scope |= scope;
@@ -553,11 +569,12 @@ impl Resolved {
         (out, why)
     }
 
-    /// True when `bytes` use a name the project scope gates (a filled
+    /// True when `request` uses a name the project scope gates (a filled
     /// untargeted variable).
-    pub fn uses_scoped(&self, bytes: &[u8]) -> bool {
+    pub fn uses_scoped(&self, request: &HttpMessage) -> bool {
         !self.scoped.is_empty()
-            && placeholders(bytes)
+            && request
+                .variables()
                 .iter()
                 .any(|p| has(&self.scoped, p.name))
     }
@@ -652,7 +669,7 @@ impl UserVars {
                 .store
                 .get()
                 .resolve_scoped(target, true)
-                .uses_scoped(written.as_bytes())
+                .uses_scoped(written)
     }
 
     /// `request` with its `{{name}}`s filled for `target` (and `target.*`),
@@ -667,7 +684,7 @@ impl UserVars {
         fix_length: bool,
     ) -> Result<Filled, HeadBreak> {
         let resolved = self.resolve(target, request);
-        let scoped = resolved.uses_scoped(request.as_bytes());
+        let scoped = resolved.uses_scoped(request);
         let filled = Self::fill_from(resolved, target, request, fix_length)?;
         if scoped && !self.untargeted_allowed(target, &filled.request) {
             return self.fill_targeted(target, request, fix_length);
@@ -693,7 +710,7 @@ impl UserVars {
         request: &HttpMessage,
         fix_length: bool,
     ) -> Result<Filled, HeadBreak> {
-        let (withheld, withheld_why) = resolved.left_in(request.as_bytes());
+        let (withheld, withheld_why) = resolved.left_in(request);
         let mut vars = resolved.vars;
         vars.seed_target(target);
         let s = substitute(request, &vars, fix_length)?;
@@ -744,7 +761,8 @@ pub(crate) fn head_end(request: &[u8]) -> usize {
         .map_or(request.len(), |p| p + 4)
 }
 
-/// Substitutes every bound `{{name}}` in `request` from `vars`. Unknown
+/// Substitutes every bound `{{name}}` the user wrote in `request` from
+/// `vars` (one that came with a recorded request is text). Unknown
 /// names stay verbatim (a literal `{{7*7}}` payload is untouched). With
 /// nothing to substitute the request is returned as it is (same buffer).
 /// `fix_length` rewrites `Content-Length` to the body's new length when a
@@ -754,9 +772,8 @@ pub fn substitute(
     vars: &Vars,
     fix_length: bool,
 ) -> Result<Substituted, HeadBreak> {
-    let bytes = request.as_bytes();
     let mut used: Vec<String> = Vec::new();
-    for p in placeholders(bytes) {
+    for p in request.variables() {
         if vars.contains(p.name) && !used.iter().any(|u| u == p.name) {
             used.push(p.name.to_owned());
         }
@@ -767,10 +784,9 @@ pub fn substitute(
             used,
         });
     }
-    let rendered = vars
-        .interpolate_checked(bytes, head_end(bytes))
+    let mut request = vars
+        .fill_request(request, head_end(request.as_bytes()))
         .map_err(HeadBreak)?;
-    let mut request = HttpMessage::request(rendered);
     if fix_length {
         // A request whose length cannot be rewritten (no parsable head) is
         // sent as substituted.
@@ -786,6 +802,11 @@ pub fn substitute(
 mod tests {
     use super::*;
     use crate::net::Scheme;
+
+    /// A request the user wrote.
+    fn mine(raw: impl Into<bytes::Bytes>) -> HttpMessage {
+        HttpMessage::request(raw).typed()
+    }
 
     /// UX-01-04: names nothing defines, in first-use order, each once;
     /// names already left for a reason are not repeated.
@@ -932,7 +953,7 @@ mod tests {
     #[test]
     fn a_request_is_substituted_and_reports_what_it_used() {
         let vars = store().resolve(&api());
-        let req = HttpMessage::request(
+        let req = mine(
             b"GET /me?r={{role}} HTTP/1.1\r\nHost: {{target.host}}\r\n\
               Authorization: Bearer {{ token }}\r\nX-T: {{7*7}} {{unknown}}\r\n\r\n"
                 .to_vec(),
@@ -949,7 +970,7 @@ mod tests {
     #[test]
     fn a_request_without_variables_is_returned_as_it_is() {
         let vars = store().resolve(&api());
-        let req = HttpMessage::request(b"GET /{{7*7}} HTTP/1.1\r\nHost: a\r\n\r\n".to_vec());
+        let req = mine(b"GET /{{7*7}} HTTP/1.1\r\nHost: a\r\n\r\n".to_vec());
         let got = substitute(&req, &vars, true).expect("substitutes");
         assert_eq!(got.request.as_bytes(), req.as_bytes());
         assert!(got.used.is_empty());
@@ -959,9 +980,7 @@ mod tests {
     fn a_body_substitution_can_fix_the_length() {
         let mut vars = Vars::new();
         vars.set("v", b"longer-value".to_vec());
-        let req = HttpMessage::request(
-            b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 7\r\n\r\nx={{v}}".to_vec(),
-        );
+        let req = mine(b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 7\r\n\r\nx={{v}}".to_vec());
         let fixed = substitute(&req, &vars, true).expect("substitutes");
         assert!(fixed
             .request
@@ -980,13 +999,13 @@ mod tests {
     fn a_line_break_in_a_head_value_is_refused() {
         let mut vars = Vars::new();
         vars.set("evil", b"x\r\nX-Injected: 1".to_vec());
-        let head = HttpMessage::request(b"GET / HTTP/1.1\r\nA: {{evil}}\r\n\r\n".to_vec());
+        let head = mine(b"GET / HTTP/1.1\r\nA: {{evil}}\r\n\r\n".to_vec());
         assert_eq!(
             substitute(&head, &vars, false),
             Err(HeadBreak("evil".to_owned()))
         );
         // In a body it is the user's bytes.
-        let body = HttpMessage::request(b"POST / HTTP/1.1\r\nA: b\r\n\r\n{{evil}}".to_vec());
+        let body = mine(b"POST / HTTP/1.1\r\nA: b\r\n\r\n{{evil}}".to_vec());
         assert!(substitute(&body, &vars, false).is_ok());
     }
 
@@ -998,7 +1017,7 @@ mod tests {
     }
 
     fn get(path: &str) -> HttpMessage {
-        HttpMessage::request(format!("GET {path} HTTP/1.1\r\nHost: evil.example\r\n\r\n"))
+        mine(format!("GET {path} HTTP/1.1\r\nHost: evil.example\r\n\r\n"))
     }
 
     const USES: &[u8] = b"GET /?b={{base}}&t={{token}}&r={{role}}&u={{ua}} HTTP/1.1\r\n\
@@ -1031,9 +1050,7 @@ mod tests {
         // `evil.example` (the Host header below) is in scope, the
         // connection target is not.
         let uv = user_vars(Scope::new().include(ScopeRule::host("evil.example").unwrap()));
-        let filled = uv
-            .fill(&api(), &HttpMessage::request(USES.to_vec()), false)
-            .expect("fills");
+        let filled = uv.fill(&api(), &mine(USES.to_vec()), false).expect("fills");
         assert_eq!(
             filled.request.as_bytes(),
             b"GET /?b={{base}}&t=global-target&r=admin&u={{ua}} HTTP/1.1\r\nHost: x\r\n\r\n"
@@ -1115,7 +1132,7 @@ mod tests {
         assert_eq!(value(&own.vars, "token"), "global-target");
         // A name in a target table is never reported withheld.
         assert_eq!(own.withheld, ["base", "ua"]);
-        assert!(own.withheld_in(b"{{token}} {{ua}} {{ua}} {{nope}}") == ["ua"]);
+        assert!(own.withheld_in(&mine("{{token}} {{ua}} {{ua}} {{nope}}")) == ["ua"]);
     }
 
     #[test]
@@ -1148,7 +1165,7 @@ mod tests {
             SharedVars::new(s),
             crate::scope::SharedScope::new(app_only()),
         );
-        let req = HttpMessage::request(
+        let req = mine(
             b"GET /app/{{p}} HTTP/1.1\r\nHost: x\r\nX-Ua: {{ua}}\r\nX-Role: {{role}}\r\n\r\n"
                 .to_vec(),
         );
@@ -1179,15 +1196,14 @@ mod tests {
     #[test]
     fn may_carry_reads_the_bytes_sent() {
         let uv = user_vars(app_only());
-        let written = HttpMessage::request(b"GET /app/x HTTP/1.1\r\nX: {{ua}}\r\n\r\n".to_vec());
+        let written = mine(b"GET /app/x HTTP/1.1\r\nX: {{ua}}\r\n\r\n".to_vec());
         assert!(uv.may_carry(&api(), &written, &get("/app/x")));
         assert!(!uv.may_carry(&api(), &written, &get("/admin/x")));
         // Only a target-table name: nothing the scope gates.
-        let targeted = HttpMessage::request(b"GET /app/x HTTP/1.1\r\nX: {{role}}\r\n\r\n".to_vec());
+        let targeted = mine(b"GET /app/x HTTP/1.1\r\nX: {{role}}\r\n\r\n".to_vec());
         assert!(uv.may_carry(&api(), &targeted, &get("/admin/x")));
         // `token` is the target table's here (it shadows `[vars]`).
-        let shadowed =
-            HttpMessage::request(b"GET /app/x HTTP/1.1\r\nX: {{token}}\r\n\r\n".to_vec());
+        let shadowed = mine(b"GET /app/x HTTP/1.1\r\nX: {{token}}\r\n\r\n".to_vec());
         assert!(uv.may_carry(&api(), &shadowed, &get("/admin/x")));
     }
 
@@ -1196,7 +1212,7 @@ mod tests {
     #[test]
     fn the_reason_tells_no_rule_from_host_from_request() {
         use crate::scope::{Scope, ScopeRule};
-        let uses = HttpMessage::request(b"GET /x HTTP/1.1\r\nX: {{ua}}\r\n\r\n".to_vec());
+        let uses = mine(b"GET /x HTTP/1.1\r\nX: {{ua}}\r\n\r\n".to_vec());
         let why = |scope: Scope| {
             user_vars(scope)
                 .fill(&api(), &uses, false)
@@ -1223,7 +1239,7 @@ mod tests {
         use crate::scope::{Scope, ScopeRule};
         let all = Scope::new().include(ScopeRule::host("*").unwrap());
         let uv = user_vars(all);
-        let req = HttpMessage::request(
+        let req = mine(
             b"GET / HTTP/1.1\r\nX-Role: {{role}}\r\nX-Role2: {{role}}\r\nX: {{nope}}\r\n\r\n"
                 .to_vec(),
         );
@@ -1248,7 +1264,7 @@ mod tests {
         assert!(filled.withheld.is_empty() && filled.withheld_why.is_none());
         // With a scope-withheld name beside it, the scope's reason is said.
         let uv = user_vars(Scope::new());
-        let both = HttpMessage::request(b"GET /?{{role}}&{{ua}} HTTP/1.1\r\n\r\n".to_vec());
+        let both = mine(b"GET /?{{role}}&{{ua}} HTTP/1.1\r\n\r\n".to_vec());
         let t = Target::new(Scheme::Https, "www.example.com", 443);
         let filled = uv.fill(&t, &both, false).expect("fills");
         assert_eq!(filled.withheld, ["role", "ua"]);
